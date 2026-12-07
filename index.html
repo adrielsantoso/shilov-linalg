@@ -16,7 +16,7 @@
    TYPE STIX Two Text for maths and titles, Source Sans 3 for the interface
    LAYOUT a web app: top bar with the account at top right; pages in a main column and a side panel from 960px;
           in a run, the question beside a side dock. Phones get one column and a thumb dock. */
-:root{color-scheme:dark;--desk:#16171b;--desk2:#1f2127;--line:#32353d;--ink:#eceae4;--mute:#a4a7ae;--paper:#f2eee4;--pink:#1c1b19;--pen:#ff6a4d;--pen2:#ff8b73;--ok:#5cc8a1;--warn:#ffb35c;--math:"STIX Two Text","Times New Roman",serif;--ui:"Source Sans 3",system-ui,-apple-system,"Segoe UI",sans-serif}
+:root{color-scheme:dark;--desk:#16171b;--desk2:#1f2127;--line:#32353d;--ink:#eceae4;--mute:#a4a7ae;--paper:#f2eee4;--pink:#1c1b19;--or1:#ffcbb8;--or2:#ffa98f;--or3:#ff8b73;--or4:#ff6a4d;--or5:#e04a2c;--or6:#9e2e19;--gr1:#c4f1df;--gr2:#8fe0c0;--gr3:#5cc8a1;--gr4:#2fae84;--gr5:#1b8a63;--gr6:#0d5a40;--pen:var(--or4);--pen2:var(--or3);--ok:var(--gr3);--warn:var(--or2);--math:"STIX Two Text","Times New Roman",serif;--ui:"Source Sans 3",system-ui,-apple-system,"Segoe UI",sans-serif}
 :root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0}
@@ -153,12 +153,12 @@ h2{font:600 26px/1.15 var(--math);margin:0 0 8px}
 /* prestige colours */
 [data-tier]{color:var(--tc)!important}[data-bg]{background:var(--tc)!important}
 [data-tier=stone],[data-bg=stone]{--tc:#868991}[data-tier=bronze],[data-bg=bronze]{--tc:#b87a4b}[data-tier=silver],[data-bg=silver]{--tc:#e4e7ee}[data-tier=gold],[data-bg=gold]{--tc:#ffc845}
-[data-tier=diamond],[data-bg=diamond]{--tc:#67e8f9}[data-tier=emerald],[data-bg=emerald]{--tc:#4ade80}
+[data-tier=diamond],[data-bg=diamond]{--tc:#67e8f9}
 [data-tier=obsidian],[data-bg=obsidian]{--tc:#3b2f5c}[data-tier=obsidian]{-webkit-text-stroke:.6px #e4dcff;text-shadow:0 0 2px #d9ceff,0 0 6px #b9a9ffaa,0 0 14px #9d86ff66}.av[data-bg=obsidian]{color:#e6e1f5}
-[data-tier=topaz],[data-bg=topaz]{--tc:#ffa94d}[data-tier=jade],[data-bg=jade]{--tc:#2fbf9a}[data-tier=onyx],[data-bg=onyx]{--tc:#c9ccd4}[data-tier=pearl],[data-bg=pearl]{--tc:#f4efe1}
+[data-tier=jade],[data-bg=jade]{--tc:var(--gr4)}[data-tier=onyx],[data-bg=onyx]{--tc:#c9ccd4}[data-tier=pearl],[data-bg=pearl]{--tc:#f4efe1}
 /* Rainbow, the top prestige: the full spectrum laid flat across the text. Still, no motion. */
-[data-tier=rainbow]{background:linear-gradient(90deg,#ff5f5f,#ffb347,#ffe75c,#5ce68a,#5cc8ff,#9d7bff,#ff7ad9);-webkit-background-clip:text;background-clip:text;color:transparent!important;width:fit-content;max-width:100%}
-[data-bg=rainbow]{background:linear-gradient(90deg,#ff5f5f,#ffb347,#ffe75c,#5ce68a,#5cc8ff,#9d7bff,#ff7ad9)!important}
+[data-tier=rainbow]{background:linear-gradient(90deg,#ff5f5f,var(--or2),#ffe75c,var(--gr3),#5cc8ff,#9d7bff,#ff7ad9);-webkit-background-clip:text;background-clip:text;color:transparent!important;width:fit-content;max-width:100%}
+[data-bg=rainbow]{background:linear-gradient(90deg,#ff5f5f,var(--or2),#ffe75c,var(--gr3),#5cc8ff,#9d7bff,#ff7ad9)!important}
 /* Ruby, Sapphire, Amethyst: cut gems, a bright facet at the top left falling to a deep core, with a glow. */
 [data-tier=ruby]{background:linear-gradient(150deg,#ff9aa8 12%,#e8173f 48%,#7a0620 88%);-webkit-background-clip:text;background-clip:text;color:transparent!important;filter:drop-shadow(0 0 4px #ff2a4f99)}
 [data-bg=ruby]{background:linear-gradient(150deg,#ff9aa8,#e8173f 50%,#7a0620)!important}
@@ -166,11 +166,14 @@ h2{font:600 26px/1.15 var(--math);margin:0 0 8px}
 [data-bg=sapphire]{background:linear-gradient(150deg,#a8dcff,#2a6dff 50%,#0a2580)!important}
 [data-tier=amethyst]{background:linear-gradient(150deg,#ecc6ff 12%,#9a3fc9 48%,#4a0f72 88%);-webkit-background-clip:text;background-clip:text;color:transparent!important;filter:drop-shadow(0 0 4px #b04fe899)}
 [data-bg=amethyst]{background:linear-gradient(150deg,#ecc6ff,#9a3fc9 50%,#4a0f72)!important}
-/* Crystal: icy and prismatic, catching a little pink and violet. Sunstone: gold to orange to red-orange, glowing. */
+/* Crystal: icy and prismatic, catching a little pink and violet. */
 [data-tier=crystal]{background:linear-gradient(135deg,#f4feff 8%,#9fe8ff 38%,#c8b6ff 62%,#ffd1f1 88%);-webkit-background-clip:text;background-clip:text;color:transparent!important;filter:drop-shadow(0 0 4px #bff3ff99)}
 [data-bg=crystal]{background:linear-gradient(135deg,#f4feff,#9fe8ff 40%,#c8b6ff 65%,#ffd1f1)!important}
-[data-tier=sunstone]{background:linear-gradient(120deg,#ffd36b 15%,#ff8a1f 50%,#ff4e2a 85%);-webkit-background-clip:text;background-clip:text;color:transparent!important;filter:drop-shadow(0 0 5px #ff8a1faa)}
-[data-bg=sunstone]{background:linear-gradient(120deg,#ffd36b,#ff8a1f 50%,#ff4e2a)!important}
+/* Topaz and Emerald are built from the site's own orange and green ramps (--or*, --gr*), like the accent and the ticks. */
+[data-tier=topaz]{background:linear-gradient(120deg,var(--or1) 15%,var(--or3) 50%,var(--or5) 85%);-webkit-background-clip:text;background-clip:text;color:transparent!important;filter:drop-shadow(0 0 5px color-mix(in srgb,var(--or4) 65%,transparent))}
+[data-bg=topaz]{background:linear-gradient(120deg,var(--or1),var(--or3) 50%,var(--or5))!important}
+[data-tier=emerald]{background:linear-gradient(150deg,var(--gr1) 12%,var(--gr3) 45%,var(--gr5) 88%);-webkit-background-clip:text;background-clip:text;color:transparent!important;filter:drop-shadow(0 0 4px color-mix(in srgb,var(--gr3) 60%,transparent))}
+[data-bg=emerald]{background:linear-gradient(150deg,var(--gr1),var(--gr3) 50%,var(--gr5))!important}
 .pres{margin:0 0 14px;padding:12px 14px;border:1px solid var(--line);border-radius:14px}
 .pres .pnow{display:flex;align-items:baseline;gap:12px}.pres .pnow .big{font:600 30px/1 var(--math)}.pres .pnow span{color:var(--mute)}
 .pres p{margin:8px 0 6px;font-size:16px}
@@ -189,8 +192,8 @@ h2{font:600 26px/1.15 var(--math);margin:0 0 8px}
 .sheet.help .pic{display:flex;align-items:center;flex-wrap:wrap;gap:4px}
 .sheet.help .g{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
 .sheet.help .t{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;font:700 15px/1 var(--ui);font-style:normal}
-.sheet.help .t.ok{background:#5cc8a122;color:var(--ok)}
-.sheet.help .t.no{background:#ff6a4d22;color:var(--pen2)}
+.sheet.help .t.ok{background:color-mix(in srgb,var(--ok) 13%,transparent);color:var(--ok)}
+.sheet.help .t.no{background:color-mix(in srgb,var(--pen) 13%,transparent);color:var(--pen2)}
 .sheet.help .t.st{width:30px;height:30px;background:none;color:var(--pen2);font:600 26px/1 var(--math)}
 .sheet.help .to{font-style:normal;color:var(--mute);margin:0 1px}
 .sheet.help .lad{display:flex;align-items:flex-end;gap:5px;font:600 22px/1 var(--math)}
@@ -286,7 +289,7 @@ button.cell:hover{background:#0000000d}
 .opt .mini{font-size:19px}
 .mini.wide{column-gap:1.5em}
 .cell.dim .lab{opacity:.22}
-.cell.z .lab{color:#1b8a63;font-weight:600}
+.cell.z .lab{color:var(--gr5);font-weight:600}
 .boardwrap.rm{align-items:flex-start;gap:6px}
 .rhs{display:flex;flex-direction:column;padding-top:10px}
 .rh{width:42px;border-radius:8px;color:var(--mute);font:600 15px var(--ui);border:1.5px solid transparent}
@@ -358,10 +361,10 @@ button.cell:hover{background:#0000000d}
 </head>
 <body>
 <div id="app"><p style="padding:40px 0;color:#a4a7ae">Loading the puzzles…</p></div>
-<script src="js/core.js?v=34"></script>
-<script src="js/content.js?v=34"></script>
-<script src="js/config.js?v=34"></script>
-<script src="js/cloud.js?v=34"></script>
-<script src="js/ui.js?v=34"></script>
+<script src="js/core.js?v=35"></script>
+<script src="js/content.js?v=35"></script>
+<script src="js/config.js?v=35"></script>
+<script src="js/cloud.js?v=35"></script>
+<script src="js/ui.js?v=35"></script>
 </body>
 </html>

@@ -100,10 +100,28 @@ test('Shilov’s Problems 1–3 have the right answers', () => {
 });
 
 test('proof puzzles refuse a wrong order', () => {
-  for (const k of S.KINDS.filter(k => k.steps)) {
-    const p = S.make(k.id, 0, 3);
-    const wrong = p.solution.slice().reverse();
-    assert.ok(!p.check(wrong).ok, k.id);
+  for (const k of S.KINDS.filter(k => k.type === 'proof' || k.type === 'boss')) {
+    for (let seed = 1; seed <= 60; seed++) {
+      const p = S.make(k.id, 0, seed);
+      if (p.input.type !== 'order') continue;
+      assert.ok(!p.check(p.solution.slice().reverse()).ok, k.id);
+    }
+  }
+});
+
+test('Concept and Proof puzzles come in several versions, each one sound', () => {
+  for (const k of S.KINDS.filter(k => k.type === 'concept' || k.type === 'proof')) {
+    const seen = new Set(), forms = new Set();
+    for (let seed = 1; seed <= 300; seed++) {
+      const p = S.make(k.id, 0, seed);
+      forms.add(p.input.type);
+      seen.add(p.prompt + '|' + JSON.stringify((p.input.options || p.input.lines || p.input.steps || []).slice().sort()));
+      if (p.input.options) assert.equal(new Set(p.input.options).size, p.input.options.length, `${k.id} seed ${seed} repeats a choice`);
+      if (p.input.type === 'line') assert.ok(p.solution >= 0 && p.solution < p.input.lines.length, k.id);
+      assert.ok(p.check(p.solution).ok && p.explain !== '', `${k.id} seed ${seed}`);
+    }
+    assert.ok(seen.size >= 3, `${k.id} has only ${seen.size} versions`);
+    if (k.type === 'proof' && k.id !== 'p16-slip') assert.ok(forms.size >= 2, `${k.id} is asked only one way`);
   }
 });
 
