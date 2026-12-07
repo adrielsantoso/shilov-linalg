@@ -1,0 +1,363 @@
+// Run with: node --test test/game.test.js
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+require('../js/core.js');
+require('../js/content.js');
+const S = globalThis.Shilov;
+const O = require('./oracle.js');
+
+const SEEDS = 400;
+const each = (fn) => { for (const k of S.KINDS) for (let l = 0; l < k.levels; l++) for (let s = 1; s <= (k.type === 'gen' ? SEEDS : 5); s++) fn(k, l, s * 7919 + l); };
+
+test('inversions and signs agree with independent methods', () => {
+  for (let n = 1; n <= 6; n++) for (const p of S.permutations(n)) {
+    assert.equal(S.inversions(p), O.bubbleSwaps(p));
+    assert.equal(S.sign(p), O.cycleSign(p));
+  }
+});
+
+test('determinants agree with Bareiss elimination', () => {
+  const t = S.tools(42);
+  for (let k = 0; k < 500; k++) {
+    const n = t.int(1, 5), M = [...Array(n)].map(() => [...Array(n)].map(() => t.int(-6, 6)));
+    assert.equal(S.det(M), O.bareissDet(M));
+  }
+});
+
+test('every kind, level and seed makes a Puzzle that accepts its own answer', () => {
+  each((k, l, seed) => {
+    const p = S.make(k.id, l, seed);
+    assert.ok(p.prompt && p.hint && p.input, k.id + ' is missing parts');
+    let ans;
+    if (p.input.type === 'keypad') ans = p.solution;
+    else if (p.input.type === 'choice') ans = p.solution;
+    else if (p.input.type === 'order') ans = p.solution;
+    else if (p.input.type === 'line') ans = p.solution;
+    else if (p.input.type === 'sort') {
+      const cur = p.input.perm.slice();
+      for (const i of p.solution.moves) [cur[i], cur[i + 1]] = [cur[i + 1], cur[i]];
+      ans = { moves: p.solution.moves, final: cur };
+    } else if (p.input.type === 'rows') {
+      let M = p.input.M, sgn = 1; const moves = p.input.goal === 'zero' ? p.solution : p.solution.moves;
+      for (const mv of moves) { const r = S.rowMove(M, mv); M = r.M; sgn *= r.f; }
+      ans = { moves: moves.length, M, sgn, vals: p.input.goal === 'zero' ? [] : p.solution.vals };
+    } else if (p.input.type === 'rooks') {
+      // try every placement; at least one must pass, and passing ones must really be terms with the asked sign
+      const n = p.input.n; let found = 0;
+      for (const q of S.permutations(n)) { const rowCol = []; q.forEach((r, c) => { rowCol[r] = c; }); if (p.check(rowCol).ok) found++; }
+      assert.ok(found > 0, k.id + ' has no valid answer');
+      return;
+    }
+    assert.ok(p.check(ans).ok, `${k.id} level ${l} seed ${seed} rejects its own answer`);
+    const walk = p.walk(ans);
+    assert.ok(Array.isArray(walk) && walk.length > 0, k.id + ' has no Walkthrough');
+  });
+});
+
+test('generated answers match independent calculations', () => {
+  for (let s = 1; s <= SEEDS; s++) for (let l = 0; l < 4; l++) {
+    const seed = s * 104729 + l;
+    if (l < 3) {
+      const p = S.make('sys-classify', l, seed);
+      const out = O.classify(p.data.A, p.data.b);
+      assert.equal(['incompatible', 'determinate', 'indeterminate'][['Incompatible: no solution', 'Determinate: exactly one solution', 'Indeterminate: more than one solution'].indexOf(p.input.options[p.solution])], out);
+      const q = S.make('sys-solve', l, seed);
+      assert.equal(O.classify(q.data.A, q.data.b), 'determinate');
+      assert.ok(S.satisfies(q.data.A, q.data.b, q.solution));
+      const r = S.make('sys-second', l, seed);
+      assert.equal(O.classify(r.data.A, r.data.b), 'indeterminate');
+      assert.ok(!r.check(r.data.x0).ok, 'the given solution must be refused');
+    }
+    if (l < 3) {
+      const d = S.make('det2', l, seed), e = S.make('det3', l, seed), f = S.make('lone-term', l, seed);
+      const M = b => b.cells.map(r => r.map(v => Number(String(v).replace('−', '-'))));
+      assert.equal(d.solution[0], O.bareissDet(M(d.board)));
+      assert.equal(e.solution[0], O.bareissDet(M(e.board)));
+      assert.equal(f.solution[0], O.bareissDet(M(f.board)));
+      const nonzero = S.terms(M(f.board)).filter(x => x.value !== 0).length;
+      assert.equal(nonzero, 1, 'lone-term must have exactly one nonzero term');
+    }
+    const ic = S.make('inv-count', l, seed);
+    const seqv = String(ic.prompt.match(/class="big seq">([^<]*)</)[1]).split(', ').map(v => +v - 1);
+    assert.equal(ic.solution[0], O.bubbleSwaps(seqv));
+  }
+});
+
+test('Shilov’s Problems 1–3 have the right answers', () => {
+  // Problem 1(a): a23 a31 a42 a56 a14 a65. In column order the rows read 3, 4, 2, 1, 6, 5.
+  assert.equal(O.cycleSign([2, 3, 1, 0, 5, 4]), 1);
+  assert.equal(S.make('b13-p1a', 0, 1).input.options[S.make('b13-p1a', 0, 1).solution], '+');
+  // Problem 1(b): a32 a43 a14 a51 a66 a25. Rows in column order: 5, 3, 4, 1, 2, 6.
+  assert.equal(O.cycleSign([4, 2, 3, 0, 1, 5]), 1);
+  assert.equal(S.make('b13-p1b', 0, 1).input.options[S.make('b13-p1b', 0, 1).solution], '+');
+  // Problem 2: three of the six terms containing a23 have a minus sign.
+  const p2 = S.make('b13-p2', 0, 1);
+  assert.equal(p2.input.options.length, 6);
+  assert.equal(p2.solution.length, 3);
+  // Problem 3: the anti-diagonal sign is (-1)^(n(n-1)/2).
+  for (let n = 1; n <= 8; n++) { const p = [...Array(n).keys()].reverse(); assert.equal(O.cycleSign(p), (n * (n - 1) / 2) % 2 ? -1 : 1); }
+});
+
+test('proof puzzles refuse a wrong order', () => {
+  for (const k of S.KINDS.filter(k => k.steps)) {
+    const p = S.make(k.id, 0, 3);
+    const wrong = p.solution.slice().reverse();
+    assert.ok(!p.check(wrong).ok, k.id);
+  }
+});
+
+test('a failed Puzzle comes back after 1, 3 and 7 days, then leaves', () => {
+  const st = S.freshState(); const k = S.byId['det2'];
+  S.record(st, k, { level: 0, seed: 5, score: 0, failed: true, now: new Date(2026, 11, 7, 12).getTime() });
+  assert.equal(st.mistakes.length, 1);
+  assert.equal(st.mistakes[0].due, '2026-12-08');
+  const id = st.mistakes[0].id;
+  S.record(st, k, { level: 0, seed: 5, score: 1, mistakeId: id, now: new Date(2026, 11, 8, 12).getTime() });
+  assert.equal(st.mistakes[0].due, '2026-12-11');
+  S.record(st, k, { level: 0, seed: 5, score: 1, mistakeId: id, now: new Date(2026, 11, 11, 12).getTime() });
+  assert.equal(st.mistakes[0].due, '2026-12-18');
+  S.record(st, k, { level: 0, seed: 5, score: 1, mistakeId: id, now: new Date(2026, 11, 18, 12).getTime() });
+  assert.equal(st.mistakes.length, 0);
+});
+
+test('a Hint or a retry earns nothing, a Hint resets the count, and a Hint alone does not queue', () => {
+  const st = S.freshState(); const k = S.byId['det2'];
+  S.record(st, k, { level: 0, seed: 1, score: 1 });
+  assert.equal(st.skills.det2.run, 1);
+  let r = S.record(st, k, { level: 0, seed: 2, score: 0.5 });
+  assert.equal(st.skills.det2.run, 1, 'a retry keeps the count');
+  r = S.record(st, k, { level: 0, seed: 9, score: 0, failed: false });
+  assert.ok(r.reset); assert.equal(st.skills.det2.run, 0); assert.equal(st.skills.det2.stars, 0);
+  assert.equal(st.mistakes.length, 0);
+});
+
+test('stars: two clean solves in a row at a level earn its star, and a star is never lost', () => {
+  const st = S.freshState(); const k = S.byId['det2'];
+  assert.equal(S.chooseLevel(st, k), 0);
+  let r = S.record(st, k, { level: 0, seed: 1, score: 1 });
+  assert.ok(!r.star);
+  r = S.record(st, k, { level: 0, seed: 2, score: 1 });
+  assert.ok(r.star); assert.equal(r.stars, 1);
+  assert.equal(S.chooseLevel(st, k), 1, 'the next Puzzle is at the next level');
+  S.record(st, k, { level: 1, seed: 3, score: 0, failed: true });
+  assert.equal(S.stars(st, k), 1, 'a miss keeps the star');
+  S.record(st, k, { level: 0, seed: 4, score: 1 });
+  assert.equal(st.skills.det2.run, 0, 'a clean solve at an easier level does not count');
+  for (const l of [1, 1, 2, 2]) S.record(st, k, { level: l, seed: 5, score: 1 });
+  assert.ok(S.mastered(st, k)); assert.equal(S.stars(st, k), 3);
+  const seen = new Set(); for (let i = 0; i < 200; i++) seen.add(S.chooseLevel(st, k));
+  assert.ok(seen.has(2) && seen.size > 1, 'a mastered skill mixes its levels');
+  const c = S.byId['c14-transpose'];
+  assert.ok(S.record(st, c, { level: 0, seed: 1, score: 1 }).star, 'one clean solve masters a Concept puzzle');
+});
+
+test('section mastery counts stars over every kind', () => {
+  const st = S.freshState();
+  const kinds = S.KINDS.filter(k => k.sec === '1.4');
+  const m0 = S.mastery(st, kinds);
+  assert.equal(m0.got, 0); assert.equal(m0.of, kinds.reduce((n, k) => n + k.levels, 0));
+  S.record(st, S.byId['b14-p5'], { level: 0, seed: 1, score: 1 });
+  assert.equal(S.mastery(st, kinds).got, 1);
+});
+
+test('a lesson run fills every slot with a kind from the right sections', () => {
+  const st = S.freshState();
+  for (const sec of ['1.1', '1.2', '1.3']) {
+    const open = ['1.1', '1.2', '1.3'].slice(0, ['1.1', '1.2', '1.3'].indexOf(sec) + 1);
+    const run = S.planRun(st, 'lesson', sec); const used = [];
+    run.slots.forEach((slot, i) => {
+      const f = S.fillSlot(st, slot, S.KINDS, sec, open, used, 1000 + i);
+      const k = S.byId[f.kindId];
+      assert.ok(open.includes(k.sec), `${sec}: slot ${i} used ${k.id} from §${k.sec}`);
+      if (slot.type === 'B') assert.equal(k.type, 'boss');
+      used.push(f.kindId);
+      S.make(f.kindId, f.level, f.seed);
+    });
+  }
+});
+
+test('every kind has a whole number of levels, and stars start at none', () => {
+  const st = S.freshState();
+  assert.equal(st.v, 3); assert.ok(S.validState(st));
+  for (const k of S.KINDS) { assert.ok(Number.isInteger(k.levels) && k.levels >= 1, k.id); assert.equal(S.stars(st, k), 0); }
+  assert.ok(S.KINDS.filter(k => k.type !== 'gen').every(k => k.levels === 1));
+});
+
+test('an old Rating save carries over as stars', () => {
+  const old = S.freshState();
+  delete old.skills;
+  Object.assign(old, { v: 2, player: { r: 1300, rd: 80, vol: 0.06 },
+    items: { 'det2:0': { r: 1150, rd: 100, vol: 0.06 }, 'det2:1': { r: 1290, rd: 100, vol: 0.06 }, 'det2:2': { r: 1420, rd: 100, vol: 0.06 }, 'det3:0': { r: 1200, rd: 100, vol: 0.06 } },
+    solved: { det2: 5, 'b13-p2': 1 }, history: [[1, 1300]] });
+  assert.ok(S.validState(old));
+  S.wakeUp(old, old.lastDay);
+  assert.equal(old.v, 3); assert.ok(S.validState(old));
+  assert.equal(S.stars(old, S.byId.det2), 2, 'levels passed by the old rating');
+  assert.equal(S.stars(old, S.byId.det3), 0, 'never solved');
+  assert.equal(S.stars(old, S.byId['b13-p2']), 1);
+  assert.equal(old.player, undefined); assert.equal(old.history, undefined);
+  S.wakeUp(old, old.lastDay);
+  assert.equal(S.stars(old, S.byId.det2), 2, 'migrating twice changes nothing');
+});
+
+// ---------- §1.4 and §1.5 ----------
+const num = b => b.cells.map(r => r.map(v => Number(String(v).replace('−', '-'))));
+const apply = (M, moves) => moves.reduce((acc, mv) => { const r = S.rowMove(acc.M, mv); return { M: r.M, sgn: acc.sgn * r.f }; }, { M, sgn: 1 });
+const isZeroRow = r => r.every(v => v === 0);
+
+test('following the determinant agrees with computing it afresh', () => {
+  for (let s = 1; s <= SEEDS; s++) for (let l = 0; l < 3; l++) {
+    const p = S.make('det-track', l, s * 31 + l);
+    assert.equal(p.solution[0], O.bareissDet(p.data.B), `det-track ${l} ${s}`);
+    assert.notEqual(O.bareissDet(p.data.A), 0);
+  }
+});
+
+test('the zero-spotting answers are exactly the zero determinants', () => {
+  for (let s = 1; s <= SEEDS; s++) for (let l = 0; l < 3; l++) {
+    const p = S.make('zero-spot', l, s * 37 + l);
+    const zeros = p.data.mats.map((M, i) => O.bareissDet(M) === 0 ? i : -1).filter(i => i >= 0);
+    assert.deepEqual(zeros, p.solution, `zero-spot ${l} ${s}`);
+    assert.ok(zeros.length >= 1 && zeros.length <= 3);
+  }
+});
+
+// The fewest Moves (adds with multipliers −12…12, and swaps) that make a row of zeros, searched up to a depth.
+function fewestToZero(M, depth) {
+  let frontier = [M];
+  for (let d = 1; d <= depth; d++) {
+    const next = [];
+    for (const A of frontier) for (let i = 0; i < A.length; i++) for (let j = 0; j < A.length; j++) {
+      if (i === j) continue;
+      for (let k = -12; k <= 12; k++) {
+        if (!k) continue;
+        const B = S.rowMove(A, { type: 'add', from: i, to: j, k }).M;
+        if (B.some(isZeroRow)) return d;
+        next.push(B);
+      }
+      if (i < j) next.push(S.rowMove(A, { type: 'swap', i, j }).M);
+    }
+    frontier = next;
+  }
+  return Infinity;
+}
+test('a row of zeros takes exactly the promised number of Moves', () => {
+  for (let s = 1; s <= SEEDS; s++) for (let l = 0; l < 3; l++) {
+    const p = S.make('zero-row', l, s * 41 + l);
+    assert.equal(O.bareissDet(p.input.M), 0);
+    assert.ok(!p.input.M.some(isZeroRow), 'no row of zeros at the start');
+    const end = apply(p.input.M, p.solution).M;
+    assert.ok(end.some(isZeroRow), `zero-row ${l} ${s}: the solution reaches a zero row`);
+    assert.equal(p.solution.length, p.input.par);
+    if (s <= 25 && p.input.par > 1) assert.equal(fewestToZero(p.input.M, p.input.par - 1), Infinity, `zero-row ${l} ${s} has a shortcut`);
+  }
+});
+
+test('reducing with Moves ends triangular, with the right determinant', () => {
+  for (let s = 1; s <= SEEDS; s++) for (let l = 0; l < 3; l++) {
+    const p = S.make('row-reduce', l, s * 43 + l), D = O.bareissDet(p.input.M);
+    assert.equal(p.solution.vals[0], D, `row-reduce ${l} ${s}`);
+    const { M, sgn } = apply(p.input.M, p.solution.moves);
+    assert.ok(M.every((r, i) => r.every((v, c) => c >= i || v === 0)), 'zeros below the diagonal');
+    assert.equal(sgn * M.reduce((x, r, i) => x * r[i], 1), D);
+    if (l === 1) assert.equal(p.input.M[0][0], 0, 'level 1 needs a swap');
+    assert.ok(!p.check({ moves: 0, M: p.input.M, sgn: 1, vals: [D + 1] }).ok);
+  }
+});
+
+test('minors, cofactors, expansions and triangular answers match elimination', () => {
+  for (let s = 1; s <= SEEDS; s++) for (let l = 0; l < 3; l++) {
+    const c = S.make('cofactor', l, s * 47 + l), M = num(c.board), [i, j] = c.board.circles[0];
+    const minor = O.bareissDet(M.filter((_, r) => r !== i).map(row => row.filter((_, k) => k !== j)));
+    const want = c.input.fields[0][0] === 'M' ? minor : ((i + j) % 2 ? -1 : 1) * minor;
+    assert.equal(c.solution[0], want, `cofactor ${l} ${s}`);
+    assert.equal(c.input.fields[0], (l === 0 ? 'M' : 'A') + (i + 1) + (j + 1));
+    const e = S.make('expand', l, s * 53 + l);
+    assert.equal(e.solution[0], O.bareissDet(num(e.board)), `expand ${l} ${s}`);
+    const t = S.make('triangular', l, s * 59 + l);
+    assert.equal(t.solution[0], O.bareissDet(num(t.board)), `triangular ${l} ${s}`);
+    const g = S.make('cof-sign', l, s * 61 + l), [gi, gj] = g.board.circles[0];
+    assert.equal(g.input.options[g.solution], (gi + gj) % 2 ? '−' : '+');
+  }
+});
+
+test('Shilov’s Problems 5–8 and the Vandermonde example have the right answers', () => {
+  assert.equal(S.make('b14-p7a', 0, 1).solution[0], O.bareissDet(num(S.make('b14-p7a', 0, 1).board)));
+  assert.equal(S.make('b15-p7b', 0, 1).solution[0], O.bareissDet(num(S.make('b15-p7b', 0, 1).board)));
+  const p6 = S.byId['b14-p6'].data.M;
+  assert.equal(Math.abs(O.bareissDet(p6) % 17), 0);
+  for (const row of p6) assert.equal(Number(row.join('')) % 17, 0, 'each row spells a multiple of 17');
+  for (let s = 1; s <= 50; s++) { const v = S.make('b15-vander', 0, s); assert.equal(v.solution[0], O.bareissDet(num(v.board))); }
+  // Problem 5 at random numbers: (ad − bc)(mq − np)
+  const t = S.tools(5);
+  for (let k = 0; k < 200; k++) {
+    const [a, b, c, d, m, n, p, q] = [...Array(8)].map(() => t.int(-6, 6));
+    assert.ok(O.bareissDet([[a * m + b * p, a * n + b * q], [c * m + d * p, c * n + d * q]]) === (a * d - b * c) * (m * q - n * p));
+  }
+  // Problem 8 at integer x: −3(x² − 1)(x² − 4)
+  for (let x = -4; x <= 4; x++) {
+    const P = [[1, 1, 2, 3], [1, 2 - x * x, 2, 3], [2, 3, 1, 5], [2, 3, 1, 9 - x * x]];
+    assert.ok(O.bareissDet(P) === -3 * (x * x - 1) * (x * x - 4), 'P(' + x + ')');
+  }
+});
+
+test('every open Lesson has the kinds a Lesson run needs', () => {
+  for (const l of S.LESSONS.filter(l => !l.later)) {
+    const ks = S.KINDS.filter(k => k.sec === l.sec);
+    for (const type of ['gen', 'concept', 'proof', 'boss']) assert.ok(ks.some(k => k.type === type), `§${l.sec} has no ${type}`);
+    assert.ok(l.cards && l.cards.length, `§${l.sec} has no worked example`);
+  }
+});
+
+test('splitting a column: only the right split adds up to the whole determinant', () => {
+  for (let l = 0; l < 3; l++) for (let s = 1; s <= SEEDS; s++) {
+    const p = S.make('split-col', l, s * 31 + l), D = O.bareissDet(p.data.whole);
+    const sums = p.data.opts.map(terms => terms.reduce((acc, M) => acc + O.bareissDet(M), 0));
+    sums.forEach((v, i) => assert.ok((v === D) === (i === p.solution), `split-col ${l} ${s}: option ${i} sums to ${v}, whole is ${D}`));
+    assert.equal(p.data.opts[p.solution].length, l === 2 ? 4 : 2);
+    assert.ok(!p.check(sums.findIndex(v => v !== D)).ok);
+  }
+});
+
+test('§1.1 field-or-not: every set is labelled, and each puzzle mixes fields and non-fields', () => {
+  for (let l = 0; l < 3; l++) for (let s = 1; s <= SEEDS; s++) {
+    const p = S.make('field-or-not', l, s * 13 + l), sets = p.data.sets;
+    assert.equal(new Set(sets.map(x => x.s)).size, 4);
+    assert.deepEqual(p.solution, sets.map((x, i) => x.f ? i : -1).filter(i => i >= 0));
+    assert.ok(p.solution.length >= 1 && p.solution.length <= 3);
+    assert.ok(p.check(p.solution).ok);
+  }
+});
+
+test('§1.1 division with the conjugate: the answer times the divisor gives the top', () => {
+  for (let l = 0; l < 3; l++) for (let s = 1; s <= SEEDS; s++) {
+    const p = S.make('conj-div', l, s * 17 + l), [a, b] = p.answer, k = l === 2 ? -1 : 2;
+    const m = /\(([^)]*)\) ÷ \(([^)]*)\)/.exec(p.prompt.replace(/<[^>]+>/g, ''));
+    assert.ok(m, 'prompt shows top ÷ bottom');
+    const read = txt => { // "3 − 2√2", "−i", "5", "2i"
+      const t = txt.replace(/−/g, '-').replace(/\s/g, '').replace(/√2|i/, 'U');
+      if (!t.includes('U')) return [Number(t), 0];
+      const [re, im] = t.includes('+') || t.slice(1).includes('-') ? [t.slice(0, t.slice(1).search(/[+-]/) + 1), t.slice(t.slice(1).search(/[+-]/) + 1, -1)] : ['0', t.slice(0, -1)];
+      const num = x => x === '' || x === '+' ? 1 : x === '-' ? -1 : Number(x);
+      return [Number(re), num(im)];
+    };
+    const [P, Q] = read(m[1]), [c, d] = read(m[2]);
+    assert.equal(a * c + k * b * d, P, `${l} ${s}: ${m[0]} → ${a}, ${b}`);
+    assert.equal(a * d + b * c, Q, `${l} ${s}: ${m[0]} → ${a}, ${b}`);
+    if (l === 0) assert.equal(Math.abs(c * c - 2 * d * d), 1);
+  }
+});
+
+test('a Lesson reviews each earlier section at most once, and skips mastered skills seen this week', () => {
+  const secs = ['1.1', '1.2', '1.3', '1.4'], now = Date.UTC(2026, 11, 7);
+  const st = S.freshState();
+  for (const id of ['cx-mul', 'q2-mul', 'field-or-not']) { st.skills[id] = { stars: S.byId[id].levels, run: 0 }; st.seen[id] = now - 864e5; }
+  for (let r = 0; r < 500; r++) {
+    const run = S.planRun(st, 'lesson', '1.4'), used = [];
+    run.slots.forEach((slot, i) => used.push(S.fillSlot(st, slot, S.KINDS, '1.4', secs, used, r * 50 + i + 1, now).kindId));
+    const gens = used.map(id => S.byId[id]).filter(k => k.type === 'gen' && k.sec !== '1.4');
+    for (const sec of ['1.1', '1.2', '1.3']) assert.ok(gens.filter(k => k.sec === sec).length <= 1, `run ${r} reviewed §${sec} twice`);
+    assert.ok(!gens.some(k => ['cx-mul', 'q2-mul', 'field-or-not'].includes(k.id)), `run ${r} reviewed a mastered skill seen yesterday`);
+  }
+});

@@ -1,0 +1,1396 @@
+/* Shilov game content: Lessons §1.1–§1.5 and every kind of Puzzle in them.
+   Each kind makes an instance from (level, seed), so the same seed always gives the same Puzzle. */
+(function (root) {
+  'use strict';
+  const S = root.Shilov;
+  const { tools, inversionPairs, inversions, sign, permutations, terms, det, classify, satisfies, gcd } = S;
+
+  // ---------- writing maths as HTML ----------
+  const neg = v => (v < 0 ? '−' + (-v) : String(v));
+  const par = v => (v < 0 ? '(−' + (-v) + ')' : String(v));
+  const a = (i, j) => `<i>a</i><sub>${i}${j}</sub>`;                 // 1-based
+  const X = j => `<i>x</i><sub>${j + 1}</sub>`;                       // 0-based
+  const II = '<i>i</i>', R2 = '√2';
+  function lin(re, im, unit) {
+    if (im === 0) return neg(re);
+    const u = (Math.abs(im) === 1 ? '' : Math.abs(im)) + unit;
+    if (re === 0) return (im < 0 ? '−' : '') + u;
+    return neg(re) + (im < 0 ? ' − ' : ' + ') + u;
+  }
+  const term = cells => cells.map(([r, c]) => a(r + 1, c + 1)).join('');  // 0-based cells
+  const seq = p => p.map(v => v + 1).join(', ');
+  function eq(row, b) {
+    let s = '';
+    row.forEach((c, j) => {
+      if (c === 0) return;
+      const k = Math.abs(c) === 1 ? '' : Math.abs(c);
+      s += s ? (c < 0 ? ' − ' : ' + ') + k + X(j) : (c < 0 ? '−' : '') + k + X(j);
+    });
+    return (s || '0') + ' = ' + neg(b);
+  }
+  const sys = (A, b) => `<div class="sys">${A.map((r, i) => `<div>${eq(r, b[i])}</div>`).join('')}</div>`;
+  const dot = (r, x) => r.reduce((s, v, j) => s + v * x[j], 0);
+  const symBoard = (n, extra = {}) => Object.assign({ n, sym: true, cells: [...Array(n)].map((_, r) => [...Array(n)].map((_, c) => a(r + 1, c + 1))) }, extra);
+  const numBoard = (M, extra = {}) => Object.assign({ n: M.length, cells: M.map(r => r.map(neg)) }, extra);
+  const cellsOf = p => p.map((r, c) => [r, c]);                        // rows by column -> cells
+  const negSegs = p => inversionPairs(p).map(([i, j]) => [[p[i], i], [p[j], j]]);
+  const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
+  const parity = n => (n % 2 ? 'odd' : 'even');
+
+  // ---------- instance builders ----------
+  function keypad(o) {
+    return Object.assign({
+      input: { type: 'keypad', fields: o.fields },
+      check(ans) {
+        if (o.test) return o.test(ans);
+        const ok = ans.length === o.answer.length && ans.every((v, i) => v === o.answer[i]);
+        return { ok, why: ok ? '' : (o.diagnose && o.diagnose(ans)) || '' };
+      },
+      answerHTML: o.answerHTML || o.fields.map((f, i) => `${f} = ${neg(o.answer[i])}`).join(', '),
+      solution: o.answer
+    }, o);
+  }
+  function choice(o, seed) {
+    let order = o.options.map((_, i) => i);
+    if (!o.fixed) order = tools(seed ^ 0x5bd1e995).shuffle(order);
+    const correct = Array.isArray(o.correct) ? o.correct : [o.correct];
+    const shown = order.map(i => o.options[i]);
+    const right = order.map((i, k) => correct.includes(i) ? k : -1).filter(k => k >= 0);
+    return Object.assign({}, o, {
+      input: { type: 'choice', options: shown, multi: !!o.multi },
+      check(ans) {
+        const pick = [].concat(ans).slice().sort((x, y) => x - y);
+        const ok = pick.length === right.length && pick.every((v, i) => v === right[i]);
+        return { ok, why: ok ? '' : (o.diagnose && o.diagnose(pick.map(k => order[k]))) || '' };
+      },
+      answerHTML: right.map(k => shown[k]).join('<br>'),
+      solution: o.multi ? right : right[0]
+    });
+  }
+
+  const KINDS = [];
+  // levels: how many difficulty levels a kind has. Each level is one star of Mastery.
+  const kind = d => (KINDS.push(d), d);
+
+  // =====================================================================
+  // §1.1 Number fields
+  // =====================================================================
+  kind({
+    id: 'cx-mul', sec: '1.1', type: 'gen', name: 'Complex products', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      const f = () => level === 0 ? [t.int(1, 4), t.int(1, 4)] : level === 1 ? [t.nz(-5, 5), t.nz(-5, 5)] : [t.nz(-2, 2), t.nz(-2, 2)];
+      const fs = level === 2 ? [f(), f(), f()] : [f(), f()];
+      let [re, im] = fs[0]; const walk = [];
+      for (let k = 1; k < fs.length; k++) {
+        const [c, d] = fs[k], nre = re * c - im * d, nim = re * d + im * c;
+        walk.push({ html: `(${lin(re, im, II)})(${lin(c, d, II)})<br>= (${par(re)}·${par(c)} − ${par(im)}·${par(d)}) + (${par(re)}·${par(d)} + ${par(im)}·${par(c)})${II}<br>= ${lin(nre, nim, II)}` });
+        re = nre; im = nim;
+      }
+      walk.unshift({ html: `Multiply out and use ${II}² = −1: (<i>a</i> + <i>b</i>${II})(<i>c</i> + <i>d</i>${II}) = (<i>ac</i> − <i>bd</i>) + (<i>ad</i> + <i>bc</i>)${II}.` });
+      const [[p, q], [r, s]] = fs;
+      return keypad({
+        prompt: `Multiply, and write the result as <i>a</i> + <i>b</i>${II}.<div class="big">${fs.map(([x, y]) => '(' + lin(x, y, II) + ')').join('')}</div>`,
+        fields: ['a', 'b'], answer: [re, im], answerHTML: lin(re, im, II),
+        hint: `Multiply out like (<i>x</i> + <i>y</i>)(<i>z</i> + <i>w</i>), then replace ${II}² by −1.`,
+        diagnose: ans => fs.length === 2 && ans[0] === p * r + q * s ? `Your real part adds ${par(q)}·${par(s)}. Since ${II}² = −1, that product is subtracted.` : '',
+        walk: () => walk
+      });
+    }
+  });
+
+  kind({
+    id: 'q2-mul', sec: '1.1', type: 'gen', name: 'Products in a + b√2', levels: 2,
+    make(level, seed) {
+      const t = tools(seed), v = () => level === 0 ? t.int(1, 3) : t.nz(-4, 4);
+      const [p, q, r, s] = [v(), v(), v(), v()];
+      const re = p * r + 2 * q * s, im = p * s + q * r;
+      return keypad({
+        prompt: `Numbers <i>a</i> + <i>b</i>${R2} with rational <i>a</i>, <i>b</i> form a field. Multiply, and write the result in that form.<div class="big">(${lin(p, q, R2)})(${lin(r, s, R2)})</div>`,
+        fields: ['a', 'b'], answer: [re, im], answerHTML: lin(re, im, R2),
+        hint: `${R2}·${R2} = 2, so the product of the two ${R2} parts joins the plain number part, doubled.`,
+        diagnose: ans => ans[0] === p * r + q * s ? `${R2}·${R2} = 2, so ${par(q)}·${par(s)} counts twice in the number part.` : '',
+        walk: () => [
+          { html: `(<i>a</i> + <i>b</i>${R2})(<i>c</i> + <i>d</i>${R2}) = (<i>ac</i> + 2<i>bd</i>) + (<i>ad</i> + <i>bc</i>)${R2}` },
+          { html: `= (${par(p)}·${par(r)} + 2·${par(q)}·${par(s)}) + (${par(p)}·${par(s)} + ${par(q)}·${par(r)})${R2} = ${lin(re, im, R2)}` },
+          { html: 'The product stayed in the set, which is part of why this set is a field.' }
+        ]
+      });
+    }
+  });
+
+  // Which sets are number fields? Each set comes with the reason it passes or the one axiom it breaks.
+  const I_ = x => `<i>${x}</i>`, CB2 = '∛2', CB4 = '∛4';
+  const FIELD_SETS = [
+    [ // level 0: whole sets
+      { s: 'All rational numbers', f: 1, why: 'sums, differences, products and quotients of fractions are fractions' },
+      { s: 'All real numbers', f: 1, why: 'this is the field R' },
+      { s: 'All complex numbers', f: 1, why: 'this is the field C' },
+      { s: 'All integers', f: 0, why: '2 has no reciprocal: 1/2 is not an integer (axiom 8)' },
+      { s: 'The natural numbers 1, 2, 3, …', f: 0, why: 'there is no 0, and 1 − 2 = −1 is missing' },
+      { s: 'All positive rational numbers', f: 0, why: 'there is no 0, and 1 − 2 = −1 is missing' },
+      { s: 'The even integers', f: 0, why: '1 is odd, so there is no 1 (axiom 7)' },
+      { s: 'All irrational numbers', f: 0, why: `${R2} − ${R2} = 0 and ${R2} · ${R2} = 2 are rational, so they fall outside` }
+    ],
+    [ // level 1: a + b·(something)
+      { s: `${I_('a')} + ${I_('b')}${R2}, with ${I_('a')}, ${I_('b')} rational`, f: 1, why: `products stay in, and 1/(${I_('a')} + ${I_('b')}${R2}) = (${I_('a')} − ${I_('b')}${R2})/(${I_('a')}² − 2${I_('b')}²)` },
+      { s: `${I_('a')} + ${I_('b')}√3, with ${I_('a')}, ${I_('b')} rational`, f: 1, why: `products stay in, and 1/(${I_('a')} + ${I_('b')}√3) = (${I_('a')} − ${I_('b')}√3)/(${I_('a')}² − 3${I_('b')}²)` },
+      { s: `${I_('a')} + ${I_('b')}${II}, with ${I_('a')}, ${I_('b')} rational`, f: 1, why: `products stay in, and 1/(${I_('a')} + ${I_('b')}${II}) = (${I_('a')} − ${I_('b')}${II})/(${I_('a')}² + ${I_('b')}²)` },
+      { s: `${I_('a')} + ${I_('b')}${R2}, with ${I_('a')}, ${I_('b')} integers`, f: 0, why: `2 is in it, but 1/2 would need ${I_('a')} = 1/2 (axiom 8)` },
+      { s: `${I_('a')} + ${I_('b')}${II}, with ${I_('a')}, ${I_('b')} integers`, f: 0, why: `2 is in it, but 1/2 would need ${I_('a')} = 1/2 (axiom 8)` },
+      { s: `${I_('b')}${R2}, with ${I_('b')} rational`, f: 0, why: `there is no 1, and ${R2} · ${R2} = 2 is not of this form` },
+      { s: `${I_('a')} + ${I_('b')}${R2}, with ${I_('a')}, ${I_('b')} rational and ${I_('b')} ≥ 0`, f: 0, why: `${R2} is in it, but its negative −${R2} is not (axiom 4)` }
+    ],
+    [ // level 2: traps
+      { s: `${I_('a')} + ${I_('b')}√5, with ${I_('a')}, ${I_('b')} rational`, f: 1, why: `products stay in, and 1/(${I_('a')} + ${I_('b')}√5) = (${I_('a')} − ${I_('b')}√5)/(${I_('a')}² − 5${I_('b')}²)` },
+      { s: `${I_('a')} + ${I_('b')}${R2} + ${I_('c')}√3 + ${I_('d')}√6, all rational`, f: 1, why: `products of ${R2}, √3, √6 land back among them, such as ${R2} · √6 = 2√3, and reciprocals can be cleared one root at a time` },
+      { s: `${I_('a')} + ${I_('b')}${CB2} + ${I_('c')}${CB4}, all rational`, f: 1, why: `${CB2} · ${CB2} = ${CB4} and ${CB2} · ${CB4} = 2 land back in the set, and reciprocals exist too, though they take more work` },
+      { s: `${I_('a')} + ${I_('b')}${CB2}, with ${I_('a')}, ${I_('b')} rational`, f: 0, why: `${CB2} · ${CB2} = ${CB4}, which is not of this form` },
+      { s: `${I_('a')} + ${I_('b')}${R2} + ${I_('c')}√3, all rational`, f: 0, why: `${R2} · √3 = √6, which is not of this form` },
+      { s: `${I_('a')} + ${I_('b')}π, with ${I_('a')}, ${I_('b')} rational`, f: 0, why: 'π · π = π², which is not of this form' },
+      { s: 'Fractions whose denominator is odd', f: 0, why: 'sums and products stay in, but 2 has no reciprocal: 1/2 has an even denominator' }
+    ]
+  ];
+  kind({
+    id: 'field-or-not', sec: '1.1', type: 'gen', name: 'Field or not', levels: 3,
+    make(level, seed) {
+      const t = tools(seed), pool = FIELD_SETS.slice(0, level + 1).flat(), top = FIELD_SETS[level];
+      let sets;
+      do {
+        const fromTop = t.shuffle(top).slice(0, level ? 2 : 4);
+        sets = t.shuffle(fromTop.concat(t.shuffle(pool.filter(x => !fromTop.includes(x))).slice(0, 4 - fromTop.length)));
+      } while (!sets.some(x => x.f) || sets.every(x => x.f));
+      return choice({
+        prompt: 'With ordinary + and ×, which of these sets are number fields? Pick every one.', multi: true, fixed: true,
+        options: sets.map(x => x.s), correct: sets.map((x, i) => x.f ? i : -1).filter(i => i >= 0),
+        data: { sets },
+        diagnose: p => { const bad = sets.find((x, i) => !x.f && p.includes(i)), miss = sets.find((x, i) => x.f && !p.includes(i)); return bad ? `${bad.s} is not a field: ${bad.why}.` : miss ? `${miss.s} is a field: ${miss.why}.` : ''; },
+        hint: 'For each set, try to step outside it: add, subtract, multiply or divide two of its numbers. A field never lets you out. Check that 0 and 1 are in it too.',
+        walk: () => sets.map(x => ({ html: `<b>${x.s}</b>: ${x.f ? 'a field' : 'not a field'}. ${x.why[0].toUpperCase() + x.why.slice(1)}.` }))
+      }, seed);
+    }
+  });
+
+  // Division by the conjugate (§1.11: β/α is β times the reciprocal of α).
+  kind({
+    id: 'conj-div', sec: '1.1', type: 'gen', name: 'Divide with the conjugate', levels: 3,
+    make(level, seed) {
+      const t = tools(seed), cx = level === 2, U = cx ? II : R2, k = cx ? -1 : 2; // U² = k
+      let a, b, c, d, n;
+      do {
+        if (level === 0) [c, d] = t.pick([[1, 1], [3, 2], [1, -1], [3, -2], [-1, 1], [7, 5]]);
+        else { c = t.nz(-4, 4); d = t.nz(-3, 3); }
+        a = t.int(-4, 4); b = t.int(-4, 4); n = c * c - k * d * d;
+      } while ((a === 0 && b === 0) || n === 0 || (level === 1 && Math.abs(n) === 1));
+      const P = a * c + k * b * d, Q = a * d + b * c;       // top = (a + bU)(c + dU)
+      const X = P * c - k * Q * d, Y = Q * c - P * d;       // top times the conjugate c − dU
+      return keypad({
+        prompt: `Divide, and write the result as <i>a</i> + <i>b</i>${U}.<div class="big">(${lin(P, Q, U)}) ÷ (${lin(c, d, U)})</div>`,
+        fields: ['a', 'b'], answer: [a, b], answerHTML: lin(a, b, U),
+        hint: `Multiply the top and the bottom by ${lin(c, -d, U)}. The bottom becomes ${par(c)}² ${cx ? '+ ' : '− 2·'}${par(d)}², a plain number.`,
+        diagnose: ans => ans[0] === X && ans[1] === Y && n !== 1 ? `Close: that is the top after multiplying by the conjugate. Now divide by the bottom, ${neg(n)}.` : '',
+        walk: () => [
+          { html: `Multiply the top and the bottom by the conjugate ${lin(c, -d, U)}. The bottom becomes (${lin(c, d, U)})(${lin(c, -d, U)}) = ${par(c)}² ${cx ? '+ ' : '− 2·'}${par(d)}² = ${neg(n)}.` },
+          { html: `The top becomes (${lin(P, Q, U)})(${lin(c, -d, U)}) = ${lin(X, Y, U)}.` },
+          { html: `Divide both parts by ${neg(n)}: ${lin(a, b, U)}. Check: (${lin(a, b, U)})(${lin(c, d, U)}) = ${lin(P, Q, U)}.` }
+        ]
+      });
+    }
+  });
+
+  const concept = d => kind(Object.assign({ type: 'concept', levels: 1, hint: 'Try to break each choice with one small example. The one you cannot break is the answer.', make(level, seed) { return choice(Object.assign({ walk: () => [{ html: d.explain }], hint: 'Try to break each choice with one small example. The one you cannot break is the answer.' }, d), seed); } }, d));
+  const proofOrder = d => kind(Object.assign({ type: d.boss ? 'boss' : 'proof', levels: 1, make(level, seed) {
+    const t = tools(seed); let shown;
+    do shown = t.perm(d.steps.length); while (shown.every((v, i) => v === i));
+    const alts = d.alts || [d.steps.map((_, i) => i)];
+    return {
+      prompt: d.prompt, hint: d.hint, explain: d.explain,
+      input: { type: 'order', steps: shown.map(i => d.steps[i]), ids: shown },
+      check(ans) { const ok = alts.some(o => o.length === ans.length && o.every((v, i) => v === ans[i])); return { ok, why: '' }; },
+      answerHTML: '<ol>' + d.steps.map(s => `<li>${s}</li>`).join('') + '</ol>',
+      solution: alts[0],
+      walk(ans) {
+        const k = ans ? ans.findIndex((v, i) => v !== alts[0][i]) : -1;
+        return [{ html: (k >= 0 ? `Your proof went off at step ${k + 1}. ` : '') + 'Here is the proof in order:' + '<ol>' + d.steps.map((s, i) => `<li${i === k ? ' class="off"' : ''}>${s}</li>`).join('') + '</ol>' }, { html: d.explain }];
+      }
+    };
+  } }, d));
+  const proofLine = d => kind(Object.assign({ type: 'proof', levels: 1, make() {
+    return {
+      prompt: d.prompt, hint: d.hint, explain: d.explain,
+      input: { type: 'line', lines: d.lines },
+      check(ans) { return { ok: ans === d.wrong, why: '' }; },
+      answerHTML: 'Line ' + (d.wrong + 1) + ': ' + d.lines[d.wrong], solution: d.wrong,
+      walk: () => [{ html: '<ol>' + d.lines.map((s, i) => `<li${i === d.wrong ? ' class="off"' : ''}>${s}</li>`).join('') + '</ol>' }, { html: d.explain }]
+    };
+  } }, d));
+  const proofNext = d => kind(Object.assign({ type: 'proof', levels: 1, make(level, seed) {
+    return choice(Object.assign({ walk: () => [{ html: d.explain }], hint: 'A step may only use the axioms and what is already written. Which choice does that, and finishes the claim?' }, d), seed);
+  } }, d));
+
+  concept({
+    id: 'c11-int', sec: '1.1', name: 'Integers',
+    prompt: 'Do the integers …, −2, −1, 0, 1, 2, … form a number field?',
+    options: ['Yes', 'No: there is no zero', 'No: 2 has no reciprocal among the integers', 'No: multiplication is not commutative'],
+    correct: 2, explain: 'Axiom 8 asks for a γ with 2γ = 1. That γ is 1/2, which is not an integer. Everything else holds.'
+  });
+  concept({
+    id: 'c11-even', sec: '1.1', name: 'Even integers',
+    prompt: 'Do the even integers …, −2, 0, 2, 4, … with ordinary + and × form a number field?',
+    options: ['Yes', 'No: the sum of two even numbers can be odd', 'No: there is no 1 (axiom 7)', 'No: there is no 0 (axiom 3)'],
+    correct: 2, explain: 'Sums and products of even numbers stay even, and 0 is even. But 1 is odd, so axiom 7 fails.'
+  });
+  concept({
+    id: 'c11-sqrt2', sec: '1.1', name: 'a + b√2',
+    prompt: `Do the numbers <i>a</i> + <i>b</i>${R2}, with <i>a</i> and <i>b</i> rational, form a number field?`,
+    options: ['Yes', 'No: a product can leave the set', `No: 1 + ${R2} has no reciprocal in the set`, 'No: there is no 1'],
+    correct: 0, explain: `Products stay in: (<i>a</i> + <i>b</i>${R2})(<i>c</i> + <i>d</i>${R2}) = (<i>ac</i> + 2<i>bd</i>) + (<i>ad</i> + <i>bc</i>)${R2}. Reciprocals stay in: 1/(<i>a</i> + <i>b</i>${R2}) = (<i>a</i> − <i>b</i>${R2})/(<i>a</i>² − 2<i>b</i>²), and <i>a</i>² ≠ 2<i>b</i>² because ${R2} is irrational. For example 1/(1 + ${R2}) = −1 + ${R2}.`
+  });
+  concept({
+    id: 'c11-two', sec: '1.1', name: 'A two-element system',
+    prompt: 'Take two numbers N and E with N + N = N, N + E = E, E + E = N, N times anything = N, and E · E = E. Is this a number field in Shilov’s sense?',
+    options: ['Yes: all nine axioms hold', 'No: E has no reciprocal', 'No: here 1 + 1 = 0, and Shilov requires 1, 1 + 1, 1 + 1 + 1, … to be nonzero', 'No: addition is not associative'],
+    correct: 2, explain: 'N plays 0 and E plays 1, and the nine axioms do hold. But E + E = N says 1 + 1 = 0. Shilov rules such systems out on page 2: natural numbers must be nonzero.'
+  });
+  concept({
+    id: 'c11-rationals', sec: '1.1', name: 'Rationals inside every field',
+    prompt: 'Why does every number field contain a copy of the rational numbers?',
+    options: ['It contains 1, so 1 + 1, 1 + 1 + 1, … (all nonzero), their negatives, 0, and every quotient p/q', 'Every number field is part of the real numbers', 'The axioms list the rationals by name', 'It does not: some number fields have no 1'],
+    correct: 0, explain: 'Axiom 7 gives 1. Adding it to itself gives the natural numbers, nonzero by Shilov’s rule. Negatives give the integers, and quotients give every p/q.'
+  });
+  concept({
+    id: 'c11-roots', sec: '1.1', name: 'z² + 1 = 0',
+    prompt: 'In which field does <i>z</i>² + 1 = 0 have a solution?',
+    options: ['Both R and C', 'Only C', 'Only R', 'Neither'],
+    correct: 1, explain: `A real square is never negative, so no real <i>z</i> works. In C, <i>z</i> = ${II} works, since ${II}² = −1. By the fundamental theorem of algebra, every such equation has a root in C.`
+  });
+  proofOrder({
+    id: 'p11-zero', sec: '1.1', name: 'α·0 = 0',
+    prompt: 'Put the steps in order to prove that α·0 = 0 for every α in a field <i>K</i>.',
+    steps: ['0 + 0 = 0, by axiom 3 with α = 0.', 'Multiply by α: α·0 = α·(0 + 0).', 'By axiom 9, α·(0 + 0) = α·0 + α·0.', 'So α·0 = α·0 + α·0.', 'Add the negative of α·0 to both sides (axiom 4).', 'The left side becomes 0 and the right side becomes α·0 (axioms 2, 4, 3). So 0 = α·0.'],
+    hint: 'Start from a fact about 0 alone, then bring α in.',
+    explain: 'The trick is to write 0 as 0 + 0 and let distributivity split it. Nothing about “zero times anything” is an axiom; it has to be proved.'
+  });
+  proofLine({
+    id: 'p11-nodiv', sec: '1.1', name: 'αβ = 0',
+    prompt: 'This proof that “if αβ = 0, then α = 0 or β = 0” has one wrong line. Tap it.',
+    lines: ['Suppose αβ = 0 and α ≠ 0. We show β = 0.', 'By axiom 8 there is a γ with α + γ = 1.', 'Then β = 1·β, by axiom 7.', '1·β = (γα)β, since αγ = γα (axiom 5).', '(γα)β = γ(αβ), by axiom 6.', 'γ(αβ) = γ·0 = 0.'],
+    wrong: 1, hint: 'Check which axiom each line quotes, and whether it says what that axiom says.',
+    explain: 'Axiom 8 gives a reciprocal: a γ with αγ = 1. A sum α + γ is about axiom 4, the negative, and that gives 0, not 1.'
+  });
+  proofNext({
+    id: 'p11-unique', sec: '1.1', name: 'Only one zero',
+    prompt: 'Suppose 0 and 0′ both satisfy axiom 3: 0 + α = α and 0′ + α = α for every α. So far: <b>0′ = 0 + 0′</b> (axiom 3 for 0, with α = 0′). Which step finishes the proof?',
+    options: ['0 + 0′ = 0′ + 0 by axiom 1, and 0′ + 0 = 0 by axiom 3 for 0′ with α = 0. So 0′ = 0.', '0 + 0′ = 0, because zero times anything is zero.', '0′ = 0, because both are called zero.'],
+    correct: 0, explain: 'Each zero is used once on the other: 0′ = 0 + 0′ = 0′ + 0 = 0. The second option mixes up + and ×, and the third proves nothing.'
+  });
+  kind({
+    id: 'b11-recip', sec: '1.1', type: 'boss', name: 'A reciprocal in a + b√2', levels: 1,
+    make(level, seed) {
+      const [p, q] = tools(seed).pick([[3, 2], [1, 1], [7, 5], [17, 12]]);
+      const nrm = p * p - 2 * q * q, re = p / nrm, im = -q / nrm;
+      return keypad({
+        prompt: `In the field of numbers <i>a</i> + <i>b</i>${R2}, find the reciprocal of <span class="big-in">${lin(p, q, R2)}</span>. Write it as <i>a</i> + <i>b</i>${R2}.`,
+        fields: ['a', 'b'], answer: [re, im], answerHTML: lin(re, im, R2),
+        hint: `Multiply top and bottom by ${lin(p, -q, R2)}.`,
+        diagnose: ans => ans[0] === p && ans[1] === -q && nrm === -1 ? `Close: (${lin(p, q, R2)})(${lin(p, -q, R2)}) = ${neg(nrm)}, so divide by that too.` : '',
+        walk: () => [
+          { html: `1/(${lin(p, q, R2)}) = (${lin(p, -q, R2)}) / ((${lin(p, q, R2)})(${lin(p, -q, R2)}))` },
+          { html: `The bottom is ${p}² − 2·${q}² = ${neg(nrm)}, a plain rational number.` },
+          { html: `So the reciprocal is ${lin(re, im, R2)}. Check: (${lin(p, q, R2)})(${lin(re, im, R2)}) = 1.` }
+        ]
+      });
+    }
+  });
+
+  // =====================================================================
+  // §1.2 Systems of linear equations
+  // =====================================================================
+  const OUTCOMES = ['Incompatible: no solution', 'Determinate: exactly one solution', 'Indeterminate: more than one solution'];
+  const OUT_KEYS = ['incompatible', 'determinate', 'indeterminate'];
+  function failingEq(A, b, x) {
+    const i = A.findIndex((r, k) => dot(r, x) !== b[k]);
+    return i < 0 ? '' : `With your values, equation ${i + 1} gives ${neg(dot(A[i], x))}, not ${neg(b[i])}.`;
+  }
+
+  kind({
+    id: 'sys-classify', sec: '1.2', type: 'gen', name: 'Classify a system', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      const want = t.pick(OUT_KEYS);
+      let A, b, story;
+      const twoByTwo = () => { let M; do M = [[t.nz(-5, 5), t.int(-5, 5)], [t.int(-5, 5), t.nz(-5, 5)]]; while (M[0][0] * M[1][1] - M[0][1] * M[1][0] === 0); return M; };
+      if (want === 'determinate' && level < 2) {
+        A = twoByTwo(); const x = [t.int(-4, 4), t.int(-4, 4)]; b = A.map(r => dot(r, x));
+        story = `${a(1, 1)}${a(2, 2)} − ${a(2, 1)}${a(1, 2)} = ${neg(A[0][0] * A[1][1] - A[1][0] * A[0][1])} ≠ 0, so there is exactly one solution: ${X(0)} = ${neg(x[0])}, ${X(1)} = ${neg(x[1])}.`;
+      } else if (level < 2 || (level === 2 && want !== 'determinate' && t.r() < 0.5)) {
+        const base = [t.nz(-4, 4), t.nz(-4, 4)], m = level === 0 ? 1 : t.pick([1, 2, -1]), k = level === 0 ? t.pick([1, 2, 3]) : t.pick([2, 3, -2, -3]);
+        const c = t.int(-6, 6), off = want === 'incompatible' ? t.nz(-3, 3) : 0;
+        A = [base.map(v => v * m), base.map(v => v * k)]; b = [c * m, c * k + off];
+        const g = gcd(k, m), rk = (m < 0 ? -k : k) / g, rm = Math.abs(m) / g;
+        story = `The left side of equation 2 is ${rm === 1 ? neg(rk) : neg(rk) + '/' + rm} times the left side of equation 1.` +(off ? ` The right side would have to be ${neg(c * k)}, but it is ${neg(c * k + off)}: no numbers can do both.` : ' The right sides match the same way, so the equations say the same thing, and many pairs work.');
+      } else if (want === 'indeterminate') {
+        const r1 = [t.nz(-3, 3), t.int(-3, 3), t.nz(-3, 3)]; let r2;
+        do r2 = [t.int(-3, 3), t.nz(-3, 3), t.int(-3, 3)]; while (r1[1] * r2[2] - r1[2] * r2[1] === 0 && r1[0] * r2[2] - r1[2] * r2[0] === 0 && r1[0] * r2[1] - r1[1] * r2[0] === 0);
+        const x = [t.int(-3, 3), t.int(-3, 3), t.int(-3, 3)]; A = [r1, r2]; b = A.map(r => dot(r, x));
+        story = `Two equations, three unknowns, and the system has a solution, (${x.map(neg).join(', ')}). The equations are not multiples of each other, so one unknown can be chosen freely: there are many solutions.`;
+      } else {
+        const M = twoByTwo(), x = [t.int(-3, 3), t.int(-3, 3)], l = [t.nz(-2, 2), t.nz(-2, 2)];
+        const r3 = [l[0] * M[0][0] + l[1] * M[1][0], l[0] * M[0][1] + l[1] * M[1][1]];
+        A = [...M, r3]; b = A.map(r => dot(r, x));
+        const off = want === 'incompatible' ? t.nz(-3, 3) : 0; b[2] += off;
+        story = `Equations 1 and 2 alone give ${X(0)} = ${neg(x[0])}, ${X(1)} = ${neg(x[1])}. Equation 3's left side is then ${neg(dot(r3, x))}` + (off ? `, but its right side is ${neg(b[2])}. No solution.` : ', which matches. One solution.');
+      }
+      const out = classify(A, b);
+      return Object.assign(choice({
+        prompt: 'Is this system incompatible, determinate or indeterminate?' + sys(A, b),
+        options: OUTCOMES, correct: OUT_KEYS.indexOf(out), fixed: true,
+        hint: A.length === 2 && A[0].length === 2 ? 'Compare the two left sides. Is one a multiple of the other?' : 'Solve two of the equations, then test the rest.',
+        walk: () => [{ html: story }, { html: 'So it is ' + OUTCOMES[OUT_KEYS.indexOf(out)].toLowerCase() + '.' }]
+      }, seed), { data: { A, b } });
+    }
+  });
+
+  kind({
+    id: 'sys-solve', sec: '1.2', type: 'gen', name: 'Solve a system', levels: 3,
+    make(level, seed) {
+      const t = tools(seed), n = level === 2 ? 3 : 2, lim = level === 0 ? 4 : level === 1 ? 9 : 3;
+      let A; do A = [...Array(n)].map(() => [...Array(n)].map(() => t.int(-lim, lim))); while (det(A) === 0);
+      const x = [...Array(n)].map(() => t.int(-5, 5)), b = A.map(r => dot(r, x));
+      const D = det(A);
+      const walk = n === 2 ? [
+        { html: `Shilov's formulas (p. 7): ${X(0)} = (<i>b</i><sub>1</sub>${a(2, 2)} − <i>b</i><sub>2</sub>${a(1, 2)}) / (${a(1, 1)}${a(2, 2)} − ${a(2, 1)}${a(1, 2)}), ${X(1)} = (${a(1, 1)}<i>b</i><sub>2</sub> − ${a(2, 1)}<i>b</i><sub>1</sub>) / (same).` },
+        { html: `Bottom: ${par(A[0][0])}·${par(A[1][1])} − ${par(A[1][0])}·${par(A[0][1])} = ${neg(D)}.` },
+        { html: `${X(0)} = (${par(b[0])}·${par(A[1][1])} − ${par(b[1])}·${par(A[0][1])}) / ${par(D)} = ${neg(b[0] * A[1][1] - b[1] * A[0][1])} / ${par(D)} = ${neg(x[0])}` },
+        { html: `${X(1)} = (${par(A[0][0])}·${par(b[1])} − ${par(A[1][0])}·${par(b[0])}) / ${par(D)} = ${neg(A[0][0] * b[1] - A[1][0] * b[0])} / ${par(D)} = ${neg(x[1])}` }
+      ] : [
+        { html: 'Use one equation to remove ' + X(0) + ' from the other two, solve the 2-by-2 system that is left, then substitute back.' },
+        { html: `The answer is ${x.map((v, j) => X(j) + ' = ' + neg(v)).join(', ')}. Check: ` + A.map((r, i) => `equation ${i + 1} gives ${neg(dot(r, x))}`).join(', ') + '.' }
+      ];
+      return keypad({
+        prompt: 'This system is determinate. Find its solution.' + sys(A, b),
+        fields: x.map((_, j) => 'x' + (j + 1)), answer: x,
+        answerHTML: x.map((v, j) => X(j) + ' = ' + neg(v)).join(', '),
+        hint: n === 2 ? 'Multiply the equations so one unknown has opposite coefficients, then add.' : 'Remove one unknown first, using one equation in the other two.',
+        diagnose: ans => failingEq(A, b, ans), walk: () => walk, data: { A, b }
+      });
+    }
+  });
+
+  kind({
+    id: 'sys-second', sec: '1.2', type: 'gen', name: 'Find a second solution', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      let A, b, x0, dir;
+      if (level < 2) {
+        const p = t.nz(-4, 4), q = t.nz(-4, 4), m = t.pick([1, 2, -1]), k = t.pick([2, 3, -2]), g = gcd(p, q);
+        A = [[p * m, q * m], [p * k, q * k]];
+        x0 = level === 0 ? [0, 0] : [t.int(-4, 4), t.int(-4, 4)];
+        b = A.map(r => dot(r, x0)); dir = [q / g, -p / g];
+      } else {
+        let r1, r2, cr;
+        do { r1 = [t.nz(-3, 3), t.int(-3, 3), t.int(-3, 3)]; r2 = [t.int(-3, 3), t.nz(-3, 3), t.int(-3, 3)]; cr = [r1[1] * r2[2] - r1[2] * r2[1], r1[2] * r2[0] - r1[0] * r2[2], r1[0] * r2[1] - r1[1] * r2[0]]; } while (cr.every(v => v === 0));
+        const g = gcd(gcd(cr[0], cr[1]), cr[2]);
+        A = [r1, r2]; x0 = [t.int(-3, 3), t.int(-3, 3), t.int(-3, 3)]; b = A.map(r => dot(r, x0)); dir = cr.map(v => v / g);
+      }
+      const x1 = x0.map((v, j) => v + dir[j]);
+      const fmt = x => '(' + x.map(neg).join(', ') + ')';
+      return keypad({
+        prompt: `This system has the solution ${x0.map((v, j) => X(j) + ' = ' + neg(v)).join(', ')}. Find a different one.` + sys(A, b),
+        fields: x0.map((_, j) => 'x' + (j + 1)), answer: x1,
+        answerHTML: 'For example ' + fmt(x1) + '. Any ' + fmt(x0) + ' + <i>t</i>·' + fmt(dir) + ' works.',
+        test(ans) {
+          if (!satisfies(A, b, ans)) return { ok: false, why: failingEq(A, b, ans) };
+          if (ans.every((v, j) => v === x0[j])) return { ok: false, why: 'That is the solution you were given. Find another.' };
+          return { ok: true, why: '' };
+        },
+        hint: `Look for a change in the unknowns that leaves every left side the same, then add it to ${fmt(x0)}.`,
+        walk: () => [
+          { html: `Changing the unknowns by ${fmt(dir)} changes the left sides by ${A.map(r => neg(dot(r, dir))).join(' and ')}: nothing.` },
+          { html: `So ${fmt(x0)} + ${fmt(dir)} = ${fmt(x1)} is another solution, and so is ${fmt(x0)} + <i>t</i>·${fmt(dir)} for every <i>t</i>.` }
+        ], data: { A, b, x0 }
+      });
+    }
+  });
+
+  concept({
+    id: 'c12-homog', sec: '1.2', name: 'Homogeneous systems',
+    prompt: 'Every constant term <i>b</i><sub><i>i</i></sub> of a system is 0. Can the system be incompatible?',
+    options: ['No: all unknowns = 0 is always a solution', 'Yes, if there are more equations than unknowns', 'Yes, if two equations contradict each other'],
+    correct: 0, explain: 'Putting every unknown equal to 0 makes every left side 0, which equals every right side. So such a system always has at least that solution.'
+  });
+  concept({
+    id: 'c12-many', sec: '1.2', name: 'Two solutions means many',
+    prompt: 'A system has two different solutions. How many does it have?',
+    options: ['Infinitely many', 'Exactly two', 'It depends on how many equations there are'],
+    correct: 0, explain: 'If c⁽¹⁾ and c⁽²⁾ are solutions, so is c⁽¹⁾ + <i>t</i>(c⁽²⁾ − c⁽¹⁾) for every <i>t</i>. A number field contains the rationals, so there are infinitely many choices of <i>t</i>.'
+  });
+  concept({
+    id: 'c12-tall', sec: '1.2', name: 'More equations than unknowns',
+    prompt: 'A system has more equations than unknowns. Can it be determinate?',
+    options: [`Yes, for example ${X(0)} = 1, ${X(1)} = 2, ${X(0)} + ${X(1)} = 3`, 'No: too many equations always contradict each other', 'No: it must be indeterminate'],
+    correct: 0, explain: 'Extra equations can repeat what the others already say. Then the solution stays unique.'
+  });
+  proofOrder({
+    id: 'p12-many', sec: '1.2', name: 'Two solutions give infinitely many',
+    prompt: 'Put the steps in order to prove that a system with two different solutions has infinitely many.',
+    steps: ['Let c⁽¹⁾ and c⁽²⁾ be two different solutions, and <i>t</i> any number in <i>K</i>.', 'Put <i>x</i><sub><i>j</i></sub> = <i>c</i><sub><i>j</i></sub>⁽¹⁾ + <i>t</i>(<i>c</i><sub><i>j</i></sub>⁽²⁾ − <i>c</i><sub><i>j</i></sub>⁽¹⁾) into equation <i>i</i>.', 'Expanding gives Σ<sub><i>j</i></sub> <i>a</i><sub><i>ij</i></sub><i>c</i><sub><i>j</i></sub>⁽¹⁾ + <i>t</i>(Σ<sub><i>j</i></sub> <i>a</i><sub><i>ij</i></sub><i>c</i><sub><i>j</i></sub>⁽²⁾ − Σ<sub><i>j</i></sub> <i>a</i><sub><i>ij</i></sub><i>c</i><sub><i>j</i></sub>⁽¹⁾).', 'Both are solutions, so this is <i>b</i><sub><i>i</i></sub> + <i>t</i>(<i>b</i><sub><i>i</i></sub> − <i>b</i><sub><i>i</i></sub>) = <i>b</i><sub><i>i</i></sub>. Every equation holds.', 'Different <i>t</i> give different solutions, because c⁽²⁾ − c⁽¹⁾ is not all zeros, and <i>K</i> has infinitely many numbers.'],
+    hint: 'Build a whole line of candidate solutions first, then check one equation.',
+    explain: 'The idea: the difference of two solutions changes no left side, so you can add any multiple of it.'
+  });
+  kind({
+    id: 'b12-fixed', sec: '1.2', type: 'boss', name: 'Three equations, a free unknown', levels: 1,
+    make() {
+      const A = [[1, 1, 1], [1, -1, 2], [2, 0, 3]], b = [6, 5, 11];
+      return keypad({
+        prompt: `This system is indeterminate. Find the solution with ${X(2)} = 1.` + sys(A, b),
+        fields: ['x1', 'x2'], answer: [4, 1], answerHTML: `${X(0)} = 4, ${X(1)} = 1`,
+        hint: 'Equation 3 is the sum of equations 1 and 2, so it adds nothing. Put x₃ = 1 into the first two.',
+        diagnose: ans => failingEq(A, b, [...ans, 1]),
+        walk: () => [
+          { html: 'Equation 1 + equation 2 = equation 3, so only two equations really count. That is why one unknown is free.' },
+          { html: `With ${X(2)} = 1: ${X(0)} + ${X(1)} = 5 and ${X(0)} − ${X(1)} = 3. Adding gives 2${X(0)} = 8.` },
+          { html: `So ${X(0)} = 4, ${X(1)} = 1. Check equation 3: 2·4 + 3·1 = 11.` }
+        ]
+      });
+    }
+  });
+  kind({
+    id: 'b12-which', sec: '1.2', type: 'boss', name: 'Which are incompatible', levels: 1,
+    make(level, seed) {
+      const S4 = [
+        [[[1, 2], [2, 4]], [3, 7]],
+        [[[1, 2], [2, 4]], [3, 6]],
+        [[[1, 1], [1, -1], [3, 1]], [2, 0, 5]],
+        [[[1, 1, 1], [1, -1, 0]], [1, 0]]
+      ];
+      const correct = S4.map(([A, b], i) => classify(A, b) === 'incompatible' ? i : -1).filter(i => i >= 0);
+      return choice({
+        prompt: 'Select every incompatible system.', multi: true, fixed: true,
+        options: S4.map(([A, b]) => sys(A, b)), correct,
+        hint: 'Two of the four have no solution. For the three-equation system, solve two equations and test the third.',
+        walk: () => [
+          { html: '(1) Doubling equation 1 gives 2x₁ + 4x₂ = 6, not 7: incompatible.' },
+          { html: '(2) Equation 2 is exactly twice equation 1: indeterminate.' },
+          { html: '(3) The first two give x₁ = x₂ = 1, but then 3x₁ + x₂ = 4, not 5: incompatible.' },
+          { html: '(4) Two equations, three unknowns, and x₁ = x₂ = 1/2, x₃ = 0 works: indeterminate.' }
+        ]
+      }, seed);
+    }
+  });
+
+  // =====================================================================
+  // §1.3 Determinants of order n
+  // =====================================================================
+  function nonIdentity(t, n, minInv = 1) { let p; do p = t.perm(n); while (inversions(p) < minInv); return p; }
+
+  kind({
+    id: 'inv-count', sec: '1.3', type: 'gen', name: 'Count inversions', levels: 4,
+    make(level, seed) {
+      const t = tools(seed), n = [4, 5, 6, 7][level], p = nonIdentity(t, n, 2), N = inversions(p);
+      const each = p.map((v, i) => p.slice(i + 1).filter(w => w < v).length);
+      return keypad({
+        prompt: `How many inversions are there in this sequence?<div class="big seq">${seq(p)}</div>`,
+        fields: ['N'], answer: [N], answerHTML: `<i>N</i>(${seq(p)}) = ${N}`,
+        hint: 'For each number, count the smaller numbers to its right. Add those counts.',
+        diagnose: ans => ans[0] === n * (n - 1) / 2 - N ? 'You counted the pairs that are in order. An inversion is a larger number before a smaller one.' : '',
+        walk: () => [
+          { html: 'For each number, the smaller numbers to its right: ' + p.map((v, i) => `${v + 1}: ${each[i]}`).join(', ') + '.' },
+          { html: `<i>N</i>(${seq(p)}) = ${each.join(' + ')} = ${N}` }
+        ]
+      });
+    }
+  });
+
+  kind({
+    id: 'inv-sort', sec: '1.3', type: 'gen', name: 'Sort with fewest swaps', levels: 3,
+    make(level, seed) {
+      const t = tools(seed), n = [4, 5, 6][level], p = nonIdentity(t, n, 2), N = inversions(p);
+      const best = []; const q = p.slice();
+      for (let pass = 0; pass < n; pass++) for (let i = 0; i + 1 < n; i++) if (q[i] > q[i + 1]) { [q[i], q[i + 1]] = [q[i + 1], q[i]]; best.push(i); }
+      return {
+        prompt: `Sort this sequence into 1, 2, …, ${n} by swapping neighbours, in as few moves as possible. Tap two neighbours to swap them.`,
+        input: { type: 'sort', perm: p },
+        hint: 'Every useful swap puts a larger number after a smaller one. Never swap two numbers that are already in order.',
+        check(ans) {
+          const sorted = ans.final.every((v, i) => v === i);
+          if (!sorted) return { ok: false, why: 'The sequence is not sorted yet.' };
+          if (ans.moves.length > N) return { ok: false, why: `Sorted in ${ans.moves.length} moves, but ${N} is enough.` };
+          return { ok: true, why: '' };
+        },
+        answerHTML: `${plural(N, 'move')}: the number of inversions, <i>N</i>(${seq(p)}) = ${N}.`, solution: { moves: best },
+        explain: `Swapping two neighbours changes the number of inversions by exactly 1. Sorted means 0 inversions, so you need at least <i>N</i> = ${N} moves, and ${N} is enough.`,
+        walk(ans) {
+          const out = [];
+          if (ans && ans.moves) {
+            const cur = p.slice(); let k = -1;
+            ans.moves.some((i, m) => { if (cur[i] < cur[i + 1]) { k = m; out.push({ html: `Your move ${m + 1} swapped ${cur[i] + 1} and ${cur[i + 1] + 1}, which were already in order. That added an inversion, which then had to be undone.` }); return true; } [cur[i], cur[i + 1]] = [cur[i + 1], cur[i]]; return false; });
+          }
+          const cur = p.slice(), states = [seq(cur)];
+          for (const i of best) { [cur[i], cur[i + 1]] = [cur[i + 1], cur[i]]; states.push(seq(cur)); }
+          out.push({ html: `A best line, ${plural(N, 'move')}:<div class="line">${states.join('<br>')}</div>` });
+          out.push({ html: this.explain });
+          return out;
+        }
+      };
+    }
+  });
+
+  const IS_TERM = ['Yes: one factor from each row and each column', 'No: two factors share a row', 'No: two factors share a column'];
+  kind({
+    id: 'is-term', sec: '1.3', type: 'gen', name: 'Is it a term?', levels: 4,
+    make(level, seed) {
+      const t = tools(seed), n = [3, 4, 5, 6][level], p = t.perm(n);
+      const cells = cellsOf(p), defect = t.int(0, 2);
+      if (defect > 0) {
+        const [i, j] = t.shuffle([...Array(n).keys()]).slice(0, 2);
+        if (defect === 1) cells[j] = [cells[i][0], cells[j][1]]; else cells[j] = [cells[j][0], cells[i][1]];
+      }
+      const rowsOk = new Set(cells.map(c => c[0])).size === n, colsOk = new Set(cells.map(c => c[1])).size === n;
+      const answer = rowsOk && colsOk ? 0 : !rowsOk ? 1 : 2;
+      const shown = t.shuffle(cells);
+      return Object.assign(choice({
+        prompt: `Is this product a term of a determinant of order ${n}?<div class="big">${term(shown)}</div>`,
+        board: level < 2 ? symBoard(n, { circles: cells }) : null,
+        options: IS_TERM, correct: answer, fixed: true,
+        hint: 'List the first indices (rows), then the second indices (columns). Each list must use 1 to ' + n + ' once.',
+        walk: () => [
+          { html: `Rows: ${shown.map(c => c[0] + 1).join(', ')}. Columns: ${shown.map(c => c[1] + 1).join(', ')}.` },
+          { html: answer === 0 ? 'Each row and each column appears once, so it is a term.' : answer === 1 ? 'A row number repeats (and so another row is missing), so it is not a term.' : 'A column number repeats, so it is not a term.' }
+        ]
+      }, seed), {});
+    }
+  });
+
+  function signWalk(p, cells, shownCells) {
+    const N = inversions(p);
+    return [
+      { html: `Put the factors in column order: ${term(cellsOf(p))}. The rows read ${seq(p)}.` + (shownCells ? '' : '') },
+      { html: `Join every two circled elements. ${plural(N, 'segment')} ${N === 1 ? 'has' : 'have'} negative slope (right end higher). That is <i>N</i>(${seq(p)}) = ${N}.`, board: symBoard(p.length, { circles: cellsOf(p), segs: negSegs(p) }) },
+      { html: `${N} is ${parity(N)}, so the sign is ${N % 2 ? '−' : '+'}.` }
+    ];
+  }
+  function signPuzzle(p, shownCells, prompt, showBoard, extra) {
+    const s = sign(p);
+    return choice(Object.assign({
+      prompt, board: showBoard ? symBoard(p.length, { circles: cellsOf(p) }) : null,
+      options: ['+', '−'], correct: s > 0 ? 0 : 1, fixed: true, pm: true,
+      hint: 'Write the factors in column order and read the rows. Count the inversions: even means +, odd means −.',
+      walk: () => signWalk(p, cellsOf(p), shownCells)
+    }, extra || {}), 1);
+  }
+  kind({
+    id: 'term-sign', sec: '1.3', type: 'gen', name: 'Sign of a term', levels: 4,
+    make(level, seed) {
+      const t = tools(seed), n = [3, 4, 5, 6][level], p = nonIdentity(t, n, 1);
+      const shown = level < 2 ? cellsOf(p) : t.shuffle(cellsOf(p));
+      return signPuzzle(p, shown, `With what sign does ${term(shown)} appear in the determinant of order ${n}?`, level < 2);
+    }
+  });
+  function shilovTerm(id, name, cells1) {
+    kind({
+      id, sec: '1.3', type: 'boss', name, levels: 1,
+      make() {
+        const cells = cells1.map(([r, c]) => [r - 1, c - 1]), p = [];
+        cells.forEach(([r, c]) => { p[c] = r; });
+        return signPuzzle(p, cells, `Shilov, Problem 1. With what sign does ${term(cells)} appear in the determinant of order 6?`, false);
+      }
+    });
+  }
+  shilovTerm('b13-p1a', 'Problem 1(a)', [[2, 3], [3, 1], [4, 2], [5, 6], [1, 4], [6, 5]]);
+  shilovTerm('b13-p1b', 'Problem 1(b)', [[3, 2], [4, 3], [1, 4], [5, 1], [6, 6], [2, 5]]);
+
+  kind({
+    id: 'term-build', sec: '1.3', type: 'gen', name: 'Build a term', levels: 4,
+    make(level, seed) {
+      const t = tools(seed), n = [3, 4, 4, 5][level], nf = [1, 1, 2, 2][level];
+      const p = t.perm(n), fixed = t.shuffle(cellsOf(p)).slice(0, nf), want = t.pick([1, -1]);
+      return {
+        prompt: `Circle one element in each row and each column to make a term that contains ${fixed.map(([r, c]) => a(r + 1, c + 1)).join(' and ')} and has sign <b>${want > 0 ? '+' : '−'}</b>.`,
+        board: symBoard(n, { fixed }), input: { type: 'rooks', n, fixed },
+        hint: 'Place the rest any way you like, then check the sign. If it is wrong, swap the columns of two elements you chose: that flips the sign.',
+        check(rowCol) {
+          if (rowCol.some(c => c < 0)) return { ok: false, why: 'Every row needs one circled element.' };
+          if (!fixed.every(([r, c]) => rowCol[r] === c)) return { ok: false, why: 'The term must contain ' + fixed.map(([r, c]) => a(r + 1, c + 1)).join(' and ') + '.' };
+          const q = []; rowCol.forEach((c, r) => { q[c] = r; });
+          if (sign(q) !== want) return { ok: false, why: `Your term ${term(cellsOf(q))} has ${plural(inversions(q), 'inversion')}, so its sign is ${sign(q) > 0 ? '+' : '−'}.` };
+          return { ok: true, why: '' };
+        },
+        answerHTML: (() => { const q = p.slice(); if (sign(q) !== want) { const free = [...Array(n).keys()].filter(c => !fixed.some(f => f[1] === c)); [q[free[0]], q[free[1]]] = [q[free[1]], q[free[0]]]; } return term(cellsOf(q)); })(),
+        walk(rowCol) {
+          const out = [];
+          if (rowCol && rowCol.every(c => c >= 0)) {
+            const q = []; rowCol.forEach((c, r) => { q[c] = r; });
+            out.push({ html: `Your term ${term(cellsOf(q))}: rows in column order: ${seq(q)}. That is ${plural(inversions(q), 'inversion')}, so the sign is ${sign(q) > 0 ? '+' : '−'}.`, board: symBoard(n, { circles: cellsOf(q), segs: negSegs(q), fixed }) });
+          }
+          const q = p.slice(); if (sign(q) !== want) { const free = [...Array(n).keys()].filter(c => !fixed.some(f => f[1] === c)); [q[free[0]], q[free[1]]] = [q[free[1]], q[free[0]]]; }
+          out.push({ html: `One answer: ${term(cellsOf(q))}. Its rows in column order, ${seq(q)}, have ${plural(inversions(q), 'inversion')}, so the sign is ${sign(q) > 0 ? '+' : '−'}.`, board: symBoard(n, { circles: cellsOf(q), segs: negSegs(q), fixed }) });
+          out.push({ html: 'Swapping the columns of two circled elements swaps two numbers in the row sequence, which changes the number of inversions by an odd amount. So you can always fix a wrong sign that way.' });
+          return out;
+        }
+      };
+    }
+  });
+
+  function detWalk(M) {
+    const ts = terms(M);
+    return [
+      { html: `The ${ts.length} terms, each with its sign:<div class="line">` + ts.map(x => `${x.sign > 0 ? '+' : '−'} ${cellsOf(x.p).map(([r, c]) => par(M[r][c])).join('·')} = ${x.sign > 0 ? '' : '−'}${par(x.value)}`).join('<br>') + '</div>' },
+      { html: `Sum: ${neg(det(M))}.` }
+    ];
+  }
+  kind({
+    id: 'det2', sec: '1.3', type: 'gen', name: '2 × 2 determinant', levels: 3,
+    make(level, seed) {
+      const t = tools(seed), lim = [6, 9, 20][level], lo = level === 0 ? 0 : -lim;
+      const M = [[t.int(lo, lim), t.int(lo, lim)], [t.int(lo, lim), t.int(lo, lim)]], D = det(M);
+      const [[p, q], [r, s]] = M;
+      return keypad({
+        prompt: 'Find the determinant.', board: numBoard(M, { bars: 'det' }),
+        fields: ['det'], answer: [D],
+        hint: `${a(1, 1)}${a(2, 2)} − ${a(2, 1)}${a(1, 2)}: main diagonal minus the other diagonal.`,
+        diagnose: ans => ans[0] === p * s + q * r && D !== ans[0] ? 'You added the two products. The second one gets a minus sign.' : ans[0] === -D && D !== 0 ? 'The sign is flipped: it is the main diagonal minus the other one.' : '',
+        walk: () => [{ html: `${par(p)}·${par(s)} − ${par(r)}·${par(q)} = ${neg(p * s)} − ${par(r * q)} = ${neg(D)}` }]
+      });
+    }
+  });
+  kind({
+    id: 'det3', sec: '1.3', type: 'gen', name: '3 × 3 determinant', levels: 3,
+    make(level, seed) {
+      const t = tools(seed); let M;
+      if (level === 0) { M = [...Array(3)].map(() => [...Array(3)].map(() => t.int(0, 3))); t.shuffle([...Array(9).keys()]).slice(0, 3).forEach(k => { M[Math.floor(k / 3)][k % 3] = 0; }); }
+      else { const lim = level === 1 ? 3 : 5; M = [...Array(3)].map(() => [...Array(3)].map(() => t.int(-lim, lim))); }
+      const D = det(M), allPlus = terms(M).reduce((s, x) => s + x.value, 0);
+      return keypad({
+        prompt: 'Find the determinant. Tap entries to circle them as you go.', board: numBoard(M, { bars: 'det', scratch: true }),
+        fields: ['det'], answer: [D],
+        hint: 'Six terms: one element from each row and column. Three get +, three get −. A zero entry kills every term it is in.',
+        diagnose: ans => ans[0] === allPlus && allPlus !== D ? 'You gave every term a plus sign. Three of the six are subtracted.' : ans[0] === -D && D !== 0 ? 'The sign of every term is flipped.' : '',
+        walk: () => detWalk(M)
+      });
+    }
+  });
+  kind({
+    id: 'lone-term', sec: '1.3', type: 'gen', name: 'The one nonzero term', levels: 3,
+    make(level, seed) {
+      const t = tools(seed), n = [3, 4, 5][level];
+      let M, p;
+      for (let tries = 0; tries < 300; tries++) {
+        p = nonIdentity(t, n, 1);
+        M = [...Array(n)].map(() => Array(n).fill(0));
+        p.forEach((r, c) => { M[r][c] = level === 0 ? t.int(1, 5) : t.nz(-5, 5); });
+        if (tries < 299) for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (M[r][c] === 0 && t.r() < 0.35) M[r][c] = t.nz(-5, 5);
+        if (terms(M).filter(x => x.value !== 0).length === 1) break;
+      }
+      const D = det(M), N = inversions(p), prod = terms(M).find(x => x.value !== 0).value;
+      return keypad({
+        prompt: 'Only one term of this determinant is nonzero. Find it and give the determinant. Tap entries to circle them.', board: numBoard(M, { bars: 'det', scratch: true }),
+        fields: ['det'], answer: [D],
+        hint: 'Look for a row or column with only one nonzero entry: that element must be in the term. Cross out its row and column and repeat.',
+        diagnose: ans => ans[0] === -D ? 'Right term, wrong sign. Count the inversions of its rows in column order.' : '',
+        walk: () => [
+          { html: `The nonzero term is ${term(cellsOf(p))} = ${cellsOf(p).map(([r, c]) => par(M[r][c])).join('·')} = ${neg(prod)}.`, board: numBoard(M, { bars: 'det', circles: cellsOf(p), segs: negSegs(p) }) },
+          { html: `Rows in column order: ${seq(p)}. That is ${plural(N, 'inversion')}, so the sign is ${N % 2 ? '−' : '+'}. The determinant is ${neg(D)}.` }
+        ]
+      });
+    }
+  });
+
+  concept({
+    id: 'c13-count', sec: '1.3', name: 'How many terms',
+    prompt: 'How many terms does a determinant of order 5 have?',
+    options: ['120', '25', '60', '10'], correct: 0,
+    explain: 'A term picks a row for column 1 (5 ways), then column 2 (4 ways left), and so on: 5·4·3·2·1 = 5! = 120.'
+  });
+  concept({
+    id: 'c13-adj', sec: '1.3', name: 'Swapping neighbours',
+    prompt: 'You swap two neighbouring numbers in a sequence. What happens to the number of inversions?',
+    options: ['It goes up or down by exactly 1', 'It always goes up by 1', 'It can change by any amount', 'It does not change'],
+    correct: 0, explain: 'Only the two swapped numbers change order with each other. Every other pair keeps its order, since the two were neighbours.'
+  });
+  concept({
+    id: 'c13-diag', sec: '1.3', name: 'The diagonal term',
+    prompt: `With what sign does the principal-diagonal term ${a(1, 1)}${a(2, 2)}⋯<i>a</i><sub><i>nn</i></sub> appear?`,
+    options: ['Always +', 'Always −', '+ only when <i>n</i> is even'], correct: 0,
+    explain: 'In column order its rows read 1, 2, …, <i>n</i>, with no inversions. 0 is even.'
+  });
+  concept({
+    id: 'c13-zero', sec: '1.3', name: 'A row of zeros',
+    prompt: 'Every element of row 2 is 0. What is the determinant?',
+    options: ['0, because every term contains an element of row 2', 'It depends on the other rows', '0, but only when <i>n</i> is even'], correct: 0,
+    explain: 'Each term takes exactly one element from every row, row 2 included. So every term has a factor 0.'
+  });
+  proofOrder({
+    id: 'p13-slope', sec: '1.3', name: 'Two sign rules agree',
+    prompt: 'Put the steps in order to prove that Shilov’s two sign rules (inversions, and negative-slope segments) always agree.',
+    steps: [`Write the term with its columns in order: <i>a</i><sub>α₁1</sub><i>a</i><sub>α₂2</sub>⋯<i>a</i><sub>αₙn</sub>.`, 'Take any two of its factors, in columns <i>i</i> &lt; <i>j</i>. The one in column <i>j</i> is to the right.', 'Their segment has negative slope exactly when the right one is higher, that is, when α<sub><i>j</i></sub> &lt; α<sub><i>i</i></sub>.', 'And α<sub><i>i</i></sub> &gt; α<sub><i>j</i></sub> with <i>i</i> &lt; <i>j</i> is exactly an inversion in α₁, …, αₙ.', 'So the same pairs are counted both ways. The number of negative-slope segments is <i>N</i>(α₁, …, αₙ), and the signs agree.'],
+    hint: 'Look at one pair of circled elements at a time.',
+    explain: 'Shilov §1.32: the picture and the count are the same thing, pair by pair.'
+  });
+  proofLine({
+    id: 'p13-anti', sec: '1.3', name: 'The anti-diagonal',
+    prompt: `This proof about the sign of ${a(1, '<i>n</i>')}<i>a</i><sub>2,<i>n</i>−1</sub>⋯${a('<i>n</i>', 1)} has one wrong line. Tap it.`,
+    lines: [`Write the factors in column order: ${a('<i>n</i>', 1)}<i>a</i><sub><i>n</i>−1,2</sub>⋯${a(1, '<i>n</i>')}.`, 'The rows now read <i>n</i>, <i>n</i> − 1, …, 2, 1.', 'In this sequence every pair has the larger number first, so every pair is an inversion.', 'A sequence of <i>n</i> numbers has <i>n</i>²/2 pairs.', 'So <i>N</i> = <i>n</i>(<i>n</i> − 1)/2, and the sign is (−1)<sup><i>n</i>(<i>n</i>−1)/2</sup>.'],
+    wrong: 3, hint: 'Test each line with n = 3.',
+    explain: '<i>n</i> numbers have <i>n</i>(<i>n</i> − 1)/2 pairs: <i>n</i> choices for one, <i>n</i> − 1 for the other, and each pair counted twice. For <i>n</i> = 3 that is 3, not 4.5.'
+  });
+  proofNext({
+    id: 'p13-adj', sec: '1.3', name: 'Neighbours change N by 1',
+    prompt: 'Claim: swapping two neighbours α<sub><i>k</i></sub>, α<sub><i>k</i>+1</sub> changes <i>N</i> by exactly 1. So far: <b>every pair other than (α<sub><i>k</i></sub>, α<sub><i>k</i>+1</sub>) keeps its order, because the two are neighbours.</b> Which step comes next?',
+    options: ['So those pairs are inversions after the swap exactly when they were before. Only the pair (α<sub><i>k</i></sub>, α<sub><i>k</i>+1</sub>) changes, so <i>N</i> changes by exactly 1.', 'So <i>N</i> does not change.', 'So <i>N</i> changes by 2, one for each number that moved.'],
+    correct: 0, explain: 'All the other pairs contribute the same before and after. The one swapped pair flips between inversion and not.'
+  });
+  kind({
+    id: 'b13-p2', sec: '1.3', type: 'boss', name: 'Problem 2', levels: 1,
+    make(level, seed) {
+      const ps = permutations(4).filter(p => p[2] === 1).sort((x, y) => x.join('') < y.join('') ? -1 : 1);
+      const rowOrder = p => { const cells = cellsOf(p).sort((u, v) => u[0] - v[0]); return term(cells); };
+      return choice({
+        prompt: `Shilov, Problem 2. Select every term of the determinant of order 4 that contains ${a(2, 3)} and has a minus sign.`,
+        multi: true, fixed: true, options: ps.map(rowOrder),
+        correct: ps.map((p, i) => sign(p) < 0 ? i : -1).filter(i => i >= 0),
+        hint: 'Six terms contain a₂₃. Read each one in column order, count inversions, keep the odd ones.',
+        walk: () => ps.map(p => ({ html: `${rowOrder(p)}: rows in column order ${seq(p)}. That is ${plural(inversions(p), 'inversion')}, so the sign is ${sign(p) > 0 ? '+' : '−'}.` }))
+      }, seed);
+    }
+  });
+  kind({
+    id: 'b13-p3', sec: '1.3', type: 'boss', name: 'Problem 3', levels: 1,
+    make(level, seed) {
+      return choice({
+        prompt: `Shilov, Problem 3. With what sign does ${a(1, '<i>n</i>')}<i>a</i><sub>2,<i>n</i>−1</sub>⋯${a('<i>n</i>', 1)} appear in the determinant of order <i>n</i>?`,
+        options: ['(−1)<sup><i>n</i>(<i>n</i>−1)/2</sup>', '(−1)<sup><i>n</i></sup>', '(−1)<sup><i>n</i>−1</sup>', 'Always +'], correct: 0,
+        hint: 'Work out the sign for n = 2, 3, 4, 5 and compare the pattern with each choice.',
+        walk: () => [
+          { html: 'In column order the rows read <i>n</i>, <i>n</i> − 1, …, 1. Every pair is an inversion, so <i>N</i> = <i>n</i>(<i>n</i> − 1)/2.' },
+          { html: 'Signs for <i>n</i> = 1 to 8: ' + [1, 2, 3, 4, 5, 6, 7, 8].map(n => (n * (n - 1) / 2) % 2 ? '−' : '+').join(' ') + '. The pattern repeats every 4. Only (−1)<sup><i>n</i>(<i>n</i>−1)/2</sup> matches it.' }
+        ]
+      }, seed);
+    }
+  });
+  proofOrder({
+    id: 'b13-p4', sec: '1.3', boss: true, name: 'Problem 4',
+    prompt: 'Shilov, Problem 4. Put the steps in order to prove that exactly half of the <i>n</i>! terms of a determinant of order <i>n</i> ≥ 2 have a plus sign.',
+    steps: ['Pair each permutation with the one you get by swapping its first two numbers.', 'Swapping them again gives back the original, so every permutation is in exactly one pair.', 'Swapping two neighbours changes the number of inversions by exactly 1.', 'So in each pair, one permutation has an even number of inversions and the other an odd number.', 'Each pair gives one + term and one − term, so exactly <i>n</i>!/2 terms have each sign.'],
+    alts: [[0, 1, 2, 3, 4], [0, 2, 1, 3, 4], [2, 0, 1, 3, 4]],
+    hint: 'Find a way to match up the terms two by two.',
+    explain: 'A matching that always flips the sign splits the terms evenly. Steps 2 and 3 can come in either order, and the fact about neighbours can even come first.'
+  });
+
+  // =====================================================================
+  // §1.4 Properties of determinants
+  // =====================================================================
+  const cell = v => (typeof v === 'number' ? neg(v) : v);
+  const mini = (M, wide) => `<span class="mini${wide ? ' wide' : ''}" style="--n:${M[0].length}">${M.flat().map(v => `<span>${cell(v)}</span>`).join('')}</span>`;
+  const randM = (t, n, lo, hi) => [...Array(n)].map(() => [...Array(n)].map(() => t.int(lo, hi)));
+  const copyM = M => M.map(r => r.slice());
+  const cols = M => M[0].map((_, c) => M.map(r => r[c]));
+  const two = (t, n) => t.shuffle([...Array(n).keys()]).slice(0, 2);
+  const prop = (u, v) => u.some(x => x !== 0) && v.some(x => x !== 0) && u.every((_, i) => u.every((_, j) => u[i] * v[j] === u[j] * v[i]));
+  const anyProp = M => M.some((u, i) => M.some((v, j) => i < j && prop(u, v)));
+  const zeroRow = M => M.findIndex(r => r.every(v => v === 0));
+  const mvText = mv => mv.type === 'swap' ? `Swap R${mv.i + 1} and R${mv.j + 1}` : `R${mv.to + 1} ${mv.k < 0 ? '−' : '+'} ${Math.abs(mv.k) === 1 ? '' : Math.abs(mv.k) + '·'}R${mv.from + 1}`;
+  function combo(parts) { // [[coefficient, row index]] -> "2·R1 − R3"
+    return parts.map(([c, r], k) => (k ? (c < 0 ? ' − ' : ' + ') : c < 0 ? '−' : '') + (Math.abs(c) === 1 ? '' : Math.abs(c) + '·') + 'R' + (r + 1)).join('');
+  }
+  function movesWalk(M, moves, last) {
+    let cur = M, f = 1; const out = [];
+    moves.forEach(mv => { const r = S.rowMove(cur, mv); cur = r.M; f *= r.f; out.push({ html: `${mvText(mv)}${mv.type === 'swap' ? ': the sign flips.' : ': the determinant does not change.'}`, board: numBoard(cur, { bars: 'det' }) }); });
+    if (last) out.push({ html: last(cur, f) });
+    return out;
+  }
+
+  // Follow the determinant through Moves and factors.
+  const TRACK = {
+    swap: (t, n) => { const [i, j] = two(t, n).sort(); return { f: -1, text: `swap rows ${i + 1} and ${j + 1}`, why: 'a swap flips the sign', apply: M => { const N = copyM(M); [N[i], N[j]] = [N[j], N[i]]; return N; } }; },
+    scale: (t, n) => { const i = t.int(0, n - 1), c = t.pick([2, 3, -1, -2]); return { f: c, c, text: `multiply row ${i + 1} by ${neg(c)}`, why: `the factor ${neg(c)} of one row comes out in front`, apply: M => M.map((r, k) => k === i ? r.map(v => v * c) : r.slice()) }; },
+    add: (t, n) => {
+      const [i, j] = two(t, n), k = t.pick([2, 3, -1, -2]);
+      const text = k < 0 ? `subtract ${k === -1 ? '' : -k + ' times '}row ${i + 1} from row ${j + 1}` : `add ${k} times row ${i + 1} to row ${j + 1}`;
+      return { f: 1, k, text, why: 'adding a multiple of one row to another changes nothing', apply: M => M.map((r, x) => x === j ? r.map((v, c) => v + k * M[i][c]) : r.slice()) };
+    },
+    transpose: () => ({ f: 1, text: 'transpose it, so rows become columns', why: 'transposing changes nothing', apply: M => cols(M) }),
+    colswap: (t, n) => { const [i, j] = two(t, n).sort(); return { f: -1, text: `swap columns ${i + 1} and ${j + 1}`, why: 'a swap of columns flips the sign too', apply: M => M.map(r => { const q = r.slice(); [q[i], q[j]] = [q[j], q[i]]; return q; }) }; },
+    whole: (t, n) => { const c = t.pick([2, -1, 2]); return { f: c ** n, c, whole: true, text: `multiply every element by ${neg(c)}`, why: `that multiplies each of the ${n} rows by ${neg(c)}, a factor ${par(c)}<sup>${n}</sup> = ${neg(c ** n)}`, apply: M => M.map(r => r.map(v => v * c)) }; }
+  };
+  kind({
+    id: 'det-track', sec: '1.4', type: 'gen', name: 'Follow the determinant', levels: 3,
+    make(level, seed) {
+      const t = tools(seed), n = 3;
+      let A, D;
+      do { A = randM(t, n, -3, 4); D = det(A); } while (D === 0 || Math.abs(D) > 40);
+      const basic = ['swap', 'scale', 'add'];
+      const names = level === 0 ? [t.pick(basic)] : level === 1 ? [t.pick(basic), t.pick(basic)] : t.shuffle([t.pick(['transpose', 'colswap', 'whole']), t.pick(basic), t.pick(basic)]);
+      const ops = names.map(nm => TRACK[nm](t, n));
+      const B = ops.reduce((M, op) => op.apply(M), A);
+      const ans = ops.reduce((v, op) => v * op.f, D);
+      const prompt = level === 0
+        ? `The first determinant is ${neg(D)}. The second was made from it by one step. What is the second determinant?<div class="pair">${mini(A)}<span>→</span>${mini(B)}</div>`
+        : `This determinant is ${neg(D)}. Now ${ops.map((o, k) => (k ? (k === ops.length - 1 ? ', and finally ' : ', then ') : '') + o.text).join('')}. What is the determinant now?`;
+      return keypad({
+        prompt, board: level === 0 ? null : numBoard(A, { bars: 'det' }), data: { A, B, ops: names },
+        fields: ['det'], answer: [ans],
+        hint: 'A swap flips the sign. A factor of one row comes out in front. Adding a multiple of one row to another, or transposing, changes nothing.',
+        diagnose: x => {
+          const v = x[0], w = ops.find(o => o.whole), ad = ops.find(o => o.k);
+          if (w && v === ans / w.f * w.c) return `Multiplying every element multiplies each of the ${n} rows, so the factor is ${par(w.c)}<sup>${n}</sup>, not ${neg(w.c)}.`;
+          if (ops.some(o => o.f === -1) && v === -ans) return 'A swap of two rows or columns flips the sign.';
+          if (ad && v === ans * ad.k) return 'Adding a multiple of one row to another does not change the determinant.';
+          return '';
+        },
+        walk: () => {
+          const out = []; let v = D;
+          if (level === 0) out.push({ html: `What changed: ${ops[0].text}.` });
+          ops.forEach(o => { v *= o.f; out.push({ html: `${o.text[0].toUpperCase() + o.text.slice(1)}: ${o.why}. The determinant is now ${neg(v)}.` }); });
+          return out;
+        }
+      });
+    }
+  });
+
+  // Which determinants are 0, by spotting the reason.
+  const ZERO = [
+    [
+      t => { const M = randM(t, 3, -3, 6), [i, j] = two(t, 3).sort(); M[j] = M[i].slice(); return { M, why: `rows ${i + 1} and ${j + 1} are equal` }; },
+      t => { const M = randM(t, 3, -3, 6), [i, j] = two(t, 3).sort(); M.forEach(r => { r[j] = r[i]; }); return { M, why: `columns ${i + 1} and ${j + 1} are equal` }; },
+      t => { const M = randM(t, 3, -3, 6), j = t.int(0, 2); M.forEach(r => { r[j] = 0; }); return { M, why: `column ${j + 1} is all zeros` }; }
+    ],
+    [
+      t => { const M = randM(t, 3, -3, 4), [i, j] = two(t, 3), c = t.pick([2, 3, -1, -2]); M[j] = M[i].map(v => v * c); return { M, why: `row ${j + 1} is ${neg(c)} times row ${i + 1}` }; },
+      t => { const M = randM(t, 3, -3, 4), [i, j] = two(t, 3), c = t.pick([2, 3, -1, -2]); M.forEach(r => { r[j] = r[i] * c; }); return { M, why: `column ${j + 1} is ${neg(c)} times column ${i + 1}` }; }
+    ],
+    [
+      t => { const M = randM(t, 3, -3, 4), [i, j] = two(t, 3), k = 3 - i - j, s = t.pick([1, -1]); M[k] = M[i].map((v, c) => v + s * M[j][c]); return { M, why: `row ${k + 1} = row ${i + 1} ${s < 0 ? '−' : '+'} row ${j + 1}` }; },
+      t => { const M = randM(t, 3, -3, 4), [i, j] = two(t, 3), k = 3 - i - j, s = t.pick([1, -1]); M.forEach(r => { r[k] = r[i] + s * r[j]; }); return { M, why: `column ${k + 1} = column ${i + 1} ${s < 0 ? '−' : '+'} column ${j + 1}` }; },
+      t => { const M = randM(t, 3, -2, 3), [i, j] = two(t, 3), k = 3 - i - j; M[k] = M[i].map((v, c) => 2 * v + M[j][c]); return { M, why: `row ${k + 1} = 2·row ${i + 1} + row ${j + 1}` }; }
+    ]
+  ];
+  kind({
+    id: 'zero-spot', sec: '1.4', type: 'gen', name: 'Spot the zero determinants', levels: 3,
+    make(level, seed) {
+      const t = tools(seed), z = t.int(1, 3), mats = [];
+      for (let k = 0; k < z; k++) {
+        let m; do m = t.pick(ZERO[level])(t); while (mats.some(x => x.M.flat().join() === m.M.flat().join()));
+        mats.push(Object.assign(m, { zero: true }));
+      }
+      while (mats.length < 4) {
+        let M;
+        if (level === 2 && mats.length === 3) { const b = t.pick(ZERO[2])(t); M = b.M; M[t.int(0, 2)][t.int(0, 2)] += 1; } // a near miss
+        else M = randM(t, 3, -3, 6);
+        const D = det(M);
+        if (D !== 0 && Math.abs(D) < 200) mats.push({ M, zero: false, why: `none of that happens here. Its value is ${neg(D)}` });
+      }
+      const order = t.shuffle([0, 1, 2, 3]), shown = order.map(i => mats[i]);
+      return choice({
+        prompt: 'Which of these determinants are 0? Look for a reason instead of computing.', multi: true, fixed: true,
+        options: shown.map(m => mini(m.M)), correct: shown.map((m, i) => m.zero ? i : -1).filter(i => i >= 0),
+        data: { mats: shown.map(m => m.M) },
+        hint: 'A determinant is 0 when a row or column is all zeros, or is a multiple of another, or is a sum of multiples of the others.',
+        walk: () => shown.map(m => ({ html: `${mini(m.M)} ${m.zero ? 'is 0' : 'is not 0'}: ${m.why}.` }))
+      }, seed);
+    }
+  });
+
+  // Split a column (§1.44): the determinant is linear in each column, one column at a time.
+  kind({
+    id: 'split-col', sec: '1.4', type: 'gen', name: 'Split a column', levels: 3,
+    make(level, seed) {
+      const t = tools(seed), n = level === 1 ? 3 : 2;
+      const total = terms => terms.reduce((sum, M) => sum + det(M), 0);
+      const swapCols = (M, i, j) => M.map(r => { r = r.slice(); [r[i], r[j]] = [r[j], r[i]]; return r; });
+      const show = terms => terms.map(M => mini(M)).join(' + ');
+      const showPair = terms => terms.map((M, i) => `<span>${i ? '+ ' : ''}${mini(M)}</span>`).join(''); // keeps each + with its determinant when it wraps
+      for (;;) {
+        const B = randM(t, n, -3, 6);
+        const js = level === 2 ? [0, 1] : [t.int(0, n - 1)];
+        const U = B.map(r => r.slice()), V = B.map(r => r.slice()); // U holds the first parts, V the second parts
+        for (const j of js) for (let i = 0; i < n; i++) { U[i][j] = t.int(1, 6); V[i][j] = t.int(1, 6); }
+        const whole = B.map((r, i) => r.map((v, c) => js.includes(c) ? U[i][c] + V[i][c] : v));
+        const shown = B.map((r, i) => r.map((v, c) => js.includes(c) ? `${U[i][c]} + ${V[i][c]}` : v));
+        const D = det(whole);
+        // A determinant taking, for each split column, its first parts ('u') or its second parts ('v').
+        const pick = (...ps) => B.map((r, i) => r.map((v, c) => { const k = js.indexOf(c); return k < 0 ? v : (ps[k] === 'u' ? U : V)[i][c]; }));
+        let opts;
+        if (level < 2) {
+          const j = js[0], other = j === 0 ? 1 : j - 1, P = pick('u'), Q = pick('v');
+          if (det(P) === 0 || det(Q) === 0) continue;
+          const moved = Q.map((r, i) => r.map((v, c) => c === j ? V[n - 1 - i][c] : v)); // the second parts in the wrong rows
+          opts = [
+            { terms: [P, Q], why: '' },
+            { terms: [P, moved], why: 'each second part must stay in its own row, beside the same entries of the other columns. Here they are in the wrong rows.' },
+            { terms: [P, Q.map(r => r.map((v, c) => c === j ? v : 0))], why: `the other column${n > 2 ? 's stay' : ' stays'} as ${n > 2 ? 'they are' : 'it is'} in both determinants. With a column of zeros, the second one is just 0.` },
+            { terms: [P, swapCols(Q, j, other)], why: 'the second parts must stay in the same column. Moving them swaps two columns, and that flips the sign.' }
+          ];
+        } else {
+          const uv = pick('u', 'v'), vu = pick('v', 'u');
+          opts = [
+            { terms: [pick('u', 'u'), uv, vu, pick('v', 'v')], why: '' },
+            { terms: [pick('u', 'u'), pick('v', 'v')], why: 'that splits both columns at once, as if det(<i>A</i> + <i>B</i>) were det <i>A</i> + det <i>B</i>. Split column 1, then split column 2 in each piece: that makes four.' },
+            { terms: [pick('u', 'u'), uv, vu], why: 'the determinant with the second parts of both columns is missing. Two splits make 2 × 2 = 4 determinants.' },
+            { terms: [pick('u', 'u'), swapCols(uv, 0, 1), swapCols(vu, 0, 1), pick('v', 'v')], why: 'in the middle two, each part must stay in its own column. Moving the parts across swaps the columns, and that flips the sign.' }
+          ];
+        }
+        const html = opts.map(o => show(o.terms));
+        if (Math.abs(D) > 300 || new Set(html).size < 4 || opts.slice(1).some(o => total(o.terms) === D)) continue;
+        const order = t.shuffle([0, 1, 2, 3]), seen = order.map(i => opts[i]);
+        const parts = opts[0].terms.map(det);
+        return choice({
+          prompt: level < 2 ? `Column ${js[0] + 1} is a sum. Which determinants add up to this one?<div class="pair">${mini(shown, true)}</div>`
+            : `Both columns are sums. Which determinants add up to this one?<div class="pair">${mini(shown, true)}</div>`,
+          fixed: true, options: order.map(i => html[i]), correct: order.indexOf(0),
+          data: { whole, opts: seen.map(o => o.terms) },
+          diagnose: p => { const o = seen[p[0]]; return o && o.why ? 'Not that one: ' + o.why : ''; },
+          hint: level < 2 ? 'Keep every other column as it is. One determinant gets the first part of each sum, the other gets the second part, in the same place.'
+            : 'Split column 1 first: two determinants. Then split column 2 in each of them.',
+          walk: () => [
+            { html: `The whole determinant is ${neg(D)}. ${level < 2 ? `Keep the other column${n > 2 ? 's' : ''}, and put the first parts in one determinant and the second parts in the other:` : 'Split column 1, then column 2 in each piece. Four determinants:'}<div class="pair">${showPair(opts[0].terms)}</div>` },
+            { html: `Their values are ${parts.map(neg).join(', ')}, and ${parts.map((v, i) => i ? par(v) : neg(v)).join(' + ')} = ${neg(D)}. It works because every term of a determinant takes exactly one entry from each column, so a sum in one column splits every term in two.` }
+          ]
+        }, seed);
+      }
+    }
+  });
+
+  // Make a row of zeros with Add Moves, in as few Moves as possible.
+  kind({
+    id: 'zero-row', sec: '1.4', type: 'gen', name: 'Make a row of zeros', levels: 3,
+    make(level, seed) {
+      const t = tools(seed), n = level === 2 ? 4 : 3, parMoves = level === 0 ? 1 : 2;
+      let M, sol, tgt, parts;
+      for (;;) {
+        const base = [...Array(n - 1)].map(() => [...Array(n)].map(() => t.int(-3, 3)));
+        const cs = [...Array(parMoves)].map(() => t.pick(level === 0 ? [2, 3, -1, -2] : [1, -1, 2, -2]));
+        const src = t.shuffle([...Array(n - 1).keys()]).slice(0, parMoves);
+        const target = base[0].map((_, c) => src.reduce((s, b, k) => s + cs[k] * base[b][c], 0));
+        const order = t.perm(n), rows = [...base, target];
+        M = order.map(i => rows[i]);
+        if (S.rank(base) < n - 1 || zeroRow(M) >= 0 || Math.max(...M.flat().map(Math.abs)) > 12) continue;
+        if (parMoves > 1 && anyProp(M)) continue; // no shortcut in fewer Moves
+        const pos = i => order.indexOf(i);
+        tgt = pos(n - 1);
+        parts = src.map((b, k) => [cs[k], pos(b)]);
+        sol = parts.map(([c, r]) => ({ type: 'add', from: r, to: tgt, k: -c }));
+        break;
+      }
+      return {
+        prompt: `Show this determinant is 0: make one row all zeros, in at most ${plural(parMoves, 'Move')}.`,
+        input: { type: 'rows', M, goal: 'zero', par: parMoves }, data: { M },
+        hint: parMoves === 1 ? 'One row is a multiple of another. Subtract that multiple.' : 'One row is a mix of two others, like 2·R1 − R3. Subtract each part.',
+        check(ans) {
+          if (zeroRow(ans.M) < 0) return { ok: false, why: 'No row is all zeros yet.' };
+          const ok = ans.moves <= parMoves;
+          return { ok, why: ok ? '' : `You got a row of zeros in ${plural(ans.moves, 'Move')}. It can be done in ${parMoves}.` };
+        },
+        answerHTML: sol.map(mvText).join(', then '), solution: sol,
+        walk: () => [{ html: `R${tgt + 1} = ${combo(parts)}.`, board: numBoard(M, { bars: 'det' }) }].concat(movesWalk(M, sol,
+          () => `R${tgt + 1} is all zeros, so every term has a factor 0 and the determinant is 0. The Moves did not change it, so the first determinant was 0 as well.`))
+      };
+    }
+  });
+
+  concept({
+    id: 'c14-transpose', sec: '1.4', name: 'The transpose',
+    prompt: 'A determinant equals 5. You swap its rows and columns (transpose it). What does it equal now?',
+    options: ['5', '−5', '1/5', 'It depends on the order <i>n</i>'], correct: 0,
+    explain: 'Shilov §1.41: the transpose has the same terms, and each keeps its sign, because turning the matrix over its diagonal keeps every negative-slope segment negative.'
+  });
+  concept({
+    id: 'c14-whole', sec: '1.4', name: 'Doubling everything',
+    prompt: 'A determinant of order 3 equals 2. You double every element. What does it equal now?',
+    options: ['16', '4', '8', '6'], correct: 0,
+    explain: 'Doubling every element doubles each of the three rows, and each row’s factor 2 comes out separately: 2·2·2·2 = 16.'
+  });
+  concept({
+    id: 'c14-which', sec: '1.4', name: 'The harmless Move',
+    prompt: 'Which of these leaves the determinant unchanged?',
+    options: ['Add 5 times row 1 to row 3', 'Multiply row 3 by 5', 'Swap rows 1 and 3', 'Replace row 3 by 5 times row 3 plus row 1'], correct: 0,
+    explain: 'Adding a multiple of another row changes nothing (§1.47). Multiplying a row by 5 multiplies the determinant by 5, a swap flips its sign, and the last choice multiplies it by 5.'
+  });
+  concept({
+    id: 'c14-sum', sec: '1.4', name: 'Linear, one column at a time',
+    prompt: 'For matrices <i>A</i> and <i>B</i> of order 3, is det(<i>A</i> + <i>B</i>) = det <i>A</i> + det <i>B</i>?',
+    options: ['Not in general: the determinant is linear in one column at a time', 'Yes, always', 'Yes, by the linear property', 'Only when <i>A</i> and <i>B</i> are triangular'], correct: 0,
+    explain: 'The linear property splits one column while the others stay fixed. Adding whole matrices changes every column at once: with <i>A</i> = <i>B</i> = the identity, det(2<i>I</i>) = 8, not 2.'
+  });
+  proofOrder({
+    id: 'p14-swap', sec: '1.4', name: 'Any swap flips the sign',
+    prompt: 'Put the steps in order to prove that swapping any two columns changes the sign of a determinant.',
+    steps: [
+      'Swap two neighbouring columns <i>j</i> and <i>j</i> + 1. Each term keeps its factors, and only the segment joining its elements in those two columns changes slope.',
+      'So every term changes sign, and so does the determinant.',
+      'Now take columns <i>j</i> &lt; <i>k</i> with <i>m</i> columns between them. Move column <i>j</i> right, one neighbour at a time, until it sits in place <i>k</i>: that is <i>m</i> + 1 swaps.',
+      'The old column <i>k</i> is now in place <i>k</i> − 1. Move it left to place <i>j</i>: <i>m</i> more swaps.',
+      'That is 2<i>m</i> + 1 neighbour swaps, an odd number of sign changes, so the determinant changes sign.'
+    ],
+    hint: 'Do neighbours first, then build any swap out of neighbour swaps.',
+    explain: 'Shilov §1.42. Every swap is made of an odd number of neighbour swaps, and each neighbour swap flips one segment in every term.'
+  });
+  proofNext({
+    id: 'p14-equal', sec: '1.4', name: 'Two equal columns',
+    prompt: 'Claim: a determinant <i>D</i> with two equal columns is 0. So far: <b>swapping those two columns leaves <i>D</i> exactly as it was.</b> Which step comes next?',
+    options: ['But a swap of two columns changes the sign, so <i>D</i> = −<i>D</i>, and <i>D</i> = 0.', 'So <i>D</i> = <i>D</i>, and we must now compare the terms one by one.', 'So <i>D</i> is positive.'],
+    correct: 0, explain: 'Shilov §1.43: the same determinant is both <i>D</i> and −<i>D</i>, and only 0 is its own negative.'
+  });
+  proofLine({
+    id: 'p14-add', sec: '1.4', name: 'Adding a multiple',
+    prompt: 'This proof that adding λ times column <i>k</i> to column <i>j</i> leaves the determinant unchanged has one wrong line. Tap it.',
+    lines: [
+      'Column <i>j</i> now holds <i>a<sub>ij</sub></i> + λ<i>a<sub>ik</sub></i> in row <i>i</i>.',
+      'By the linear property in column <i>j</i>, the new determinant is <i>D<sub>j</sub></i>(<i>a<sub>ij</sub></i>) + λ<i>D<sub>j</sub></i>(<i>a<sub>ik</sub></i>).',
+      '<i>D<sub>j</sub></i>(<i>a<sub>ij</sub></i>) is the original determinant.',
+      'In <i>D<sub>j</sub></i>(<i>a<sub>ik</sub></i>), column <i>j</i> is all zeros, so it is 0.',
+      'So the new determinant equals the original one.'
+    ],
+    wrong: 3, hint: 'What does column j of D_j(a_ik) actually hold?',
+    explain: 'In <i>D<sub>j</sub></i>(<i>a<sub>ik</sub></i>) column <i>j</i> is a copy of column <i>k</i>, not zeros. It is 0 because two of its columns are equal (§1.43).'
+  });
+
+  kind({
+    id: 'b14-p5', sec: '1.4', type: 'boss', name: 'Problem 5', levels: 1,
+    make(level, seed) {
+      const it = s => s.split('').map(ch => `<i>${ch}</i>`).join('');
+      return choice({
+        prompt: `Shilov, Problem 5. Use the linear property (§1.44) to find<div class="pair">${mini([[`${it('am')} + ${it('bp')}`, `${it('an')} + ${it('bq')}`], [`${it('cm')} + ${it('dp')}`, `${it('cn')} + ${it('dq')}`]])}</div>`,
+        options: [`(${it('ad')} − ${it('bc')})(${it('mq')} − ${it('np')})`, `(${it('ad')} + ${it('bc')})(${it('mq')} + ${it('np')})`, `(${it('ad')} − ${it('bc')})(${it('mq')} + ${it('np')})`, `${it('admq')} − ${it('bcnp')}`], correct: 0,
+        hint: 'Column 1 is m times (a, c) plus p times (b, d). Split it, then split column 2 the same way.',
+        walk: () => {
+          const A = '<b>A</b>', B = '<b>B</b>', d2 = (x, y) => mini([[x, y]]), nAqB = `${it('n')}${A} + ${it('q')}${B}`;
+          return [
+            { html: `Call the columns of the small determinant ${A} = (${it('a')}, ${it('c')}) and ${B} = (${it('b')}, ${it('d')}). Then column 1 is ${it('m')}${A} + ${it('p')}${B}, and column 2 is ${it('n')}${A} + ${it('q')}${B}.` },
+            { html: `A determinant is linear in each column (§1.44): a column that is a sum splits into two determinants, and a factor comes out in front. Split column 1:<div class="pair"><span>${it('m')}${d2(A, nAqB)}</span><span>+ ${it('p')}${d2(B, nAqB)}</span></div>` },
+            { html: `Split column 2 in each. Four determinants:<div class="pair"><span>${it('mn')}${d2(A, A)}</span><span>+ ${it('mq')}${d2(A, B)}</span><span>+ ${it('pn')}${d2(B, A)}</span><span>+ ${it('pq')}${d2(B, B)}</span></div>` },
+            { html: `The first and last have two equal columns, so they are 0. The second is ${it('ad')} − ${it('bc')}. The third has the same columns swapped, and a swap flips the sign, so it is −(${it('ad')} − ${it('bc')}).` },
+            { html: `What is left: ${it('mq')}(${it('ad')} − ${it('bc')}) − ${it('pn')}(${it('ad')} − ${it('bc')}) = (${it('ad')} − ${it('bc')})(${it('mq')} − ${it('np')}).` }
+          ];
+        }
+      }, seed);
+    }
+  });
+  const P6 = [[2, 0, 6, 0, 4], [5, 3, 2, 2, 7], [2, 5, 7, 5, 5], [2, 0, 9, 2, 7], [7, 8, 4, 2, 1]];
+  proofOrder({
+    id: 'b14-p6', sec: '1.4', boss: true, name: 'Problem 6', data: { M: P6 },
+    prompt: `Shilov, Problem 6. The numbers 20604, 53227, 25755, 20927 and 78421 are all divisible by 17. Put the steps in order to prove that this determinant is divisible by 17 too.<div class="pair">${mini(P6)}</div>`,
+    steps: [
+      'Multiply column 1 by 10⁴, column 2 by 10³, column 3 by 10² and column 4 by 10, and add them all to column 5. By §1.47 the determinant does not change.',
+      'Column 5 now reads 20604, 53227, 25755, 20927, 78421: each row’s five digits as one number.',
+      'Each of these is 17 times a whole number, so 17 is a common factor of column 5.',
+      'Take the 17 out in front (§1.45). The determinant is 17 times a determinant with whole-number entries.',
+      'That determinant is a sum of products of whole numbers, so it is a whole number, and 17 divides the original.'
+    ],
+    hint: 'Turn each row into the five-digit number it spells.',
+    explain: 'Only multiples of other columns were added to column 5, so nothing changed. In fact this determinant is −952 = 17·(−56).'
+  });
+  const P7A = [[246, 427, 327], [1014, 543, 443], [-342, 721, 621]];
+  kind({
+    id: 'b14-p7a', sec: '1.4', type: 'boss', name: 'Problem 7, first part', levels: 1,
+    make() {
+      return keypad({
+        prompt: 'Shilov, Problem 7. Find this determinant. The numbers are big on purpose: use Moves, not the six terms.', board: numBoard(P7A, { bars: 'det' }),
+        fields: ['det'], answer: [-29400000],
+        hint: 'Subtract column 3 from column 2. Then subtract row 1 from the other rows.',
+        walk: () => [
+          { html: 'Subtract column 3 from column 2: column 2 becomes 100, 100, 100. Take the 100 out in front.', board: numBoard([[246, 1, 327], [1014, 1, 443], [-342, 1, 621]], { bars: 'det' }) },
+          { html: 'Subtract row 1 from rows 2 and 3. Column 2 is now 1, 0, 0.', board: numBoard([[246, 1, 327], [768, 0, 116], [-588, 0, 294]], { bars: 'det' }) },
+          { html: 'Every term takes one element of column 2, and only the 1 is nonzero. Two terms use it: 768·1·294 with rows 2, 1, 3 in column order (one inversion, −), and −588·1·116 with rows 3, 1, 2 (two inversions, +).' },
+          { html: 'Their sum is −225792 − 68208 = −294000.' },
+          { html: 'So the determinant is 100 · (−294000) = −29400000.' }
+        ]
+      });
+    }
+  });
+
+  // =====================================================================
+  // §1.5 Cofactors and minors
+  // =====================================================================
+  const Mij = (i, j) => `<i>M</i><sub>${i}${j}</sub>`;
+  const Aij = (i, j) => `<i>A</i><sub>${i}${j}</sub>`;
+  const minorOf = (M, i, j) => M.filter((_, r) => r !== i).map(row => row.filter((_, c) => c !== j));
+  const cofSign = (i, j) => ((i + j) % 2 ? -1 : 1);
+  const checker = (n, circles) => ({ n, sym: true, cells: [...Array(n)].map((_, r) => [...Array(n)].map((_, c) => cofSign(r, c) > 0 ? '+' : '−')), circles });
+  const det2Text = m => `${par(m[0][0])}·${par(m[1][1])} − ${par(m[1][0])}·${par(m[0][1])} = ${neg(det(m))}`;
+  const triProd = M => M.map((r, i) => par(r[i])).join('·');
+
+  kind({
+    id: 'cof-sign', sec: '1.5', type: 'gen', name: 'Sign of a cofactor', levels: 3,
+    make(level, seed) {
+      const t = tools(seed), n = [4, 5, 6][level], i = t.int(0, n - 1), j = t.int(0, n - 1), s = cofSign(i, j);
+      return choice({
+        prompt: `The cofactor of the circled element is ${Aij(i + 1, j + 1)} = ±${Mij(i + 1, j + 1)}. Which sign?`,
+        board: symBoard(n, { circles: [[i, j]] }),
+        options: ['+', '−'], correct: s > 0 ? 0 : 1, fixed: true, pm: true,
+        hint: '(−1) to the power row + column: + when the row and column numbers add up to an even number.',
+        walk: () => [{ html: `${i + 1} + ${j + 1} = ${i + j + 2}, which is ${parity(i + j)}, so the sign is ${s > 0 ? '+' : '−'}. The signs make a checkerboard with + in the top-left corner.`, board: checker(n, [[i, j]]) }]
+      }, 1);
+    }
+  });
+
+  kind({
+    id: 'cofactor', sec: '1.5', type: 'gen', name: 'Minors and cofactors', levels: 3,
+    make(level, seed) {
+      const t = tools(seed), n = level === 2 ? 4 : 3;
+      let M;
+      if (level === 2) { M = randM(t, 4, -3, 5); M.forEach(r => r.forEach((_, c) => { if (t.r() < 0.4) r[c] = 0; })); }
+      else M = randM(t, 3, -4, 6);
+      const i = t.int(0, n - 1), j = t.int(0, n - 1), s = cofSign(i, j), mn = minorOf(M, i, j), m = det(mn);
+      const askMinor = level === 0, want = askMinor ? m : s * m;
+      const field = (askMinor ? 'M' : 'A') + (i + 1) + (j + 1);
+      return keypad({
+        prompt: askMinor
+          ? `Find the minor ${Mij(i + 1, j + 1)} of the circled element: cross out its row and column and take the determinant of what is left.`
+          : `Find the cofactor ${Aij(i + 1, j + 1)} of the circled element.`,
+        board: numBoard(M, { bars: 'det', circles: [[i, j]] }),
+        fields: [field], answer: [want],
+        hint: askMinor ? `Cross out row ${i + 1} and column ${j + 1}. What is left is a 2 × 2 determinant.` : 'Cross out its row and column, take the determinant of what is left, then multiply by (−1) to the power row + column.',
+        diagnose: x => !askMinor && s < 0 && x[0] === m && m !== 0 ? `That is the minor. The cofactor is (−1)<sup>${i + 1}+${j + 1}</sup> times it, which flips the sign here.` : x[0] === -want && want !== 0 ? 'The sign is off.' : '',
+        walk: () => {
+          const out = [{ html: `Cross out row ${i + 1} and column ${j + 1}.`, board: numBoard(M, { bars: 'det', circles: [[i, j]], dim: { r: i, c: j } }) }];
+          out.push({ html: `${Mij(i + 1, j + 1)} = ${n === 3 ? det2Text(mn) : neg(m)}`, board: numBoard(mn, { bars: 'det' }) });
+          if (n === 4) out.push(...detWalk(mn));
+          if (!askMinor) out.push({ html: `${Aij(i + 1, j + 1)} = (−1)<sup>${i + 1}+${j + 1}</sup>${Mij(i + 1, j + 1)} = ${s > 0 ? '' : '−'}${par(m)} = ${neg(want)}` });
+          return out;
+        }
+      });
+    }
+  });
+
+  kind({
+    id: 'expand', sec: '1.5', type: 'gen', name: 'Expand along a line', levels: 3,
+    make(level, seed) {
+      const t = tools(seed), n = level === 2 ? 4 : 3, byRow = t.r() < 0.5, line = t.int(0, n - 1);
+      const zeros = level === 0 ? 2 : level === 1 ? 1 : 3;
+      let M, D;
+      do {
+        M = randM(t, n, -3, 5);
+        if (level === 2) M.forEach(r => r.forEach((_, c) => { if (t.r() < 0.3) r[c] = 0; })); // zeros inside the 3 × 3 minor too
+        const at = t.shuffle([...Array(n).keys()]);
+        for (let k = 0; k < n; k++) { const [r, c] = byRow ? [line, at[k]] : [at[k], line]; M[r][c] = k < zeros ? 0 : t.nz(-4, 5); }
+        D = det(M);
+      } while (D === 0 && t.r() < 0.8);
+      const cells = [...Array(n).keys()].map(k => byRow ? [line, k] : [k, line]).filter(([r, c]) => M[r][c] !== 0);
+      const parts = cells.map(([r, c]) => ({ r, c, v: M[r][c], s: cofSign(r, c), m: det(minorOf(M, r, c)) }));
+      const lineName = (byRow ? 'row ' : 'column ') + (line + 1);
+      return keypad({
+        prompt: 'Find the determinant by expanding along a row or column. Tap entries to circle them as you go.', board: numBoard(M, { bars: 'det', scratch: true }),
+        fields: ['det'], answer: [D],
+        hint: 'Expand along the row or column with the most zeros: a 0 wipes out its whole term of the expansion.',
+        diagnose: x => x[0] === -D && D !== 0 ? 'A sign is off. Each cofactor carries (−1) to the power row + column: check the checkerboard.' : '',
+        walk: () => {
+          const out = [{ html: `${lineName[0].toUpperCase() + lineName.slice(1)} has ${plural(n - cells.length, 'zero')}, so expand along it. Only the circled elements count.`, board: numBoard(M, { bars: 'det', circles: cells }) }];
+          parts.forEach(p => out.push({ html: `${par(p.v)} at row ${p.r + 1}, column ${p.c + 1}: sign ${p.s > 0 ? '+' : '−'}, minor ${n === 3 ? det2Text(minorOf(M, p.r, p.c)) : neg(p.m)}. Term: ${p.s > 0 ? '' : '−'}${par(p.v)}·${par(p.m)} = ${neg(p.s * p.v * p.m)}.`, board: numBoard(minorOf(M, p.r, p.c), { bars: 'det' }) }));
+          out.push({ html: `Sum: ${parts.map(p => neg(p.s * p.v * p.m)).join(' + ').replace(/\+ −/g, '− ')} = ${neg(D)}.` });
+          return out;
+        }
+      });
+    }
+  });
+
+  kind({
+    id: 'triangular', sec: '1.5', type: 'gen', name: 'Triangular determinants', levels: 3,
+    make(level, seed) {
+      const t = tools(seed), n = level === 1 ? 5 : 4;
+      const U = [...Array(n)].map((_, r) => [...Array(n)].map((_, c) => c === r ? t.pick(level === 0 ? [1, 2, 3, -1] : [1, -1, 2, -2, 3]) : (level === 0 ? c < r : c > r) ? t.int(-5, 6) : 0));
+      let M = U, swap = null;
+      if (level === 2) { swap = two(t, n).sort(); M = copyM(U); [M[swap[0]], M[swap[1]]] = [M[swap[1]], M[swap[0]]]; }
+      const P = U.reduce((s, r, i) => s * r[i], 1), D = swap ? -P : P;
+      return keypad({
+        prompt: 'Find the determinant.', board: numBoard(M, { bars: 'det' }),
+        fields: ['det'], answer: [D],
+        hint: 'If everything on one side of the diagonal is 0, only the diagonal term survives. If a swap of two rows would make it so, the swap flips the sign.',
+        diagnose: x => swap && x[0] === P ? `It is triangular only after swapping rows ${swap[0] + 1} and ${swap[1] + 1}, and that swap flips the sign.` : '',
+        walk: () => {
+          const out = [];
+          if (swap) out.push({ html: `Swap rows ${swap[0] + 1} and ${swap[1] + 1}: now it is triangular, and the sign flips.`, board: numBoard(U, { bars: 'det' }) });
+          out.push({ html: `Expanding along the ${level === 0 ? 'first row' : 'first column'} again and again leaves only the diagonal: ${triProd(U)} = ${neg(P)}.${swap ? ` With the swap: ${neg(D)}.` : ''}`, board: numBoard(U, { bars: 'det', circles: U.map((_, k) => [k, k]) }) });
+          return out;
+        }
+      });
+    }
+  });
+
+  // Reduce with Moves until triangular, then multiply the diagonal.
+  kind({
+    id: 'row-reduce', sec: '1.5', type: 'gen', name: 'Reduce, then multiply', levels: 3,
+    make(level, seed) {
+      const t = tools(seed), n = level === 2 ? 4 : 3;
+      let M, U, L, sw;
+      for (;;) {
+        U = [...Array(n)].map((_, r) => [...Array(n)].map((_, c) => c < r ? 0 : c === r ? t.pick([1, 2, -1, 3, -2]) : t.int(-2, 2)));
+        L = [...Array(n)].map((_, r) => [...Array(n)].map((_, c) => c > r ? 0 : c === r ? 1 : t.int(-2, 2)));
+        sw = level === 1 ? t.int(1, n - 1) : 0;
+        if (sw) L[sw][0] = 0;
+        const LU = L.map(row => U[0].map((_, c) => row.reduce((s, v, k) => s + v * U[k][c], 0)));
+        M = copyM(LU); if (sw) [M[0], M[sw]] = [M[sw], M[0]];
+        if (Math.max(...M.flat().map(Math.abs)) <= 12 && L.some((r, i) => r.some((v, c) => c < i && v !== 0))) break;
+      }
+      const sol = [];
+      if (sw) sol.push({ type: 'swap', i: 0, j: sw });
+      for (let c = 0; c < n; c++) for (let r = c + 1; r < n; r++) if (L[r][c]) sol.push({ type: 'add', from: c, to: r, k: -L[r][c] });
+      const P = U.reduce((s, r, i) => s * r[i], 1), D = sw ? -P : P;
+      return {
+        prompt: 'Use Moves to make zeros below the diagonal, then give the determinant.',
+        input: { type: 'rows', M, goal: 'det', fields: ['det'] }, data: { M },
+        hint: 'Use the top-left entry to clear the entries below it, then move to the next column. Adding never changes the determinant; a swap flips its sign. Then multiply the diagonal.',
+        check(ans) {
+          const ok = ans.vals[0] === D;
+          return { ok, why: ok ? '' : ans.vals[0] === -D ? 'Check your swaps: each one flips the sign.' : '' };
+        },
+        answerHTML: `det = ${neg(D)}`, solution: { moves: sol, vals: [D] },
+        walk: () => movesWalk(M, sol, (cur, f) => `Triangular. The diagonal gives ${triProd(cur)} = ${neg(P)}${sw ? `, and the one swap flips it: ${neg(D)}` : ''}.`)
+      };
+    }
+  });
+
+  concept({
+    id: 'c15-alien', sec: '1.5', name: 'Someone else’s cofactors',
+    prompt: 'Multiply each element of row 1 by the cofactor of the element below it in row 2, and add up. What do you get?',
+    options: ['0', 'The determinant', 'Minus the determinant', 'The minor <i>M</i><sub>12</sub>'], correct: 0,
+    explain: 'Shilov §1.52: that sum is the expansion along row 2 of the determinant whose row 2 has been replaced by row 1. It has two equal rows, so it is 0.'
+  });
+  concept({
+    id: 'c15-six', sec: '1.5', name: 'How many expansions',
+    prompt: 'In how many ways can you expand a determinant of order 3 along a single row or column?',
+    options: ['6', '3', '9', '2'], correct: 0,
+    explain: 'Three rows and three columns, and every one of them gives the same value (Shilov §1.55a).'
+  });
+  concept({
+    id: 'c15-own', sec: '1.5', name: 'What a cofactor ignores',
+    prompt: `Does the cofactor ${Aij('<i>i</i>', '<i>j</i>')} depend on the elements of row <i>i</i>?`,
+    options: ['No: it uses only the other rows and columns', 'Yes, on the whole of row <i>i</i>', 'Only on <i>a<sub>ij</sub></i> itself', 'Only through its sign'], correct: 0,
+    explain: `${Aij('<i>i</i>', '<i>j</i>')} = ±${Mij('<i>i</i>', '<i>j</i>')}, and the minor is what is left after crossing out row <i>i</i> and column <i>j</i>. That is why the expansion stays true when row <i>i</i> is replaced by other numbers (§1.52).`
+  });
+  proofOrder({
+    id: 'p15-sign', sec: '1.5', name: 'Cofactor from minor',
+    prompt: `Put the steps in order to prove ${Aij('<i>i</i>', '<i>j</i>')} = (−1)<sup><i>i</i>+<i>j</i></sup>${Mij('<i>i</i>', '<i>j</i>')}.`,
+    steps: [
+      `First take ${a(1, 1)}. Every term containing it is ${a(1, 1)} times a term of ${Mij(1, 1)}.`,
+      `${a(1, 1)} joins no negative-slope segment with the other factors, so each term keeps its sign, and ${Aij(1, 1)} = ${Mij(1, 1)}.`,
+      `For any ${a('<i>i</i>', '<i>j</i>')}, move it to the top-left corner by <i>i</i> − 1 neighbour row swaps and <i>j</i> − 1 neighbour column swaps.`,
+      'That is <i>i</i> + <i>j</i> − 2 swaps, so the determinant is multiplied by (−1)<sup><i>i</i>+<i>j</i></sup>, while the other rows and columns keep their order.',
+      `So its corner minor is ${Mij('<i>i</i>', '<i>j</i>')}, and by the first case ${Aij('<i>i</i>', '<i>j</i>')} = (−1)<sup><i>i</i>+<i>j</i></sup>${Mij('<i>i</i>', '<i>j</i>')}.`
+    ],
+    hint: 'Prove the corner case first, then bring any element to the corner.',
+    explain: 'Shilov §1.53: the corner is easy because nothing slopes down to it; every other place costs one sign change per neighbour swap.'
+  });
+  proofNext({
+    id: 'p15-alien', sec: '1.5', name: 'Why the alien sum is 0',
+    prompt: `Claim: <i>a</i><sub>1<i>k</i></sub>${Aij(1, '<i>j</i>')} + ⋯ + <i>a</i><sub><i>nk</i></sub>${Aij('<i>n</i>', '<i>j</i>')} = 0 for <i>k</i> ≠ <i>j</i>. So far: <b><i>D</i> = <i>a</i><sub>1<i>j</i></sub>${Aij(1, '<i>j</i>')} + ⋯ + <i>a<sub>nj</sub></i>${Aij('<i>n</i>', '<i>j</i>')}, and the cofactors do not use column <i>j</i>, so this stays true for any numbers put in column <i>j</i>.</b> Which step comes next?`,
+    options: ['Put column <i>k</i>’s numbers into column <i>j</i>. The left side becomes a determinant with two equal columns, which is 0, and the right side becomes the sum in the claim.', 'Put zeros into column <i>j</i>, so both sides are 0.', 'Swap columns <i>j</i> and <i>k</i>, so the sum changes sign and must be 0.'],
+    correct: 0, explain: 'Shilov §1.52. The identity holds whatever sits in column <i>j</i>; choosing a copy of column <i>k</i> makes the determinant vanish.'
+  });
+  proofLine({
+    id: 'p15-tri', sec: '1.5', name: 'The triangular determinant',
+    prompt: 'This proof that a triangular determinant (zeros above the diagonal) is the product of its diagonal has one wrong line. Tap it.',
+    lines: [
+      `Row 1 is ${a(1, 1)}, 0, …, 0.`,
+      `Expanding along row 1, <i>D<sub>n</sub></i> = ${a(1, 1)}${Aij(1, 1)}, since the rest of the row is 0.`,
+      `${Aij(1, 1)} = ${Mij(1, 1)}, which is a triangular determinant of order <i>n</i> − 1.`,
+      'Each step also brings a factor −1, from the sign of the cofactor.',
+      `Repeating, <i>D<sub>n</sub></i> = ${a(1, 1)}${a(2, 2)}⋯<i>a<sub>nn</sub></i>.`
+    ],
+    wrong: 3, hint: 'What is (−1)^(1+1)?',
+    explain: `The cofactor of a corner element has sign (−1)<sup>1+1</sup> = +1, so no sign ever appears.`
+  });
+
+  kind({
+    id: 'b15-vander', sec: '1.5', type: 'boss', name: 'The Vandermonde determinant', levels: 1,
+    make(level, seed) {
+      const t = tools(seed), xs = t.shuffle([-2, -1, 0, 1, 2, 3, 4]).slice(0, 4).sort((p, q) => p - q);
+      const M = [0, 1, 2, 3].map(e => xs.map(x => x ** e));
+      const diffs = []; for (let m = 1; m < 4; m++) for (let i = 0; i < m; i++) diffs.push(xs[m] - xs[i]);
+      const W = diffs.reduce((s, d) => s * d, 1);
+      return keypad({
+        prompt: `Shilov §1.55c. Each column is 1, <i>x</i>, <i>x</i>², <i>x</i>³ for <i>x</i> = ${xs.map(neg).join(', ')}. Find the determinant.`, board: numBoard(M, { bars: 'det' }),
+        fields: ['det'], answer: [W],
+        hint: 'If two of the x were equal, two columns would be equal. So every difference of two x is a factor.',
+        walk: () => [
+          { html: 'If two of the <i>x</i> were equal, two columns would be equal and the determinant 0. So it is divisible by every difference <i>x<sub>m</sub></i> − <i>x<sub>i</sub></i>, and Shilov shows it is exactly their product, later minus earlier.' },
+          { html: `${[...Array(3)].map((_, m) => [...Array(m + 1)].map((_, i) => `(${neg(xs[m + 1])} − ${par(xs[i])})`).join('')).join('')} = ${diffs.map(par).join('·')} = ${neg(W)}` }
+        ]
+      });
+    }
+  });
+  const P7B = [[2, 1, 1, 1, 1], [1, 3, 1, 1, 1], [1, 1, 4, 1, 1], [1, 1, 1, 5, 1], [1, 1, 1, 1, 6]];
+  kind({
+    id: 'b15-p7b', sec: '1.5', type: 'boss', name: 'Problem 7, second part', levels: 1,
+    make() {
+      return keypad({
+        prompt: 'Shilov, Problem 7. Find this determinant.', board: numBoard(P7B, { bars: 'det' }),
+        fields: ['det'], answer: [394],
+        hint: 'Subtract row 1 from every other row. Then clear column 1 using the other columns.',
+        walk: () => [
+          { html: 'Subtract row 1 from rows 2 to 5. Each of those rows is now −1, then one nonzero entry on the diagonal.', board: numBoard([[2, 1, 1, 1, 1], [-1, 2, 0, 0, 0], [-1, 0, 3, 0, 0], [-1, 0, 0, 4, 0], [-1, 0, 0, 0, 5]], { bars: 'det' }) },
+          { html: 'Add ½ of column 2, ⅓ of column 3, ¼ of column 4 and ⅕ of column 5 to column 1. The −1s become 0, and the top-left entry becomes 2 + ½ + ⅓ + ¼ + ⅕ = 197/60.' },
+          { html: 'Now it is triangular: (197/60)·2·3·4·5 = 197·2 = 394.' }
+        ]
+      });
+    }
+  });
+  kind({
+    id: 'b15-p8', sec: '1.5', type: 'boss', name: 'Problem 8', levels: 1,
+    make(level, seed) {
+      const x2 = '<i>x</i>²';
+      return choice({
+        prompt: `Shilov, Problem 8. Find <i>P</i>(<i>x</i>), the determinant below.`,
+        board: { n: 4, sym: true, cells: [['1', '1', '2', '3'], ['1', `2−${x2}`, '2', '3'], ['2', '3', '1', '5'], ['2', '3', '1', `9−${x2}`]], bars: 'det' },
+        options: [`−3(${x2} − 1)(${x2} − 4)`, `3(${x2} − 1)(${x2} − 4)`, `−3(${x2} − 1)(${x2} − 9)`, `(${x2} − 1)(${x2} − 4)`], correct: 0,
+        hint: 'For which x do two rows become equal?',
+        walk: () => [
+          { html: `When ${x2} = 1, rows 1 and 2 are equal, so <i>P</i>(±1) = 0.` },
+          { html: `When ${x2} = 4, 9 − ${x2} = 5 and rows 3 and 4 are equal, so <i>P</i>(±2) = 0.` },
+          { html: `<i>x</i> appears only in two diagonal entries, so <i>P</i> has degree 4 and <i>P</i> = <i>c</i>(${x2} − 1)(${x2} − 4). The <i>x</i>⁴ part comes from (2 − ${x2})(9 − ${x2}) times the minor left by rows and columns 1 and 3:<div class="pair">${mini([[1, 2], [2, 1]])}<span>= −3</span></div>So <i>c</i> = −3.` }
+        ]
+      }, seed);
+    }
+  });
+
+  // =====================================================================
+  // Lessons and their worked examples
+  // =====================================================================
+  const LESSONS = [
+    { sec: '1.1', title: 'Number fields', pages: '1–3', cards: [
+      { title: 'What a field is', html: 'A <b>number field</b> is a set <i>K</i> where you can add, subtract, multiply and divide (never by 0) and always land back in <i>K</i>. Shilov fixes this with nine axioms: 1–4 for addition (order and grouping don’t matter, there is a 0, everything has a negative), 5–8 the same for multiplication (with 1 and reciprocals), and 9, distributivity, joining them.' },
+      { title: 'Testing a set', html: 'The rationals pass: 1/2 + 1/3 = 5/6, and 2/3 has the reciprocal 3/2. The integers fail axiom 8: no integer γ has 2γ = 1.' },
+      { title: 'Complex numbers', html: `(2 + 3${II})(1 − ${II}) = 2 − 2${II} + 3${II} − 3${II}² = 2 + ${II} + 3 = 5 + ${II}.<br>The only new rule is ${II}² = −1.` },
+      { title: 'Why it matters', html: 'From now on Shilov writes <i>K</i> for any number field. Whatever is proved for <i>K</i> holds for the reals R and the complex numbers C at once.' }
+    ] },
+    { sec: '1.2', title: 'Systems of linear equations', pages: '3–5', cards: [
+      { title: 'A system', html: `A system of <i>k</i> equations in <i>n</i> unknowns: ${sys([[1, 2], [3, -1]], [5, 1])}In ${a('<i>i</i>', '<i>j</i>')}, the first index is the equation and the second is the unknown. Read ${a(3, 4)} as “a three four”, not “a thirty-four”.` },
+      { title: 'Three outcomes', html: `${sys([[2, 3], [2, 3]], [5, 6])}has no solution: same left sides, different right sides. It is <b>incompatible</b>.${sys([[2, 3], [4, 6]], [0, 0])}has many, such as (0, 0) and (3, −2): <b>indeterminate</b>. A system with exactly one solution is <b>determinate</b>.` },
+      { title: 'Solving one', html: `${sys([[1, 1], [1, -1]], [5, 1])}Add the equations: 2${X(0)} = 6, so ${X(0)} = 3 and ${X(1)} = 2. Then substitute back to check.` }
+    ] },
+    { sec: '1.3', title: 'Determinants of order n', pages: '5–8', cards: [
+      { title: 'A term', html: 'Pick one element from each row and each column, like rooks that cannot attack each other. Their product is a <b>term</b>. A matrix of order <i>n</i> has <i>n</i>! of them.', board: symBoard(3, { circles: [[1, 0], [0, 1], [2, 2]] }) },
+      { title: 'Inversions', html: 'An inversion is a larger number before a smaller one. In 2, 1, 4, 3 there are two (2 before 1, 4 before 3), so <i>N</i>(2, 1, 4, 3) = 2. In 4, 3, 1, 2 there are five.' },
+      { title: 'The sign', html: `Write a term with its columns in order and read the rows. ${a(2, 1)}${a(1, 2)}${a(3, 3)} gives rows 2, 1, 3: one inversion, odd, so its sign is −.<br><b>Odd number of inversions: −. Even number: +.</b><br>The <b>determinant</b> is the sum of all <i>n</i>! terms, each with its sign.` },
+      { title: 'Orders 2 and 3', html: `Order 2: ${a(1, 1)}${a(2, 2)} − ${a(2, 1)}${a(1, 2)}.<br>Order 3 has six terms, three with + and three with −.` },
+      { title: 'Shilov’s picture', html: `Join every two circled elements. Count the segments whose right end is higher: that count is <i>N</i> again. Here, for ${a(3, 1)}${a(2, 2)}${a(4, 3)}${a(1, 4)}, there are four, so the sign is +.`, board: symBoard(4, { circles: cellsOf([2, 1, 3, 0]), segs: negSegs([2, 1, 3, 0]) }) }
+    ] },
+    { sec: '1.4', title: 'Properties of determinants', pages: '8–11', cards: [
+      { title: 'Transpose', html: `Swap rows with columns and the determinant stays the same:<div class="pair">${mini([[1, 2], [3, 4]])}<span>=</span>${mini([[1, 3], [2, 4]])}<span>= −2</span></div>So everything true for columns is true for rows.` },
+      { title: 'A swap flips the sign', html: `Swap the two rows of the last example and the sign flips:<div class="pair">${mini([[3, 4], [1, 2]])}<span>= 2</span></div>So two equal rows give 0: swapping them changes nothing, yet flips the sign, and only 0 = −0.` },
+      { title: 'Factors and zeros', html: `A factor common to one row comes out in front:<div class="pair">${mini([[2, 4], [1, 3]])}<span>= 2 ·</span>${mini([[1, 2], [1, 3]])}<span>= 2</span></div>A row of zeros makes the determinant 0.` },
+      { title: 'Splitting a column', html: `If every entry of one column is a sum, split it into two determinants. Keep the other columns; one gets the first parts, the other the second parts:<div class="pair">${mini([[1, '2 + 5'], [3, '4 + 6']], true)}<span>= ${mini([[1, 2], [3, 4]])}</span><span>+ ${mini([[1, 5], [3, 6]])}</span></div><div class="pair"><span>−11 = −2 + (−9)</span></div>Each term takes exactly one entry from that column, so each term splits in two. Only one column at a time.` },
+      { title: 'Adding a multiple', html: `Add any multiple of one row to another: the determinant does not change. Here R2 − 3·R1:<div class="pair">${mini([[1, 2], [3, 4]])}<span>→</span>${mini([[1, 2], [0, -2]])}<span>both −2</span></div>This is the Move that makes zeros.` },
+      { title: 'Moves on the board', html: 'Some puzzles now let you make Moves. Tap a row, then another: <b>Add</b> puts a multiple of the first row onto the second, and <b>Swap</b> exchanges them. Adding leaves the determinant alone; a swap flips its sign.' }
+    ] },
+    { sec: '1.5', title: 'Cofactors and minors', pages: '12–15', cards: [
+      { title: 'A minor', html: `Cross out a row and a column. The determinant of what is left is a <b>minor</b>. Crossing out row 1 and column 2 here leaves<div class="pair">${mini([[0, 1], [5, 6]])}<span>= −5, so ${Mij(1, 2)} = −5.</span></div>`, board: numBoard([[2, 1, 3], [0, 4, 1], [5, 2, 6]], { bars: 'det', circles: [[0, 1]], dim: { r: 0, c: 1 } }) },
+      { title: 'A cofactor', html: `The <b>cofactor</b> is the minor with a sign: ${Aij('<i>i</i>', '<i>j</i>')} = (−1)<sup><i>i</i>+<i>j</i></sup>${Mij('<i>i</i>', '<i>j</i>')}. The signs make a checkerboard with + in the corner, so ${Aij(1, 2)} = 5 above.`, board: checker(4, []) },
+      { title: 'Expanding', html: `Along any row or column, the determinant is the sum of each element times its cofactor. Pick the line with the most zeros. Here column 2 holds only the 5, at row 3, column 2, with sign −:<div class="pair"><span><i>D</i> = 5 · (−</span>${mini([[3, 1], [2, 4]])}<span>) = −50</span></div>`, board: numBoard([[3, 0, 1], [2, 0, 4], [1, 5, 2]], { bars: 'det', circles: [[2, 1]] }) },
+      { title: 'Triangular', html: 'If every element above the diagonal is 0, expand along row 1 again and again: only the diagonal survives. Here 2·3·(−1) = −6.', board: numBoard([[2, 0, 0], [5, 3, 0], [1, 4, -1]], { bars: 'det', circles: [[0, 0], [1, 1], [2, 2]] }) },
+      { title: 'Moves, then multiply', html: 'So the quick way to a determinant: use Moves to make zeros below the diagonal, then multiply the diagonal. Count your swaps: each one flips the sign.' }
+    ] },
+    { sec: '1.6', title: 'Practical evaluation', pages: '16–18', later: true },
+    { sec: '1.7', title: 'Cramer’s rule', pages: '18–20', later: true },
+    { sec: '1.8', title: 'Minors of arbitrary order. Laplace’s theorem', pages: '20–23', later: true },
+    { sec: '1.9', title: 'Linear dependence between columns', pages: '23–28', later: true }
+  ];
+
+  const byId = Object.fromEntries(KINDS.map(k => [k.id, k]));
+  function make(kindId, level, seed) {
+    const k = byId[kindId];
+    const inst = k.make(level, seed);
+    return Object.assign(inst, { kindId, level, seed, sec: k.sec, type: k.type, name: k.name });
+  }
+  Object.assign(S, { KINDS, LESSONS, byId, make, html: { neg, a, term, seq } });
+})(typeof globalThis !== 'undefined' ? globalThis : this);
