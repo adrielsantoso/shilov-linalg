@@ -8,7 +8,7 @@
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const neg = S.html.neg;
 
-  let state = null, view = 'home', base = 'home', run = null, cur = null, intro = null, sheet = null, wipe = false, bkmsg = '', starHelp = false;
+  let state = null, view = 'home', base = 'home', run = null, cur = null, intro = null, sheet = null, wipe = false, bkmsg = '', starHelp = false, leaving = false;
   let downloads = null; // the artifact's file-saving permission, when the page runs on claude.ai
   let db = null, uid = null, where = 'device', writing = false, again = false, timer = null;
   let cloud = null, notice = ''; // cloud: Google sign-in through Supabase, on the public site only
@@ -510,10 +510,10 @@
     const marks = cur.marks, inst = cur.inst, scratch = inst.board && inst.board.scratch;
     const prog = run.slots.map((_, i) => `<span class="${i < run.results.length ? ({ 1: 'ok', 0.5: 'half', 0: 'no' }[run.results[i]] || 'no') : i === run.i ? 'now' : ''}"></span>`).join('');
     const board = inst.input.type === 'rooks' ? '' : boardHTML(inst.board, { tap: scratch, marks });
-    return `<div class="bar"><button class="x" data-act="up" aria-label="Leave this run">✕</button><div class="prog">${prog}</div><button class="r stars" data-tier="${tier()}" data-act="stars" aria-label="${S.stars(state, cur.kind)} of ${cur.kind.levels} stars. How stars work">${starRow(cur.kind)}</button></div>
+    return `<div class="bar"><button class="x" data-act="up" aria-label="Leave" title="Leave">✕</button><div class="prog">${prog}</div><button class="r stars" data-tier="${tier()}" data-act="stars" aria-label="${S.stars(state, cur.kind)} of ${cur.kind.levels} stars. How stars work">${starRow(cur.kind)}</button></div>
       <div class="stage"><div class="scroll"><div class="q"><div class="tag">${tagHTML()}</div><div class="prompt">${inst.prompt}</div>
       ${cur.hinted ? `<div class="hintbox">${inst.hint}</div>` : ''}${board}${widgetHTML()}</div></div>
-      ${dockHTML()}</div>${sheet ? sheetHTML() : ''}`;
+      ${dockHTML()}</div>${leaving ? leaveHTML() : sheet ? sheetHTML() : ''}`;
   }
 
   // ---------- checking ----------
@@ -534,6 +534,14 @@
     const steps = solved ? null : cur.inst.walk(answer());
     sheet = { kind: 'done', solved, score, why, rec, steps, step: 0 };
     render();
+  }
+  // Asked before leaving partway: what is kept, and what is lost.
+  function leaveHTML() {
+    const n = run.results.length, of = run.slots.length, what = { lesson: 'Lesson', review: 'Review' }[run.mode];
+    const lost = what ? `The ${what} counts as done only when you finish it, so next time it starts again from the first puzzle.` : 'Nothing else is lost.';
+    return `<div class="sheet mid" role="alertdialog" aria-label="Leave now?"><div class="in"><h3>${what ? `Leave this ${what}?` : 'Leave now?'}</h3>
+      <p>You’ve answered ${n} of ${of}. Their stars and mistakes are saved. ${lost}</p>
+      <div class="row"><button class="btn" data-act="leave">Leave</button><button class="btn pri" data-act="stay">Keep going</button></div></div></div>`;
   }
   function sheetHTML() {
     const s = sheet, inst = cur.inst;
@@ -672,8 +680,11 @@
     }
     if (act === 'stars') { starHelp = true; return render(); }
     if (act === 'closestars') { starHelp = false; return render(); }
-    if (act === 'home' || act === 'chapter' || act === 'up') {
-      view = base = act === 'up' ? base : act; run = null; cur = null; sheet = null; wipe = false; bkmsg = '';
+    if (act === 'up' && view === 'puzzle' && run && (run.results.length || (cur && cur.tries)) && !leaving) { leaving = true; return render(); }
+    if (act === 'stay') { leaving = false; return render(); }
+    if (act === 'home' || act === 'chapter' || act === 'up' || act === 'leave') {
+      leaving = false;
+      view = base = act === 'up' || act === 'leave' ? base : act; run = null; cur = null; sheet = null; wipe = false; bkmsg = '';
       return render();
     }
     if (act === 'review') return startRun('review', null, S.REVIEWS.find(r => r.id === b.dataset.id));
@@ -777,6 +788,8 @@
     if (e.key === 'Escape' && menu) { menu = false; return paintWhere(); }
     if (starHelp) { if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); starHelp = false; render(); } return; }
     if (view !== 'puzzle' || !cur || e.target.tagName === 'TEXTAREA') return;
+    if (leaving) { if (e.key === 'Escape' || e.key === 'Enter') { e.preventDefault(); leaving = false; render(); } return; }
+    if (e.key === 'Escape') { e.preventDefault(); const x = app.querySelector('.bar .x'); if (x) x.click(); return; }
     if (e.key === 'Enter') {
       e.preventDefault();
       if (!sheet) return check();
