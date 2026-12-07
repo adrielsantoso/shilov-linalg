@@ -151,10 +151,17 @@ h2{font:600 26px/1.15 var(--math);margin:0 0 8px}
 /* prestige colours */
 [data-tier]{color:var(--tc)!important}[data-bg]{background:var(--tc)!important}
 [data-tier=stone],[data-bg=stone]{--tc:#a7a9b0}[data-tier=bronze],[data-bg=bronze]{--tc:#d69462}[data-tier=silver],[data-bg=silver]{--tc:#e4e7ee}[data-tier=gold],[data-bg=gold]{--tc:#ffc845}
-[data-tier=diamond],[data-bg=diamond]{--tc:#67e8f9}[data-tier=emerald],[data-bg=emerald]{--tc:#4ade80}[data-tier=sapphire],[data-bg=sapphire]{--tc:#4f8df7}[data-tier=ruby],[data-bg=ruby]{--tc:#f43f5e}
-[data-tier=amethyst],[data-bg=amethyst]{--tc:#9a3fc9}[data-tier=obsidian],[data-bg=obsidian]{--tc:#3b2f5c}[data-tier=obsidian]{-webkit-text-stroke:.6px #e4dcff;text-shadow:0 0 2px #d9ceff,0 0 6px #b9a9ffaa,0 0 14px #9d86ff66}.av[data-bg=obsidian]{color:#e6e1f5}
+[data-tier=diamond],[data-bg=diamond]{--tc:#67e8f9}[data-tier=emerald],[data-bg=emerald]{--tc:#4ade80}
+[data-tier=obsidian],[data-bg=obsidian]{--tc:#3b2f5c}[data-tier=obsidian]{-webkit-text-stroke:.6px #e4dcff;text-shadow:0 0 2px #d9ceff,0 0 6px #b9a9ffaa,0 0 14px #9d86ff66}.av[data-bg=obsidian]{color:#e6e1f5}
 [data-tier=topaz],[data-bg=topaz]{--tc:#ffa94d}[data-tier=jade],[data-bg=jade]{--tc:#2fbf9a}[data-tier=onyx],[data-bg=onyx]{--tc:#c9ccd4}[data-tier=pearl],[data-bg=pearl]{--tc:#f4efe1}
 [data-tier=rainbow]{background:linear-gradient(90deg,#ff5f5f,#ffb347,#ffe75c,#5ce68a,#5cc8ff,#9d7bff,#ff7ad9);-webkit-background-clip:text;background-clip:text;color:transparent!important}
+/* Ruby, Sapphire, Amethyst: cut gems, a bright facet at the top left falling to a deep core, with a glow. */
+[data-tier=ruby]{background:linear-gradient(150deg,#ff9aa8 12%,#e8173f 48%,#7a0620 88%);-webkit-background-clip:text;background-clip:text;color:transparent!important;filter:drop-shadow(0 0 4px #ff2a4f99)}
+[data-bg=ruby]{background:linear-gradient(150deg,#ff9aa8,#e8173f 50%,#7a0620)!important}
+[data-tier=sapphire]{background:linear-gradient(150deg,#a8dcff 12%,#2a6dff 48%,#0a2580 88%);-webkit-background-clip:text;background-clip:text;color:transparent!important;filter:drop-shadow(0 0 4px #3d7bff99)}
+[data-bg=sapphire]{background:linear-gradient(150deg,#a8dcff,#2a6dff 50%,#0a2580)!important}
+[data-tier=amethyst]{background:linear-gradient(150deg,#ecc6ff 12%,#9a3fc9 48%,#4a0f72 88%);-webkit-background-clip:text;background-clip:text;color:transparent!important;filter:drop-shadow(0 0 4px #b04fe899)}
+[data-bg=amethyst]{background:linear-gradient(150deg,#ecc6ff,#9a3fc9 50%,#4a0f72)!important}
 /* Crystal: icy and prismatic, catching a little pink and violet. Sunstone: gold to orange to red-orange, glowing. */
 [data-tier=crystal]{background:linear-gradient(135deg,#f4feff 8%,#9fe8ff 38%,#c8b6ff 62%,#ffd1f1 88%);-webkit-background-clip:text;background-clip:text;color:transparent!important;filter:drop-shadow(0 0 4px #bff3ff99)}
 [data-bg=crystal]{background:linear-gradient(135deg,#f4feff,#9fe8ff 40%,#c8b6ff 65%,#ffd1f1)!important}
@@ -348,10 +355,10 @@ button.cell:hover{background:#0000000d}
 </head>
 <body>
 <div id="app"><p style="padding:40px 0;color:#a4a7ae">Loading the puzzles…</p></div>
-<script src="js/core.js?v=30"></script>
-<script src="js/content.js?v=30"></script>
-<script src="js/config.js?v=30"></script>
-<script src="js/cloud.js?v=30"></script>
-<script src="js/ui.js?v=30"></script>
+<script src="js/core.js?v=31"></script>
+<script src="js/content.js?v=31"></script>
+<script src="js/config.js?v=31"></script>
+<script src="js/cloud.js?v=31"></script>
+<script src="js/ui.js?v=31"></script>
 </body>
 </html>
