@@ -154,7 +154,15 @@ h2{font:600 26px/1.15 var(--math);margin:0 0 8px}
 [data-tier=diamond],[data-bg=diamond]{--tc:#67e8f9}[data-tier=emerald],[data-bg=emerald]{--tc:#4ade80}
 [data-tier=obsidian],[data-bg=obsidian]{--tc:#3b2f5c}[data-tier=obsidian]{-webkit-text-stroke:.6px #e4dcff;text-shadow:0 0 2px #d9ceff,0 0 6px #b9a9ffaa,0 0 14px #9d86ff66}.av[data-bg=obsidian]{color:#e6e1f5}
 [data-tier=topaz],[data-bg=topaz]{--tc:#ffa94d}[data-tier=jade],[data-bg=jade]{--tc:#2fbf9a}[data-tier=onyx],[data-bg=onyx]{--tc:#c9ccd4}[data-tier=pearl],[data-bg=pearl]{--tc:#f4efe1}
-[data-tier=rainbow]{background:linear-gradient(90deg,#ff5f5f,#ffb347,#ffe75c,#5ce68a,#5cc8ff,#9d7bff,#ff7ad9);-webkit-background-clip:text;background-clip:text;color:transparent!important}
+/* Rainbow, the top prestige: the spectrum flows through the star, with two sparkles twinkling at its corners. */
+[data-tier=rainbow]{position:relative;background:linear-gradient(90deg,#ff5f5f,#ffb347,#ffe75c,#5ce68a,#5cc8ff,#9d7bff,#ff7ad9,#ff5f5f);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent!important;animation:rbflow 4s linear infinite;filter:drop-shadow(0 0 .12em #ff7ad966) drop-shadow(0 0 .2em #5cc8ff55)}
+[data-tier=rainbow]::before,[data-tier=rainbow]::after{content:"✦";position:absolute;color:#fff;background:none;font-size:.4em;line-height:1;font-style:normal;pointer-events:none;opacity:0;animation:rbtw 1.8s ease-in-out infinite}
+[data-tier=rainbow]::before{top:-.3em;left:-.35em}
+[data-tier=rainbow]::after{bottom:-.15em;right:-.45em;font-size:.3em;animation-delay:.9s}
+[data-bg=rainbow]{background:linear-gradient(90deg,#ff5f5f,#ffb347,#ffe75c,#5ce68a,#5cc8ff,#9d7bff,#ff7ad9,#ff5f5f)!important;background-size:300% 100%!important;animation:rbflow 4s linear infinite}
+@keyframes rbflow{to{background-position:300% 0}}
+@keyframes rbtw{0%,100%{opacity:0;transform:scale(.4)}50%{opacity:1;transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){[data-tier=rainbow],[data-bg=rainbow]{animation:none}[data-tier=rainbow]::before,[data-tier=rainbow]::after{animation:none;opacity:1}}
 /* Ruby, Sapphire, Amethyst: cut gems, a bright facet at the top left falling to a deep core, with a glow. */
 [data-tier=ruby]{background:linear-gradient(150deg,#ff9aa8 12%,#e8173f 48%,#7a0620 88%);-webkit-background-clip:text;background-clip:text;color:transparent!important;filter:drop-shadow(0 0 4px #ff2a4f99)}
 [data-bg=ruby]{background:linear-gradient(150deg,#ff9aa8,#e8173f 50%,#7a0620)!important}
@@ -167,7 +175,6 @@ h2{font:600 26px/1.15 var(--math);margin:0 0 8px}
 [data-bg=crystal]{background:linear-gradient(135deg,#f4feff,#9fe8ff 40%,#c8b6ff 65%,#ffd1f1)!important}
 [data-tier=sunstone]{background:linear-gradient(120deg,#ffd36b 15%,#ff8a1f 50%,#ff4e2a 85%);-webkit-background-clip:text;background-clip:text;color:transparent!important;filter:drop-shadow(0 0 5px #ff8a1faa)}
 [data-bg=sunstone]{background:linear-gradient(120deg,#ffd36b,#ff8a1f 50%,#ff4e2a)!important}
-[data-bg=rainbow]{background:linear-gradient(90deg,#ff5f5f,#ffb347,#ffe75c,#5ce68a,#5cc8ff,#9d7bff,#ff7ad9)!important}
 .pres{margin:0 0 14px;padding:12px 14px;border:1px solid var(--line);border-radius:14px}
 .pres .pnow{display:flex;align-items:baseline;gap:12px}.pres .pnow .big{font:600 30px/1 var(--math)}.pres .pnow span{color:var(--mute)}
 .pres p{margin:8px 0 6px;font-size:16px}
@@ -355,10 +362,10 @@ button.cell:hover{background:#0000000d}
 </head>
 <body>
 <div id="app"><p style="padding:40px 0;color:#a4a7ae">Loading the puzzles…</p></div>
-<script src="js/core.js?v=31"></script>
-<script src="js/content.js?v=31"></script>
-<script src="js/config.js?v=31"></script>
-<script src="js/cloud.js?v=31"></script>
-<script src="js/ui.js?v=31"></script>
+<script src="js/core.js?v=32"></script>
+<script src="js/content.js?v=32"></script>
+<script src="js/config.js?v=32"></script>
+<script src="js/cloud.js?v=32"></script>
+<script src="js/ui.js?v=32"></script>
 </body>
 </html>
