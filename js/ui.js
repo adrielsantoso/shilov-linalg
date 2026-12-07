@@ -541,7 +541,8 @@
     const title = s.solved ? (s.score === 1 ? 'Solved' : cur.hinted ? 'Solved, with the Hint' : 'Solved on the retry') : 'Missed';
     const cls = s.solved ? (s.score === 1 ? 'good' : 'mid') : 'bad';
     const delta = s.rec.star ? '<span class="delta up">+★</span>' : '';
-    const skill = `<p class="skill"><b>${cur.kind.name}</b> <span class="stars">${starRow(cur.kind)}</span> ${skillNote(s.rec)}</p>`;
+    const got = Math.min(S.stars(state, cur.kind), cur.kind.levels);
+    const skill = `<p class="skill"><b>${cur.kind.name}</b><span class="stars" aria-hidden="true">${starRow(cur.kind)}</span> <span class="of">${got} of ${cur.kind.levels} stars</span><br>${skillNote(s.rec)}</p>`;
     let body = '';
     if (s.steps) {
       const st = s.steps[s.step];
