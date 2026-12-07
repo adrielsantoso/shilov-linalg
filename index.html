@@ -22,7 +22,7 @@
 html,body{height:100%;margin:0}
 body{background:var(--desk);color:var(--ink);font:17px/1.5 var(--ui);overflow-x:clip;-webkit-tap-highlight-color:transparent}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
-button:focus-visible{outline:2px solid var(--pen2);outline-offset:2px}
+button:focus-visible{outline:2px solid var(--glow);outline-offset:2px}
 i,.m{font-family:var(--math)}
 sub{font-size:.68em;line-height:0}
 #app{height:100%;display:flex;flex-direction:column}
@@ -46,7 +46,7 @@ h1.pt{font-size:clamp(32px,6vw,42px);margin:0 0 16px}
 .pill b{font:600 17px var(--math)}
 .pill:hover,.avbtn:hover{border-color:var(--mute)}
 .me{position:relative;display:flex;align-items:center}
-.gbtn{display:flex;align-items:center;gap:10px;height:40px;padding:0 16px 0 12px;border-radius:20px;background:#131314;border:1px solid #8e918f;color:#e3e3e3;font:600 15px var(--ui);white-space:nowrap}
+.gbtn{display:flex;align-items:center;gap:10px;height:40px;padding:0 16px 0 12px;border-radius:20px;background:#131314;border:2px solid #8e918f;color:#e3e3e3;font:600 15px var(--ui);white-space:nowrap}
 .gbtn .short{display:none}
 .avbtn{display:flex;align-items:center;gap:8px;height:42px;padding:0 10px 0 4px;border-radius:21px;border:1px solid var(--line)}
 .av{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:50%;font:700 13px/1 var(--ui);color:#16171b;flex:none}
@@ -93,8 +93,8 @@ h1.pt{font-size:clamp(32px,6vw,42px);margin:0 0 16px}
 .modal .in{width:100%;max-width:420px;background:var(--desk2);border:1px solid var(--line);border-radius:18px;padding:22px}
 .modal h3{font:600 26px var(--math);margin:0 0 8px}
 .modal .row{display:flex;gap:10px;margin-top:6px}.modal .row .btn{flex:1}
-input.code{width:100%;height:56px;margin-top:6px;font:600 28px/1 var(--math);letter-spacing:.35em;text-align:center;background:var(--desk);color:var(--ink);border:1.5px solid var(--line);border-radius:12px}
-input.code:focus{border-color:var(--pen);outline:none}
+input.code{width:100%;height:56px;margin-top:6px;font:600 28px/1 var(--math);letter-spacing:.35em;text-align:center;background:var(--desk);color:var(--ink);border:2px solid var(--line);border-radius:12px}
+input.code:focus{border-color:var(--glow);outline:none}
 .err{color:var(--pen2);font-size:14px;margin:8px 0}.err:empty{display:none}
 
 /* the Account page */
@@ -315,7 +315,7 @@ button.cell:hover{background:#0000000d}
 /* thumb dock */
 .dock{padding-top:10px;padding-bottom:max(14px,env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--desk)}
 .fields{display:flex;gap:8px;margin-bottom:8px}
-.fld{flex:1;display:flex;align-items:baseline;gap:8px;padding:8px 12px;border-radius:10px;border:1.5px solid var(--line);min-height:50px;background:var(--desk2)}
+.fld{flex:1;display:flex;align-items:baseline;gap:8px;padding:8px 12px;border-radius:10px;border:2px solid var(--line);min-height:50px;background:var(--desk2)}
 .fld.act{border-color:var(--pen)}
 .fld .lab{font:400 19px var(--math);color:var(--mute)}
 .fld .val{font:600 24px var(--math);flex:1;text-align:right;white-space:nowrap;overflow:hidden}
@@ -386,10 +386,10 @@ button.cell:hover{background:#0000000d}
 </head>
 <body>
 <div id="app"><p style="padding:40px 0;color:#a4a7ae">Loading the puzzles…</p></div>
-<script src="js/core.js?v=37"></script>
-<script src="js/content.js?v=37"></script>
-<script src="js/config.js?v=37"></script>
-<script src="js/cloud.js?v=37"></script>
-<script src="js/ui.js?v=37"></script>
+<script src="js/core.js?v=38"></script>
+<script src="js/content.js?v=38"></script>
+<script src="js/config.js?v=38"></script>
+<script src="js/cloud.js?v=38"></script>
+<script src="js/ui.js?v=38"></script>
 </body>
 </html>
