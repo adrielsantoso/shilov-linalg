@@ -17,7 +17,7 @@ $$;
 create table if not exists auth.mfa_factors (id uuid primary key, user_id uuid not null, status text not null);
 grant usage on schema public, auth to anon, authenticated;
 grant execute on function auth.jwt() to anon, authenticated;
-grant select on auth.mfa_factors to authenticated;
+-- Like Supabase, signed-in players get no grant on auth.mfa_factors: schema.sql must not need one.
 grant execute on function auth.uid() to anon, authenticated;
 -- Supabase grants these by default on new tables; the test checks schema.sql takes the extra ones away.
 alter default privileges in schema public grant all on tables to anon, authenticated;

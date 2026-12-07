@@ -31,11 +31,20 @@ grant select, insert, update on public.progress to authenticated;
 
 -- Two-step sign-in: a player who has set up an authenticator app reaches their row only in a session where they
 -- entered its code (aal2). Everyone else is unaffected. Restrictive, so it narrows the rules above, never widens them.
+-- Signed-in players may not read auth.mfa_factors themselves, so a function that runs as its owner answers the one
+-- question the rule needs, for the player asking and no one else. It lives in a schema the API does not serve.
+create schema if not exists private;
+revoke all on schema private from public;
+grant usage on schema private to authenticated;
+create or replace function private.has_two_step() returns boolean
+  language sql stable security definer set search_path = ''
+as $$
+  select exists (select 1 from auth.mfa_factors where user_id = (select auth.uid()) and status = 'verified')
+$$;
+revoke all on function private.has_two_step() from public;
+grant execute on function private.has_two_step() to authenticated;
+
 drop policy if exists "code when two-step is on" on public.progress;
 create policy "code when two-step is on" on public.progress as restrictive to authenticated
-  using (array[(select auth.jwt() ->> 'aal')] <@ (
-    select case when count(id) > 0 then array['aal2'] else array['aal1', 'aal2'] end
-    from auth.mfa_factors where (select auth.uid()) = user_id and status = 'verified'))
-  with check (array[(select auth.jwt() ->> 'aal')] <@ (
-    select case when count(id) > 0 then array['aal2'] else array['aal1', 'aal2'] end
-    from auth.mfa_factors where (select auth.uid()) = user_id and status = 'verified'));
+  using ((select auth.jwt() ->> 'aal') = 'aal2' or not (select private.has_two_step()))
+  with check ((select auth.jwt() ->> 'aal') = 'aal2' or not (select private.has_two_step()));
