@@ -12,6 +12,7 @@
   let downloads = null; // the artifact's file-saving permission, when the page runs on claude.ai
   let db = null, uid = null, where = 'device', writing = false, again = false, timer = null;
   let cloud = null, notice = ''; // cloud: Google sign-in through Supabase, on the public site only
+  let menu = false, codeErr = '', acct = null; // the account menu, the sign-in code's error, the Account page's state
   const inClaude = !!(window.claude && window.claude.use);
   const SAFE = LS + '-safety', OWNER = LS + '-owner'; // OWNER: the account this browser's progress belongs to
   const owner = () => { try { return localStorage.getItem(OWNER); } catch (e) { return null; } };
@@ -96,11 +97,84 @@
     const st = cloud.status === 'saving' ? ' Saving…' : cloud.status === 'error' ? ' Couldn’t reach your account just now: it’s safe in this browser and will be saved when you’re back online.' : '';
     return `Progress saves to your account, ${cloud.name()}.${st}`;
   }
+  // The top bar's account corner, repainted when signing in or saving changes it. Signing in or out of
+  // two-step's code prompt, or out of the Account page, needs the whole page drawn again.
   function paintWhere() {
-    const el = document.getElementById('where');
-    if (el) el.textContent = whereText();
-    const ac = document.getElementById('acct');
-    if (ac) ac.innerHTML = !cloud ? '' : cloud.user ? '<button class="btn ghost" data-act="signout">Sign out</button>' : '<button class="btn pri" data-act="signin">Sign in with Google</button>';
+    const me = document.getElementById('me');
+    if (me) me.innerHTML = meHTML();
+    if (!!(cloud && cloud.needsCode) !== !!document.getElementById('code2')) return render();
+    if (view === 'account' && !(cloud && cloud.user)) { view = 'home'; return render(); }
+  }
+  const initials = n => (n || '?').split(/[\s@._-]+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('');
+  const G = '<svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>';
+  function meHTML() {
+    if (!cloud) return inClaude ? '' : notice ? `<span class="note">${esc(notice)}</span>` : '';
+    // One button: Google makes the account on the first sign-in, so there is no separate sign-up.
+    if (!cloud.user) return `<button class="gbtn" data-act="signin">${G}<span class="long">Continue with Google</span><span class="short">Sign in</span></button>`;
+    const nm = cloud.name(), st = notice ? 'note' : cloud.status === 'saving' ? 'saving' : cloud.status === 'error' ? 'err' : 'ok';
+    const sync = notice || { saving: 'Saving…', err: 'Offline. Progress is safe in this browser and saves when you’re back.', ok: 'Progress saved to your account', note: '' }[st];
+    return `<button class="avbtn" data-act="menu" aria-haspopup="menu" aria-expanded="${menu}" aria-label="Account: ${esc(nm)}"><span class="av" data-bg="${tier()}">${esc(initials(nm))}</span><span class="nm">${esc(nm.split(' ')[0])}</span><span class="caret" aria-hidden="true">▾</span></button>
+      ${menu ? `<div class="menu" role="menu"><div class="who"><span class="av" data-bg="${tier()}">${esc(initials(nm))}</span><span><b>${esc(nm)}</b><small>${esc(cloud.email())}</small></span></div>
+        <p class="sync ${st}">${esc(sync)}</p><hr>
+        <button role="menuitem" data-act="account">Account and security</button>
+        <button role="menuitem" data-act="backup">Backup</button>
+        <button role="menuitem" data-act="signout">Sign out</button></div>` : ''}`;
+  }
+  function topHTML() {
+    const crumb = { chapter: 'Chapter 1', backup: 'Backup', account: 'Account' }[view], p = prestige();
+    return `<header class="top"><div class="topin">
+      <button class="brand" data-act="home" aria-label="Shilov Puzzles: the book"><span class="logo" aria-hidden="true">A</span><span class="bt">Shilov Puzzles</span></button>
+      ${crumb ? `<span class="crumb" aria-hidden="true">›</span><span class="crumb">${crumb}</span>` : ''}<span class="grow"></span>
+      <button class="pill" data-act="stars" aria-label="${p.got} stars, ${p.now.name} prestige. How stars work"><b data-tier="${p.now.id}">★ ${p.got}</b><span>${p.now.name}</span></button>
+      <div class="me" id="me">${meHTML()}</div></div></header>`;
+  }
+  // Two-step sign-in, at the door: Google said yes; now the code from the authenticator app.
+  function codeHTML() {
+    return `<div class="modal"><div class="in" role="dialog" aria-modal="true" aria-labelledby="c2t"><h3 id="c2t">Enter your code</h3>
+      <p class="note">Two-step sign-in is on for ${esc(cloud.email())}. Open your authenticator app and type the 6-digit code for Shilov Puzzles.</p>
+      <input id="code2" class="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" aria-label="6-digit code">
+      <p class="err" role="alert">${esc(codeErr)}</p>
+      <div class="row"><button class="btn ghost" data-act="signout">Sign out</button><button class="btn pri" data-act="code2">Continue</button></div></div></div>`;
+  }
+
+  // ---------- the Account page: who you are, two-step sign-in, other devices ----------
+  function openAccount() {
+    view = 'account'; menu = false; acct = { factors: null, enroll: null, removing: null, err: '', msg: '' };
+    render(); loadFactors();
+  }
+  function loadFactors() {
+    cloud.factors().then(f => { acct.factors = f; render(); },
+      () => { acct.factors = []; acct.err = 'Couldn’t load your two-step settings. Check your connection and open this page again.'; render(); });
+  }
+  function accountHTML() {
+    const nm = cloud.name(), f = acct.factors, on = !!(f && f.length);
+    const date = x => new Date(x).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+    let two;
+    if (f === null) two = '<p class="note">Loading…</p>';
+    else if (acct.enroll) two = `<ol class="steps">
+        <li><b>Scan this</b> with an authenticator app, such as Google Authenticator, Microsoft Authenticator or 1Password.
+          <span class="qr"><img id="qr" alt="QR code for your authenticator app" width="176" height="176"></span>
+          <span class="note">Can’t scan? Type this key into the app instead: <code>${esc(acct.enroll.secret.replace(/(.{4})/g, '$1 ').trim())}</code></span></li>
+        <li><b>Type the 6-digit code</b> the app now shows for Shilov Puzzles.
+          <span class="codein"><input id="enroll-code" class="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" aria-label="6-digit code"><button class="btn pri" data-act="enroll-ok">${on ? 'Add it' : 'Turn on'}</button></span></li></ol>
+      <button class="btn ghost" data-act="enroll-cancel">Cancel</button>`;
+    else if (on) two = `<p class="state on">On. After Google, signing in asks for a code from your app.</p>
+      <ul class="devs">${f.map((x, i) => `<li><span><b>Authenticator app${f.length > 1 ? ' ' + (i + 1) : ''}</b><small>Added ${date(x.created_at)}</small></span>
+        <button class="btn ghost sm" data-act="unenroll" data-id="${esc(x.id)}">${acct.removing === x.id ? (f.length === 1 ? 'Press again to turn off' : 'Press again to remove') : f.length === 1 ? 'Turn off' : 'Remove'}</button></li>`).join('')}</ul>
+      ${f.length === 1 ? '<p class="note"><b>Add a spare.</b> If you lose the only device with the app, you can’t sign in. A second one, such as a password manager on your computer, keeps you in.</p>' : ''}
+      <button class="btn" data-act="enroll">Add a spare device</button>`;
+    else two = `<p class="state">Off. Google’s sign-in is the only step.</p>
+      <p class="note">Turn it on to also ask for a 6-digit code from an app on your phone, so someone who gets into your Google account still can’t open your progress here.</p>
+      <button class="btn pri" data-act="enroll">Turn on</button>`;
+    return `<div class="scroll"><div class="wrap narrow acct">
+      <div class="card who"><span class="av xl" data-bg="${tier()}">${esc(initials(nm))}</span><div><h2>${esc(nm)}</h2>
+        <p class="note">${esc(cloud.email())} · signed in with Google. There’s no separate sign-up: your first sign-in made this account.</p></div></div>
+      <div class="card"><h2>Two-step sign-in</h2>${two}<p class="err" role="alert">${esc(acct.err)}</p></div>
+      <div class="card"><h2>Other devices</h2><p class="note">Signed in on a computer you no longer use? This ends every other session. This one stays signed in.</p>
+        <button class="btn" data-act="others">Sign out on other devices</button><p class="note msg" role="status">${esc(acct.msg)}</p></div>
+      <div class="card"><h2>Sign out</h2><p class="note">Your progress is saved to your account first. Then this browser starts fresh for whoever plays next.</p>
+        <button class="btn ghost" data-act="signout">Sign out</button></div>
+    </div></div>`;
   }
 
   // ---------- helpers ----------
@@ -125,11 +199,14 @@
   }
 
   // ---------- the board ----------
+  // Wide screens put the question beside a side panel; the board sizes itself to the question's column.
+  const wide = () => window.innerWidth >= 960;
+  const colW = () => wide() ? Math.min(window.innerWidth, 1180) - 380 - 80 : Math.min(window.innerWidth, 592);
   function boardHTML(b, o = {}) {
     if (!b) return '';
     const n = b.n, mine = o.marks || new Set(), fixed = new Set((b.fixed || []).map(([r, c]) => r + ',' + c));
     const circ = new Set((b.circles || []).map(([r, c]) => r + ',' + c));
-    const size = Math.min(68, Math.floor((Math.min(window.innerWidth, 592) - 32 - 52 - 40) / n)); // gutters, board frame, card padding
+    const size = Math.min(wide() ? 76 : 68, Math.floor((colW() - 32 - 52 - 40) / n)); // gutters, board frame, card padding
     const fs = Math.round(size * (b.sym ? 0.34 : 0.4));
     let cells = '';
     for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
@@ -155,11 +232,26 @@
     'Quadratic forms in Euclidean and unitary spaces', 'Finite-dimensional algebras and their representations'];
   const reviewOf = sec => S.REVIEWS.find(r => r.after === sec);
   const coverKinds = r => S.KINDS.filter(k => r.covers.includes(k.sec));
-  // Star colours climb with mastery, a new one every tenth of the way, from grey Stone to Rainbow at 100%.
-  const TIERS = ['Stone', 'Iron', 'Gold', 'Diamond', 'Emerald', 'Sapphire', 'Ruby', 'Crystal', 'Opal', 'Amethyst', 'Rainbow'];
-  const tierOf = (got, of) => !of ? 0 : got >= of ? 10 : Math.min(9, Math.floor(got / of * 10));
-  // A node's stars, shown beside its title: earned out of possible, in the colour of their tier.
-  const starTag = m => `<span class="sc" data-tier="${tierOf(m.got, m.of)}" title="${m.got} of ${m.of} stars · ${TIERS[tierOf(m.got, m.of)]}">★ ${m.got}<small>/${m.of}</small></span>`;
+  /* Prestige: the colour of all your stars, set by how many you have in the whole book. Stone, Bronze at 50,
+     Silver at 100, Gold at 200, then a new one every 200 stars, up to Rainbow at the last multiple of 200 the
+     whole book can reach (estimated from the chapters built so far, so it grows as chapters are added). */
+  const GEMS = ['Diamond', 'Emerald', 'Sapphire', 'Ruby', 'Crystal', 'Opal', 'Amethyst', 'Obsidian', 'Topaz', 'Jade', 'Onyx', 'Pearl'];
+  function prestiges() {
+    const chapters = new Set(builtKinds().map(k => k.sec.split('.')[0])).size || 1;
+    const cap = Math.max(400, Math.floor(S.mastery(state, builtKinds()).of / chapters * CHAPTERS.length / 200) * 200);
+    const list = [['Stone', 0], ['Bronze', 50], ['Silver', 100], ['Gold', 200]];
+    for (let n = 400, i = 0; n < cap; n += 200, i++) list.push([GEMS[i] || 'Gem ' + (i + 1), n]);
+    list.push(['Rainbow', cap]);
+    return list.map(([name, at]) => ({ name, at, id: name.toLowerCase().replace(/\s/g, '') }));
+  }
+  function prestige() {
+    const list = prestiges(), got = S.mastery(state, builtKinds()).got;
+    let i = 0; while (i + 1 < list.length && got >= list[i + 1].at) i++;
+    return { got, list, now: list[i], next: list[i + 1] || null, i };
+  }
+  const tier = () => prestige().now.id;
+  // A node's stars, shown beside its title: earned out of possible, in your prestige colour.
+  const starTag = m => `<span class="sc${m.got ? '' : ' none'}" data-tier="${tier()}" title="${m.got} of ${m.of} stars">★ ${m.got}<small>/${m.of}</small></span>`;
   function homeHTML() {
     const d = state.days[today()] || { ms: 0, solved: 0 };
     const due = S.dueMistakes(state).length;
@@ -168,15 +260,21 @@
     const ch1 = `<li class="node ${started ? 'open' : 'next'}"><button data-act="chapter"><span class="ring">1</span><span><span class="tl"><span class="t">${CHAPTERS[0]}</span>${starTag(all)}</span><span class="pp">Pages 1–30 · ${OPEN_SECS.filter(done).length} of ${OPEN_SECS.length} Lessons done</span><span class="mbar" title="${all.got} of ${all.of} stars"><i style="width:${all.pct}%"></i></span></span><span class="st">${started ? 'Continue' : 'Start'}</span></button></li>`;
     const rest = [...CHAPTERS.slice(1).map((t, i) => [String(i + 2), t]), ['A', 'Appendix: categories of finite-dimensional spaces']]
       .map(([n, t]) => `<li class="node later"><div><span class="ring">${n}</span><span><span class="t">${t}</span></span><span class="st">Not built yet</span></div></li>`).join('');
-    return `<div class="scroll home">
-      <div class="head"><div><h1>Linear Algebra</h1><p class="sub">G. E. Shilov’s book, one puzzle at a time.</p></div>
-      <button class="rate" data-act="stars" aria-label="How stars work"><b data-tier="${tierOf(all.got, all.of)}">${all.got} ★</b><span class="lvl">${TIERS[tierOf(all.got, all.of)]} · ${all.pct}% mastered</span><span>of ${all.of} stars so far <span class="qm">?</span></span></button></div>
-      <div class="today"><span>Today: <b>${Math.round(d.ms / 60000)} min</b>, <b>${d.solved}</b> solved</span>
-      ${due ? `<button class="due" data-act="mistakes">${due} mistake${due === 1 ? '' : 's'} due</button>` : `<span class="note">No mistakes due</span>`}</div>
-      <div class="bkrow"><span>${backupAge()}</span><button class="btn${signedIn() ? ' ghost' : ''}" data-act="backup">${signedIn() ? 'Backups' : 'Back up'}</button></div>
-      <ol class="path chapters">${ch1}${rest}</ol>
-      <div class="foot"><span id="where"></span><span id="acct"></span></div>
-    </div>`;
+    return `<div class="scroll"><div class="wrap"><div class="cols">
+      <header class="ph"><h1>Linear Algebra</h1><p class="sub">G. E. Shilov’s book, one puzzle at a time.</p></header>
+      <section class="mainc"><ol class="path chapters">${ch1}${rest}</ol></section>
+      <aside class="side">${presCard(all)}
+        <div class="panel today"><span class="ptl">Today</span><span><b>${Math.round(d.ms / 60000)} min</b> · <b>${d.solved}</b> solved</span>
+        ${due ? `<button class="btn due wide" data-act="mistakes">${due} mistake${due === 1 ? '' : 's'} due: review them</button>` : `<span class="note">No mistakes due</span>`}</div>
+        <div class="panel bkrow"><span>${backupAge()}</span><button class="btn sm${signedIn() ? ' ghost' : ''}" data-act="backup">${signedIn() ? 'Backups' : 'Back up'}</button></div>
+      </aside></div></div></div>`;
+  }
+  // The prestige card: your stars in their colour, and how far the next prestige is.
+  function presCard(all) {
+    const p = prestige(), n = p.next, pct = n ? Math.round((p.got - p.now.at) / (n.at - p.now.at) * 100) : 100;
+    return `<button class="panel pcard" data-act="stars" aria-label="How stars work"><span class="ptop"><b data-tier="${p.now.id}">★ ${p.got}</b>
+      <span class="pn"><b data-tier="${p.now.id}">${p.now.name}</b><small>${all.pct}% of the built chapters mastered</small></span><span class="qm" aria-hidden="true">?</span></span>
+      ${n ? `<span class="meter"><span data-bg="${n.id}" style="width:${Math.max(pct, 3)}%"></span></span><span class="pnext">Next prestige: <b data-tier="${n.id}">${n.name}</b> at ${n.at} ★, ${n.at - p.got} to go</span>` : '<span class="pnext">The top prestige.</span>'}</button>`;
   }
   // ---------- Chapter 1: the path of Lessons and Review stops ----------
   function chapterHTML() {
@@ -203,15 +301,16 @@
     const doneN = OPEN_SECS.filter(done).length;
     const dots = OPEN_SECS.map(s => `<i class="${done(s) ? 'd' : s === nextSec ? 'n' : ''}"></i>`).join('');
     const nextR = !nextSec && S.REVIEWS.find(r => done(r.after) && !done(r.id));
-    const go = nextSec ? `<button class="go" data-act="lesson" data-sec="${nextSec}">Next: §${nextSec} →</button>`
-      : nextR ? `<button class="go" data-act="review" data-id="${nextR.id}">Next: ${nextR.title} →</button>` : '<span class="lvl">Chapter finished</span>';
-    return `<div class="bar"><button class="x" data-act="home" aria-label="Back to the book">←</button><span class="r" style="flex:1;text-align:left">Chapter 1</span></div>
-      <div class="scroll home">
-      <div class="head"><div><h1>Determinants</h1><p class="sub">Chapter 1 of Shilov’s <i>Linear Algebra</i>, pages 1–30.</p></div>
-      <div class="rate chap"><b>${doneN}<small> of ${OPEN_SECS.length}</small></b><span>Lessons done</span><span class="dots" aria-hidden="true">${dots}</span>${go}</div></div>
-      <ol class="path">${nodes}</ol>
-      ${OPEN_SECS.some(done) ? '<button class="btn wide" data-act="practice">Practice: mixed puzzles from every Lesson you have done</button>' : ''}
-    </div>`;
+    const go = nextSec ? `<button class="btn pri wide" data-act="lesson" data-sec="${nextSec}">Next: §${nextSec} ${lessonOf(nextSec).title}</button>`
+      : nextR ? `<button class="btn pri wide" data-act="review" data-id="${nextR.id}">Next: ${nextR.title}</button>` : '<p class="lvl">Chapter finished</p>';
+    const m = S.mastery(state, builtKinds());
+    return `<div class="scroll"><div class="wrap"><div class="cols">
+      <header class="ph"><p class="kicker"><button data-act="home">The book</button> › Chapter 1</p><h1>Determinants</h1><p class="sub">Shilov’s <i>Linear Algebra</i>, pages 1–30.</p></header>
+      <section class="mainc"><ol class="path">${nodes}</ol></section>
+      <aside class="side"><div class="panel chap"><b class="n">${doneN}<small> of ${OPEN_SECS.length}</small></b><span class="note">Lessons done</span><span class="dots" aria-hidden="true">${dots}</span>${go}</div>
+        <div class="panel"><span class="ptl">This chapter’s stars</span>${starTag(m)}<span class="mbar"><i style="width:${m.pct}%"></i></span><span class="note">${m.pct}% mastered</span></div>
+        ${OPEN_SECS.some(done) ? '<button class="btn wide" data-act="practice">Practice: mixed puzzles from every Lesson you have done</button>' : ''}
+      </aside></div></div></div>`;
   }
   function backupAge() {
     if (signedIn()) return 'Saved to your account. A backup file is optional.';
@@ -237,8 +336,7 @@
       : where === 'account' ? 'Your progress saves to your Claude account. You only need a file to carry it somewhere else, such as the game’s website, or to keep a copy of your own.'
       : cloud ? 'Your progress is only in <b>this browser</b>. Sign in on the home screen to keep it on every device. A file carries it to another browser or phone without signing in.'
       : 'Your progress is only on <b>this device</b>. A file carries it to another one.';
-    return `<div class="bar"><button class="x" data-act="home" aria-label="Back to the book">✕</button><span class="r" style="flex:1;text-align:left">Backup</span></div>
-      <div class="scroll bk">
+    return `<div class="scroll"><div class="wrap narrow bk"><h1 class="pt">Backup</h1>
       <p class="lead">${why}</p>
       <p class="now">You have ${esc(describe(state))}.</p>
       <div class="two">
@@ -252,7 +350,7 @@
         <div class="btns"><button class="btn" data-act="safety">Add it back</button></div></div>` : ''}
       <div class="card"><h2>Start over</h2><p class="note">Erases your progress${signedIn() ? ' here and in your account' : ''}. Save a file first if you might want it back.</p>
         <button class="btn ghost" data-act="wipe">${wipe ? 'Press again to erase everything' : 'Start over'}</button></div>
-      </div>`;
+      </div></div>`;
   }
   function saveFile() {
     const filename = 'shilov-backup-' + today() + '.json', data = JSON.stringify(state);
@@ -298,10 +396,10 @@
   function introHTML() {
     const l = lessonOf(intro.sec), c = l.cards[intro.i], last = intro.i === l.cards.length - 1;
     return `<div class="bar"><button class="x" data-act="up" aria-label="Back to the path">✕</button><div class="prog">${l.cards.map((_, i) => `<span class="${i < intro.i ? 'ok' : i === intro.i ? 'now' : ''}"></span>`).join('')}</div><span class="r">§${l.sec}</span></div>
-      <div class="scroll"><div class="tag">Worked example · ${l.title} · Shilov, pages ${l.pages}</div>
-      <div class="card"><h2>${c.title}</h2><div class="prompt">${c.html}</div>${boardHTML(c.board)}</div></div>
-      <div class="dock"><div class="acts">${intro.i ? '<button class="btn" data-act="cardback">Back</button>' : '<button class="btn ghost" data-act="skip">Skip</button>'}
-      <button class="btn pri" data-act="${last ? 'go' : 'cardnext'}">${last ? 'Start the puzzles' : 'Next'}</button></div></div>`;
+      <div class="stage"><div class="scroll"><div class="q"><div class="tag">Worked example · ${l.title} · Shilov, pages ${l.pages}</div>
+      <div class="card"><h2>${c.title}</h2><div class="prompt">${c.html}</div>${boardHTML(c.board)}</div></div></div>
+      <div class="dock"><p class="dk">Card ${intro.i + 1} of ${l.cards.length}</p><div class="acts">${intro.i ? '<button class="btn" data-act="cardback">Back</button>' : '<button class="btn ghost" data-act="skip">Skip</button>'}
+      <button class="btn pri" data-act="${last ? 'go' : 'cardnext'}">${last ? 'Start the puzzles' : 'Next'}</button></div></div></div>`;
   }
 
   // ---------- a run ----------
@@ -380,7 +478,7 @@
   // The row-Move board: tap a row, then another. Add puts k times the first onto the second; Swap exchanges them.
   function rowsHTML() {
     const inp = cur.inst.input, a = cur.a, n = a.M.length;
-    const size = Math.min(60, Math.floor((Math.min(window.innerWidth, 592) - 32 - 52 - 40 - 48) / n));
+    const size = Math.min(wide() ? 70 : 60, Math.floor((colW() - 32 - 52 - 40 - 48) / n));
     const fs = Math.round(size * (Math.max(...a.M.flat().map(v => String(Math.abs(v)).length)) > 2 ? 0.32 : 0.4));
     let cells = '';
     a.M.forEach(row => { const z = row.every(v => v === 0); row.forEach(v => { cells += `<div class="cell${z ? ' z' : ''}"><span class="lab">${v < 0 ? '−' + (-v) : v}</span></div>`; }); });
@@ -405,16 +503,17 @@
       pad = `<div class="fields">${inp.fields.map((f, i) => `<button class="fld${a.act === i ? ' act' : ''}" data-act="field" data-i="${i}"><span class="lab">${fieldLabel(f)} =</span><span class="val">${esc(a.vals[i] || '')}</span></button>`).join('')}</div>
         ${keys ? `<div class="keys">${['1', '2', '3', '4', '5', '6', '7', '8', '9', '−', '0', '⌫'].map(k => `<button class="key" data-act="key" data-k="${k}" aria-label="${k === '⌫' ? 'delete' : k === '−' ? 'minus' : k}">${k}</button>`).join('')}</div>` : '<p class="note keyhint">Tap det = when you are ready to answer.</p>'}`;
     }
-    return `<div class="dock">${pad}<div class="acts"><button class="btn" data-act="hint" ${cur.hinted ? 'disabled' : ''}>Hint</button><button class="btn pri" data-act="check" ${ready() ? '' : 'disabled'}>Check</button></div></div>`;
+    const kb = inp.fields && wide() ? '<p class="dk">Type with your keyboard: digits, minus, Backspace, Tab for the next box, Enter to check.</p>' : '';
+    return `<div class="dock">${pad}${kb}<div class="acts"><button class="btn" data-act="hint" ${cur.hinted ? 'disabled' : ''}>Hint</button><button class="btn pri" data-act="check" ${ready() ? '' : 'disabled'}>Check</button></div></div>`;
   }
   function puzzleHTML() {
     const marks = cur.marks, inst = cur.inst, scratch = inst.board && inst.board.scratch;
     const prog = run.slots.map((_, i) => `<span class="${i < run.results.length ? ({ 1: 'ok', 0.5: 'half', 0: 'no' }[run.results[i]] || 'no') : i === run.i ? 'now' : ''}"></span>`).join('');
     const board = inst.input.type === 'rooks' ? '' : boardHTML(inst.board, { tap: scratch, marks });
-    return `<div class="bar"><button class="x" data-act="up" aria-label="Leave this run">✕</button><div class="prog">${prog}</div><button class="r stars" data-tier="${tierOf(S.stars(state, cur.kind), cur.kind.levels)}" data-act="stars" aria-label="${S.stars(state, cur.kind)} of ${cur.kind.levels} stars. How stars work">${starRow(cur.kind)}</button></div>
-      <div class="scroll"><div class="tag">${tagHTML()}</div><div class="prompt">${inst.prompt}</div>
-      ${cur.hinted ? `<div class="hintbox">${inst.hint}</div>` : ''}${board}${widgetHTML()}</div>
-      ${dockHTML()}${sheet ? sheetHTML() : ''}`;
+    return `<div class="bar"><button class="x" data-act="up" aria-label="Leave this run">✕</button><div class="prog">${prog}</div><button class="r stars" data-tier="${tier()}" data-act="stars" aria-label="${S.stars(state, cur.kind)} of ${cur.kind.levels} stars. How stars work">${starRow(cur.kind)}</button></div>
+      <div class="stage"><div class="scroll"><div class="q"><div class="tag">${tagHTML()}</div><div class="prompt">${inst.prompt}</div>
+      ${cur.hinted ? `<div class="hintbox">${inst.hint}</div>` : ''}${board}${widgetHTML()}</div></div>
+      ${dockHTML()}</div>${sheet ? sheetHTML() : ''}`;
   }
 
   // ---------- checking ----------
@@ -442,7 +541,7 @@
     const title = s.solved ? (s.score === 1 ? 'Solved' : cur.hinted ? 'Solved, with the Hint' : 'Solved on the retry') : 'Missed';
     const cls = s.solved ? (s.score === 1 ? 'good' : 'mid') : 'bad';
     const delta = s.rec.star ? '<span class="delta up">+★</span>' : '';
-    const skill = `<p class="skill"><b>${cur.kind.name}</b> <span class="stars">${starRow(cur.kind)}</span> ${skillNote(s.rec)}</p>`;
+    const skill = `<p class="skill"><b>${cur.kind.name}</b> <span class="stars" data-tier="${tier()}">${starRow(cur.kind)}</span> ${skillNote(s.rec)}</p>`;
     let body = '';
     if (s.steps) {
       const st = s.steps[s.step];
@@ -467,23 +566,31 @@
     if (r.run) return `${r.need - r.run} more clean solve${r.need - r.run === 1 ? '' : 's'} for the next star.`;
     return 'A clean solve (first try, no Hint) counts toward the next star.';
   }
+  // Your prestige, its colour, and how far to the next one; the whole ladder below.
+  function prestigeHTML() {
+    const p = prestige(), n = p.next;
+    const pct = n ? Math.round((p.got - p.now.at) / (n.at - p.now.at) * 100) : 100;
+    const ladder = p.list.map((x, i) => `<span class="${i === p.i ? 'on' : i < p.i ? 'past' : ''}" title="${x.name}, ${x.at} stars"><b data-tier="${x.id}">★</b><small>${x.at}</small></span>`).join('');
+    return `<div class="pres"><div class="pnow"><b class="big" data-tier="${p.now.id}">★ ${p.got}</b><span><b data-tier="${p.now.id}">${p.now.name}</b> prestige</span></div>
+      ${n ? `<p>Next prestige: <b data-tier="${n.id}">${n.name}</b> at ${n.at} ★, <b>${n.at - p.got}</b> to go.</p><span class="meter"><span data-bg="${n.id}" style="width:${Math.max(pct, 3)}%"></span></span>` : '<p>The top prestige. Every star in the book is yours.</p>'}
+      <div class="ladder" aria-hidden="true">${ladder}</div></div>`;
+  }
   // How stars work: four small pictures, each with one sentence, instead of paragraphs of rules.
   function starHelpHTML() {
     let mine = '';
     if (view === 'puzzle' && cur) {
       const k = cur.kind, sk = state.skills[k.id] || { stars: 0, run: 0 };
       const note = skillNote({ star: false, reset: false, stars: sk.stars, max: k.levels, run: sk.run, need: k.type === 'gen' ? S.NEED : 1 });
-      mine = `<div class="mine"><span class="stars">${starRow(k)}</span><span><b>${k.name}</b><br>${note}</span></div>`;
+      mine = `<div class="mine"><span class="stars" data-tier="${tier()}">${starRow(k)}</span><span><b>${k.name}</b><br>${note}</span></div>`;
     }
     const ok = '<i class="t ok">✓</i>', miss = '<i class="t no">✗</i>', star = '<i class="t st">★</i>', to = '<i class="to">→</i>';
     const clean = ok.repeat(S.NEED), all = S.mastery(state, builtKinds());
     const frame = (pic, text) => `<div class="fr"><div class="pic" aria-hidden="true">${pic}</div><p>${text}</p></div>`;
-    return `<div class="sheet help"><div class="in"><h3>How stars work</h3>${mine}
+    return `<div class="sheet help"><div class="in"><h3>How stars work</h3>${prestigeHTML()}${mine}
       ${frame(clean + to + star, `Solve a puzzle <b>right first time, without the Hint</b>, ${S.NEED === 2 ? 'twice' : S.NEED + ' times'} in a row: that’s a star.`)}
       ${frame(`<span class="g">${ok + miss + to}</span><span class="g">${clean + to + star}</span>`, 'A miss only restarts the count. <b>You never lose a star.</b>')}
       ${frame('<span class="lad"><b>★</b><b>★</b><span>☆</span><span>☆</span></span>', 'Each star opens a harder level of that puzzle, up to four.')}
       ${frame(`<span class="meter"><span style="width:${Math.max(all.pct, 3)}%"></span></span><b class="pct">${all.pct}%</b>`, `<b>Mastered</b> is the stars you have out of all there are: ${all.got} of ${all.of} so far.`)}
-      ${frame(`<span class="tiers">${TIERS.map((n, i) => `<b data-tier="${i}" title="${n}">★</b>`).join('')}</span>`, `Stars change colour as you master more, every tenth of the way: <b data-tier="${tierOf(all.got, all.of)}">${TIERS[tierOf(all.got, all.of)]}</b> now, Rainbow at 100%.`)}
       <p class="foot">Concept, Proof and Boss puzzles take one clean solve. Earlier skills drop back in now and then, so they stick.</p>
       <div class="row"><button class="btn pri" data-act="closestars">Got it</button></div></div></div>`;
   }
@@ -498,20 +605,25 @@
     const sec = run.sec ? S.mastery(state, secKinds(run.sec)) : rv ? S.mastery(state, coverKinds(rv)) : null;
     const added = Math.max(0, run.results.filter(x => x === 0).length);
     const title = run.mode === 'lesson' ? `§${run.sec} ${lessonOf(run.sec).title}: done` : rv ? `${rv.title}: done` : run.mode === 'mistakes' ? 'Mistakes reviewed' : 'Practice done';
-    return `<div class="scroll home"><h1>${title}</h1>
+    return `<div class="scroll"><div class="wrap narrow"><h1 class="pt">${title}</h1>
       <div class="stats"><div class="stat"><b>${solved} / ${run.results.length}</b><span>solved</span></div>
       <div class="stat"><b>+${d} ★</b><span>${sec ? `${run.sec ? '§' + run.sec : 'These sections'} now ${sec.pct}% mastered` : `${all.pct}% mastered`}</span></div>
       <div class="stat"><b>${Math.max(1, Math.round(run.ms / 60000))} min</b><span>this run</span></div>
       <div class="stat"><b>${S.dueMistakes(state).length + state.mistakes.filter(m => m.due > today()).length}</b><span>in the Mistakes queue</span></div></div>
       ${run.mode === 'lesson' ? `<p class="sub">To read this part of the book: Shilov §${run.sec}, pages ${lessonOf(run.sec).pages}.</p>` : ''}
-      <div style="margin-top:20px"><button class="btn pri wide" data-act="up">${base === 'chapter' ? 'Back to the path' : 'Back to the book'}</button></div></div>`;
+      <div style="margin-top:20px"><button class="btn pri wide" data-act="up">${base === 'chapter' ? 'Back to the path' : 'Back to the book'}</button></div></div></div>`;
   }
 
   // ---------- render and events ----------
   function render() {
-    app.innerHTML = view === 'home' ? homeHTML() : view === 'chapter' ? chapterHTML() : view === 'backup' ? backupHTML() : view === 'intro' ? introHTML() : view === 'puzzle' ? puzzleHTML() : summaryHTML();
+    if (view === 'account' && !(cloud && cloud.user)) view = 'home';
+    const inRun = view === 'puzzle' || view === 'intro';
+    const body = { home: homeHTML, chapter: chapterHTML, backup: backupHTML, account: accountHTML, intro: introHTML, puzzle: puzzleHTML }[view] || summaryHTML;
+    app.className = inRun ? 'inrun' : 'page';
+    app.innerHTML = (inRun ? '' : topHTML()) + body();
     if (starHelp) app.insertAdjacentHTML('beforeend', starHelpHTML());
-    if (view === 'home') paintWhere();
+    const qr = document.getElementById('qr'); if (qr && acct && acct.enroll) qr.src = acct.enroll.qr; // a data: URL, set directly rather than quoted into HTML
+    if (cloud && cloud.needsCode) { app.insertAdjacentHTML('beforeend', codeHTML()); document.getElementById('code2').focus(); }
   }
   function keyIn(k) {
     const a = cur.a, v = a.vals[a.act];
@@ -520,8 +632,43 @@
     else if (v.replace('−', '').length < 9) a.vals[a.act] = (v === '0' ? '' : v === '−0' ? '−' : v) + k;
   }
   app.addEventListener('click', e => {
+    if (menu && !e.target.closest('.menu') && !e.target.closest('[data-act="menu"]')) { menu = false; paintWhere(); }
     const b = e.target.closest('[data-act]'); if (!b || b.disabled) return;
     const act = b.dataset.act, i = +b.dataset.i;
+    if (act === 'menu') { menu = !menu; return paintWhere(); }
+    if (act === 'account') return openAccount();
+    if (act === 'code2') {
+      const v = document.getElementById('code2').value.replace(/\D/g, '');
+      if (v.length !== 6) { codeErr = 'The code has 6 digits.'; return render(); }
+      cloud.enterCode(v).then(ok => { codeErr = ok ? '' : 'That code didn’t work. Codes change every 30 seconds: try the one showing now.'; render(); },
+        () => { codeErr = 'Couldn’t reach your account. Check your connection and try again.'; render(); });
+      return;
+    }
+    if (act === 'enroll') {
+      acct.err = ''; acct.removing = null;
+      cloud.enroll().then(x => { acct.enroll = x; render(); document.getElementById('enroll-code').focus(); }, () => { acct.err = 'Couldn’t start setting it up. Check your connection and try again.'; render(); });
+      return;
+    }
+    if (act === 'enroll-ok') {
+      const v = document.getElementById('enroll-code').value.replace(/\D/g, '');
+      if (v.length !== 6) { acct.err = 'The code has 6 digits.'; return render(); }
+      cloud.confirm(acct.enroll.id, v).then(ok => {
+        if (!ok) { acct.err = 'That code didn’t work. Codes change every 30 seconds: try the one showing now.'; return render(); }
+        acct.enroll = null; acct.err = ''; acct.msg = ''; loadFactors();
+      });
+      return;
+    }
+    if (act === 'enroll-cancel') { cloud.unenroll(acct.enroll.id).catch(() => {}); acct.enroll = null; acct.err = ''; return render(); }
+    if (act === 'unenroll') {
+      const id = b.dataset.id;
+      if (acct.removing !== id) { acct.removing = id; return render(); }
+      cloud.unenroll(id).then(() => { acct.removing = null; loadFactors(); }, () => { acct.removing = null; acct.err = 'Couldn’t remove it. Check your connection and try again.'; render(); });
+      return;
+    }
+    if (act === 'others') {
+      cloud.signOutOthers().then(() => { acct.msg = 'Done: every other device is signed out.'; render(); }, () => { acct.msg = 'Couldn’t reach your account. Try again when you’re online.'; render(); });
+      return;
+    }
     if (act === 'stars') { starHelp = true; return render(); }
     if (act === 'closestars') { starHelp = false; return render(); }
     if (act === 'home' || act === 'chapter' || act === 'up') {
@@ -535,7 +682,7 @@
     if (act === 'skip' || act === 'go') return startRun('lesson', intro.sec);
     if (act === 'practice') return startRun('practice', null);
     if (act === 'mistakes') return startRun('mistakes', null);
-    if (act === 'backup') { view = 'backup'; wipe = false; bkmsg = ''; return render(); }
+    if (act === 'backup') { view = 'backup'; menu = false; wipe = false; bkmsg = ''; return render(); }
     if (act === 'savefile') return saveFile();
     if (act === 'share') return shareFile();
     if (act === 'safety') {
@@ -546,12 +693,13 @@
     if (act === 'signin') { if (cloud) cloud.signIn(); return; }
     if (act === 'signout') {
       if (!cloud) return;
-      notice = 'Saving to your account before signing out…'; paintWhere();
+      menu = false; notice = 'Saving to your account before signing out…'; paintWhere();
       cloud.signOut().then(r => {
+        if (r.ok && r.held) { notice = ''; codeErr = ''; return render(); } // stopped at the code: this browser's progress was never touched
         if (!r.ok) { notice = 'Couldn’t reach your account, so you are still signed in and nothing was lost. Try again when you’re online.'; return paintWhere(); }
         keepSafety('when you signed out'); // the account has it; this browser starts fresh for whoever plays next
         try { localStorage.removeItem(OWNER); } catch (e) { /* nothing to remove */ }
-        state = S.freshState(); writeLocal(); notice = ''; render();
+        state = S.freshState(); writeLocal(); notice = ''; view = 'home'; render();
       });
       return;
     }
@@ -621,6 +769,11 @@
     f.text().then(loadFile, () => { bkmsg = 'Couldn’t read that file.'; render(); });
   });
   document.addEventListener('keydown', e => {
+    if (e.target.tagName === 'INPUT') {
+      if (e.key === 'Enter') { const go = app.querySelector(e.target.id === 'code2' ? '[data-act="code2"]' : '[data-act="enroll-ok"]'); if (go) go.click(); }
+      return;
+    }
+    if (e.key === 'Escape' && menu) { menu = false; return paintWhere(); }
     if (starHelp) { if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); starHelp = false; render(); } return; }
     if (view !== 'puzzle' || !cur || e.target.tagName === 'TEXTAREA') return;
     if (e.key === 'Enter') {
