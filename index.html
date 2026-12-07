@@ -71,12 +71,17 @@ h2{font:600 26px/1.15 var(--math);margin:0 0 8px}
 .node{position:relative;margin:0 0 10px}
 .node>button,.node>div{display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:14px;align-items:center;width:100%;text-align:left;padding:8px 0;min-height:64px}
 .ring{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;font:600 15px var(--math);background:var(--desk);border:2px solid var(--line);color:var(--mute);position:relative;z-index:1}
-.node .t{font:600 19px/1.2 var(--math)}
+.node .tl{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:10px;row-gap:2px}
+.node .t{font:600 19px/1.2 var(--math);text-wrap:balance}
+.node .sc{font:600 15px/1.2 var(--math);color:var(--pen2);white-space:nowrap}
+.node .sc small{font-size:13px;color:var(--mute);font-weight:400}
+.node .sc.none{color:var(--mute)}
 .node .pp{display:block;font-size:14px;color:var(--mute)}
 .mbar{display:block;height:5px;margin-top:6px;border-radius:3px;background:var(--line);overflow:hidden;max-width:220px}
 .mbar i{display:block;height:100%;background:var(--ok);border-radius:3px}
 .node .st{font-size:14px;color:var(--mute);white-space:nowrap}
 .node.done .ring{border-color:var(--ok);color:var(--ok)}
+.node.done .ring:after{content:"✓";position:absolute;right:-5px;bottom:-5px;width:19px;height:19px;border-radius:50%;display:grid;place-items:center;background:var(--ok);color:var(--desk);font:700 11px/1 var(--ui);border:2px solid var(--desk)}
 .node.next .ring{border-color:var(--pen);color:var(--pen2);box-shadow:0 0 0 5px color-mix(in srgb,var(--pen) 20%,transparent)}
 .node.next .st{color:var(--pen2);font-weight:700}
 .node.later{opacity:.5}
@@ -219,10 +224,10 @@ textarea{width:100%;min-height:110px;font:14px/1.4 ui-monospace,Menlo,monospace;
 </head>
 <body>
 <div id="app"><p style="padding:40px 0;color:#a4a7ae">Loading the puzzles…</p></div>
-<script src="js/core.js?v=19"></script>
-<script src="js/content.js?v=19"></script>
-<script src="js/config.js?v=19"></script>
-<script src="js/cloud.js?v=19"></script>
-<script src="js/ui.js?v=19"></script>
+<script src="js/core.js?v=20"></script>
+<script src="js/content.js?v=20"></script>
+<script src="js/config.js?v=20"></script>
+<script src="js/cloud.js?v=20"></script>
+<script src="js/ui.js?v=20"></script>
 </body>
 </html>

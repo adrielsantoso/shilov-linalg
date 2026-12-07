@@ -155,12 +155,14 @@
     'Quadratic forms in Euclidean and unitary spaces', 'Finite-dimensional algebras and their representations'];
   const reviewOf = sec => S.REVIEWS.find(r => r.after === sec);
   const coverKinds = r => S.KINDS.filter(k => r.covers.includes(k.sec));
+  // A node's stars, shown beside its title: earned out of possible.
+  const starTag = m => `<span class="sc${m.got ? '' : ' none'}" title="${m.got} of ${m.of} stars">★ ${m.got}<small>/${m.of}</small></span>`;
   function homeHTML() {
     const d = state.days[today()] || { ms: 0, solved: 0 };
     const due = S.dueMistakes(state).length;
     const all = S.mastery(state, builtKinds());
     const started = OPEN_SECS.some(done);
-    const ch1 = `<li class="node ${started ? 'open' : 'next'}"><button data-act="chapter"><span class="ring">1</span><span><span class="t">${CHAPTERS[0]}</span><span class="pp">Pages 1–30 · ${OPEN_SECS.filter(done).length} of ${OPEN_SECS.length} Lessons done${all.got ? ` · ${all.pct}% mastered` : ''}</span><span class="mbar" title="${all.got} of ${all.of} stars"><i style="width:${all.pct}%"></i></span></span><span class="st">${started ? 'Continue' : 'Start'}</span></button></li>`;
+    const ch1 = `<li class="node ${started ? 'open' : 'next'}"><button data-act="chapter"><span class="ring">1</span><span><span class="tl"><span class="t">${CHAPTERS[0]}</span>${starTag(all)}</span><span class="pp">Pages 1–30 · ${OPEN_SECS.filter(done).length} of ${OPEN_SECS.length} Lessons done</span><span class="mbar" title="${all.got} of ${all.of} stars"><i style="width:${all.pct}%"></i></span></span><span class="st">${started ? 'Continue' : 'Start'}</span></button></li>`;
     const rest = [...CHAPTERS.slice(1).map((t, i) => [String(i + 2), t]), ['A', 'Appendix: categories of finite-dimensional spaces']]
       .map(([n, t]) => `<li class="node later"><div><span class="ring">${n}</span><span><span class="t">${t}</span></span><span class="st">Not built yet</span></div></li>`).join('');
     return `<div class="scroll home">
@@ -178,19 +180,19 @@
     const nextSec = OPEN_SECS.find(s => unlocked(s) && !done(s));
     const node = (st, ring, title, pp, m, label, btn) => {
       const bar = m ? `<span class="mbar" title="${m.got} of ${m.of} stars"><i style="width:${m.pct}%"></i></span>` : '';
-      const inner = `<span class="ring">${ring}</span><span><span class="t">${title}</span><span class="pp">${pp}${m && m.got ? ` · ${m.pct}% mastered` : ''}</span>${bar}</span><span class="st">${label}</span>`;
+      const inner = `<span class="ring">${ring}</span><span><span class="tl"><span class="t">${title}</span>${m ? starTag(m) : ''}</span><span class="pp">${pp}</span>${bar}</span><span class="st">${label}</span>`;
       return `<li class="node ${st}">${btn ? `<button ${btn}>${inner}</button>` : `<div>${inner}</div>`}</li>`;
     };
     const nodes = S.LESSONS.map(l => {
       const st = l.later ? 'later' : done(l.sec) ? 'done' : l.sec === nextSec ? 'next' : unlocked(l.sec) ? 'open' : 'locked';
-      const label = { later: 'Not built yet', done: 'Done · replay', next: 'Start', open: 'Open', locked: 'Locked' }[st];
+      const label = { later: 'Not built yet', done: 'Play again', next: 'Start', open: 'Open', locked: 'Locked' }[st];
       const can = st === 'done' || st === 'next' || st === 'open';
       let out = node(st, l.sec, l.title, `Pages ${l.pages}`, l.later ? null : S.mastery(state, secKinds(l.sec)), label, can ? `data-act="lesson" data-sec="${l.sec}"` : '');
       const r = reviewOf(l.sec);
       if (r && !l.later) {
         const rs = done(r.id) ? 'done' : done(r.after) ? 'open' : 'locked';
         out += node('review ' + rs, '↻', r.title, `Mixed puzzles from §${r.covers[0]}–§${r.covers[r.covers.length - 1]}`, S.mastery(state, coverKinds(r)),
-          { done: 'Done · replay', open: 'Review', locked: 'After §' + r.after }[rs], rs === 'locked' ? '' : `data-act="review" data-id="${r.id}"`);
+          { done: 'Play again', open: 'Review', locked: 'After §' + r.after }[rs], rs === 'locked' ? '' : `data-act="review" data-id="${r.id}"`);
       }
       return out;
     }).join('');
