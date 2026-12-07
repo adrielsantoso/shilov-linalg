@@ -3,7 +3,7 @@
   'use strict';
   const S = window.Shilov;
   const app = document.getElementById('app');
-  const LS = 'shilov-v1';
+  const LS = 'shilov-linear-algebra-v1', OLD_LS = 'shilov-v1'; // OLD_LS: the name before the repo was renamed
   const OPEN_SECS = S.LESSONS.filter(l => !l.later).map(l => l.sec);
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const neg = S.html.neg;
@@ -16,6 +16,16 @@
   const inClaude = !!(window.claude && window.claude.use);
   const SAFE = LS + '-safety', OWNER = LS + '-owner'; // OWNER: the account this browser's progress belongs to
   const owner = () => { try { return localStorage.getItem(OWNER); } catch (e) { return null; } };
+  // Saves made under the old name move to the new one once, before anything reads them: progress, safety copy, owner.
+  try {
+    for (const end of ['', '-safety', '-owner']) {
+      const old = localStorage.getItem(OLD_LS + end);
+      if (old !== null && localStorage.getItem(LS + end) === null) localStorage.setItem(LS + end, old);
+      if (old !== null) localStorage.removeItem(OLD_LS + end);
+    }
+  } catch (e) { /* private mode: nothing was saved under the old name either */ }
+  // Inside Claude: the account copy's path. The old one is read only when the new one has nothing yet.
+  const DOC = id => 'data/users/' + id + '/shilov-linear-algebra', OLD_DOC = id => 'data/users/' + id + '/shilov';
 
   // ---------- saving ----------
   function clean(s) { s.mistakes = s.mistakes.filter(m => S.byId[m.kindId]); return s; }
@@ -35,7 +45,7 @@
   async function push() {
     if (writing) { again = true; return; }
     writing = true;
-    try { await db.doc('data/users/' + uid + '/shilov').set(JSON.parse(JSON.stringify(state))); where = 'account'; }
+    try { await db.doc(DOC(uid)).set(JSON.parse(JSON.stringify(state))); where = 'account'; }
     catch (e) { if (e && e.code === 'unavailable') setTimeout(push, 2500 + Math.random() * 2500); else where = 'device'; }
     writing = false;
     if (again) { again = false; push(); }
@@ -50,7 +60,9 @@
       const id = await u.id();
       if (!id) return;
       db = d; uid = id;
-      const snap = await Promise.race([db.doc('data/users/' + uid + '/shilov').get(), new Promise((_, no) => setTimeout(() => no(new Error('slow')), 10000))]);
+      const slow = new Promise((_, no) => setTimeout(() => no(new Error('slow')), 10000));
+      let snap = await Promise.race([db.doc(DOC(uid)).get(), slow]);
+      if (!snap.exists) snap = await Promise.race([db.doc(OLD_DOC(uid)).get(), slow]);
       const remote = snap.exists ? snap.data() : null;
       if (remote && S.validState(remote) && (remote.savedAt || 0) > (state.savedAt || 0)) {
         state = clean(S.wakeUp(JSON.parse(JSON.stringify(remote))));
@@ -377,7 +389,7 @@
       </div></div>`;
   }
   function saveFile() {
-    const filename = 'shilov-backup-' + today() + '.json', data = JSON.stringify(state);
+    const filename = 'shilov-linear-algebra-backup-' + today() + '.json', data = JSON.stringify(state);
     const ok = () => { state.lastBackup = Date.now(); save(); bkmsg = 'Saved <b>' + filename + '</b> to Downloads.'; render(); };
     if (downloads) {
       downloads.save({ filename, data }).then(ok, e => {
@@ -393,7 +405,7 @@
     ok();
   }
   function shareFile() {
-    const filename = 'shilov-backup-' + today() + '.txt';
+    const filename = 'shilov-linear-algebra-backup-' + today() + '.txt';
     const file = new File([JSON.stringify(state)], filename, { type: 'text/plain' });
     navigator.share({ files: [file], title: filename }).then(() => {
       state.lastBackup = Date.now(); save(); bkmsg = 'Shared <b>' + filename + '</b>.'; render();
