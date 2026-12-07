@@ -361,3 +361,94 @@ test('a Lesson reviews each earlier section at most once, and skips mastered ski
     assert.ok(!gens.some(k => ['cx-mul', 'q2-mul', 'field-or-not'].includes(k.id)), `run ${r} reviewed a mastered skill seen yesterday`);
   }
 });
+
+const sub = (M, rs, cs) => rs.map(r => cs.map(c => M[r][c]));
+const rest = (n, xs) => [...Array(n).keys()].filter(i => !xs.includes(i));
+const crossing = circles => [[...new Set(circles.map(c => c[0]))].sort((p, q) => p - q), [...new Set(circles.map(c => c[1]))].sort((p, q) => p - q)];
+
+test('§1.6: the multiplier makes the zero, and clearing then expanding gives the determinant', () => {
+  for (let s = 1; s <= SEEDS; s++) for (let l = 0; l < 3; l++) {
+    const m = S.make('multiplier', l, s * 67 + l), M = num(m.board), [[pr, pc], [qr, qc]] = m.board.circles, k = m.solution[0];
+    assert.equal(M[qr][qc] + k * M[pr][pc], 0, `multiplier ${l} ${s}`);
+    const c = S.make('clear-expand', l, s * 71 + l);
+    assert.equal(c.solution.vals[0], O.bareissDet(c.input.M), `clear-expand ${l} ${s}`);
+    let C = c.input.M; for (const mv of c.solution.moves) C = S.rowMove(C, mv).M;
+    assert.ok(C[0].some((_, j) => C.filter(r => r[j] !== 0).length === 1), `clear-expand ${l} ${s}: no column is cleared`);
+  }
+  const ex = S.make('b16-example', 0, 1);
+  assert.equal(O.bareissDet(ex.input.M), -1032);
+  for (let s = 1; s <= 50; s++) { const p = S.make('b16-p9', 0, s); assert.equal(p.solution[0], O.bareissDet(num(p.board))); }
+});
+
+test('§1.7: Cramer’s rule answers solve their systems, and Problem 11 has D = 31', () => {
+  const withCol = (A, j, b) => A.map((r, i) => r.map((v, c) => c === j ? b[i] : v));
+  for (let s = 1; s <= SEEDS; s++) for (let l = 0; l < 3; l++) {
+    const d = S.make('cramer-d', l, s * 73 + l), { A, b, j } = d.data;
+    assert.deepEqual(d.solution, [O.bareissDet(A), O.bareissDet(withCol(A, j, b))], `cramer-d ${l} ${s}`);
+    const x = S.make('cramer-x', l, s * 79 + l);
+    assert.notEqual(O.bareissDet(x.data.A), 0);
+    assert.ok(S.satisfies(x.data.A, x.data.b, x.solution), `cramer-x ${l} ${s}`);
+    if (l < 2) {
+      const w = S.make('cramer-when', l, s * 83 + l);
+      assert.equal(w.input.options[w.solution].startsWith('No'), O.bareissDet(w.data.A) === 0, `cramer-when ${l} ${s}`);
+    }
+  }
+  const p = S.make('b17-p11', 0, 1), A = [[1, 2, 3, 4, 5], [2, 1, 2, 3, 4], [2, 2, 1, 2, 3], [2, 2, 2, 1, 2], [2, 2, 2, 2, 1]];
+  assert.equal(O.bareissDet(A), 31);
+  assert.ok(S.satisfies(A, [13, 10, 11, 6, 3], p.solution));
+});
+
+test('§1.8: Laplace signs, complementary minors and block determinants match elimination', () => {
+  for (let s = 1; s <= SEEDS; s++) for (let l = 0; l < 3; l++) {
+    const g = S.make('lap-sign', l, s * 89 + l), [gr, gc] = crossing(g.board.circles);
+    const sum = [...gr, ...gc].reduce((t, v) => t + v + 1, 0);
+    assert.equal(g.input.options[g.solution], sum % 2 ? '−' : '+', `lap-sign ${l} ${s}`);
+    const c = S.make('comp-minor', l, s * 97 + l), M = num(c.board), [rs, cs] = crossing(c.board.circles);
+    const minor = O.bareissDet(sub(M, rs, cs)), comp = O.bareissDet(sub(M, rest(4, rs), rest(4, cs)));
+    const sign = [...rs, ...cs].reduce((t, v) => t + v + 1, 0) % 2 ? -1 : 1;
+    assert.equal(c.solution[0], [minor, comp, sign * comp][l], `comp-minor ${l} ${s}`);
+    for (const id of ['quasi-tri', 'laplace-rows']) { const q = S.make(id, l, s * 101 + l); assert.equal(q.solution[0], O.bareissDet(num(q.board)), `${id} ${l} ${s}`); }
+  }
+  for (let s = 1; s <= 50; s++) { const b = S.make('b18-block', 0, s); assert.equal(b.solution[0], O.bareissDet(num(b.board))); }
+});
+
+test('§1.9: coefficients rebuild the column, ranks and dependence match elimination', () => {
+  for (let s = 1; s <= SEEDS; s++) for (let l = 0; l < 3; l++) {
+    const c = S.make('lin-combo', l, s * 103 + l), { A, C } = c.data;
+    assert.equal(O.bigRank(A), A.length, `lin-combo ${l} ${s}: columns not independent`);
+    assert.deepEqual(C.map((_, i) => A.reduce((t, col, j) => t + c.solution[j] * col[i], 0)), C, `lin-combo ${l} ${s}`);
+    const r = S.make('rank-of', l, s * 107 + l);
+    assert.equal(r.solution[0], O.bigRank(num(r.board)), `rank-of ${l} ${s}`);
+    const d = S.make('dep-or-not', l, s * 109 + l);
+    assert.equal(d.input.options[d.solution].startsWith('Yes'), O.bareissDet(num(d.board)) === 0, `dep-or-not ${l} ${s}`);
+  }
+  for (let s = 1; s <= 50; s++) {
+    const p = S.make('b19-p13', 0, s), zero = p.data.mats.map(M => O.bareissDet(M) === 0);
+    assert.deepEqual(zero, [false, true, true, true], `Problem 13 seed ${s}`);
+  }
+});
+
+test('a Review run draws from every section it covers, only those, and ends on a Boss', () => {
+  const st = S.freshState();
+  for (const r of S.REVIEWS) for (let s = 0; s < 100; s++) {
+    const run = S.planRun(st, 'review', null), used = [];
+    assert.equal(run.slots.length, 10);
+    run.slots.forEach((slot, i) => {
+      const f = S.fillSlot(st, slot, S.KINDS, null, r.covers, used, s * 31 + i + 1);
+      const k = S.byId[f.kindId];
+      assert.ok(r.covers.includes(k.sec), `${r.id}: slot ${i} used ${k.id} from §${k.sec}`);
+      if (slot.type === 'B') assert.equal(k.type, 'boss');
+      used.push(f.kindId);
+      S.make(f.kindId, f.level, f.seed);
+    });
+    for (const sec of r.covers) assert.ok(used.some(id => S.byId[id].sec === sec), `${r.id} run ${s} skipped §${sec}`);
+  }
+});
+
+test('every Review stop follows an open Lesson and covers only open sections', () => {
+  const open = S.LESSONS.filter(l => !l.later).map(l => l.sec);
+  for (const r of S.REVIEWS) {
+    assert.ok(open.includes(r.after), r.id);
+    for (const sec of r.covers) assert.ok(open.includes(sec), `${r.id} covers §${sec}`);
+  }
+});

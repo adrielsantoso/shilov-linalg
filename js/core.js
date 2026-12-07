@@ -187,16 +187,19 @@
 
   /* ---------- planning a run ----------
      A Lesson run: due mistakes first (up to 2), then Generated (G), Concept (C) and Proof (P) slots, ending on a Boss (B).
+     A Review run (a Review stop on the path): up to 3 due mistakes, then slots spread over the sections it covers.
      Slots are filled one at a time, so each pick sees the newest stars. */
   const LESSON_SLOTS = ['G', 'G', 'C', 'G', 'G', 'P', 'G', 'G', 'B'];
   const PRACTICE_SLOTS = ['G', 'G', 'C', 'G', 'G', 'P', 'G', 'G', 'C', 'G'];
+  const REVIEW_SLOTS = ['G', 'G', 'C', 'G', 'G', 'P', 'G', 'G', 'G', 'B'];
   function planRun(state, mode, sec, today = dayKey()) {
     const slots = [];
     if (mode === 'mistakes') {
       for (const m of dueMistakes(state, today).slice(0, 10)) slots.push({ mistake: m.id });
       return { mode, sec, slots };
     }
-    for (const m of dueMistakes(state, today).slice(0, 2)) slots.push({ mistake: m.id });
+    for (const m of dueMistakes(state, today).slice(0, mode === 'review' ? 3 : 2)) slots.push({ mistake: m.id });
+    if (mode === 'review') { for (const t of REVIEW_SLOTS) slots.push({ type: t, review: true }); return { mode, sec, slots }; }
     for (const t of (mode === 'lesson' ? LESSON_SLOTS : PRACTICE_SLOTS)) slots.push({ type: t });
     return { mode, sec, slots };
   }
@@ -206,6 +209,18 @@
     if (slot.mistake) {
       const m = state.mistakes.find(x => x.id === slot.mistake);
       if (m) return { kindId: m.kindId, level: m.level, seed: m.seed, mistakeId: m.id };
+      slot = { type: 'G' };
+    }
+    /* A Review slot: open is the sections the Review covers. Use the one this run has drawn from least so far
+       (ties: the least mastered), and fill the slot as if it were that section's Lesson. */
+    if (slot.review) {
+      const want = { G: 'gen', C: 'concept', P: 'proof', B: 'boss' }[slot.type];
+      const secOf = id => (kinds.find(k => k.id === id) || {}).sec;
+      const used = s => last.filter(id => secOf(id) === s).length;
+      const pct = s => mastery(state, kinds.filter(k => k.sec === s)).pct;
+      const secs = t.shuffle(open.filter(s => kinds.some(k => k.sec === s && k.type === want)))
+        .sort((p, q) => used(p) - used(q) || pct(p) - pct(q));
+      if (secs.length) return fillSlot(state, { type: slot.type }, kinds, secs[0], [secs[0]], last, seed, now);
       slot = { type: 'G' };
     }
     const inSec = k => k.sec === sec, earlier = k => k.sec !== sec && open.includes(k.sec);

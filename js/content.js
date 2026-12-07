@@ -1344,6 +1344,623 @@
   });
 
   // =====================================================================
+  // §1.6 Practical evaluation
+  // =====================================================================
+  const subM = (M, rs, cs) => rs.map(r => cs.map(c => M[r][c]));
+  const others = (n, xs) => [...Array(n).keys()].filter(i => !xs.includes(i));
+  const sortN = xs => xs.slice().sort((p, q) => p - q);
+
+  kind({
+    id: 'multiplier', sec: '1.6', type: 'gen', name: 'The multiplier', levels: 3,
+    make(level, seed) {
+      const t = tools(seed), n = level === 2 ? 4 : 3, byCol = level === 2;
+      const M = randM(t, n, -4, 6), [p, q] = two(t, n), line = t.int(0, n - 1);
+      const piv = level === 0 ? t.pick([1, -1]) : t.pick([1, -1, 2, -2, 3, -3]);
+      const k = t.nz(-4, 4), tgt = -k * piv; // tgt + k·piv = 0
+      const P = byCol ? [line, p] : [p, line], Q = byCol ? [line, q] : [q, line];
+      M[P[0]][P[1]] = piv; M[Q[0]][Q[1]] = tgt;
+      const what = byCol ? 'column' : 'row', W = byCol ? 'C' : 'R';
+      const after = byCol ? M.map(r => r.map((v, c) => c === q ? v + k * r[p] : v)) : M.map((r, i) => i === q ? r.map((v, c) => v + k * M[p][c]) : r.slice());
+      return keypad({
+        prompt: `Add <i>k</i> times ${what} ${p + 1} to ${what} ${q + 1} so that the circled ${neg(tgt)} in ${what} ${q + 1} becomes 0. What is <i>k</i>?`,
+        board: numBoard(M, { bars: 'det', circles: [P, Q] }),
+        fields: ['k'], answer: [k],
+        hint: `The ${neg(tgt)} becomes ${neg(tgt)} + <i>k</i>·${par(piv)}. Which <i>k</i> makes that 0?`,
+        diagnose: x => x[0] === -k ? 'The sign is off: the two numbers have to cancel.' : '',
+        walk: () => [{ html: `${neg(tgt)} + <i>k</i>·${par(piv)} = 0, so <i>k</i> = ${neg(k)}. After ${W}${q + 1} ${k < 0 ? '−' : '+'} ${Math.abs(k) === 1 ? '' : Math.abs(k) + '·'}${W}${p + 1} the entry is 0, and the determinant has not changed:`, board: numBoard(after, { bars: 'det', circles: [Q] }) }]
+      });
+    }
+  });
+
+  // Shilov §1.61: clear one column down to a single ±1 with Moves, then expand along it.
+  kind({
+    id: 'clear-expand', sec: '1.6', type: 'gen', name: 'Clear a column, then expand', levels: 3,
+    make(level, seed) {
+      const t = tools(seed), n = level === 0 ? 3 : 4;
+      let M, p, c;
+      for (;;) {
+        M = randM(t, n, -3, 4); p = t.int(0, n - 1); c = t.int(0, n - 1);
+        M[p][c] = t.pick([1, -1]);
+        if (level === 1) M[t.pick(others(n, [p]))][c] = 0;
+        const rest = others(n, [p]).filter(r => M[r][c] !== 0).length;
+        if (rest >= (level === 0 ? 1 : 2) && det(M) !== 0) break;
+      }
+      const D = det(M), piv = M[p][c];
+      const sol = others(n, [p]).filter(r => M[r][c] !== 0).map(r => ({ type: 'add', from: p, to: r, k: -M[r][c] * piv }));
+      return {
+        prompt: 'Use Moves to clear a column down to one element, then give the determinant.',
+        input: { type: 'rows', M, goal: 'det', fields: ['det'] }, data: { M },
+        hint: `Column ${c + 1} has a ${neg(piv)} in row ${p + 1}. Use that row to make the rest of column ${c + 1} zero, then expand along the column.`,
+        check(ans) {
+          const ok = ans.vals[0] === D;
+          return { ok, why: ok ? '' : ans.vals[0] === -D ? 'A sign is off: the last element carries (−1) to the power row + column.' : '' };
+        },
+        answerHTML: `det = ${neg(D)}`, solution: { moves: sol, vals: [D] },
+        walk: () => movesWalk(M, sol, cur => {
+          const mn = minorOf(cur, p, c), m = det(mn), s = cofSign(p, c);
+          return `Column ${c + 1} is now 0 except the ${neg(piv)} in row ${p + 1}, so <i>D</i> = ${neg(piv)}·(−1)<sup>${p + 1}+${c + 1}</sup>·${Mij(p + 1, c + 1)}:<div class="pair">${mini(mn)}<span>= ${neg(m)}</span></div><i>D</i> = ${neg(piv)}·${s > 0 ? '' : '(−1)·'}${par(m)} = ${neg(D)}.`;
+        })
+      };
+    }
+  });
+
+  concept({
+    id: 'c16-pivot', sec: '1.6', name: 'The best pivot',
+    prompt: 'You will clear a column by hand, adding whole-number multiples of one row to the others. Which element of the column makes the best pivot?',
+    options: ['A 1 or a −1', 'The largest element', 'The element on the diagonal', 'Any element: it makes no difference'], correct: 0,
+    explain: 'To clear an entry <i>b</i> with a pivot <i>p</i>, you add −<i>b</i>/<i>p</i> times the pivot’s row. With <i>p</i> = ±1 that is always a whole number, so no fractions appear (Shilov §1.61).'
+  });
+  concept({
+    id: 'c16-work', sec: '1.6', name: 'Why clear first',
+    prompt: 'A determinant of order 5 has 120 terms. After clearing one column down to a single element, how many terms are left to work out?',
+    options: ['24: one determinant of order 4', '120: the value did not change, so neither did the work', '96', '5 determinants of order 4, so 120'], correct: 0,
+    explain: 'Expanding along the cleared column leaves one element times its cofactor: a determinant of order 4, with 4! = 24 terms. Clear again and it drops to 3! = 6.'
+  });
+  proofOrder({
+    id: 'p16-method', sec: '1.6', name: 'Shilov’s method',
+    prompt: 'Put Shilov’s method for evaluating a determinant in order (§1.61).',
+    steps: [
+      `Pick a nonzero element ${a('<i>i</i>', '<i>k</i>')} in row <i>i</i>.`,
+      `For another nonzero ${a('<i>i</i>', '<i>j</i>')} in that row, subtract λ = ${a('<i>i</i>', '<i>j</i>')}/${a('<i>i</i>', '<i>k</i>')} times column <i>k</i> from column <i>j</i>.`,
+      'The determinant does not change, and row <i>i</i> now has a 0 in column <i>j</i>.',
+      `Repeat until ${a('<i>i</i>', '<i>k</i>')} is the only nonzero element of row <i>i</i>.`,
+      `Expand along row <i>i</i>: <i>D</i> = ${a('<i>i</i>', '<i>k</i>')}${Aij('<i>i</i>', '<i>k</i>')}, a determinant of order <i>n</i> − 1.`
+    ],
+    hint: 'Choose the element first; expand last.',
+    explain: 'Each Move puts one more zero in the row without changing <i>D</i>. Once one element is left, the expansion has a single term.'
+  });
+  proofLine({
+    id: 'p16-slip', sec: '1.6', name: 'A slip in the working',
+    prompt: 'This working for Shilov’s order-five example has one wrong line. Tap it.',
+    lines: [
+      'Adding 3·R5 to R2 and subtracting 4·R5 from R4 does not change <i>D</i>.',
+      'Column 3 now has one nonzero element, −1, in row 5.',
+      `So <i>D</i> = (−1)<sup>5+3</sup>·(−1)·<i>M</i><sub>53</sub> = −<i>M</i><sub>53</sub>.`,
+      'In <i>M</i><sub>53</sub>, adding twice R2 to R1 doubles its value.',
+      'A common factor 2 of one row comes out in front of the determinant.'
+    ],
+    wrong: 3, hint: 'Which Moves never change a determinant?',
+    explain: 'Adding a multiple of one row to another never changes the determinant, whatever the multiple. Only multiplying a row by a number does.'
+  });
+
+  const E162 = [[-2, 5, 0, -1, 3], [1, 0, 3, 7, -2], [3, -1, 0, 5, -5], [2, 6, -4, 1, 2], [0, -3, -1, 2, 3]];
+  kind({
+    id: 'b16-example', sec: '1.6', type: 'boss', name: 'Shilov’s order-five example', levels: 1,
+    make() {
+      const sol = [{ type: 'add', from: 4, to: 1, k: 3 }, { type: 'add', from: 4, to: 3, k: -4 }];
+      return {
+        prompt: 'Shilov §1.62. Find this determinant of order five: use Moves to make zeros, then expand.',
+        input: { type: 'rows', M: E162, goal: 'det', fields: ['det'] }, data: { M: E162 },
+        hint: 'Column 3 already has two zeros, and a −1 in row 5. Clear the rest of column 3 using row 5.',
+        check(ans) { const ok = ans.vals[0] === -1032; return { ok, why: ok ? '' : ans.vals[0] === 1032 ? 'A sign is off somewhere.' : '' }; },
+        answerHTML: 'det = −1032', solution: { moves: sol, vals: [-1032] },
+        walk: () => [
+          ...movesWalk(E162, sol),
+          { html: `Column 3 has only the −1 in row 5: <i>D</i> = (−1)<sup>5+3</sup>·(−1)·<i>M</i><sub>53</sub>:<div class="pair"><span><i>D</i> = −</span>${mini([[-2, 5, -1, 3], [1, -9, 13, 7], [3, -1, 5, -5], [2, 18, -7, -10]])}</div>` },
+          { html: 'In that one, R1 + 2·R2, R3 − 3·R2 and R4 − 2·R2 clear column 1 down to the 1 in row 2. Expanding leaves minus a determinant of order 3. Take 2 and 3 out of its rows 2 and 3, add row 2 to row 1, take 4 out of row 1: what is left is −43. So <i>M</i><sub>53</sub> = −(6·4·(−43)) = 1032 and <i>D</i> = −1032.' }
+        ]
+      };
+    }
+  });
+  kind({
+    id: 'b16-p9', sec: '1.6', type: 'boss', name: 'Problem 9', levels: 1,
+    make(level, seed) {
+      const t = tools(seed), n = 4, x = t.pick([4, 5, 6, -2]), c = t.pick([1, 2, -1]);
+      const M = [...Array(n)].map((_, r) => [...Array(n)].map((_, k) => r === k ? x : c));
+      const top = x + (n - 1) * c, D = top * (x - c) ** (n - 1);
+      return keypad({
+        prompt: `Shilov, Problem 9, with <i>n</i> = 4: <i>x</i> = ${neg(x)} on the diagonal and <i>a</i> = ${neg(c)} everywhere else. Find the determinant.`,
+        board: numBoard(M, { bars: 'det' }), fields: ['det'], answer: [D],
+        hint: 'Add every row to the first: each entry of row 1 becomes the same number. Take it out in front.',
+        walk: () => [
+          { html: `Add rows 2, 3 and 4 to row 1. Every entry of row 1 becomes ${neg(x)} + 3·${par(c)} = ${neg(top)}. Take it out in front, leaving a row of 1s.` },
+          { html: `Subtract ${neg(c)} times row 1 from each other row. Off the diagonal they become 0, and on it ${neg(x)} − ${par(c)} = ${neg(x - c)}: the rest is triangular.` },
+          { html: `<i>D</i> = ${par(top)}·${par(x - c)}³ = ${neg(D)}. In general the answer is (<i>x</i> + (<i>n</i> − 1)<i>a</i>)(<i>x</i> − <i>a</i>)<sup><i>n</i>−1</sup>.` }
+        ]
+      });
+    }
+  });
+
+  // =====================================================================
+  // §1.7 Cramer's rule
+  // =====================================================================
+  const Dj = j => `<i>D</i><sub>${j}</sub>`;
+  const withCol = (A, j, b) => A.map((r, i) => r.map((v, c) => c === j ? b[i] : v));
+  // A square system with D ≠ 0 and a whole-number solution.
+  function cramerSystem(t, n, lim, xlim) {
+    for (;;) {
+      const A = randM(t, n, -lim, lim + 1), D = det(A);
+      if (D === 0 || Math.abs(D) > (n === 2 ? 30 : 60) || A.some(r => r.every(v => v === 0))) continue;
+      const x = [...Array(n)].map(() => t.int(-xlim, xlim)), b = A.map(r => dot(r, x));
+      if (Math.max(...b.map(Math.abs)) <= 40) return { A, b, x, D };
+    }
+  }
+
+  kind({
+    id: 'cramer-d', sec: '1.7', type: 'gen', name: 'D and its replacements', levels: 3,
+    make(level, seed) {
+      const t = tools(seed), n = level === 0 ? 2 : 3, { A, b } = cramerSystem(t, n, level === 2 ? 5 : 3, 3), j = t.int(0, n - 1);
+      const D = det(A), DJ = det(withCol(A, j, b)), byRow = det(A.map((r, i) => i === j ? b.slice() : r));
+      const show = M => n === 2 ? det2Text(M) : neg(det(M));
+      return keypad({
+        data: { A, b, j }, prompt: `Find <i>D</i>, the determinant of this system’s coefficients, and ${Dj(j + 1)}, the same determinant with column ${j + 1} replaced by the right-hand sides.${sys(A, b)}`,
+        fields: ['D', 'D' + (j + 1)], answer: [D, DJ],
+        hint: `Write the coefficients as a square: column ${j + 1} holds the coefficients of ${X(j)}. For ${Dj(j + 1)}, put the numbers after the = signs in that column instead.`,
+        diagnose: x => x[1] === byRow && byRow !== DJ ? `That ${Dj(j + 1)} replaces row ${j + 1}. Replace column ${j + 1} instead.` : '',
+        walk: () => [
+          { html: `<i>D</i> = ${show(A)}`, board: numBoard(A, { bars: 'det' }) },
+          { html: `${Dj(j + 1)}: column ${j + 1} becomes ${b.map(neg).join(', ')}. ${Dj(j + 1)} = ${show(withCol(A, j, b))}`, board: numBoard(withCol(A, j, b), { bars: 'det', circles: b.map((_, i) => [i, j]) }) }
+        ]
+      });
+    }
+  });
+  kind({
+    id: 'cramer-x', sec: '1.7', type: 'gen', name: 'Solve by Cramer’s rule', levels: 3,
+    make(level, seed) {
+      const t = tools(seed), n = level === 0 ? 2 : 3, { A, b, x, D } = cramerSystem(t, n, level === 2 ? 5 : 3, level === 0 ? 4 : 3);
+      const Ds = x.map((_, j) => det(withCol(A, j, b)));
+      return keypad({
+        prompt: `Solve the system.${sys(A, b)}`, data: { A, b },
+        fields: x.map((_, j) => 'x' + (j + 1)), answer: x,
+        hint: `Find <i>D</i> first. Then ${X(0)} = ${Dj(1)}/<i>D</i>, where ${Dj(1)} has column 1 replaced by the right-hand sides, and so on.`,
+        diagnose: v => v.every((y, j) => y === -x[j]) && x.some(y => y !== 0) ? 'Every sign is flipped: check the sign of <i>D</i>.' : '',
+        walk: () => [
+          { html: `<i>D</i> = ${neg(D)}, which is not 0, so there is exactly one solution.`, board: numBoard(A, { bars: 'det' }) },
+          ...x.map((_, j) => ({ html: `${Dj(j + 1)} = ${neg(Ds[j])}, so ${X(j)} = ${neg(Ds[j])}/${par(D)} = ${neg(x[j])}.`, board: numBoard(withCol(A, j, b), { bars: 'det', circles: b.map((_, i) => [i, j]) }) })),
+          { html: `Check the first equation: ${A[0].map((v, j) => `${par(v)}·${par(x[j])}`).join(' + ')} = ${neg(b[0])}.` }
+        ]
+      });
+    }
+  });
+  kind({
+    id: 'cramer-when', sec: '1.7', type: 'gen', name: 'Does Cramer’s rule apply?', levels: 2,
+    make(level, seed) {
+      const t = tools(seed), n = level === 0 ? 2 : 3, zero = t.r() < 0.5;
+      let A, how = '';
+      for (;;) {
+        A = randM(t, n, -3, 4);
+        if (zero) {
+          const [i, j] = two(t, n), k = t.nz(-2, 2);
+          if (n === 2) { A[j] = A[i].map(v => v * k); how = `row ${j + 1} is ${neg(k)} times row ${i + 1}`; }
+          else { const l = others(3, [i, j])[0], m = t.nz(-2, 2); A[j] = A[i].map((v, c) => k * v + m * A[l][c]); how = `row ${j + 1} = ${combo([[k, i], [m, l]])}`; }
+        }
+        if (A.some(r => r.every(v => v === 0))) continue;
+        if ((det(A) === 0) === zero) break;
+      }
+      const b = [...Array(n)].map(() => t.int(-6, 6)), D = det(A);
+      return choice({
+        prompt: `Can Cramer’s rule solve this system?${sys(A, b)}`, data: { A, b },
+        options: ['Yes: <i>D</i> ≠ 0, so there is exactly one solution', 'No: <i>D</i> = 0, so the rule does not apply'], correct: zero ? 1 : 0, fixed: true,
+        hint: 'Find the determinant of the coefficients. The right-hand sides don’t matter for this.',
+        walk: () => [{ html: `<i>D</i> = ${neg(D)}.${zero ? ` (Here ${how}.) Cramer’s rule needs <i>D</i> ≠ 0. This system has no solution or infinitely many; Chapter 3 tells which.` : ' Since <i>D</i> ≠ 0, Cramer’s rule gives the one solution.'}`, board: numBoard(A, { bars: 'det' }) }]
+      }, seed);
+    }
+  });
+
+  concept({
+    id: 'c17-homog', sec: '1.7', name: 'All right-hand sides zero',
+    prompt: 'A square system has <i>D</i> ≠ 0, and every right-hand side is 0. What are its solutions?',
+    options: ['Only <i>x</i><sub>1</sub> = ⋯ = <i>x<sub>n</sub></i> = 0', 'Infinitely many', 'None', 'It depends on the sign of <i>D</i>'], correct: 0,
+    explain: 'Each <i>D<sub>j</sub></i> has a column of zeros, so <i>D<sub>j</sub></i> = 0 and <i>x<sub>j</sub></i> = 0/<i>D</i> = 0. With <i>D</i> ≠ 0 that is the only solution.'
+  });
+  concept({
+    id: 'c17-scale', sec: '1.7', name: 'Tripled right-hand sides',
+    prompt: 'In a square system with <i>D</i> ≠ 0, every right-hand side is multiplied by 3. What happens to the solution?',
+    options: ['Every <i>x<sub>j</sub></i> is multiplied by 3', 'Nothing changes', 'Every <i>x<sub>j</sub></i> is divided by 3', 'Every <i>x<sub>j</sub></i> is multiplied by 27'], correct: 0,
+    explain: '<i>D</i> keeps the same coefficients. Each <i>D<sub>j</sub></i> has one column multiplied by 3, and a factor of one column comes out in front, so <i>D<sub>j</sub></i> triples and so does <i>x<sub>j</sub></i>.'
+  });
+  concept({
+    id: 'c17-vector', sec: '1.7', name: 'Vectors on the right',
+    prompt: 'Shilov §1.74: <div class="sys"><div><i>x</i><sub>1</sub> + <i>x</i><sub>2</sub> = <b>i</b> − 3<b>j</b></div><div><i>x</i><sub>1</sub> − <i>x</i><sub>2</sub> = <b>i</b> + 5<b>j</b></div></div>The right-hand sides are vectors. What is <i>x</i><sub>1</sub>?',
+    options: ['<b>i</b> + <b>j</b>', '−4<b>j</b>', '2<b>i</b> + 2<b>j</b>', '<b>i</b> − 4<b>j</b>'], correct: 0,
+    explain: 'Cramer’s rule still works, with vectors in place of numbers. <i>D</i> = −2 and <i>D</i><sub>1</sub> = −(<b>i</b> − 3<b>j</b>) − (<b>i</b> + 5<b>j</b>) = −2<b>i</b> − 2<b>j</b>, so <i>x</i><sub>1</sub> = <b>i</b> + <b>j</b> (and <i>x</i><sub>2</sub> = −4<b>j</b>).'
+  });
+  proofOrder({
+    id: 'p17-unique', sec: '1.7', name: 'Only one solution',
+    prompt: `Put the steps in order to show that a solution must have <i>c</i><sub>1</sub> = ${Dj(1)}/<i>D</i> (§1.71).`,
+    steps: [
+      'Suppose <i>c</i><sub>1</sub>, …, <i>c<sub>n</sub></i> solve the system.',
+      `Multiply equation <i>k</i> by the cofactor ${Aij('<i>k</i>', 1)} of ${a('<i>k</i>', 1)}, for every <i>k</i>, and add all the equations.`,
+      `The coefficient of <i>c</i><sub>1</sub> is ${a(1, 1)}${Aij(1, 1)} + ⋯ + ${a('<i>n</i>', 1)}${Aij('<i>n</i>', 1)} = <i>D</i>, the expansion along column 1.`,
+      'The coefficient of every other <i>c<sub>j</sub></i> uses someone else’s cofactors, so it is 0.',
+      `The right side is the expansion of ${Dj(1)} along its column 1. So <i>D</i><i>c</i><sub>1</sub> = ${Dj(1)}.`
+    ],
+    hint: 'Start from a solution; the cofactors are the multipliers.',
+    explain: 'Theorems 1.51 and 1.52 do the work: own cofactors give <i>D</i>, someone else’s give 0.'
+  });
+  proofNext({
+    id: 'p17-exists', sec: '1.7', name: 'A solution exists',
+    prompt: `So far: <b>if a solution exists, it is <i>c<sub>j</sub></i> = <i>D<sub>j</sub></i>/<i>D</i>.</b> To finish Cramer’s rule we must show these numbers really solve the system. Which step does it (§1.72)?`,
+    options: [
+      'Put <i>c<sub>j</sub></i> = <i>D<sub>j</sub></i>/<i>D</i> into equation <i>i</i> and expand each <i>D<sub>j</sub></i> along column <i>j</i>. Grouped by the <i>b</i>’s, only <i>b<sub>i</sub></i> keeps a coefficient, <i>D</i>, so the left side is <i>b<sub>i</sub></i>.',
+      'Since the solution is unique, it must exist.',
+      'Multiply the system by <i>D</i>; then every equation holds.'
+    ], correct: 0,
+    explain: 'Uniqueness alone doesn’t give existence: the substitution does. The same cofactor sums appear, and they give <i>D</i> or 0.'
+  });
+
+  const P11A = [[1, 2, 3, 4, 5], [2, 1, 2, 3, 4], [2, 2, 1, 2, 3], [2, 2, 2, 1, 2], [2, 2, 2, 2, 1]], P11B = [13, 10, 11, 6, 3];
+  kind({
+    id: 'b17-p11', sec: '1.7', type: 'boss', name: 'Problem 11', levels: 1,
+    make() {
+      return keypad({
+        prompt: `Shilov, Problem 11. Solve the system.${sys(P11A, P11B)}`,
+        fields: ['x1', 'x2', 'x3', 'x4', 'x5'], answer: [0, 2, -2, 0, 3],
+        hint: 'Subtract each equation from the one above it. The differences are short, and subtracting them again is shorter still.',
+        walk: () => [
+          { html: `Subtract each equation from the one above:<div class="sys"><div>−${X(0)} + ${X(1)} + ${X(2)} + ${X(3)} + ${X(4)} = 3</div><div>−${X(1)} + ${X(2)} + ${X(3)} + ${X(4)} = −1</div><div>−${X(2)} + ${X(3)} + ${X(4)} = 5</div><div>−${X(3)} + ${X(4)} = 3</div></div>` },
+          { html: `Subtract those in turn: −${X(0)} + 2${X(1)} = 4, −${X(1)} + 2${X(2)} = −6, −${X(2)} + 2${X(3)} = 2. So everything follows from ${X(3)}: ${X(4)} = 3 + ${X(3)}, ${X(2)} = 2${X(3)} − 2, ${X(1)} = 4${X(3)} + 2, ${X(0)} = 8${X(3)}.` },
+          { html: `Put these into the last equation: 31${X(3)} + 3 = 3, so ${X(3)} = 0, and then (${X(0)}, …, ${X(4)}) = (0, 2, −2, 0, 3). The 31 is <i>D</i>: Cramer’s rule gives the same.` }
+        ]
+      });
+    }
+  });
+
+  // =====================================================================
+  // §1.8 Minors of arbitrary order. Laplace's theorem
+  // =====================================================================
+  const setText = xs => xs.map(v => v + 1).join(', ');
+  const MB = '<span class="ov"><i>M</i></span>';
+  const lapSum = (rs, cs) => rs.reduce((s, v) => s + v + 1, 0) + cs.reduce((s, v) => s + v + 1, 0);
+  const lapSign = (rs, cs) => (lapSum(rs, cs) % 2 ? -1 : 1);
+  const crossCells = (rs, cs) => rs.flatMap(r => cs.map(c => [r, c]));
+  function subsets(n, k, from = 0) { if (k === 0) return [[]]; const out = []; for (let i = from; i <= n - k; i++) for (const s of subsets(n, k - 1, i + 1)) out.push([i, ...s]); return out; }
+  const pick = (t, n, k) => sortN(t.shuffle([...Array(n).keys()]).slice(0, k));
+
+  kind({
+    id: 'lap-sign', sec: '1.8', type: 'gen', name: 'Sign of a minor’s cofactor', levels: 3,
+    make(level, seed) {
+      const t = tools(seed), n = level === 0 ? 4 : 5, k = level === 2 ? 3 : 2, rs = pick(t, n, k), cs = pick(t, n, k);
+      const s = lapSign(rs, cs), i = rs.reduce((x, v) => x + v + 1, 0), j = cs.reduce((x, v) => x + v + 1, 0);
+      return choice({
+        prompt: `The circled elements form a minor of order ${k}: rows ${setText(rs)}, columns ${setText(cs)}. Its cofactor is ± its complementary minor ${MB}. Which sign?`,
+        board: symBoard(n, { circles: crossCells(rs, cs) }),
+        options: ['+', '−'], correct: s > 0 ? 0 : 1, fixed: true, pm: true,
+        hint: 'Add up all the row numbers and all the column numbers. Even: +. Odd: −.',
+        walk: () => [{ html: `Rows: ${rs.map(v => v + 1).join(' + ')} = ${i}. Columns: ${cs.map(v => v + 1).join(' + ')} = ${j}. ${i} + ${j} = ${i + j}, which is ${parity(i + j)}, so the sign is ${s > 0 ? '+' : '−'}.` }]
+      }, 1);
+    }
+  });
+  kind({
+    id: 'comp-minor', sec: '1.8', type: 'gen', name: 'Complementary minors', levels: 3,
+    make(level, seed) {
+      const t = tools(seed), n = 4, M = randM(t, n, -4, 6), rs = pick(t, n, 2), cs = pick(t, n, 2);
+      const rb = others(n, rs), cb = others(n, cs), A = subM(M, rs, cs), B = subM(M, rb, cb);
+      const m = det(A), mb = det(B), s = lapSign(rs, cs), want = [m, mb, s * mb][level];
+      const where = `Rows ${setText(rs)} and columns ${setText(cs)} cross at the circled elements.`;
+      return keypad({
+        prompt: [
+          `${where} Find the minor <i>M</i> they form.`,
+          `${where} Find the complementary minor ${MB}: cross out those rows and columns and take the determinant of what is left.`,
+          `${where} Find the cofactor <i>A</i> of the minor they form: ${MB} with the sign (−1)<sup><i>i</i>+<i>j</i></sup>, where <i>i</i> adds the row numbers and <i>j</i> the column numbers.`
+        ][level],
+        board: numBoard(M, { bars: 'det', circles: crossCells(rs, cs) }),
+        fields: [['M', 'Mc', 'A'][level]], answer: [want],
+        hint: ['Keep only the circled elements, in their order. They make a 2 × 2 determinant.', 'Cross out rows ' + setText(rs) + ' and columns ' + setText(cs) + '. Four elements are left.', 'Find ' + MB + ' first, then the sign.'][level],
+        diagnose: x => level === 1 && x[0] === m && m !== mb ? `That is the minor at the crossings. ${MB} is what is left after crossing them out.` : level === 2 && x[0] === mb && s < 0 && mb !== 0 ? `That is ${MB}. The cofactor carries the sign (−1)<sup>${lapSum(rs, cs)}</sup> = −1.` : '',
+        walk: () => {
+          const out = [];
+          if (level === 0) out.push({ html: `The circled elements, in order:<div class="pair">${mini(A)}<span>= ${det2Text(A)}</span></div>` });
+          else out.push({ html: `Crossing out rows ${setText(rs)} and columns ${setText(cs)} leaves<div class="pair">${mini(B)}<span>= ${det2Text(B)}</span></div>`, board: numBoard(M, { bars: 'det', circles: crossCells(rb, cb) }) });
+          if (level === 2) out.push({ html: `${rs.map(v => v + 1).join(' + ')} + ${cs.map(v => v + 1).join(' + ')} = ${lapSum(rs, cs)}, ${parity(lapSum(rs, cs))}, so <i>A</i> = ${s > 0 ? '' : '−'}${par(mb)} = ${neg(want)}.` });
+          return out;
+        }
+      });
+    }
+  });
+  kind({
+    id: 'quasi-tri', sec: '1.8', type: 'gen', name: 'Quasi-triangular determinants', levels: 3,
+    make(level, seed) {
+      const t = tools(seed), [n, k] = [[4, 2], [5, 3], [5, 2]][level], upper = level === 2;
+      let M, P, Q;
+      const top = [...Array(k).keys()], bot = others(n, top);
+      do {
+        M = randM(t, n, -3, 5);
+        for (const r of (upper ? bot : top)) for (const c of (upper ? top : bot)) M[r][c] = 0;
+        P = det(subM(M, top, top)); Q = det(subM(M, bot, bot));
+      } while (P === 0 || Q === 0);
+      const D = P * Q, lines = upper ? `the first ${k} columns` : `the first ${k} rows`;
+      return keypad({
+        prompt: 'Find the determinant.', board: numBoard(M, { bars: 'det' }),
+        fields: ['det'], answer: [D],
+        hint: 'A whole corner block is zero. Expand along the lines that run through it (Laplace): only one minor survives.',
+        diagnose: x => x[0] === -D && D !== 0 ? 'The sign is +: the corner minor’s row and column numbers add up to an even number.' : x[0] === P + Q ? 'Multiply the two corner determinants: don’t add them.' : '',
+        walk: () => [
+          { html: `The ${upper ? 'bottom-left' : 'top-right'} block is all zeros. Expanding along ${lines}, every minor there except the top-left one has a line of zeros, so one term is left, with sign (−1)<sup>2(1 + ⋯ + ${k})</sup> = +.`, board: numBoard(M, { bars: 'det', circles: [...crossCells(top, top), ...crossCells(bot, bot)] }) },
+          { html: `<div class="pair">${mini(subM(M, top, top))}<span>·</span>${mini(subM(M, bot, bot))}<span>= ${par(P)}·${par(Q)} = ${neg(D)}</span></div>` }
+        ]
+      });
+    }
+  });
+  // Two rows with zeros outside a few columns: Laplace's expansion along those rows has few terms.
+  kind({
+    id: 'laplace-rows', sec: '1.8', type: 'gen', name: 'Expand along two rows', levels: 3,
+    make(level, seed) {
+      const t = tools(seed), n = 4, rs = level === 2 ? t.pick([[0, 2], [1, 3], [0, 3]]) : [0, 1], width = level === 0 ? 2 : 3;
+      let M, D, cs;
+      do {
+        M = randM(t, n, -3, 5); cs = pick(t, n, width);
+        for (const r of rs) for (let c = 0; c < n; c++) if (!cs.includes(c)) M[r][c] = 0;
+        D = det(M);
+      } while (D === 0 && t.r() < 0.8);
+      const rb = others(n, rs);
+      const parts = subsets(n, 2).filter(C => C.every(c => cs.includes(c))).map(C => ({ C, s: lapSign(rs, C), m: det(subM(M, rs, C)), mb: det(subM(M, rb, others(n, C))) }));
+      return keypad({
+        prompt: 'Find the determinant.', board: numBoard(M, { bars: 'det', scratch: true }),
+        fields: ['det'], answer: [D],
+        hint: `Rows ${setText(rs)} are zero outside ${width} columns. Expand along those two rows (Laplace): only minors inside those columns count.`,
+        diagnose: x => parts.length > 1 && x[0] === parts.reduce((s, p) => s + p.m * p.mb, 0) && x[0] !== D ? 'Each product needs its sign (−1)<sup><i>i</i>+<i>j</i></sup>.' : '',
+        walk: () => [
+          { html: `Expand along rows ${setText(rs)}. They are zero outside columns ${setText(cs)}, so only ${plural(parts.length, 'pair')} of columns can give a minor that is not 0.`, board: numBoard(M, { bars: 'det', circles: crossCells(rs, cs) }) },
+          ...parts.map(p => ({ html: `Columns ${setText(p.C)}: minor ${neg(p.m)}, ${MB} = ${neg(p.mb)}, sign (−1)<sup>${lapSum(rs, p.C)}</sup> = ${p.s > 0 ? '+' : '−'}. Term: ${neg(p.s * p.m * p.mb)}.`, board: numBoard(M, { bars: 'det', circles: crossCells(rs, p.C), dim: null }) })),
+          { html: `Sum: ${parts.map(p => neg(p.s * p.m * p.mb)).join(' + ').replace(/\+ −/g, '− ')} = ${neg(D)}.` }
+        ]
+      });
+    }
+  });
+
+  concept({
+    id: 'c18-k1', sec: '1.8', name: 'Laplace with one row',
+    prompt: 'What is Laplace’s theorem when you fix just one row (<i>k</i> = 1)?',
+    options: ['The expansion along that row, from §1.5', 'The definition of the determinant', 'Cramer’s rule', 'Nothing: it needs at least two rows'], correct: 0,
+    explain: 'A minor of order 1 is a single element, its complementary minor is <i>M<sub>ij</sub></i>, and its cofactor is <i>A<sub>ij</sub></i>. So the sum is the row expansion.'
+  });
+  concept({
+    id: 'c18-count', sec: '1.8', name: 'How many products',
+    prompt: 'Expanding a determinant of order 4 along rows 1 and 2 by Laplace’s theorem, how many products “minor × cofactor” are in the sum?',
+    options: ['6', '4', '2', '24'], correct: 0,
+    explain: 'One product for each way to choose 2 of the 4 columns: 4·3/2 = 6.'
+  });
+  concept({
+    id: 'c18-alien', sec: '1.8', name: 'Someone else’s cofactors again',
+    prompt: 'Fix rows 1 and 2 of a determinant of order 4. Multiply each of their minors by the cofactor that belongs to the minor in rows 3 and 4 with the same columns, and add up. What do you get? (Problem 12)',
+    options: ['0', '<i>D</i>', '−<i>D</i>', '<i>D</i>²'], correct: 0,
+    explain: 'That sum is Laplace’s expansion, along rows 3 and 4, of a determinant whose rows 3 and 4 have been replaced by copies of rows 1 and 2. It has two equal rows, so it is 0, just as in §1.52.'
+  });
+  proofOrder({
+    id: 'p18-laplace', sec: '1.8', name: 'Laplace’s theorem',
+    prompt: 'Put the steps of the proof of Laplace’s theorem in order (§1.81).',
+    steps: [
+      'Start with the minor <i>M</i><sub>1</sub> in the first <i>k</i> rows and columns, and its complementary minor <i>M</i><sub>2</sub>.',
+      'No negative-slope segment joins an element of <i>M</i><sub>1</sub> to one of <i>M</i><sub>2</sub>, so a term’s sign is the product of its signs in <i>M</i><sub>1</sub> and <i>M</i><sub>2</sub>.',
+      'So the terms of <i>D</i> made of a term of <i>M</i><sub>1</sub> and a term of <i>M</i><sub>2</sub> add up to <i>M</i><sub>1</sub><i>M</i><sub>2</sub>.',
+      'Any other minor moves to the corner by neighbour swaps, (<i>i</i><sub>1</sub> − 1) + ⋯ + (<i>j<sub>k</sub></i> − <i>k</i>) of them, which multiplies its terms by (−1)<sup><i>i</i>+<i>j</i></sup>.',
+      'Grouping the terms of <i>D</i> by the columns their fixed-row elements sit in gives <i>D</i> = Σ <i>M A</i>.'
+    ],
+    hint: 'The corner case first, then move any minor to the corner, then add up.',
+    explain: 'It is the proof of §1.53 for one element, done for a whole block of rows and columns at once.'
+  });
+  proofLine({
+    id: 'p18-quasi', sec: '1.8', name: 'The quasi-triangular determinant',
+    prompt: 'This working for a quasi-triangular determinant (zeros in the first <i>k</i> rows and last <i>n</i> − <i>k</i> columns) has one wrong line. Tap it.',
+    lines: [
+      'Expand along the first <i>k</i> rows by Laplace’s theorem.',
+      'A minor using any of the last <i>n</i> − <i>k</i> columns has a column of zeros, so it is 0.',
+      'Only the minor in the first <i>k</i> columns is left.',
+      'Its cofactor has sign (−1)<sup>(1 + ⋯ + <i>k</i>) + (1 + ⋯ + <i>k</i>)</sup>, which is −1 when <i>k</i> is odd.',
+      'So <i>D</i> is the top-left determinant times the bottom-right one.'
+    ],
+    wrong: 3, hint: 'What is any number added to itself?',
+    explain: 'The exponent is twice 1 + ⋯ + <i>k</i>, always even, so the sign is always +.'
+  });
+  kind({
+    id: 'b18-block', sec: '1.8', type: 'boss', name: 'A determinant of order six', levels: 1,
+    make(level, seed) {
+      const t = tools(seed), top = [0, 1, 2], bot = [3, 4, 5];
+      let M, P, Q;
+      do {
+        M = randM(t, 6, -2, 3);
+        for (const r of top) for (const c of bot) M[r][c] = 0;
+        P = det(subM(M, top, top)); Q = det(subM(M, bot, bot));
+      } while (P === 0 || Q === 0);
+      return keypad({
+        prompt: 'Shilov §1.82, at order six. Find the determinant: it has 720 terms, but Laplace’s theorem needs only two small ones.',
+        board: numBoard(M, { bars: 'det' }), fields: ['det'], answer: [P * Q],
+        hint: 'Rows 1–3 are zero in columns 4–6. Expand along rows 1–3.',
+        walk: () => [
+          { html: 'Rows 1–3 are zero in columns 4–6, so the determinant is quasi-triangular: the top-left 3 × 3 determinant times the bottom-right one.', board: numBoard(M, { bars: 'det', circles: [...crossCells(top, top), ...crossCells(bot, bot)] }) },
+          { html: `<div class="pair">${mini(subM(M, top, top))}<span>= ${neg(P)},</span>${mini(subM(M, bot, bot))}<span>= ${neg(Q)}</span></div><i>D</i> = ${par(P)}·${par(Q)} = ${neg(P * Q)}.` }
+        ]
+      });
+    }
+  });
+
+  // =====================================================================
+  // §1.9 Linear dependence between columns
+  // =====================================================================
+  const colv = v => mini(v.map(x => [x]));
+  const lam = j => `λ<sub>${j}</sub>`;
+  const colCombo = parts => parts.map(([c, j], k) => (k ? (c < 0 ? ' − ' : ' + ') : c < 0 ? '−' : '') + (Math.abs(c) === 1 ? '' : Math.abs(c) + '·') + 'column ' + (j + 1)).join('');
+
+  kind({
+    id: 'lin-combo', sec: '1.9', type: 'gen', name: 'Find the coefficients', levels: 3,
+    make(level, seed) {
+      const t = tools(seed), m = level === 2 ? 3 : 2, len = 3;
+      let A;
+      do A = [...Array(m)].map(() => [...Array(len)].map(() => t.int(-3, 4))); while (S.rank(A) < m);
+      const L = [...Array(m)].map(() => level === 0 ? t.int(1, 3) : t.nz(-3, 3));
+      const C = [...Array(len)].map((_, i) => A.reduce((s, col, j) => s + L[j] * col[i], 0));
+      return keypad({
+        data: { A, C }, prompt: `Find the coefficients:<div class="pair">${A.map((col, j) => `<span>${lam(j + 1)}</span>${colv(col)}`).join('<span>+</span>')}<span>=</span>${colv(C)}</div>`,
+        fields: L.map((_, j) => 'l' + (j + 1)), answer: L,
+        hint: 'Each row gives one equation in the λ’s. Start with a row that has a 0 or a 1 in it.',
+        walk: () => [
+          { html: 'Row by row:<div class="sys">' + C.map((c, i) => `<div>${A.map((col, j) => `${par(col[i])}${lam(j + 1)}`).join(' + ')} = ${neg(c)}</div>`).join('') + '</div>' },
+          { html: `So ${L.map((v, j) => `${lam(j + 1)} = ${neg(v)}`).join(', ')}. The columns on the left are independent, so no other coefficients work.` }
+        ]
+      });
+    }
+  });
+  kind({
+    id: 'rank-of', sec: '1.9', type: 'gen', name: 'Find the rank', levels: 3,
+    make(level, seed) {
+      const t = tools(seed), n = level === 2 ? 4 : 3, r = level === 0 ? t.int(1, 2) : level === 1 ? t.pick([1, 2, 2, 3]) : t.pick([1, 2, 2, 3, 3, 4]);
+      let M;
+      for (;;) {
+        const base = [...Array(r)].map(() => [...Array(n)].map(() => t.int(-3, 4)));
+        if (S.rank(base) < r) continue;
+        const rows = base.slice();
+        while (rows.length < n) {
+          const co = base.map(() => t.int(-2, 2));
+          if (co.every(c => c === 0)) continue;
+          rows.push(base[0].map((_, c) => base.reduce((s, b, k) => s + co[k] * b[c], 0)));
+        }
+        M = t.shuffle(rows);
+        if (Math.max(...M.flat().map(Math.abs)) <= 15 && S.rank(M) === r) break;
+      }
+      let basis = null;
+      for (const R of subsets(n, r)) { for (const C of subsets(n, r)) if (det(subM(M, R, C)) !== 0) { basis = { R, C }; break; } if (basis) break; }
+      return keypad({
+        prompt: 'Find the rank of this matrix.', board: numBoard(M), fields: ['r'], answer: [r],
+        hint: 'The rank is the largest order of a minor that is not 0. Look for rows that are multiples or sums of others.',
+        walk: () => [
+          { html: `The minor in rows ${setText(basis.R)} and columns ${setText(basis.C)} is ${neg(det(subM(M, basis.R, basis.C)))}, not 0, so the rank is at least ${r}.`, board: numBoard(M, { circles: crossCells(basis.R, basis.C) }) },
+          { html: r < n ? `Every minor of order ${r + 1} is 0: the other rows are combinations of rows ${setText(basis.R)}. So the rank is ${r}.` : `That minor is the whole determinant, so the rank is ${n}.` }
+        ]
+      });
+    }
+  });
+  kind({
+    id: 'dep-or-not', sec: '1.9', type: 'gen', name: 'Dependent or not', levels: 3,
+    make(level, seed) {
+      const t = tools(seed), n = level === 2 ? 4 : 3, dep = t.r() < 0.5;
+      let M, how = '';
+      for (;;) {
+        M = randM(t, n, -3, 4);
+        if (dep) {
+          const [q, j] = two(t, n), k = level === 0 ? t.pick([2, 3, -1, -2]) : t.nz(-2, 2);
+          const l = level === 0 && t.r() < 0.5 ? null : t.pick(others(n, [q, j])), m = l === null ? 0 : t.nz(-2, 2);
+          M.forEach(r => { r[q] = k * r[j] + (l === null ? 0 : m * r[l]); });
+          how = `column ${q + 1} = ${colCombo(l === null ? [[k, j]] : [[k, j], [m, l]])}`;
+        }
+        if (cols(M).some(c => c.every(v => v === 0))) continue;
+        if ((det(M) === 0) === dep) break;
+      }
+      const D = det(M);
+      return choice({
+        prompt: 'Are the columns of this matrix linearly dependent?', board: numBoard(M),
+        options: ['Yes: they are linearly dependent', 'No: they are linearly independent'], correct: dep ? 0 : 1, fixed: true,
+        hint: 'Is one column a combination of the others? The same question: is the determinant 0?',
+        walk: () => [{ html: dep ? `Yes: ${how}. So the determinant is 0.` : `No: the determinant is ${neg(D)}, not 0, so no column is a combination of the others.`, board: numBoard(M, { bars: 'det' }) }]
+      }, seed);
+    }
+  });
+
+  concept({
+    id: 'c19-zero', sec: '1.9', name: 'The zero column',
+    prompt: 'A set of columns includes the column of all zeros. Are the columns linearly dependent?',
+    options: ['Yes, always', 'No, never', 'Only if another column is 0 too', 'Only if there are more columns than rows'], correct: 0,
+    explain: 'Give the zero column the coefficient 1 and every other column 0. That combination is the zero column, and not all coefficients are 0.'
+  });
+  concept({
+    id: 'c19-rows', sec: '1.9', name: 'Rows too',
+    prompt: 'A determinant is 0. What can you say about its rows?',
+    options: ['One row is a combination of the others', 'Two rows are equal', 'One row is all zeros', 'Nothing: the theorem is only about columns'], correct: 0,
+    explain: 'Transposing doesn’t change the value, and it turns rows into columns. So <i>D</i> = 0 exactly when the rows are linearly dependent (§1.97). Equal rows or a zero row are only special cases.'
+  });
+  concept({
+    id: 'c19-rank', sec: '1.9', name: 'What rank 2 means',
+    prompt: 'A 4 × 4 matrix has rank 2. Which is true?',
+    options: ['Some minor of order 2 is not 0, and every minor of order 3 is 0', 'Every minor of order 2 is not 0', 'Exactly two of its entries are not 0', 'Its determinant is 2'], correct: 0,
+    explain: 'That is the definition (§1.92): a nonzero minor of order <i>r</i>, and every minor of order <i>r</i> + 1 vanishes.'
+  });
+  proofOrder({
+    id: 'p19-combo', sec: '1.9', name: 'A combination gives 0',
+    prompt: 'Put the steps in order to prove: if one column of <i>D</i> is a linear combination of the others, then <i>D</i> = 0 (§1.91).',
+    steps: [
+      'Say column <i>q</i> = λ<sub><i>j</i></sub>·column <i>j</i> + λ<sub><i>k</i></sub>·column <i>k</i> + ⋯.',
+      'Subtract λ<sub><i>j</i></sub> times column <i>j</i> from column <i>q</i>: <i>D</i> does not change.',
+      'Do the same with column <i>k</i> and each of the rest.',
+      'Now column <i>q</i> is all zeros.',
+      'So <i>D</i> = 0.'
+    ],
+    hint: 'Undo the combination one column at a time.',
+    explain: 'Each subtraction is the Move of §1.47, which never changes a determinant; a column of zeros makes it 0.'
+  });
+  proofNext({
+    id: 'p19-converse', sec: '1.9', name: 'And the other way',
+    prompt: 'Claim: if <i>D</i> = 0, one column is a combination of the others. So far: <b>since <i>D</i> = 0, the basis minor has order <i>r</i> &lt; <i>n</i>.</b> Which step comes next (§1.94)?',
+    options: [
+      'So some column is not a basis column, and by the basis minor theorem it is a combination of the basis columns.',
+      'So some column is all zeros.',
+      'So two columns are equal.'
+    ], correct: 0,
+    explain: 'The basis minor theorem (§1.93) makes every column a combination of the basis columns; with <i>r</i> &lt; <i>n</i> there is a column outside them.'
+  });
+  proofLine({
+    id: 'p19-every', sec: '1.9', name: 'Which column?',
+    prompt: 'This argument from §1.95 has one wrong line. Tap it.',
+    lines: [
+      'Suppose λ<sub>1</sub><i>A</i><sub>1</sub> + ⋯ + λ<sub><i>m</i></sub><i>A<sub>m</sub></i> = 0 with λ<sub><i>m</i></sub> ≠ 0.',
+      'Divide by λ<sub><i>m</i></sub> and move the other terms across.',
+      'Then <i>A<sub>m</sub></i> = −(λ<sub>1</sub>/λ<sub><i>m</i></sub>)<i>A</i><sub>1</sub> − ⋯ − (λ<sub><i>m</i>−1</sub>/λ<sub><i>m</i></sub>)<i>A</i><sub><i>m</i>−1</sub>.',
+      'So every one of the columns is a combination of the others.'
+    ],
+    wrong: 3, hint: 'Which coefficients do you know are not 0?',
+    explain: 'Only a column whose coefficient is not 0 can be solved for. In 2<i>A</i><sub>1</sub> − <i>A</i><sub>2</sub> + 0·<i>A</i><sub>3</sub> = 0, the column <i>A</i><sub>3</sub> is not a combination of the others.'
+  });
+
+  // Problem 13: which of these has four linearly independent columns?
+  kind({
+    id: 'b19-p13', sec: '1.9', type: 'boss', name: 'Problem 13', levels: 1,
+    make(level, seed) {
+      const t = tools(seed), mats = [];
+      let good;
+      do good = randM(t, 4, -2, 3); while (det(good) === 0);
+      const shapes = [
+        M => { const [q, j] = two(t, 4); M.forEach(r => { r[q] = r[j]; }); return `column ${q + 1} = column ${j + 1}`; },
+        M => { const [q, j] = two(t, 4), l = others(4, [q, j])[0]; M.forEach(r => { r[q] = r[j] + r[l]; }); return `column ${q + 1} = column ${j + 1} + column ${l + 1}`; },
+        M => { const [q, j] = two(t, 4), l = others(4, [q, j])[1], k = t.pick([2, -1]); M.forEach(r => { r[q] = k * r[j] - r[l]; }); return `column ${q + 1} = ${colCombo([[k, j], [-1, l]])}`; }
+      ];
+      for (const shape of shapes) {
+        let M, how;
+        do { M = randM(t, 4, -2, 3); how = shape(M); } while (cols(M).some(c => c.every(v => v === 0)));
+        mats.push({ M, how });
+      }
+      const opts = [good, ...mats.map(x => x.M)];
+      return choice({
+        prompt: 'Shilov, Problem 13: four linearly independent columns of four numbers each. Which matrix has them?',
+        options: opts.map(M => mini(M)), correct: 0, data: { mats: opts },
+        hint: 'In three of them one column is a simple combination of the others. Look for a repeated column or a sum.',
+        walk: () => [{ html: mats.map(x => `${mini(x.M)}: ${x.how}, so dependent.`).join('<br>') }, { html: `${mini(good)} has determinant ${neg(det(good))}, not 0, so its columns are independent.` }]
+      }, seed);
+    }
+  });
+  proofOrder({
+    id: 'b19-p14', sec: '1.9', boss: true, name: 'Problem 14',
+    prompt: 'Shilov, Problem 14. Put the steps in order to show: if the rows of a determinant are linearly dependent, so are its columns.',
+    steps: [
+      'The rows of <i>D</i> are linearly dependent.',
+      'Transposing <i>D</i> turns its rows into columns and does not change its value.',
+      'The transposed determinant has linearly dependent columns, so by §1.91 it is 0, and so <i>D</i> = 0.',
+      'By §1.94, a determinant equal to 0 has a column that is a combination of the others.',
+      'So the columns of <i>D</i> are linearly dependent.'
+    ],
+    hint: 'Go through the value of the determinant: dependent rows make it 0, and 0 makes the columns dependent.',
+    explain: 'The determinant is the bridge: rows dependent ⇔ <i>D</i> = 0 ⇔ columns dependent (§1.96–§1.97).'
+  });
+
+  // =====================================================================
   // Lessons and their worked examples
   // =====================================================================
   const LESSONS = [
@@ -1380,10 +1997,37 @@
       { title: 'Triangular', html: 'If every element above the diagonal is 0, expand along row 1 again and again: only the diagonal survives. Here 2·3·(−1) = −6.', board: numBoard([[2, 0, 0], [5, 3, 0], [1, 4, -1]], { bars: 'det', circles: [[0, 0], [1, 1], [2, 2]] }) },
       { title: 'Moves, then multiply', html: 'So the quick way to a determinant: use Moves to make zeros below the diagonal, then multiply the diagonal. Count your swaps: each one flips the sign.' }
     ] },
-    { sec: '1.6', title: 'Practical evaluation', pages: '16–18', later: true },
-    { sec: '1.7', title: 'Cramer’s rule', pages: '18–20', later: true },
-    { sec: '1.8', title: 'Minors of arbitrary order. Laplace’s theorem', pages: '20–23', later: true },
-    { sec: '1.9', title: 'Linear dependence between columns', pages: '23–28', later: true }
+    { sec: '1.6', title: 'Practical evaluation', pages: '16–18', cards: [
+      { title: 'Clear, then expand', html: 'If a column has only one element that is not 0, expanding along it leaves a single term: that element times its cofactor. So first use Moves to make zeros in one column, then expand.' },
+      { title: 'Pick a ±1', html: `Clear with a 1 or a −1 and no fractions appear. Here R2 − 2·R1 and R3 − 3·R1:<div class="pair">${mini([[1, 2, 3], [2, 5, 1], [3, 4, 2]])}<span>→</span>${mini([[1, 2, 3], [0, 1, -5], [0, -2, -7]])}</div>Expand along column 1: <i>D</i> = 1·(−7 − 10) = −17.` },
+      { title: 'Shilov’s example', html: 'An order-five determinant has 120 terms. In Shilov’s, column 3 already has two zeros and a −1, so two Moves leave one element there. Expanding leaves order four, 24 terms; do it again and order three is left.', board: numBoard(E162, { bars: 'det', circles: [[4, 2]] }) }
+    ] },
+    { sec: '1.7', title: 'Cramer’s rule', pages: '18–20', cards: [
+      { title: 'D and its replacements', html: `For a system of <i>n</i> equations in <i>n</i> unknowns, <i>D</i> is the determinant of the coefficients. ${Dj('<i>j</i>')} is <i>D</i> with column <i>j</i> replaced by the right-hand sides.` },
+      { title: 'The rule', html: `If <i>D</i> ≠ 0, the system has exactly one solution: ${X(0)} = ${Dj(1)}/<i>D</i>, …, <i>x<sub>n</sub></i> = <i>D<sub>n</sub></i>/<i>D</i>.${sys([[1, 1], [1, -1]], [5, 1])}<i>D</i> = −2, ${Dj(1)} = −6, ${Dj(2)} = −4, so ${X(0)} = 3 and ${X(1)} = 2.` },
+      { title: 'When D = 0', html: 'Then the rule says nothing: the system has no solution or infinitely many. Chapter 3 tells which.' }
+    ] },
+    { sec: '1.8', title: 'Minors of arbitrary order. Laplace’s theorem', pages: '20–23', cards: [
+      { title: 'A minor of order k', html: `Choose <i>k</i> rows and <i>k</i> columns. The elements where they cross form a minor <i>M</i>. Cross those rows and columns out and what is left is its <b>complementary minor</b> ${MB}. Here rows 1, 3 and columns 2, 3.`, board: symBoard(4, { circles: crossCells([0, 2], [1, 2]) }) },
+      { title: 'Its cofactor', html: `The cofactor of <i>M</i> is <i>A</i> = (−1)<sup><i>i</i>+<i>j</i></sup>${MB}, where <i>i</i> adds the row numbers and <i>j</i> the column numbers. Above, 1 + 3 + 2 + 3 = 9, odd, so <i>A</i> = −${MB}.` },
+      { title: 'Laplace’s theorem', html: 'Fix any <i>k</i> rows. The determinant is the sum, over every choice of <i>k</i> columns, of the minor in those rows and columns times its cofactor. With <i>k</i> = 1 it is the row expansion of §1.5.' },
+      { title: 'Quasi-triangular', html: `If a corner block is all zeros, only one product is left: the two corner determinants.<div class="pair">${mini([[1, 2, 0, 0], [3, 4, 0, 0], [5, 6, 2, 1], [7, 8, 1, 1]])}<span>= (−2)·1 = −2</span></div>` }
+    ] },
+    { sec: '1.9', title: 'Linear dependence between columns', pages: '23–28', cards: [
+      { title: 'A linear combination', html: `A column is a <b>linear combination</b> of others if it is a sum of multiples of them:<div class="pair">${colv([5, 7])}<span>= 1·</span>${colv([1, 1])}<span>+ 2·</span>${colv([2, 3])}</div>` },
+      { title: 'Dependent columns', html: 'Columns are <b>linearly dependent</b> if some combination of them with coefficients not all 0 is the zero column. Then one of them is a combination of the others.' },
+      { title: 'The theorem', html: 'A determinant is 0 exactly when its columns are linearly dependent. Since transposing keeps the value, the same holds for its rows.' },
+      { title: 'Rank', html: 'The <b>rank</b> of a matrix is the largest order of a minor that is not 0. Such a minor is a <b>basis minor</b>, and every column is a combination of the columns through it.' }
+    ] }
+  ];
+
+  /* Review stops on the path. Each opens once the Lesson it follows is done, mixes puzzles from the sections it
+     covers, and never blocks the next Lesson. */
+  const REVIEWS = [
+    { id: 'R1', after: '1.3', title: 'Review: §1.1–§1.3', covers: ['1.1', '1.2', '1.3'] },
+    { id: 'R2', after: '1.5', title: 'Review: §1.4–§1.5', covers: ['1.4', '1.5'] },
+    { id: 'R3', after: '1.7', title: 'Review: §1.6–§1.7', covers: ['1.6', '1.7'] },
+    { id: 'R4', after: '1.9', title: 'Chapter review', covers: ['1.1', '1.2', '1.3', '1.4', '1.5', '1.6', '1.7', '1.8', '1.9'] }
   ];
 
   const byId = Object.fromEntries(KINDS.map(k => [k.id, k]));
@@ -1392,5 +2036,5 @@
     const inst = k.make(level, seed);
     return Object.assign(inst, { kindId, level, seed, sec: k.sec, type: k.type, name: k.name });
   }
-  Object.assign(S, { KINDS, LESSONS, byId, make, html: { neg, a, term, seq } });
+  Object.assign(S, { KINDS, LESSONS, REVIEWS, byId, make, html: { neg, a, term, seq } });
 })(typeof globalThis !== 'undefined' ? globalThis : this);

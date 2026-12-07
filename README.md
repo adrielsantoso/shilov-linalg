@@ -2,7 +2,7 @@
 
 A puzzle game for learning Chapter 1 of Shilov's *Linear Algebra* (determinants): play first, read second. Each Lesson follows one section of the book with a few worked-example cards, then generated, Concept, Proof and Boss puzzles. Clean solves earn stars of Mastery, and missed puzzles come back through the Mistakes queue.
 
-Sections §1.1–§1.5 are playable. §1.6–§1.9 and the Review stops are not built yet.
+All of Chapter 1 is playable: Lessons §1.1–§1.9 and four Review stops on its Path. The Book home lists Shilov's other chapters, not built yet.
 
 ## Run it
 

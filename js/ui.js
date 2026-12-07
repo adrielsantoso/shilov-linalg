@@ -8,7 +8,7 @@
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const neg = S.html.neg;
 
-  let state = null, view = 'home', run = null, cur = null, intro = null, sheet = null, wipe = false, incoming = null, bkmsg = '', starHelp = false;
+  let state = null, view = 'home', base = 'home', run = null, cur = null, intro = null, sheet = null, wipe = false, incoming = null, bkmsg = '', starHelp = false;
   let downloads = null; // the artifact's file-saving permission, when the page runs on claude.ai
   let db = null, uid = null, where = 'device', writing = false, again = false, timer = null;
   let cloud = null, notice = ''; // cloud: Google sign-in through Supabase, on the public site only
@@ -54,7 +54,7 @@
       if (remote && S.validState(remote) && (remote.savedAt || 0) > (state.savedAt || 0)) {
         state = clean(S.wakeUp(JSON.parse(JSON.stringify(remote))));
         writeLocal();
-        if (view === 'home') render();
+        if (view === 'home' || view === 'chapter') render();
       } else if (state.savedAt) push();
       where = 'account';
       paintWhere();
@@ -71,7 +71,7 @@
         const client = window.supabase.createClient(cfg.url, cfg.anonKey);
         cloud = S.cloudSync(client, {
           get: () => state,
-          set: next => { keepSafety('before adding progress from your account'); state = clean(S.wakeUp(next)); writeLocal(); if (view === 'home' || view === 'backup') render(); },
+          set: next => { keepSafety('before adding progress from your account'); state = clean(S.wakeUp(next)); writeLocal(); if (view === 'home' || view === 'chapter' || view === 'backup') render(); },
           // Progress this browser holds for another account is set aside, never merged into this one.
           claim: id => {
             const was = owner();
@@ -115,6 +115,9 @@
   function fieldLabel(f) {
     if (f === 'det') return 'det';
     if (f === 'N') return '<i>N</i>';
+    if (f === 'Mc') return '<span class="ov"><i>M</i></span>';
+    const dj = /^([Dl])(\d)$/.exec(f);
+    if (dj) return `${dj[1] === 'D' ? '<i>D</i>' : 'λ'}<sub>${dj[2]}</sub>`;
     const mc = /^([MA])(\d)(\d)$/.exec(f);
     if (mc) return `<i>${mc[1]}</i><sub>${mc[2]}${mc[3]}</sub>`;
     const m = /^x(\d)$/.exec(f);
@@ -146,30 +149,58 @@
     return `<div class="boardwrap"><div class="board"><div class="${bars}"><div class="grid" style="--n:${n};--c:${size}px;--fs:${fs}px">${cells}${svg}</div></div></div></div>`;
   }
 
-  // ---------- home ----------
+  // ---------- home: the book ----------
+  const CHAPTERS = ['Determinants', 'Linear spaces', 'Systems of linear equations', 'Linear functions of a vector argument', 'Coordinate transformations',
+    'The canonical form of the matrix of a linear operator', 'Bilinear and quadratic forms', 'Euclidean spaces', 'Unitary spaces',
+    'Quadratic forms in Euclidean and unitary spaces', 'Finite-dimensional algebras and their representations'];
+  const reviewOf = sec => S.REVIEWS.find(r => r.after === sec);
+  const coverKinds = r => S.KINDS.filter(k => r.covers.includes(k.sec));
   function homeHTML() {
     const d = state.days[today()] || { ms: 0, solved: 0 };
     const due = S.dueMistakes(state).length;
-    const nextSec = OPEN_SECS.find(s => unlocked(s) && !done(s));
-    const nodes = S.LESSONS.map(l => {
-      const st = l.later ? 'later' : done(l.sec) ? 'done' : l.sec === nextSec ? 'next' : unlocked(l.sec) ? 'open' : 'locked';
-      const label = { later: 'Stage 2', done: 'Done · replay', next: 'Start', open: 'Open', locked: 'Locked' }[st];
-      const m = l.later ? null : S.mastery(state, secKinds(l.sec));
-      const bar = m ? `<span class="mbar" title="${m.got} of ${m.of} stars"><i style="width:${m.pct}%"></i></span>` : '';
-      const inner = `<span class="ring">${l.sec}</span><span><span class="t">${l.title}</span><span class="pp">pp. ${l.pages}${m && m.got ? ` · ${m.pct}% mastered` : ''}</span>${bar}</span><span class="st">${label}</span>`;
-      const can = st === 'done' || st === 'next' || st === 'open';
-      return `<li class="node ${st}">${can ? `<button data-act="lesson" data-sec="${l.sec}">${inner}</button>` : `<div>${inner}</div>`}</li>`;
-    }).join('');
     const all = S.mastery(state, builtKinds());
+    const started = OPEN_SECS.some(done);
+    const ch1 = `<li class="node ${started ? 'open' : 'next'}"><button data-act="chapter"><span class="ring">1</span><span><span class="t">${CHAPTERS[0]}</span><span class="pp">pp. 1–30 · ${OPEN_SECS.filter(done).length} of ${OPEN_SECS.length} Lessons done${all.got ? ` · ${all.pct}% mastered` : ''}</span><span class="mbar" title="${all.got} of ${all.of} stars"><i style="width:${all.pct}%"></i></span></span><span class="st">${started ? 'Continue' : 'Start'}</span></button></li>`;
+    const rest = [...CHAPTERS.slice(1).map((t, i) => [String(i + 2), t]), ['A', 'Appendix: categories of finite-dimensional spaces']]
+      .map(([n, t]) => `<li class="node later"><div><span class="ring">${n}</span><span><span class="t">${t}</span></span><span class="st">Not built yet</span></div></li>`).join('');
     return `<div class="scroll home">
-      <div class="head"><div><h1>Determinants</h1><p class="sub">Chapter 1 of Shilov’s <i>Linear Algebra</i>, one puzzle at a time.</p></div>
+      <div class="head"><div><h1>Linear Algebra</h1><p class="sub">G. E. Shilov’s book, one puzzle at a time.</p></div>
       <button class="rate" data-act="stars" aria-label="How stars work"><b>${all.got} ★</b><span class="lvl">${all.pct}% mastered</span><span>of ${all.of} stars so far <span class="qm">?</span></span></button></div>
       <div class="today"><span>Today: <b>${Math.round(d.ms / 60000)} min</b>, <b>${d.solved}</b> solved</span>
       ${due ? `<button class="due" data-act="mistakes">${due} mistake${due === 1 ? '' : 's'} due</button>` : `<span class="note">No mistakes due</span>`}</div>
       <div class="bkrow"><span>${backupAge()}</span><button class="btn${signedIn() ? ' ghost' : ''}" data-act="backup">${signedIn() ? 'Backups' : 'Back up'}</button></div>
-      <ol class="path">${nodes}</ol>
-      ${OPEN_SECS.some(done) ? '<button class="btn wide" data-act="practice">Practice: mixed puzzles from every open section</button>' : ''}
+      <ol class="path chapters">${ch1}${rest}</ol>
       <div class="foot"><span id="where"></span><span id="acct"></span></div>
+    </div>`;
+  }
+  // ---------- Chapter 1: the path of Lessons and Review stops ----------
+  function chapterHTML() {
+    const nextSec = OPEN_SECS.find(s => unlocked(s) && !done(s));
+    const node = (st, ring, title, pp, m, label, btn) => {
+      const bar = m ? `<span class="mbar" title="${m.got} of ${m.of} stars"><i style="width:${m.pct}%"></i></span>` : '';
+      const inner = `<span class="ring">${ring}</span><span><span class="t">${title}</span><span class="pp">${pp}${m && m.got ? ` · ${m.pct}% mastered` : ''}</span>${bar}</span><span class="st">${label}</span>`;
+      return `<li class="node ${st}">${btn ? `<button ${btn}>${inner}</button>` : `<div>${inner}</div>`}</li>`;
+    };
+    const nodes = S.LESSONS.map(l => {
+      const st = l.later ? 'later' : done(l.sec) ? 'done' : l.sec === nextSec ? 'next' : unlocked(l.sec) ? 'open' : 'locked';
+      const label = { later: 'Not built yet', done: 'Done · replay', next: 'Start', open: 'Open', locked: 'Locked' }[st];
+      const can = st === 'done' || st === 'next' || st === 'open';
+      let out = node(st, l.sec, l.title, `pp. ${l.pages}`, l.later ? null : S.mastery(state, secKinds(l.sec)), label, can ? `data-act="lesson" data-sec="${l.sec}"` : '');
+      const r = reviewOf(l.sec);
+      if (r && !l.later) {
+        const rs = done(r.id) ? 'done' : done(r.after) ? 'open' : 'locked';
+        out += node('review ' + rs, '↻', r.title, `Mixed puzzles from §${r.covers[0]}–§${r.covers[r.covers.length - 1]}`, S.mastery(state, coverKinds(r)),
+          { done: 'Done · replay', open: 'Review', locked: 'After §' + r.after }[rs], rs === 'locked' ? '' : `data-act="review" data-id="${r.id}"`);
+      }
+      return out;
+    }).join('');
+    const m = S.mastery(state, builtKinds());
+    return `<div class="bar"><button class="x" data-act="home" aria-label="Back to the book">←</button><span class="r" style="flex:1;text-align:left">Chapter 1</span></div>
+      <div class="scroll home">
+      <div class="head"><div><h1>Determinants</h1><p class="sub">Chapter 1 of Shilov’s <i>Linear Algebra</i>, pp. 1–30.</p></div>
+      <button class="rate" data-act="stars" aria-label="How stars work"><b>${m.got} ★</b><span class="lvl">${m.pct}% mastered</span><span>of ${m.of} stars <span class="qm">?</span></span></button></div>
+      <ol class="path">${nodes}</ol>
+      ${OPEN_SECS.some(done) ? '<button class="btn wide" data-act="practice">Practice: mixed puzzles from every Lesson you have done</button>' : ''}
     </div>`;
   }
   function backupAge() {
@@ -179,7 +210,7 @@
     return 'Last backup: ' + (days === 0 ? 'today' : days === 1 ? 'yesterday' : days + ' days ago');
   }
   function describe(s) {
-    const lessons = Object.keys(s.lessons || {}).filter(k => s.lessons[k].done).length;
+    const lessons = Object.keys(s.lessons || {}).filter(k => s.lessons[k].done && !/^R/.test(k)).length;
     const played = Object.keys(s.days || {}).length;
     const when = s.savedAt ? new Date(s.savedAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : 'never saved';
     const st = s.skills ? Object.values(s.skills).reduce((n, x) => n + x.stars, 0) : null;
@@ -255,7 +286,7 @@
   // ---------- worked examples ----------
   function introHTML() {
     const l = lessonOf(intro.sec), c = l.cards[intro.i], last = intro.i === l.cards.length - 1;
-    return `<div class="bar"><button class="x" data-act="home" aria-label="Back to the path">✕</button><div class="prog">${l.cards.map((_, i) => `<span class="${i < intro.i ? 'ok' : i === intro.i ? 'now' : ''}"></span>`).join('')}</div><span class="r">§${l.sec}</span></div>
+    return `<div class="bar"><button class="x" data-act="up" aria-label="Back to the path">✕</button><div class="prog">${l.cards.map((_, i) => `<span class="${i < intro.i ? 'ok' : i === intro.i ? 'now' : ''}"></span>`).join('')}</div><span class="r">§${l.sec}</span></div>
       <div class="scroll"><div class="tag">Worked example · ${l.title} · Shilov pp. ${l.pages}</div>
       <div class="card"><h2>${c.title}</h2><div class="prompt">${c.html}</div>${boardHTML(c.board)}</div></div>
       <div class="dock"><div class="acts">${intro.i ? '<button class="btn" data-act="cardback">Back</button>' : '<button class="btn ghost" data-act="skip">Skip</button>'}
@@ -263,16 +294,17 @@
   }
 
   // ---------- a run ----------
-  function startRun(mode, sec) {
+  function startRun(mode, sec, review) {
     run = S.planRun(state, mode, sec);
     if (!run.slots.length) { run = null; return; }
+    if (review) Object.assign(run, { review: review.id, covers: review.covers.filter(x => OPEN_SECS.includes(x)) });
     Object.assign(run, { i: 0, used: [], results: [], stars0: S.mastery(state, builtKinds()).got, ms: 0, queued0: state.mistakes.length });
     next();
   }
   function next() {
     if (run.i >= run.slots.length) return finishRun();
     const slot = run.slots[run.i];
-    const f = slot.only ? { kindId: slot.only, level: S.chooseLevel(state, S.byId[slot.only]), seed: S.newSeed() } : S.fillSlot(state, slot, S.KINDS, run.sec, run.mode === 'practice' ? OPEN_SECS.filter(done) : openSecs(), run.used, S.newSeed());
+    const f = slot.only ? { kindId: slot.only, level: S.chooseLevel(state, S.byId[slot.only]), seed: S.newSeed() } : S.fillSlot(state, slot, S.KINDS, run.sec, run.mode === 'review' ? run.covers : run.mode === 'practice' ? OPEN_SECS.filter(done) : openSecs(), run.used, S.newSeed());
     const inst = S.make(f.kindId, f.level, f.seed);
     cur = { f, inst, kind: S.byId[f.kindId], tries: 0, hinted: false, t0: Date.now(), marks: new Set(), a: freshAnswer(inst) };
     sheet = null; view = 'puzzle'; render();
@@ -368,7 +400,7 @@
     const marks = cur.marks, inst = cur.inst, scratch = inst.board && inst.board.scratch;
     const prog = run.slots.map((_, i) => `<span class="${i < run.results.length ? ({ 1: 'ok', 0.5: 'half', 0: 'no' }[run.results[i]] || 'no') : i === run.i ? 'now' : ''}"></span>`).join('');
     const board = inst.input.type === 'rooks' ? '' : boardHTML(inst.board, { tap: scratch, marks });
-    return `<div class="bar"><button class="x" data-act="home" aria-label="Leave this run">✕</button><div class="prog">${prog}</div><button class="r stars" data-act="stars" aria-label="${S.stars(state, cur.kind)} of ${cur.kind.levels} stars. How stars work">${starRow(cur.kind)}</button></div>
+    return `<div class="bar"><button class="x" data-act="up" aria-label="Leave this run">✕</button><div class="prog">${prog}</div><button class="r stars" data-act="stars" aria-label="${S.stars(state, cur.kind)} of ${cur.kind.levels} stars. How stars work">${starRow(cur.kind)}</button></div>
       <div class="scroll"><div class="tag">${tagHTML()}</div><div class="prompt">${inst.prompt}</div>
       ${cur.hinted ? `<div class="hintbox">${inst.hint}</div>` : ''}${board}${widgetHTML()}</div>
       ${dockHTML()}${sheet ? sheetHTML() : ''}`;
@@ -439,26 +471,28 @@
       <div class="row"><button class="btn pri" data-act="closestars">Got it</button></div></div></div>`;
   }
   function finishRun() {
-    if (run.mode === 'lesson') { const l = state.lessons[run.sec] || (state.lessons[run.sec] = { done: false, runs: 0 }); l.done = true; l.runs++; save(); }
+    const id = run.mode === 'lesson' ? run.sec : run.mode === 'review' ? run.review : null;
+    if (id) { const l = state.lessons[id] || (state.lessons[id] = { done: false, runs: 0 }); l.done = true; l.runs++; save(); }
     view = 'summary'; cur = null; sheet = null; render();
   }
   function summaryHTML() {
     const solved = run.results.filter(x => x > 0).length, all = S.mastery(state, builtKinds()), d = all.got - run.stars0;
-    const sec = run.sec ? S.mastery(state, secKinds(run.sec)) : null;
+    const rv = run.review && S.REVIEWS.find(r => r.id === run.review);
+    const sec = run.sec ? S.mastery(state, secKinds(run.sec)) : rv ? S.mastery(state, coverKinds(rv)) : null;
     const added = Math.max(0, run.results.filter(x => x === 0).length);
-    const title = run.mode === 'lesson' ? `§${run.sec} ${lessonOf(run.sec).title}: done` : run.mode === 'mistakes' ? 'Mistakes reviewed' : 'Practice done';
+    const title = run.mode === 'lesson' ? `§${run.sec} ${lessonOf(run.sec).title}: done` : rv ? `${rv.title}: done` : run.mode === 'mistakes' ? 'Mistakes reviewed' : 'Practice done';
     return `<div class="scroll home"><h1>${title}</h1>
       <div class="stats"><div class="stat"><b>${solved} / ${run.results.length}</b><span>solved</span></div>
-      <div class="stat"><b>+${d} ★</b><span>${sec ? `§${run.sec} now ${sec.pct}% mastered` : `${all.pct}% mastered`}</span></div>
+      <div class="stat"><b>+${d} ★</b><span>${sec ? `${run.sec ? '§' + run.sec : 'These sections'} now ${sec.pct}% mastered` : `${all.pct}% mastered`}</span></div>
       <div class="stat"><b>${Math.max(1, Math.round(run.ms / 60000))} min</b><span>this run</span></div>
       <div class="stat"><b>${S.dueMistakes(state).length + state.mistakes.filter(m => m.due > today()).length}</b><span>in the Mistakes queue</span></div></div>
       ${run.mode === 'lesson' ? `<p class="sub">To read this part of the book: Shilov §${run.sec}, pp. ${lessonOf(run.sec).pages}.</p>` : ''}
-      <div style="margin-top:20px"><button class="btn pri wide" data-act="home">Back to the path</button></div></div>`;
+      <div style="margin-top:20px"><button class="btn pri wide" data-act="up">${base === 'chapter' ? 'Back to the path' : 'Back to the book'}</button></div></div>`;
   }
 
   // ---------- render and events ----------
   function render() {
-    app.innerHTML = view === 'home' ? homeHTML() : view === 'backup' ? backupHTML() : view === 'intro' ? introHTML() : view === 'puzzle' ? puzzleHTML() : summaryHTML();
+    app.innerHTML = view === 'home' ? homeHTML() : view === 'chapter' ? chapterHTML() : view === 'backup' ? backupHTML() : view === 'intro' ? introHTML() : view === 'puzzle' ? puzzleHTML() : summaryHTML();
     if (starHelp) app.insertAdjacentHTML('beforeend', starHelpHTML());
     if (view === 'home') paintWhere();
   }
@@ -473,7 +507,11 @@
     const act = b.dataset.act, i = +b.dataset.i;
     if (act === 'stars') { starHelp = true; return render(); }
     if (act === 'closestars') { starHelp = false; return render(); }
-    if (act === 'home') { view = 'home'; run = null; cur = null; sheet = null; wipe = false; incoming = null; bkmsg = ''; return render(); }
+    if (act === 'home' || act === 'chapter' || act === 'up') {
+      view = base = act === 'up' ? base : act; run = null; cur = null; sheet = null; wipe = false; incoming = null; bkmsg = '';
+      return render();
+    }
+    if (act === 'review') return startRun('review', null, S.REVIEWS.find(r => r.id === b.dataset.id));
     if (act === 'lesson') { intro = { sec: b.dataset.sec, i: 0 }; view = 'intro'; return render(); }
     if (act === 'cardnext') { intro.i++; return render(); }
     if (act === 'cardback') { intro.i--; return render(); }

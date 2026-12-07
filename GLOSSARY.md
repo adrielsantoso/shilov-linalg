@@ -64,12 +64,16 @@ _Avoid_: Proof exercise, proof drill
 A short unit tied to one section (§) of Shilov: a worked example, then Puzzles, with a link to that section for reading.
 _Avoid_: Level, unit, module
 
+**Book home**:
+The first screen: every chapter of Shilov's book in order, each opening its own Path. Chapters not built yet are listed but closed.
+_Avoid_: Dashboard, menu, library
+
 **Path**:
 The single line of Lessons through a chapter, in Shilov's order, with Review stops between them.
 _Avoid_: Tree, map, course
 
 **Review stop**:
-A stop on the Path, after every two or three Lessons, that mixes earlier kinds of Puzzle with due ones from the Mistakes queue.
+A stop on the Path, after every two or three Lessons, that mixes Puzzles from the sections since the last Review stop with due ones from the Mistakes queue. The last one reviews the whole chapter. It opens when the Lesson before it is done and never blocks the next Lesson.
 _Avoid_: Checkpoint, test, practice lesson
 
 **Mastery map**:
