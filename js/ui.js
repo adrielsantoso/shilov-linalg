@@ -11,12 +11,26 @@
   let state = null, view = 'home', run = null, cur = null, intro = null, sheet = null, wipe = false, incoming = null, bkmsg = '', starHelp = false;
   let downloads = null; // the artifact's file-saving permission, when the page runs on claude.ai
   let db = null, uid = null, where = 'device', writing = false, again = false, timer = null;
+  let cloud = null, notice = ''; // cloud: Google sign-in through Supabase, on the public site only
+  const inClaude = !!(window.claude && window.claude.use);
+  const SAFE = LS + '-safety', OWNER = LS + '-owner'; // OWNER: the account this browser's progress belongs to
+  const owner = () => { try { return localStorage.getItem(OWNER); } catch (e) { return null; } };
 
   // ---------- saving ----------
   function clean(s) { s.mistakes = s.mistakes.filter(m => S.byId[m.kindId]); return s; }
   function loadLocal() { try { const s = JSON.parse(localStorage.getItem(LS)); return S.validState(s) ? s : null; } catch (e) { return null; } }
   function writeLocal() { try { localStorage.setItem(LS, JSON.stringify(state)); } catch (e) { /* private mode: the account copy still works */ } }
-  function save() { state.savedAt = Date.now(); writeLocal(); if (db && uid) { clearTimeout(timer); timer = setTimeout(push, 1200); } }
+  function save() { state.savedAt = Date.now(); writeLocal(); if (db && uid) { clearTimeout(timer); timer = setTimeout(push, 1200); } if (cloud) cloud.queue(); }
+  /* A safety copy on this device, kept before anything replaces or erases progress: a merge from the account,
+     a restore, Start over, signing out. The Backup screen can add it back. */
+  function keepSafety(why) {
+    if (!state || S.sameProgress(state, Object.assign(S.freshState(), { created: state.created }))) return;
+    try { localStorage.setItem(SAFE, JSON.stringify({ at: Date.now(), why, owner: owner(), state })); } catch (e) { /* storage full: the account copy remains */ }
+  }
+  // The safety copy, offered back only to the account it came from (or to anyone, if it was never in an account).
+  function loadSafety() {
+    try { const x = JSON.parse(localStorage.getItem(SAFE)); return x && S.validState(x.state) && (!x.owner || x.owner === owner()) ? x : null; } catch (e) { return null; }
+  }
   async function push() {
     if (writing) { again = true; return; }
     writing = true;
@@ -27,7 +41,7 @@
     paintWhere();
   }
   async function connect() {
-    if (!window.claude || !window.claude.use) return;
+    if (!inClaude) return connectCloud();
     window.claude.use('downloads').then(d => { downloads = d; }, () => {});
     try {
       const [d, u] = await Promise.all([window.claude.use('db'), window.claude.use('user')]);
@@ -46,9 +60,47 @@
       paintWhere();
     } catch (e) { /* stays on this device only */ }
   }
+  // On the public site: load Supabase only when js/config.js names a project.
+  function connectCloud() {
+    const cfg = window.SHILOV_SUPABASE;
+    if (!cfg || !cfg.url || !cfg.anonKey) return;
+    const js = document.createElement('script');
+    js.src = S.SUPABASE_JS; js.integrity = S.SUPABASE_SRI; js.crossOrigin = 'anonymous';
+    js.onload = () => {
+      try {
+        const client = window.supabase.createClient(cfg.url, cfg.anonKey);
+        cloud = S.cloudSync(client, {
+          get: () => state,
+          set: next => { keepSafety('before adding progress from your account'); state = clean(S.wakeUp(next)); writeLocal(); if (view === 'home' || view === 'backup') render(); },
+          // Progress this browser holds for another account is set aside, never merged into this one.
+          claim: id => {
+            const was = owner();
+            if (was && was !== id) { keepSafety('from the account that was signed in before'); state = S.freshState(); writeLocal(); if (view !== 'puzzle') render(); }
+            try { localStorage.setItem(OWNER, id); } catch (e) { /* the account copy still works */ }
+          },
+          changed: paintWhere
+        });
+        paintWhere();
+      } catch (e) { cloud = null; }
+    };
+    js.onerror = () => { notice = 'Sign-in is unavailable right now. Progress still saves in this browser.'; paintWhere(); };
+    document.head.appendChild(js);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && cloud && cloud.user) cloud.flush(); });
+  }
+  const signedIn = () => where === 'account' || !!(cloud && cloud.user);
+  function whereText() {
+    if (notice) return notice;
+    if (inClaude) return where === 'account' ? 'Progress saves to your Claude account.' : 'Progress saves on this device.';
+    if (!cloud) return 'Progress saves in this browser.';
+    if (!cloud.user) return 'Progress saves in this browser only. Sign in to keep it in your account, on any device.';
+    const st = cloud.status === 'saving' ? ' Saving…' : cloud.status === 'error' ? ' Couldn’t reach your account just now: it’s safe in this browser and will be saved when you’re back online.' : '';
+    return `Progress saves to your account, ${cloud.name()}.${st}`;
+  }
   function paintWhere() {
     const el = document.getElementById('where');
-    if (el) el.textContent = where === 'account' ? 'Progress saves to your Claude account.' : 'Progress saves on this device.';
+    if (el) el.textContent = whereText();
+    const ac = document.getElementById('acct');
+    if (ac) ac.innerHTML = !cloud ? '' : cloud.user ? '<button class="btn ghost" data-act="signout">Sign out</button>' : '<button class="btn pri" data-act="signin">Sign in with Google</button>';
   }
 
   // ---------- helpers ----------
@@ -114,13 +166,14 @@
       <button class="rate" data-act="stars" aria-label="How stars work"><b>${all.got} ★</b><span class="lvl">${all.pct}% mastered</span><span>of ${all.of} stars so far <span class="qm">?</span></span></button></div>
       <div class="today"><span>Today: <b>${Math.round(d.ms / 60000)} min</b>, <b>${d.solved}</b> solved</span>
       ${due ? `<button class="due" data-act="mistakes">${due} mistake${due === 1 ? '' : 's'} due</button>` : `<span class="note">No mistakes due</span>`}</div>
-      <div class="bkrow"><span>${backupAge()}</span><button class="btn" data-act="backup">Back up</button></div>
+      <div class="bkrow"><span>${backupAge()}</span><button class="btn${signedIn() ? ' ghost' : ''}" data-act="backup">${signedIn() ? 'Backups' : 'Back up'}</button></div>
       <ol class="path">${nodes}</ol>
       ${OPEN_SECS.some(done) ? '<button class="btn wide" data-act="practice">Practice: mixed puzzles from every open section</button>' : ''}
-      <div class="foot"><span id="where"></span></div>
+      <div class="foot"><span id="where"></span><span id="acct"></span></div>
     </div>`;
   }
   function backupAge() {
+    if (signedIn()) return 'Saved to your account. A backup file is optional.';
     if (!state.lastBackup) return 'No backup file yet';
     const days = S.daysBetween(S.dayKey(new Date(state.lastBackup)), today());
     return 'Last backup: ' + (days === 0 ? 'today' : days === 1 ? 'yesterday' : days + ' days ago');
@@ -135,26 +188,33 @@
   // The phone's share sheet (Drive, Gmail, Files…). Chrome only shares some file types, so the shared copy is a .txt.
   const shareable = () => { try { return !!(navigator.share && navigator.canShare && navigator.canShare({ files: [new File(['{}'], 'x.txt', { type: 'text/plain' })] })); } catch (e) { return false; } };
   function backupHTML() {
-    const inFrame = !!(window.claude && window.claude.use);
-    const canFile = downloads || !inFrame, canShare = shareable();
+    const canFile = downloads || !inClaude, canShare = shareable(), safe = loadSafety();
+    const now = cloud && cloud.user ? `It already saves to your account (${esc(cloud.name())}), so any computer or phone where you sign in picks it up. A backup file is an extra copy you keep.`
+      : where === 'account' ? 'It already saves to your Claude account, so a new phone signed in to the same account picks it up. A backup file is an extra copy you keep.'
+      : cloud ? 'It saves only in this browser. Sign in on the home screen to keep it in your account, or keep a backup file so you can move it or restore it later.'
+      : 'It saves only on this device. Keep a backup file so you can move it to a new device or restore it later.';
     return `<div class="bar"><button class="x" data-act="home" aria-label="Back to the path">✕</button><span class="r" style="flex:1;text-align:left">Backup</span></div>
       <div class="scroll">
       <div class="card"><h2>Save a copy</h2>
         <p class="note">Your progress now: ${esc(describe(state))}.</p>
-        <p>${where === 'account' ? 'It already saves to your Claude account, so a new phone signed in to the same account picks it up. A backup file is a second copy that you keep.' : 'It saves only on this device. Keep a backup file so you can move it to a new phone or restore it later.'}</p>
+        <p>${now}</p>
         <div class="btns">${canShare ? '<button class="btn pri" data-act="share">Share to Drive…</button>' : ''}${canFile ? `<button class="btn${canShare ? '' : ' pri'}" data-act="savefile">Save backup file</button>` : ''}<button class="btn" data-act="copy">Copy as text</button></div>
         ${canShare ? '<p class="note">Share opens your phone’s share sheet: pick Drive to keep the copy there, or send it anywhere else.</p>' : ''}
         ${canFile ? '<p class="note">A saved file goes to your Downloads folder. On Android, open the Files app, then Downloads.</p>' : '<p class="note">Saving files isn’t available here. Copy the text and keep it in a note.</p>'}
       </div>
       <div class="card"><h2>Restore</h2>
-        <p class="note">Pick a backup file, or paste a copied backup. You’ll see what’s in it before anything changes. To pick one from Drive, open the menu (☰) in the file picker and choose Drive.</p>
+        <p class="note">Pick a backup file, or paste a copied backup, for example one saved from the game in Claude. You’ll see what’s in it before anything changes. To pick one from Drive, open the menu (☰) in the file picker and choose Drive.</p>
         <div class="btns"><label class="btn" for="file">Choose backup file</label><input type="file" id="file" hidden></div>
         <textarea id="paste" aria-label="Paste a copied backup" placeholder="…or paste a copied backup here"></textarea>
         <div class="btns"><button class="btn" data-act="readpaste">Check pasted text</button></div>
-        ${incoming ? `<div class="confirm"><p><b>This backup:</b> ${esc(describe(incoming))}.</p><p><b>It replaces:</b> ${esc(describe(state))}.</p><div class="btns"><button class="btn pri" data-act="restore">Replace my progress</button><button class="btn ghost" data-act="cancelrestore">Cancel</button></div></div>` : ''}
+        ${incoming ? `<div class="confirm"><p><b>This backup:</b> ${esc(describe(incoming))}.</p><p><b>Your progress now:</b> ${esc(describe(state))}.</p>
+          <p class="note"><b>Add to my progress</b> keeps everything from both: the most stars of each skill, every finished Lesson. <b>Replace</b> keeps only the backup${signedIn() ? ', here and in your account' : ''}.</p>
+          <div class="btns"><button class="btn pri" data-act="restore">Add to my progress</button><button class="btn ghost" data-act="replace">Replace my progress</button><button class="btn ghost" data-act="cancelrestore">Cancel</button></div></div>` : ''}
       </div>
       <p class="note" id="bkmsg" role="status">${esc(bkmsg)}</p>
-      <div class="card"><h2>Start over</h2><p class="note">Erases all progress on this device and in your account. Save a backup file first.</p>
+      ${safe ? `<div class="card"><h2>Safety copy</h2><p class="note">Kept automatically on this device ${esc(new Date(safe.at).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }))}, ${esc(safe.why)}: ${esc(describe(safe.state))}.</p>
+        <div class="btns"><button class="btn" data-act="safety">Add it to my progress</button></div></div>` : ''}
+      <div class="card"><h2>Start over</h2><p class="note">Erases all progress${signedIn() ? ' on this device and in your account' : ' on this device'}. A safety copy stays on this device, but save a backup file too.</p>
         <button class="btn ghost" data-act="wipe">${wipe ? 'Press again to erase everything' : 'Start over'}</button></div>
       </div>`;
   }
@@ -433,11 +493,40 @@
     if (act === 'cancelrestore') { incoming = null; return render(); }
     if (act === 'restore') {
       if (!incoming) return;
-      state = clean(S.wakeUp(incoming)); incoming = null; save();
-      bkmsg = 'Restored.'; return render();
+      keepSafety('before a backup was added');
+      state = clean(S.wakeUp(S.mergeStates(state, incoming))); incoming = null; save();
+      bkmsg = 'Added the backup to your progress.'; return render();
+    }
+    if (act === 'replace') {
+      if (!incoming) return;
+      keepSafety('before a backup replaced it');
+      state = clean(S.wakeUp(JSON.parse(JSON.stringify(incoming)))); incoming = null; save();
+      if (cloud && cloud.user) cloud.flush(true);
+      bkmsg = 'Replaced your progress with the backup.'; return render();
+    }
+    if (act === 'safety') {
+      const safe = loadSafety(); if (!safe) return;
+      state = clean(S.wakeUp(S.mergeStates(state, safe.state))); save();
+      bkmsg = 'Added the safety copy to your progress.'; return render();
+    }
+    if (act === 'signin') { if (cloud) cloud.signIn(); return; }
+    if (act === 'signout') {
+      if (!cloud) return;
+      notice = 'Saving to your account before signing out…'; paintWhere();
+      cloud.signOut().then(r => {
+        if (!r.ok) { notice = 'Couldn’t reach your account, so you are still signed in and nothing was lost. Try again when you’re online.'; return paintWhere(); }
+        keepSafety('when you signed out'); // the account has it; this browser starts fresh for whoever plays next
+        try { localStorage.removeItem(OWNER); } catch (e) { /* nothing to remove */ }
+        state = S.freshState(); writeLocal(); notice = ''; render();
+      });
+      return;
     }
     if (act === 'wipe') {
-      if (wipe) { state = Object.assign(S.freshState(), { lastBackup: state.lastBackup }); save(); wipe = false; bkmsg = 'Progress erased.'; }
+      if (wipe) {
+        keepSafety('before Start over');
+        state = Object.assign(S.freshState(), { lastBackup: state.lastBackup }); save(); wipe = false; bkmsg = 'Progress erased. A safety copy is on the Backup screen.';
+        if (cloud && cloud.user) cloud.flush(true);
+      }
       else wipe = true;
       return render();
     }

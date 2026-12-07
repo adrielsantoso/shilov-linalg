@@ -1,4 +1,4 @@
-// Run with: node --test test/game.test.js
+// Run with: node --test test/*.test.js
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');

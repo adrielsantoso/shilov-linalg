@@ -1,0 +1,9 @@
+# Only the game itself is served. Everything here stays in the repo but is never deployed.
+.github
+.claude
+supabase
+test
+docs
+Makefile
+*.md
+scripts

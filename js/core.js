@@ -105,7 +105,7 @@
   function freshState(now = Date.now()) {
     return {
       v: 3, created: now, savedAt: now, lastDay: dayKey(),
-      skills: {}, lessons: {}, solved: {}, seen: {}, mistakes: [], days: {}
+      skills: {}, lessons: {}, solved: {}, seen: {}, mistakes: [], cleared: {}, days: {}
     };
   }
   function wakeUp(state, today = dayKey()) {
@@ -173,10 +173,11 @@
     if (a.mistakeId) {
       const m = state.mistakes.find(x => x.id === a.mistakeId);
       if (m) {
-        if (a.score === 1) { m.step++; if (m.step >= COMEBACK.length) state.mistakes = state.mistakes.filter(x => x !== m); else m.due = addDays(today, COMEBACK[m.step]); }
+        if (a.score === 1) { m.step++; if (m.step >= COMEBACK.length) { state.mistakes = state.mistakes.filter(x => x !== m); (state.cleared || (state.cleared = {}))[m.id] = 1; } else m.due = addDays(today, COMEBACK[m.step]); }
         else { m.step = 0; m.due = addDays(today, COMEBACK[0]); }
       }
     } else if (a.failed && !state.mistakes.some(x => x.kindId === kind.id && x.seed === a.seed)) {
+      if (state.cleared) delete state.cleared[kind.id + '-' + a.seed];
       state.mistakes.push({ id: kind.id + '-' + a.seed, kindId: kind.id, level: a.level, seed: a.seed, step: 0, due: addDays(today, COMEBACK[0]) });
     }
     const d = state.days[today] || (state.days[today] = { ms: 0, attempts: 0, solved: 0 });
@@ -243,6 +244,37 @@
   }
 
   // ---------- saving ----------
+  /* Combine two saves of the same player, such as this device's and the account's, so that nothing earned on
+     either is lost: more stars win, a Lesson done anywhere is done, counts take the larger value, Mistakes are
+     joined unless one side has already cleared them. Neither input is changed. Merging is the same in either order. */
+  function mergeStates(x, y) {
+    const a = migrate(JSON.parse(JSON.stringify(x))), b = migrate(JSON.parse(JSON.stringify(y)));
+    const max = (p, q) => Math.max(p || 0, q || 0);
+    const out = Object.assign({}, a);
+    const better = (p, q) => !p ? q : !q ? p : (q.stars > p.stars || (q.stars === p.stars && q.run > p.run)) ? q : p;
+    out.skills = Object.assign({}, a.skills);
+    for (const id in b.skills) out.skills[id] = better(out.skills[id], b.skills[id]);
+    out.lessons = Object.assign({}, a.lessons);
+    for (const sec in b.lessons) { const p = out.lessons[sec], q = b.lessons[sec]; out.lessons[sec] = p ? { done: !!(p.done || q.done), runs: max(p.runs, q.runs) } : q; }
+    for (const key of ['solved', 'seen']) { out[key] = Object.assign({}, a[key]); for (const id in b[key]) out[key][id] = max(out[key][id], b[key][id]); }
+    out.days = Object.assign({}, a.days);
+    for (const d in b.days) { const p = out.days[d], q = b.days[d]; out.days[d] = p ? { ms: max(p.ms, q.ms), attempts: max(p.attempts, q.attempts), solved: max(p.solved, q.solved) } : q; }
+    out.cleared = Object.assign({}, a.cleared, b.cleared);
+    const ms = new Map();
+    for (const m of [...a.mistakes, ...b.mistakes]) { const p = ms.get(m.id); if (!p || m.step > p.step || (m.step === p.step && m.due > p.due)) ms.set(m.id, m); }
+    out.mistakes = [...ms.values()].filter(m => !out.cleared[m.id]).sort((p, q) => (p.id < q.id ? -1 : p.id > q.id ? 1 : 0));
+    out.created = Math.min(a.created || Infinity, b.created || Infinity);
+    if (out.created === Infinity) out.created = Date.now();
+    out.savedAt = max(a.savedAt, b.savedAt);
+    out.lastBackup = max(a.lastBackup, b.lastBackup) || undefined;
+    out.lastDay = (a.lastDay || '') > (b.lastDay || '') ? a.lastDay : b.lastDay;
+    return out;
+  }
+  // The same progress, ignoring when it was saved: used to skip writes that would change nothing.
+  const canon = v => Array.isArray(v) ? '[' + v.map(canon).join(',') + ']'
+    : v && typeof v === 'object' ? '{' + Object.keys(v).filter(k => v[k] !== undefined).sort().map(k => JSON.stringify(k) + ':' + canon(v[k])).join(',') + '}'
+    : JSON.stringify(v === undefined ? null : v);
+  const sameProgress = (x, y) => canon(Object.assign({}, x, { savedAt: 0, lastDay: 0 })) === canon(Object.assign({}, y, { savedAt: 0, lastDay: 0 }));
   function newer(a, b) { if (!a) return b; if (!b) return a; return (b.savedAt || 0) > (a.savedAt || 0) ? b : a; }
   function validState(s) { return !!(s && Array.isArray(s.mistakes) && s.days && (s.v === 3 ? !!s.skills : (s.v === 1 || s.v === 2) && s.player && typeof s.player.r === 'number')); }
 
@@ -251,6 +283,6 @@
     fr, F, rank, classify, satisfies, gcd, rowMove,
     dayKey, addDays, daysBetween, NEED,
     freshState, wakeUp, migrate, stars, mastered, mastery, chooseLevel, dueMistakes, record, COMEBACK,
-    planRun, fillSlot, newer, validState
+    planRun, fillSlot, newer, validState, mergeStates, sameProgress
   });
 })(typeof globalThis !== 'undefined' ? globalThis : this);
