@@ -196,11 +196,16 @@
       }
       return out;
     }).join('');
-    const m = S.mastery(state, builtKinds());
+    // The chapter's own header: its Lessons done, a dot for each, and the way to the next one.
+    const doneN = OPEN_SECS.filter(done).length;
+    const dots = OPEN_SECS.map(s => `<i class="${done(s) ? 'd' : s === nextSec ? 'n' : ''}"></i>`).join('');
+    const nextR = !nextSec && S.REVIEWS.find(r => done(r.after) && !done(r.id));
+    const go = nextSec ? `<button class="go" data-act="lesson" data-sec="${nextSec}">Next: §${nextSec} →</button>`
+      : nextR ? `<button class="go" data-act="review" data-id="${nextR.id}">Next: ${nextR.title} →</button>` : '<span class="lvl">Chapter finished</span>';
     return `<div class="bar"><button class="x" data-act="home" aria-label="Back to the book">←</button><span class="r" style="flex:1;text-align:left">Chapter 1</span></div>
       <div class="scroll home">
       <div class="head"><div><h1>Determinants</h1><p class="sub">Chapter 1 of Shilov’s <i>Linear Algebra</i>, pages 1–30.</p></div>
-      <button class="rate" data-act="stars" aria-label="How stars work"><b>${m.got} ★</b><span class="lvl">${m.pct}% mastered</span><span>of ${m.of} stars <span class="qm">?</span></span></button></div>
+      <div class="rate chap"><b>${doneN}<small> of ${OPEN_SECS.length}</small></b><span>Lessons done</span><span class="dots" aria-hidden="true">${dots}</span>${go}</div></div>
       <ol class="path">${nodes}</ol>
       ${OPEN_SECS.some(done) ? '<button class="btn wide" data-act="practice">Practice: mixed puzzles from every Lesson you have done</button>' : ''}
     </div>`;
