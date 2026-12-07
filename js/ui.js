@@ -570,7 +570,7 @@
   function prestigeHTML() {
     const p = prestige(), n = p.next;
     const pct = n ? Math.round((p.got - p.now.at) / (n.at - p.now.at) * 100) : 100;
-    const ladder = p.list.map((x, i) => `<span class="${i === p.i ? 'on' : i < p.i ? 'past' : ''}" title="${x.name}, ${x.at} stars"><b data-tier="${x.id}">★</b><small>${x.at}</small></span>`).join('');
+    const ladder = p.list.map((x, i) => `<span class="${i === p.i ? 'on' : i < p.i ? 'past' : ''}" title="${x.name}, ${x.at} stars"><b data-tier="${x.id}">★</b><small><i class="long">${x.at}</i><i class="short">${x.at >= 1000 ? x.at / 1000 + 'k' : x.at}</i></small></span>`).join('');
     return `<div class="pres"><div class="pnow"><b class="big" data-tier="${p.now.id}">★ ${p.got}</b><span><b data-tier="${p.now.id}">${p.now.name}</b> prestige</span></div>
       ${n ? `<p>Next prestige: <b data-tier="${n.id}">${n.name}</b> at ${n.at} ★, <b>${n.at - p.got}</b> to go.</p><span class="meter"><span style="width:${Math.max(pct, 3)}%"></span></span>` : '<p>The top prestige. Every star in the book is yours.</p>'}
       <div class="ladder" aria-hidden="true">${ladder}</div></div>`;
