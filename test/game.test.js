@@ -125,6 +125,17 @@ test('Concept and Proof puzzles come in several versions, each one sound', () =>
   }
 });
 
+test('every proof line says what is true and why: a statement and a reason', () => {
+  for (const k of S.KINDS.filter(k => k.type === 'proof' || k.type === 'boss')) {
+    for (let seed = 1; seed <= 120; seed++) {
+      const p = S.make(k.id, 0, seed);
+      if (k.type === 'boss' && p.input.type !== 'order') continue; // the other Bosses are not proofs
+      const shown = p.input.steps || p.input.lines || p.input.options || [];
+      for (const h of shown) assert.match(h, /<span class="pf[^"]*"><span class="ps">.+<\/span><span class="pr">.+<\/span><\/span>/, `${k.id} seed ${seed}: ${h.slice(0, 60)}`);
+    }
+  }
+});
+
 test('a failed Puzzle comes back after 1, 3 and 7 days, then leaves', () => {
   const st = S.freshState(); const k = S.byId['det2'];
   S.record(st, k, { level: 0, seed: 5, score: 0, failed: true, now: new Date(2026, 11, 7, 12).getTime() });

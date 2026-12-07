@@ -468,7 +468,7 @@
     }
     if (inp.type === 'order') {
       const step = k => inp.steps[inp.ids.indexOf(k)];
-      return `<ol class="placed">${a.placed.map(k => `<li><button data-act="unplace" data-k="${k}">${step(k)}</button></li>`).join('') || '<li class="slot-empty">Tap the steps below in order. Tap a placed step to take it back.</li>'}</ol>
+      return `<ol class="placed">${a.placed.map(k => `<li><button data-act="unplace" data-k="${k}">${step(k)}</button></li>`).join('') || '<li class="slot-empty">Tap the lines below in order. Tap a placed line to take it back.</li>'}</ol>
         ${a.pool.length ? `<div class="pool">${a.pool.map(k => `<button data-act="place" data-k="${k}">${step(k)}</button>`).join('')}</div>` : ''}`;
     }
     if (inp.type === 'rows') return rowsHTML();
