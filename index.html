@@ -153,9 +153,9 @@ h2{font:600 26px/1.15 var(--math);margin:0 0 8px}
 /* Prestige colours. Every tier is one hue cut the same way, a light facet falling to a deep core, at shared
    brightness steps (oklch), so the set reads as one family. --h is the hue, --c the strength, --l the mid tone.
    Only Obsidian (dark, with a light rim) and Rainbow (the whole spectrum) break the pattern. */
-[data-tier],[data-bg]{--l:.74;--t1:oklch(min(calc(var(--l) + .17),.97) calc(var(--c) * .4) var(--h));--t2:oklch(var(--l) var(--c) var(--h));--t3:oklch(calc(var(--l) - .2) var(--c) var(--h))}
-[data-tier]{background:linear-gradient(150deg,var(--t1) 10%,var(--t2) 45%,var(--t3) 92%);-webkit-background-clip:text;background-clip:text;color:transparent!important;width:fit-content;max-width:100%}
-[data-bg]{background:linear-gradient(150deg,var(--t1),var(--t2) 50%,var(--t3))!important}
+[data-tier],[data-bg]{--l:.74;--t1:oklch(min(calc(var(--l) + .17),.97) calc(var(--c) * .4) var(--h));--t2:oklch(var(--l) var(--c) var(--h))}
+[data-tier]{background:linear-gradient(180deg,var(--t1) 0%,var(--t2) 42%,var(--t2) 100%);-webkit-background-clip:text;background-clip:text;color:transparent!important;width:fit-content;max-width:100%}
+[data-bg]{background:linear-gradient(180deg,var(--t1) 0%,var(--t2) 42%,var(--t2) 100%)!important}
 [data-tier=stone],[data-bg=stone]{--h:70;--c:.012;--l:.64}[data-tier=bronze],[data-bg=bronze]{--h:58;--c:.08;--l:.66}
 [data-tier=silver],[data-bg=silver]{--h:250;--c:.012;--l:.86}[data-tier=gold],[data-bg=gold]{--h:88;--c:.14;--l:.84}
 [data-tier=diamond],[data-bg=diamond]{--h:215;--c:.1}[data-tier=emerald],[data-bg=emerald]{--h:168;--c:.1}
@@ -374,10 +374,10 @@ button.cell:hover{background:#0000000d}
 </head>
 <body>
 <div id="app"><p style="padding:40px 0;color:#a4a7ae">Loading the puzzles…</p></div>
-<script src="js/core.js?v=40"></script>
-<script src="js/content.js?v=40"></script>
-<script src="js/config.js?v=40"></script>
-<script src="js/cloud.js?v=40"></script>
-<script src="js/ui.js?v=40"></script>
+<script src="js/core.js?v=41"></script>
+<script src="js/content.js?v=41"></script>
+<script src="js/config.js?v=41"></script>
+<script src="js/cloud.js?v=41"></script>
+<script src="js/ui.js?v=41"></script>
 </body>
 </html>
