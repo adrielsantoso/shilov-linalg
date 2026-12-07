@@ -1,0 +1,9 @@
+# One pull request a month for the Actions, so updates arrive as a small batch.
+# The Supabase script is pinned in js/cloud.js and updated by hand (see `make sri`).
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: monthly }
+    groups:
+      actions: { patterns: ["*"] }

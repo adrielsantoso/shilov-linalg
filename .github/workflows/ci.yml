@@ -1,0 +1,58 @@
+name: ci
+
+# Pushes run on main only; branches are checked through their pull request,
+# so each change runs CI once.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  # Weekly, so a changed CDN file or a broken pin shows up even in a week
+  # with no pushes.
+  schedule:
+    - cron: "0 6 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Every generated puzzle against independent answers, the save merge and
+  # account sync, and the site's security headers.
+  game:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 22 }
+      - run: make test
+
+  # The progress table's row rules, tried on a real PostgreSQL: one player
+  # can never read or change another's progress.
+  db:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17@sha256:223efeb196329b55b3b9a13db144956411dbc18e727e59f681c3e0aede6475cf
+        env: { POSTGRES_PASSWORD: postgres }
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PGHOST: localhost
+      PGUSER: postgres
+      PGPASSWORD: postgres
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: make db-check
+
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # A tag can be moved to other code; a commit SHA cannot.
+      - run: make pins
+      # The CDN still serves exactly the Supabase file whose hash the page checks.
+      - run: make sri-check
