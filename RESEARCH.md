@@ -6,7 +6,7 @@ Researched 2026-12-07 for the Shilov game. Each claim has its source. **Unconfir
 
 | Mechanic | What the source says | For this game |
 |---|---|---|
-| Path | Since 2022 the course is one linear path. Practice and a personalised review (due items plus past mistakes) are mixed into each unit. [blog](https://blog.duolingo.com/new-duolingo-home-screen-design) | Use it: a linear path through chapter 1, with review stops mixed in |
+| Path | Since 2022 the course is one linear path. Practice and a personalised review (due items plus past mistakes) are mixed into each unit. [blog](https://blog.duolingo.com/new-duolingo-home-screen-design) | Use it: one linear path through each chapter, with review stops mixed in |
 | XP | When rewards were changed to follow effort, learners spent about 1.8M more minutes learning a day. Shorter lessons cut learning time. [blog](https://blog.duolingo.com/time-spent-learning-well) | If there are points at all, weight them by difficulty, never by how many items you did |
 | Streak | Separating the streak from the daily goal raised day-14 retention by 3.3%. Milestone animations: +1.7% at day 7. Two freezes: +0.38% daily active learners. [blog](https://blog.duolingo.com/improving-the-streak), [blog](https://blog.duolingo.com/how-duolingo-streak-builds-habit) | Use it, with a low bar to keep it and a freeze. How streak repair works is unconfirmed |
 | Hearts and energy | Under hearts, beginners were twice as likely to run out mid-lesson. [blog](https://blog.duolingo.com/duolingo-energy/) | Leave out: it punishes the mistakes maths needs |

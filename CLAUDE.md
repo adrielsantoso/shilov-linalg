@@ -1,6 +1,6 @@
 # Shilov Puzzles
 
-A puzzle game for Chapter 1 of Shilov's *Linear Algebra*. Read `GLOSSARY.md` before anything else, and use its words in code, docs and commit messages. `SECURITY.md` says how progress is kept safe; keep every change inside it.
+A puzzle game for the whole of Shilov's *Linear Algebra*, built chapter by chapter; Chapter 1 is playable. Read `GLOSSARY.md` before anything else, and use its words in code, docs and commit messages. `SECURITY.md` says how progress is kept safe; keep every change inside it.
 
 ## Checks
 

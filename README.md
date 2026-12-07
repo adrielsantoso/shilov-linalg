@@ -1,8 +1,28 @@
 # Shilov Puzzles
 
-A puzzle game for learning Chapter 1 of Shilov's *Linear Algebra* (determinants): play first, read second. Each Lesson follows one section of the book with a few worked-example cards, then generated, Concept, Proof and Boss puzzles. Clean solves earn stars of Mastery, and missed puzzles come back through the Mistakes queue.
+A puzzle game for learning G. E. Shilov's *Linear Algebra*, the whole book, one chapter at a time: play first, read second. Each chapter is a Path of Lessons in Shilov's order. Each Lesson follows one section with a few worked-example cards, then generated, Concept, Proof and Boss puzzles. Clean solves earn stars of Mastery, and missed puzzles come back through the Mistakes queue.
 
-All of Chapter 1 is playable: Lessons §1.1–§1.9 and four Review stops on its Path. The Book home lists Shilov's other chapters, not built yet.
+Play it at https://shilov-psi.vercel.app.
+
+## The book
+
+The home screen lists all eleven chapters. Each one opens when its Path is built.
+
+| Chapter | | Status |
+|---|---|---|
+| 1 | Determinants | Playable: Lessons §1.1–§1.9 and four Review stops |
+| 2 | Linear spaces | Not built yet |
+| 3 | Systems of linear equations | Not built yet |
+| 4 | Linear functions of a vector argument | Not built yet |
+| 5 | Coordinate transformations | Not built yet |
+| 6 | The canonical form of the matrix of a linear operator | Not built yet |
+| 7 | Bilinear and quadratic forms | Not built yet |
+| 8 | Euclidean spaces | Not built yet |
+| 9 | Unitary spaces | Not built yet |
+| 10 | Quadratic forms in Euclidean and unitary spaces | Not built yet |
+| 11 | Finite-dimensional algebras and their representations | Not built yet |
+
+A new chapter follows the same pattern as Chapter 1. Its Lessons and puzzle kinds go in `js/content.js`, each puzzle's answer is checked against `test/oracle.js`, and its Path takes Review stops.
 
 ## Run it
 
@@ -16,13 +36,13 @@ Then open http://localhost:4410.
 
 ## Saving progress
 
-- **On the public site,** progress saves in the player's browser. Once sign-in is set up, players can sign in with Google to keep their progress in their account, on any device.
+- **On the public site,** progress saves in the player's browser. Players can also sign in with Google to keep their progress in their account, on any device.
 - **Inside Claude,** the game saves to the Claude account instead.
 - **Everywhere,** the Backup screen saves and restores a file. Restoring adds the file's progress to yours.
 
 `SECURITY.md` explains how progress is kept private and never lost.
 
-To turn on Google sign-in, run the setup wizard. It walks you through Supabase and Google Cloud, then writes `js/config.js`:
+Sign-in is set up for the public site. To connect a different Supabase project, run the setup wizard. It walks you through Supabase and Google Cloud, then writes `js/config.js`:
 
 ```bash
 scripts/setup-signin.sh
@@ -47,11 +67,12 @@ CI runs the same checks on every push.
 
 - `index.html`: the page and its styles
 - `js/core.js`: randomness, determinants, Mastery, the Mistakes queue, run planning
-- `js/content.js`: the Lessons and every kind of puzzle
+- `js/content.js`: the Lessons, Review stops and every kind of puzzle
 - `js/ui.js`: screens, input and saving
 - `js/cloud.js`, `js/config.js`: Google sign-in and saving to the account, through Supabase
 - `supabase/`: the progress table, its row rules, and their CI test
 - `vercel.json`: the site's security headers
+- `privacy.html`: what the game keeps, linked from Google's sign-in screen
 - `GLOSSARY.md`: the game's terms
 - `docs/adr/`: decisions
 - `RESEARCH.md`: what Duolingo and chess.com do, with sources
