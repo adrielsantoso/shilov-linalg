@@ -356,15 +356,33 @@ button.cell:hover{background:#0000000d}
 .note{font-size:14px;color:var(--mute)}
 .bkrow{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:10px 0 0;font-size:15px;color:var(--mute)}
 .btns{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}
+/* Press or read: anything you can press wears the chapter ring's outline (2px, --line) and glows under the
+   pointer; cards you only read have a fill and no outline. The logo is a framed Home button like the rest. */
+.panel,.card,.stat,.today{border-color:transparent}
+.pres,.sheet.help .mine{border-color:transparent;background:color-mix(in srgb,var(--line) 40%,transparent)}
+.panel.pcard,.btn,.pill,.avbtn,.opt,.key,.x,.seg,.kstep,.lines button,.pool button{border:2px solid var(--line)}
+.placed button{border-width:2px}
+.btn.pri{border-color:var(--pen)}
+.brand{padding:4px;border:2px solid var(--line);border-radius:12px}
+.brand .bt{padding-right:8px}
+.node>button .st{color:var(--pen2);font-weight:600}
+.node.later .ring,.node.locked .ring{border-color:transparent;background:var(--desk2)}
+.ring,.btn,.pill,.avbtn,.gbtn,.pcard,.opt,.key,.x,.seg,.kstep,.brand,.lines button,.placed button,.pool button{transition:border-color .15s,box-shadow .15s}
+@media (hover:hover){
+  .brand:hover,.panel.pcard:hover,.btn:not(:disabled):hover,.pill:hover,.avbtn:hover,.gbtn:hover,.opt:hover,.key:hover,.x:hover,.seg:hover,.kstep:hover,
+  .lines button:hover,.placed button:hover,.pool button:hover,.node>button:hover .ring{border-color:var(--pen2);box-shadow:0 0 0 4px color-mix(in srgb,var(--pen) 18%,transparent),0 0 16px color-mix(in srgb,var(--pen) 30%,transparent)}
+  .kicker button:hover,.bar .r:hover{text-decoration:underline}
+}
+@media (prefers-reduced-motion:reduce){.ring,.btn,.pill,.avbtn,.gbtn,.pcard,.opt,.key,.x,.seg,.kstep,.brand,.lines button,.placed button,.pool button{transition:none}}
 @media (max-width:380px){body{font-size:16px}.prompt .big,.big{font-size:23px}.key{height:42px}}
 </style>
 </head>
 <body>
 <div id="app"><p style="padding:40px 0;color:#a4a7ae">Loading the puzzles…</p></div>
-<script src="js/core.js?v=35"></script>
-<script src="js/content.js?v=35"></script>
-<script src="js/config.js?v=35"></script>
-<script src="js/cloud.js?v=35"></script>
-<script src="js/ui.js?v=35"></script>
+<script src="js/core.js?v=36"></script>
+<script src="js/content.js?v=36"></script>
+<script src="js/config.js?v=36"></script>
+<script src="js/cloud.js?v=36"></script>
+<script src="js/ui.js?v=36"></script>
 </body>
 </html>
