@@ -2126,8 +2126,6 @@
     ] }
   ];
 
-  /* Review stops on the path. Each opens once the Lesson it follows is done, mixes puzzles from the sections it
-     covers, and never blocks the next Lesson. */
   // =====================================================================
   // Versions of the Concept and Proof puzzles (see VERSIONS above).
   const x_ = j => `<i>x</i><sub>${j}</sub>`, bi = '<b>i</b>', bj = '<b>j</b>';
@@ -2402,11 +2400,16 @@
       about: 'Solve for a column whose coefficient is not 0: only that division is allowed.' }
   });
 
+  /* Unit and Chapter reviews on the path. A chapter is cut into units; each ends with a Unit review, which opens
+     once the unit's last Lesson is done, mixes puzzles from that unit, and must be finished to open the next unit.
+     The Chapter review opens after the last Unit review (needs) and mixes the whole chapter. Reviews have no stars
+     of their own: what you earn in one counts toward the Lessons it draws from. R5 came after R4, hence the order. */
   const REVIEWS = [
-    { id: 'R1', after: '1.3', title: 'Review: §1.1–§1.3', covers: ['1.1', '1.2', '1.3'] },
-    { id: 'R2', after: '1.5', title: 'Review: §1.4–§1.5', covers: ['1.4', '1.5'] },
-    { id: 'R3', after: '1.7', title: 'Review: §1.6–§1.7', covers: ['1.6', '1.7'] },
-    { id: 'R4', after: '1.9', title: 'Chapter review', covers: ['1.1', '1.2', '1.3', '1.4', '1.5', '1.6', '1.7', '1.8', '1.9'] }
+    { id: 'R1', type: 'unit', unit: 1, after: '1.3', title: 'Unit review: §1.1–§1.3', covers: ['1.1', '1.2', '1.3'] },
+    { id: 'R2', type: 'unit', unit: 2, after: '1.5', title: 'Unit review: §1.4–§1.5', covers: ['1.4', '1.5'] },
+    { id: 'R3', type: 'unit', unit: 3, after: '1.7', title: 'Unit review: §1.6–§1.7', covers: ['1.6', '1.7'] },
+    { id: 'R5', type: 'unit', unit: 4, after: '1.9', title: 'Unit review: §1.8–§1.9', covers: ['1.8', '1.9'] },
+    { id: 'R4', type: 'chapter', after: '1.9', needs: 'R5', title: 'Chapter review', covers: ['1.1', '1.2', '1.3', '1.4', '1.5', '1.6', '1.7', '1.8', '1.9'] }
   ];
 
   const byId = Object.fromEntries(KINDS.map(k => [k.id, k]));

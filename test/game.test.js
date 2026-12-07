@@ -474,7 +474,18 @@ test('a Review run draws from every section it covers, only those, and ends on a
   }
 });
 
-test('every Review stop follows an open Lesson and covers only open sections', () => {
+test('the units split the chapter: each open Lesson is in exactly one Unit review, which follows its last Lesson', () => {
+  const open = S.LESSONS.filter(l => !l.later).map(l => l.sec), units = S.REVIEWS.filter(r => r.type === 'unit');
+  assert.deepEqual(units.flatMap(r => r.covers), open, 'units cover the Lessons once each, in order');
+  for (const r of units) assert.equal(r.after, r.covers[r.covers.length - 1], r.id);
+  const chap = S.REVIEWS.filter(r => r.type === 'chapter');
+  assert.equal(chap.length, 1);
+  assert.deepEqual(chap[0].covers, open, 'the Chapter review covers the whole chapter');
+  assert.equal(chap[0].needs, units[units.length - 1].id, 'the Chapter review opens after the last Unit review');
+  assert.equal(new Set(S.REVIEWS.map(r => r.id)).size, S.REVIEWS.length, 'review ids are unique');
+});
+
+test('every review follows an open Lesson and covers only open sections', () => {
   const open = S.LESSONS.filter(l => !l.later).map(l => l.sec);
   for (const r of S.REVIEWS) {
     assert.ok(open.includes(r.after), r.id);

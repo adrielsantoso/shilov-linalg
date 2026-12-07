@@ -10,7 +10,7 @@ The home screen lists all eleven chapters. Each one opens when its Path is built
 
 | Chapter | | Status |
 |---|---|---|
-| 1 | Determinants | Playable: Lessons §1.1–§1.9 and four Review stops |
+| 1 | Determinants | Playable: Lessons §1.1–§1.9, four Unit reviews and a Chapter review |
 | 2 | Linear spaces | Not built yet |
 | 3 | Systems of linear equations | Not built yet |
 | 4 | Linear functions of a vector argument | Not built yet |
@@ -22,7 +22,7 @@ The home screen lists all eleven chapters. Each one opens when its Path is built
 | 10 | Quadratic forms in Euclidean and unitary spaces | Not built yet |
 | 11 | Finite-dimensional algebras and their representations | Not built yet |
 
-A new chapter follows the same pattern as Chapter 1. Its Lessons and puzzle kinds go in `js/content.js`, each puzzle's answer is checked against `test/oracle.js`, and its Path takes Review stops.
+A new chapter follows the same pattern as Chapter 1. Its Lessons and puzzle kinds go in `js/content.js`, each puzzle's answer is checked against `test/oracle.js`, and its Path takes Unit reviews and a Chapter review.
 
 ## Run it
 
@@ -68,7 +68,7 @@ CI runs the same checks on every push.
 
 - `index.html`: the page and its styles
 - `js/core.js`: randomness, determinants, Mastery, the Mistakes queue, run planning
-- `js/content.js`: the Lessons, Review stops and every kind of puzzle
+- `js/content.js`: the Lessons, Unit and Chapter reviews and every kind of puzzle
 - `js/ui.js`: screens, input and saving
 - `js/cloud.js`, `js/config.js`: Google sign-in and saving to the account, through Supabase
 - `supabase/`: the progress table, its row rules, and their CI test

@@ -187,7 +187,7 @@
 
   /* ---------- planning a run ----------
      A Lesson run: due mistakes first (up to 2), then Generated (G), Concept (C) and Proof (P) slots, ending on a Boss (B).
-     A Review run (a Review stop on the path): up to 3 due mistakes, then slots spread over the sections it covers.
+     A Review run (a Unit or Chapter review on the path): up to 3 due mistakes, then slots spread over the sections it covers.
      Slots are filled one at a time, so each pick sees the newest stars. */
   const LESSON_SLOTS = ['G', 'G', 'C', 'G', 'G', 'P', 'G', 'G', 'B'];
   const PRACTICE_SLOTS = ['G', 'G', 'C', 'G', 'G', 'P', 'G', 'G', 'C', 'G'];

@@ -44,7 +44,7 @@ h1.pt{font-size:clamp(32px,6vw,42px);margin:0 0 16px}
 .crumb{color:var(--mute);font-size:15px;white-space:nowrap}
 .grow{flex:1}
 .pill{display:flex;align-items:center;gap:8px;height:38px;padding:0 14px;border:1px solid var(--line);border-radius:19px;font-size:14px;color:var(--mute);white-space:nowrap}
-.pill b{font:600 17px var(--math)}
+.pill b{font:600 17px var(--math)}.pill span{color:var(--ink)}
 .pill:hover,.avbtn:hover{border-color:var(--mute)}
 .me{position:relative;display:flex;align-items:center}
 .gbtn{display:flex;align-items:center;gap:10px;height:40px;padding:0 16px 0 12px;border-radius:20px;background:var(--desk2);border:2px solid var(--line);color:#e3e3e3;font:600 15px var(--ui);white-space:nowrap}
@@ -71,14 +71,6 @@ h1.pt{font-size:clamp(32px,6vw,42px);margin:0 0 16px}
 .panel.today{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:8px;margin:0 0 12px}
 .panel.today .due{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 50%,var(--line))}
 .panel.bkrow{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:15px;color:var(--mute)}
-.pcard .ptop{display:flex;align-items:center;gap:14px}
-.pcard .ptop>b{font:600 34px/1 var(--math)}
-.pcard .pn{flex:1}.pcard .pn b{display:block;font:700 17px var(--ui)}.pcard .pn small{color:var(--mute);font-size:13px}
-.pcard .qm{display:inline-grid;place-items:center;width:22px;height:22px;border:1px solid var(--line);border-radius:50%;font-size:13px;color:var(--mute)}
-.pcard .meter{display:block;height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin:14px 0 6px}
-.pcard .meter span{display:block;height:100%;border-radius:4px;background:var(--ink)}
-.pcard .pnext{display:block;font-size:14px;color:var(--mute)}
-.pcard:hover{border-color:color-mix(in srgb,var(--pen2) 45%,var(--line))}
 .panel.chap .n{display:block;font:600 42px/1 var(--math);color:var(--ink)}
 .panel.chap .n small{font-size:20px;color:var(--mute);font-weight:400}
 .panel.chap .dots{display:flex;gap:5px;margin:10px 0 14px}
@@ -183,7 +175,7 @@ h2{font:600 26px/1.15 var(--math);margin:0 0 8px}
 .sheet.help .mine .stars{font-size:20px;color:var(--pen2);letter-spacing:2px;flex:none}
 .sheet.help .fr{display:grid;grid-template-columns:minmax(124px,36%) 1fr;gap:12px 28px;align-items:center;padding:18px 22px;border-top:1px solid var(--line)}
 @media (max-width:620px){.sheet.help .fr{padding:16px 8px;column-gap:18px}}
-.pcard .pn b,.pres .pnow span b{color:var(--ink)}
+.pres .pnow span b{color:var(--ink)}
 .sheet.help .fr p{margin:0;font-size:16px;line-height:1.4}
 .sheet.help .pic{display:flex;align-items:center;flex-wrap:wrap;gap:4px}
 .sheet.help .g{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
@@ -199,6 +191,33 @@ h2{font:600 26px/1.15 var(--math);margin:0 0 8px}
 .sheet.help .meter{flex:1;min-width:70px;height:10px;border-radius:5px;background:var(--line);overflow:hidden}
 .sheet.help .meter span{display:block;height:100%;background:var(--bar);border-radius:5px}
 .sheet.help .pct{font:600 18px var(--math);color:var(--ok);margin-left:6px}
+.howp{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:14px;color:var(--mute)}.howp:hover{color:var(--ink)}
+.howp .qm{display:inline-grid;place-items:center;width:20px;height:20px;border:1px solid var(--line);border-radius:50%;font-size:12px}
+.sheet.ps-sheet .nextup{display:flex;flex-direction:column;gap:2px;margin:0 0 6px;padding:12px 16px;border:1px solid color-mix(in srgb,var(--pen) 45%,var(--line));border-radius:12px}
+.sheet.ps-sheet .nextup .ptl{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--pen2)}
+.sheet.ps-sheet .nextup b{font:600 18px var(--math)}.sheet.ps-sheet .nextup>span:last-child{font-size:15px;color:var(--mute)}
+.sheet.ps-sheet .fr{grid-template-columns:minmax(220px,42%) 1fr}
+.sheet.ps-sheet .chip{display:inline-grid;place-items:center;min-width:30px;height:30px;padding:0 8px;border:2px solid var(--line);border-radius:15px;font:600 14px/1 var(--math);white-space:nowrap}
+.sheet.ps-sheet .chip.d{border-color:var(--ok);color:var(--ok)}.sheet.ps-sheet .chip.r{border-style:dashed;font-size:17px}
+.sheet.ps-sheet h4{display:flex;align-items:baseline;gap:10px;margin:16px 0 4px;padding-top:14px;border-top:1px solid var(--line);font:600 19px var(--math)}
+.sheet.ps-sheet h4 .sc{font:600 15px var(--math);color:var(--mute)}.sheet.ps-sheet h4 .sc small{font-size:13px;font-weight:400}
+.sheet.ps-sheet .in>.note{margin:0 0 12px;font-size:14px;line-height:1.45}
+.sheet.ps-sheet .unit{margin:0 0 10px;padding:6px 14px;border:1px solid var(--line);border-radius:12px}
+.sheet.ps-sheet .uh{display:flex;align-items:baseline;gap:10px;padding:6px 0;font-size:14px;color:var(--mute)}
+.sheet.ps-sheet .uh b{font:700 13px var(--ui);letter-spacing:.06em;text-transform:uppercase;color:var(--ink)}.sheet.ps-sheet .uh .sc{margin-left:auto}
+.sheet.ps-sheet .sc{font:600 14px var(--math);color:var(--mute);white-space:nowrap}.sheet.ps-sheet .sc small{font-size:12px;font-weight:400}
+.sheet.ps-sheet summary,.sheet.ps-sheet .rv{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line);font-size:15px}
+.sheet.ps-sheet summary{cursor:pointer;list-style:none}.sheet.ps-sheet summary::-webkit-details-marker{display:none}
+.sheet.ps-sheet summary:before{content:"›";display:inline-block;width:10px;color:var(--mute);transition:transform .15s}
+.sheet.ps-sheet details[open] summary:before{transform:rotate(90deg)}
+.sheet.ps-sheet .sn{flex:1;min-width:0}.sheet.ps-sheet .rv .sn{padding-left:20px}.sheet.ps-sheet .rv i{font-style:normal;color:var(--mute);margin-right:8px}
+.sheet.ps-sheet .ps{flex:none;width:58px;text-align:right;font-size:13px;color:var(--mute)}
+.sheet.ps-sheet .ps.done{color:var(--ok)}.sheet.ps-sheet .ps.next{color:var(--pen2);font-weight:700}.sheet.ps-sheet .ps.locked{opacity:.7}
+.sheet.ps-sheet details ul{list-style:none;margin:0 0 8px;padding:0 0 0 20px}
+.sheet.ps-sheet details li{display:flex;justify-content:space-between;gap:12px;padding:4px 0;font-size:14px;color:var(--mute)}
+.sheet.ps-sheet .ks{color:var(--pen2);letter-spacing:1px;white-space:nowrap;font-family:var(--math)}
+@media (max-width:620px){.sheet.ps-sheet .unit{padding:4px 10px}.sheet.ps-sheet .ps{width:48px}.sheet.ps-sheet .fr{grid-template-columns:1fr;row-gap:10px}}
+@media (prefers-reduced-motion:reduce){.sheet.ps-sheet summary:before{transition:none}}
 .sheet.help .foot{margin:2px 0 0;padding-top:12px;border-top:1px solid var(--line);font-size:14px;color:var(--mute)}
 .today{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin:22px 0 8px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--desk2)}
 .today .due{color:var(--warn);font-weight:700;min-height:44px;padding:0 6px}
@@ -359,29 +378,29 @@ button.cell:hover{background:#0000000d}
    pointer; cards you only read have a fill and no outline. The logo is a framed Home button like the rest. */
 .panel,.card,.stat,.today{border-color:transparent}
 .pres,.sheet.help .mine{border-color:transparent;background:color-mix(in srgb,var(--line) 40%,transparent)}
-.panel.pcard,.btn,.pill,.avbtn,.opt,.key,.x,.seg,.kstep,.lines button,.pool button{border:2px solid var(--line)}
+.btn,.pill,.avbtn,.opt,.key,.x,.seg,.kstep,.lines button,.pool button{border:2px solid var(--line)}
 .placed button{border-width:2px}
 .btn.pri{border-color:var(--pen)}
 .brand{padding:4px;border:2px solid var(--line);border-radius:12px}
 .brand .bt{padding-right:8px}
 .node>button .st{color:var(--mute)}.node.next>button .st,.node.go>button .st{color:var(--pen2);font-weight:600}
 .node.later .ring,.node.locked .ring{border-color:transparent;background:var(--desk2)}
-.ring,.btn,.pill,.avbtn,.gbtn,.pcard,.opt,.key,.x,.seg,.kstep,.brand,.lines button,.placed button,.pool button{transition:border-color .15s,box-shadow .15s}
+.ring,.btn,.pill,.avbtn,.gbtn,.opt,.key,.x,.seg,.kstep,.brand,.lines button,.placed button,.pool button{transition:border-color .15s,box-shadow .15s}
 @media (hover:hover){
-  .brand:hover,.panel.pcard:hover,.btn:not(:disabled):hover,.pill:hover,.avbtn:hover,.gbtn:hover,.opt:hover,.key:hover,.x:hover,.seg:hover,.kstep:hover,
+  .brand:hover,.btn:not(:disabled):hover,.pill:hover,.avbtn:hover,.gbtn:hover,.opt:hover,.key:hover,.x:hover,.seg:hover,.kstep:hover,
   .lines button:hover,.placed button:hover,.pool button:hover,.node>button:hover .ring{border-color:var(--glow);box-shadow:0 0 0 4px color-mix(in srgb,var(--glow) 20%,transparent),0 0 16px color-mix(in srgb,var(--glow) 35%,transparent)}
   .kicker button:hover,.bar .r:hover{text-decoration:underline}
 }
-@media (prefers-reduced-motion:reduce){.ring,.btn,.pill,.avbtn,.gbtn,.pcard,.opt,.key,.x,.seg,.kstep,.brand,.lines button,.placed button,.pool button{transition:none}}
+@media (prefers-reduced-motion:reduce){.ring,.btn,.pill,.avbtn,.gbtn,.opt,.key,.x,.seg,.kstep,.brand,.lines button,.placed button,.pool button{transition:none}}
 @media (max-width:380px){body{font-size:16px}.prompt .big,.big{font-size:23px}.key{height:42px}}
 </style>
 </head>
 <body>
 <div id="app"><p style="padding:40px 0;color:#a4a7ae">Loading the puzzles…</p></div>
-<script src="js/core.js?v=46"></script>
-<script src="js/content.js?v=46"></script>
-<script src="js/config.js?v=46"></script>
-<script src="js/cloud.js?v=46"></script>
-<script src="js/ui.js?v=46"></script>
+<script src="js/core.js?v=47"></script>
+<script src="js/content.js?v=47"></script>
+<script src="js/config.js?v=47"></script>
+<script src="js/cloud.js?v=47"></script>
+<script src="js/ui.js?v=47"></script>
 </body>
 </html>
