@@ -273,7 +273,7 @@
   function presCard(all) {
     const p = prestige(), n = p.next, pct = n ? Math.round((p.got - p.now.at) / (n.at - p.now.at) * 100) : 100;
     return `<button class="panel pcard" data-act="stars" aria-label="How stars work"><span class="ptop"><b data-tier="${p.now.id}">★ ${p.got}</b>
-      <span class="pn"><b data-tier="${p.now.id}">${p.now.name}</b><small>${all.pct}% of the built chapters mastered</small></span><span class="qm" aria-hidden="true">?</span></span>
+      <span class="pn"><b>${p.now.name}</b><small>${all.pct}% of the built chapters mastered</small></span><span class="qm" aria-hidden="true">?</span></span>
       ${n ? `<span class="meter"><span style="width:${Math.max(pct, 3)}%"></span></span><span class="pnext">Next prestige: <b>${n.name}</b> at ${n.at} ★, ${n.at - p.got} to go</span>` : '<span class="pnext">The top prestige.</span>'}</button>`;
   }
   // ---------- Chapter 1: the path of Lessons and Review stops ----------
@@ -580,7 +580,7 @@
     const p = prestige(), n = p.next;
     const pct = n ? Math.round((p.got - p.now.at) / (n.at - p.now.at) * 100) : 100;
     const ladder = p.list.map((x, i) => `<span class="${i === p.i ? 'on' : i < p.i ? 'past' : ''}" title="${x.name}, ${x.at} stars"><b data-tier="${x.id}">★</b><small><i class="long">${x.at}</i><i class="short">${x.at >= 1000 ? x.at / 1000 + 'k' : x.at}</i></small></span>`).join('');
-    return `<div class="pres"><div class="pnow"><b class="big" data-tier="${p.now.id}">★ ${p.got}</b><span><b data-tier="${p.now.id}">${p.now.name}</b> prestige</span></div>
+    return `<div class="pres"><div class="pnow"><b class="big" data-tier="${p.now.id}">★ ${p.got}</b><span><b>${p.now.name}</b> prestige</span></div>
       ${n ? `<p>Next prestige: <b data-tier="${n.id}">${n.name}</b> at ${n.at} ★, <b>${n.at - p.got}</b> to go.</p><span class="meter"><span style="width:${Math.max(pct, 3)}%"></span></span>` : '<p>The top prestige. Every star in the book is yours.</p>'}
       <div class="ladder" aria-hidden="true">${ladder}</div></div>`;
   }
