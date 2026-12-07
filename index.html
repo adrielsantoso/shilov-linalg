@@ -49,12 +49,12 @@ h1.pt{font-size:clamp(32px,6vw,42px);margin:0 0 16px}
 .me{position:relative;display:flex;align-items:center}
 .gbtn{display:flex;align-items:center;gap:10px;height:40px;padding:0 16px 0 12px;border-radius:20px;background:var(--desk2);border:2px solid var(--line);color:#e3e3e3;font:600 15px var(--ui);white-space:nowrap}
 .gbtn .short{display:none}
-.avbtn{display:flex;align-items:center;gap:8px;height:42px;padding:0 10px 0 4px;border-radius:21px;border:1px solid var(--line)}
-.av{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:50%;font:700 13px/1 var(--ui);color:var(--desk);flex:none}
+.avbtn{display:flex;align-items:center;gap:8px;height:42px;padding:0 12px 0 6px;border-radius:21px;border:1px solid var(--line)}
+.av{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;font:700 12px/1 var(--ui);color:var(--desk);flex:none}
 .av.xl{width:64px;height:64px;font-size:24px}
 .avbtn .nm{font-weight:600;font-size:15px}.avbtn .caret{color:var(--mute);font-size:11px}
 .menu{position:absolute;right:0;top:50px;width:290px;background:var(--desk2);border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 44px #000b;padding:8px;z-index:7}
-.menu .who{display:flex;gap:12px;align-items:center;padding:10px}
+.menu .who{display:flex;gap:12px;align-items:center;padding:10px}.menu .who .av{width:32px;height:32px;font-size:13px}
 .menu .who b{display:block}.menu .who small{display:block;color:var(--mute);font-size:13px;overflow-wrap:anywhere}
 .menu .sync{margin:0 10px 8px;font-size:13px;color:var(--mute)}.menu .sync.ok:before{content:"✓ ";color:var(--ok)}.menu .sync.err{color:var(--warn)}
 .menu hr{border:0;border-top:1px solid var(--line);margin:6px 0}
@@ -234,7 +234,7 @@ h2{font:600 26px/1.15 var(--math);margin:0 0 8px}
 .node .pp{display:block;font-size:14px;color:var(--mute)}
 .mbar{display:block;height:5px;margin-top:6px;border-radius:3px;background:var(--line);overflow:hidden;max-width:220px}
 .mbar i{display:block;height:100%;background:var(--bar);border-radius:3px}
-.node .st{font-size:14px;color:var(--mute);white-space:nowrap}
+.node .st{font-size:16px;color:var(--mute);white-space:nowrap}
 .node.done .ring{border-color:var(--ok);color:var(--ok)}
 .node.done .ring:after{content:"✓";position:absolute;right:-5px;bottom:-5px;width:19px;height:19px;border-radius:50%;display:grid;place-items:center;background:var(--ok);color:var(--desk);font:700 11px/1 var(--ui);border:2px solid var(--desk)}
 .node.next .ring{border-color:var(--pen);color:var(--pen2);box-shadow:0 0 0 5px color-mix(in srgb,var(--pen) 20%,transparent)}
@@ -397,10 +397,10 @@ button.cell:hover{background:#0000000d}
 </head>
 <body>
 <div id="app"><p style="padding:40px 0;color:#a4a7ae">Loading the puzzles…</p></div>
-<script src="js/core.js?v=48"></script>
-<script src="js/content.js?v=48"></script>
-<script src="js/config.js?v=48"></script>
-<script src="js/cloud.js?v=48"></script>
-<script src="js/ui.js?v=48"></script>
+<script src="js/core.js?v=49"></script>
+<script src="js/content.js?v=49"></script>
+<script src="js/config.js?v=49"></script>
+<script src="js/cloud.js?v=49"></script>
+<script src="js/ui.js?v=49"></script>
 </body>
 </html>
