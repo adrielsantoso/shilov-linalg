@@ -359,7 +359,7 @@
       const x = [...Array(n)].map(() => t.int(-5, 5)), b = A.map(r => dot(r, x));
       const D = det(A);
       const walk = n === 2 ? [
-        { html: `Shilov's formulas (p. 7): ${X(0)} = (<i>b</i><sub>1</sub>${a(2, 2)} − <i>b</i><sub>2</sub>${a(1, 2)}) / (${a(1, 1)}${a(2, 2)} − ${a(2, 1)}${a(1, 2)}), ${X(1)} = (${a(1, 1)}<i>b</i><sub>2</sub> − ${a(2, 1)}<i>b</i><sub>1</sub>) / (same).` },
+        { html: `Shilov's formulas (page 7): ${X(0)} = (<i>b</i><sub>1</sub>${a(2, 2)} − <i>b</i><sub>2</sub>${a(1, 2)}) / (${a(1, 1)}${a(2, 2)} − ${a(2, 1)}${a(1, 2)}), ${X(1)} = (${a(1, 1)}<i>b</i><sub>2</sub> − ${a(2, 1)}<i>b</i><sub>1</sub>) / (same).` },
         { html: `Bottom: ${par(A[0][0])}·${par(A[1][1])} − ${par(A[1][0])}·${par(A[0][1])} = ${neg(D)}.` },
         { html: `${X(0)} = (${par(b[0])}·${par(A[1][1])} − ${par(b[1])}·${par(A[0][1])}) / ${par(D)} = ${neg(b[0] * A[1][1] - b[1] * A[0][1])} / ${par(D)} = ${neg(x[0])}` },
         { html: `${X(1)} = (${par(A[0][0])}·${par(b[1])} − ${par(A[1][0])}·${par(b[0])}) / ${par(D)} = ${neg(A[0][0] * b[1] - A[1][0] * b[0])} / ${par(D)} = ${neg(x[1])}` }

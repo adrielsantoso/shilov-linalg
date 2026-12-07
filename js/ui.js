@@ -160,7 +160,7 @@
     const due = S.dueMistakes(state).length;
     const all = S.mastery(state, builtKinds());
     const started = OPEN_SECS.some(done);
-    const ch1 = `<li class="node ${started ? 'open' : 'next'}"><button data-act="chapter"><span class="ring">1</span><span><span class="t">${CHAPTERS[0]}</span><span class="pp">pp. 1–30 · ${OPEN_SECS.filter(done).length} of ${OPEN_SECS.length} Lessons done${all.got ? ` · ${all.pct}% mastered` : ''}</span><span class="mbar" title="${all.got} of ${all.of} stars"><i style="width:${all.pct}%"></i></span></span><span class="st">${started ? 'Continue' : 'Start'}</span></button></li>`;
+    const ch1 = `<li class="node ${started ? 'open' : 'next'}"><button data-act="chapter"><span class="ring">1</span><span><span class="t">${CHAPTERS[0]}</span><span class="pp">Pages 1–30 · ${OPEN_SECS.filter(done).length} of ${OPEN_SECS.length} Lessons done${all.got ? ` · ${all.pct}% mastered` : ''}</span><span class="mbar" title="${all.got} of ${all.of} stars"><i style="width:${all.pct}%"></i></span></span><span class="st">${started ? 'Continue' : 'Start'}</span></button></li>`;
     const rest = [...CHAPTERS.slice(1).map((t, i) => [String(i + 2), t]), ['A', 'Appendix: categories of finite-dimensional spaces']]
       .map(([n, t]) => `<li class="node later"><div><span class="ring">${n}</span><span><span class="t">${t}</span></span><span class="st">Not built yet</span></div></li>`).join('');
     return `<div class="scroll home">
@@ -185,7 +185,7 @@
       const st = l.later ? 'later' : done(l.sec) ? 'done' : l.sec === nextSec ? 'next' : unlocked(l.sec) ? 'open' : 'locked';
       const label = { later: 'Not built yet', done: 'Done · replay', next: 'Start', open: 'Open', locked: 'Locked' }[st];
       const can = st === 'done' || st === 'next' || st === 'open';
-      let out = node(st, l.sec, l.title, `pp. ${l.pages}`, l.later ? null : S.mastery(state, secKinds(l.sec)), label, can ? `data-act="lesson" data-sec="${l.sec}"` : '');
+      let out = node(st, l.sec, l.title, `Pages ${l.pages}`, l.later ? null : S.mastery(state, secKinds(l.sec)), label, can ? `data-act="lesson" data-sec="${l.sec}"` : '');
       const r = reviewOf(l.sec);
       if (r && !l.later) {
         const rs = done(r.id) ? 'done' : done(r.after) ? 'open' : 'locked';
@@ -197,7 +197,7 @@
     const m = S.mastery(state, builtKinds());
     return `<div class="bar"><button class="x" data-act="home" aria-label="Back to the book">←</button><span class="r" style="flex:1;text-align:left">Chapter 1</span></div>
       <div class="scroll home">
-      <div class="head"><div><h1>Determinants</h1><p class="sub">Chapter 1 of Shilov’s <i>Linear Algebra</i>, pp. 1–30.</p></div>
+      <div class="head"><div><h1>Determinants</h1><p class="sub">Chapter 1 of Shilov’s <i>Linear Algebra</i>, pages 1–30.</p></div>
       <button class="rate" data-act="stars" aria-label="How stars work"><b>${m.got} ★</b><span class="lvl">${m.pct}% mastered</span><span>of ${m.of} stars <span class="qm">?</span></span></button></div>
       <ol class="path">${nodes}</ol>
       ${OPEN_SECS.some(done) ? '<button class="btn wide" data-act="practice">Practice: mixed puzzles from every Lesson you have done</button>' : ''}
@@ -287,7 +287,7 @@
   function introHTML() {
     const l = lessonOf(intro.sec), c = l.cards[intro.i], last = intro.i === l.cards.length - 1;
     return `<div class="bar"><button class="x" data-act="up" aria-label="Back to the path">✕</button><div class="prog">${l.cards.map((_, i) => `<span class="${i < intro.i ? 'ok' : i === intro.i ? 'now' : ''}"></span>`).join('')}</div><span class="r">§${l.sec}</span></div>
-      <div class="scroll"><div class="tag">Worked example · ${l.title} · Shilov pp. ${l.pages}</div>
+      <div class="scroll"><div class="tag">Worked example · ${l.title} · Shilov, pages ${l.pages}</div>
       <div class="card"><h2>${c.title}</h2><div class="prompt">${c.html}</div>${boardHTML(c.board)}</div></div>
       <div class="dock"><div class="acts">${intro.i ? '<button class="btn" data-act="cardback">Back</button>' : '<button class="btn ghost" data-act="skip">Skip</button>'}
       <button class="btn pri" data-act="${last ? 'go' : 'cardnext'}">${last ? 'Start the puzzles' : 'Next'}</button></div></div>`;
@@ -491,7 +491,7 @@
       <div class="stat"><b>+${d} ★</b><span>${sec ? `${run.sec ? '§' + run.sec : 'These sections'} now ${sec.pct}% mastered` : `${all.pct}% mastered`}</span></div>
       <div class="stat"><b>${Math.max(1, Math.round(run.ms / 60000))} min</b><span>this run</span></div>
       <div class="stat"><b>${S.dueMistakes(state).length + state.mistakes.filter(m => m.due > today()).length}</b><span>in the Mistakes queue</span></div></div>
-      ${run.mode === 'lesson' ? `<p class="sub">To read this part of the book: Shilov §${run.sec}, pp. ${lessonOf(run.sec).pages}.</p>` : ''}
+      ${run.mode === 'lesson' ? `<p class="sub">To read this part of the book: Shilov §${run.sec}, pages ${lessonOf(run.sec).pages}.</p>` : ''}
       <div style="margin-top:20px"><button class="btn pri wide" data-act="up">${base === 'chapter' ? 'Back to the path' : 'Back to the book'}</button></div></div>`;
   }
 
