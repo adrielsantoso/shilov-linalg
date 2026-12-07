@@ -1,7 +1,7 @@
 /* Sign-in with Google and saving across devices, through Supabase. Used only on the public site, when
    js/config.js names a project; inside Claude the game saves to the Claude account instead.
    Every write first reads the account's copy and merges it in (Shilov.mergeStates), so two devices never
-   overwrite each other's progress. Only Start over and Replace write this device's copy as it is. */
+   overwrite each other's progress. Only Start over writes this device's copy as it is. */
 (function (root) {
   'use strict';
   const S = root.Shilov;

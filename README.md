@@ -38,7 +38,7 @@ Then open http://localhost:4410.
 
 - **On the public site,** progress saves in the player's browser. Players can also sign in with Google to keep their progress in their account, on any device.
 - **Inside Claude,** the game saves to the Claude account instead.
-- **Everywhere,** the Backup screen saves and restores a file. Restoring adds the file's progress to yours.
+- **Everywhere,** the Backup screen saves a file and loads one back. Loading always adds the file's progress to yours, so a file can carry progress to another browser or another Google account.
 
 `SECURITY.md` explains how progress is kept private and never lost.
 

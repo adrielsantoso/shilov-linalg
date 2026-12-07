@@ -8,7 +8,7 @@
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const neg = S.html.neg;
 
-  let state = null, view = 'home', base = 'home', run = null, cur = null, intro = null, sheet = null, wipe = false, incoming = null, bkmsg = '', starHelp = false;
+  let state = null, view = 'home', base = 'home', run = null, cur = null, intro = null, sheet = null, wipe = false, bkmsg = '', starHelp = false;
   let downloads = null; // the artifact's file-saving permission, when the page runs on claude.ai
   let db = null, uid = null, where = 'device', writing = false, again = false, timer = null;
   let cloud = null, notice = ''; // cloud: Google sign-in through Supabase, on the public site only
@@ -216,52 +216,47 @@
     const days = S.daysBetween(S.dayKey(new Date(state.lastBackup)), today());
     return 'Last backup: ' + (days === 0 ? 'today' : days === 1 ? 'yesterday' : days + ' days ago');
   }
+  // A save in a few words: its stars, Lessons and Mistakes. Older saves are read as they would load.
   function describe(s) {
+    s = S.migrate(JSON.parse(JSON.stringify(s)));
     const lessons = Object.keys(s.lessons || {}).filter(k => s.lessons[k].done && !/^R/.test(k)).length;
-    const played = Object.keys(s.days || {}).length;
-    const when = s.savedAt ? new Date(s.savedAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : 'never saved';
-    const st = s.skills ? Object.values(s.skills).reduce((n, x) => n + x.stars, 0) : null;
-    return `${st === null ? 'rating ' + Math.round(s.player.r) : st + ' star' + (st === 1 ? '' : 's')}, ${lessons} lesson${lessons === 1 ? '' : 's'} done, ${s.mistakes.length} in the Mistakes queue, ${played} day${played === 1 ? '' : 's'} played, last saved ${when}`;
+    const st = Object.values(s.skills).reduce((n, x) => n + x.stars, 0), mi = s.mistakes.length;
+    return `${st} star${st === 1 ? '' : 's'}, ${lessons} Lesson${lessons === 1 ? '' : 's'} done${mi ? `, ${mi} Mistake${mi === 1 ? '' : 's'} waiting` : ''}`;
   }
   // The phone's share sheet (Drive, Gmail, Files…). Chrome only shares some file types, so the shared copy is a .txt.
   const shareable = () => { try { return !!(navigator.share && navigator.canShare && navigator.canShare({ files: [new File(['{}'], 'x.txt', { type: 'text/plain' })] })); } catch (e) { return false; } };
+  // Backup: one file out, one file in. Loading a file always adds to your progress, so nothing is ever lost.
   function backupHTML() {
-    const canFile = downloads || !inClaude, canShare = shareable(), safe = loadSafety();
-    const now = cloud && cloud.user ? `It already saves to your account (${esc(cloud.name())}), so any computer or phone where you sign in picks it up. A backup file is an extra copy you keep.`
-      : where === 'account' ? 'It already saves to your Claude account, so a new phone signed in to the same account picks it up. A backup file is an extra copy you keep.'
-      : cloud ? 'It saves only in this browser. Sign in on the home screen to keep it in your account, or keep a backup file so you can move it or restore it later.'
-      : 'It saves only on this device. Keep a backup file so you can move it to a new device or restore it later.';
-    return `<div class="bar"><button class="x" data-act="home" aria-label="Back to the path">✕</button><span class="r" style="flex:1;text-align:left">Backup</span></div>
-      <div class="scroll">
-      <div class="card"><h2>Save a copy</h2>
-        <p class="note">Your progress now: ${esc(describe(state))}.</p>
-        <p>${now}</p>
-        <div class="btns">${canShare ? '<button class="btn pri" data-act="share">Share to Drive…</button>' : ''}${canFile ? `<button class="btn${canShare ? '' : ' pri'}" data-act="savefile">Save backup file</button>` : ''}<button class="btn" data-act="copy">Copy as text</button></div>
-        ${canShare ? '<p class="note">Share opens your phone’s share sheet: pick Drive to keep the copy there, or send it anywhere else.</p>' : ''}
-        ${canFile ? '<p class="note">A saved file goes to your Downloads folder. On Android, open the Files app, then Downloads.</p>' : '<p class="note">Saving files isn’t available here. Copy the text and keep it in a note.</p>'}
+    const canFile = downloads || !inClaude, canShare = shareable();
+    let safe = loadSafety();
+    if (safe && S.sameProgress(clean(S.wakeUp(S.mergeStates(state, safe.state))), state)) safe = null; // Undo would add nothing: don't offer it
+    const why = cloud && cloud.user ? `Your progress saves to your account, <b>${esc(cloud.name())}</b>, on every device where you sign in. You only need a file to carry it to a <b>different Google account</b>, or to keep a copy of your own.`
+      : where === 'account' ? 'Your progress saves to your Claude account. You only need a file to carry it somewhere else, such as the game’s website, or to keep a copy of your own.'
+      : cloud ? 'Your progress is only in <b>this browser</b>. Sign in on the home screen to keep it on every device. A file carries it to another browser or phone without signing in.'
+      : 'Your progress is only on <b>this device</b>. A file carries it to another one.';
+    return `<div class="bar"><button class="x" data-act="home" aria-label="Back to the book">✕</button><span class="r" style="flex:1;text-align:left">Backup</span></div>
+      <div class="scroll bk">
+      <p class="lead">${why}</p>
+      <p class="now">You have ${esc(describe(state))}.</p>
+      <div class="two">
+        <div class="card"><h2>Save a file</h2><p class="note">${canFile ? 'A small file of your progress, saved to Downloads.' : 'Files can’t be saved here. Open the game at shilov-psi.vercel.app to save one.'}</p>
+          <div class="btns">${canFile ? '<button class="btn pri" data-act="savefile">Save backup file</button>' : ''}${canShare ? '<button class="btn" data-act="share">Share…</button>' : ''}</div></div>
+        <div class="card"><h2>Load a file</h2><p class="note">Adds the file’s progress to yours. Nothing is lost: you keep the most stars of each puzzle and every Lesson done in either.</p>
+          <div class="btns"><label class="btn" for="file">Choose backup file</label><input type="file" id="file" accept=".json,.txt,application/json,text/plain" hidden></div></div>
       </div>
-      <div class="card"><h2>Restore</h2>
-        <p class="note">Pick a backup file, or paste a copied backup, for example one saved from the game in Claude. You’ll see what’s in it before anything changes. To pick one from Drive, open the menu (☰) in the file picker and choose Drive.</p>
-        <div class="btns"><label class="btn" for="file">Choose backup file</label><input type="file" id="file" hidden></div>
-        <textarea id="paste" aria-label="Paste a copied backup" placeholder="…or paste a copied backup here"></textarea>
-        <div class="btns"><button class="btn" data-act="readpaste">Check pasted text</button></div>
-        ${incoming ? `<div class="confirm"><p><b>This backup:</b> ${esc(describe(incoming))}.</p><p><b>Your progress now:</b> ${esc(describe(state))}.</p>
-          <p class="note"><b>Add to my progress</b> keeps everything from both: the most stars of each skill, every finished Lesson. <b>Replace</b> keeps only the backup${signedIn() ? ', here and in your account' : ''}.</p>
-          <div class="btns"><button class="btn pri" data-act="restore">Add to my progress</button><button class="btn ghost" data-act="replace">Replace my progress</button><button class="btn ghost" data-act="cancelrestore">Cancel</button></div></div>` : ''}
-      </div>
-      <p class="note" id="bkmsg" role="status">${esc(bkmsg)}</p>
-      ${safe ? `<div class="card"><h2>Safety copy</h2><p class="note">Kept automatically on this device ${esc(new Date(safe.at).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }))}, ${esc(safe.why)}: ${esc(describe(safe.state))}.</p>
-        <div class="btns"><button class="btn" data-act="safety">Add it to my progress</button></div></div>` : ''}
-      <div class="card"><h2>Start over</h2><p class="note">Erases all progress${signedIn() ? ' on this device and in your account' : ' on this device'}. A safety copy stays on this device, but save a backup file too.</p>
+      <p class="note msg" id="bkmsg" role="status">${bkmsg}</p>
+      ${safe ? `<div class="card"><h2>Earlier progress</h2><p class="note">This device kept a copy ${esc(safe.why)}, on ${esc(new Date(safe.at).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }))}: ${esc(describe(safe.state))}.</p>
+        <div class="btns"><button class="btn" data-act="safety">Add it back</button></div></div>` : ''}
+      <div class="card"><h2>Start over</h2><p class="note">Erases your progress${signedIn() ? ' here and in your account' : ''}. Save a file first if you might want it back.</p>
         <button class="btn ghost" data-act="wipe">${wipe ? 'Press again to erase everything' : 'Start over'}</button></div>
       </div>`;
   }
   function saveFile() {
     const filename = 'shilov-backup-' + today() + '.json', data = JSON.stringify(state);
-    const ok = () => { state.lastBackup = Date.now(); save(); bkmsg = 'Saved ' + filename + ' to your Downloads folder.'; render(); };
+    const ok = () => { state.lastBackup = Date.now(); save(); bkmsg = 'Saved <b>' + filename + '</b> to Downloads.'; render(); };
     if (downloads) {
       downloads.save({ filename, data }).then(ok, e => {
-        bkmsg = e && e.code === 'declined' ? 'Not saved.' : e && e.code === 'host_unavailable' ? 'This app can’t save files. Use Copy as text, or open the page in a browser.' : 'Saving didn’t work here. Use Copy as text instead.';
+        bkmsg = e && e.code === 'declined' ? 'Not saved.' : 'Saving didn’t work here. Open the game at shilov-psi.vercel.app to save a file.';
         render();
       });
       return;
@@ -276,18 +271,24 @@
     const filename = 'shilov-backup-' + today() + '.txt';
     const file = new File([JSON.stringify(state)], filename, { type: 'text/plain' });
     navigator.share({ files: [file], title: filename }).then(() => {
-      state.lastBackup = Date.now(); save(); bkmsg = 'Shared ' + filename + '.'; render();
+      state.lastBackup = Date.now(); save(); bkmsg = 'Shared <b>' + filename + '</b>.'; render();
     }, e => {
       if (e && e.name === 'AbortError') return; // the player closed the share sheet
-      bkmsg = 'Sharing isn’t allowed here. Use Save backup file, then share that file from your Files app.'; render();
+      bkmsg = 'Sharing isn’t allowed here. Use Save backup file instead.'; render();
     });
   }
-  function takeIncoming(text) {
-    try { const s = JSON.parse(text); if (!S.validState(s)) throw 0; incoming = s; bkmsg = ''; }
-    catch (e) { incoming = null; bkmsg = 'That isn’t a backup of this game.'; }
+  // A chosen file is added at once: merging loses nothing, and a safety copy is kept first all the same.
+  function loadFile(text) {
+    let s = null;
+    try { s = JSON.parse(text); if (!S.validState(s)) s = null; } catch (e) { s = null; }
+    if (!s) bkmsg = 'That file isn’t a backup of this game.';
+    else {
+      const next = clean(S.wakeUp(S.mergeStates(state, s)));
+      if (S.sameProgress(next, state)) bkmsg = 'Nothing new in that file: you already have everything in it.';
+      else { keepSafety('before a backup file was added'); state = next; save(); bkmsg = `Added. You now have ${esc(describe(state))}.`; }
+    }
     render();
-    const el = app.querySelector('.confirm') || document.getElementById('bkmsg');
-    if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    const el = document.getElementById('bkmsg'); if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' });
   }
 
   // ---------- worked examples ----------
@@ -520,7 +521,7 @@
     if (act === 'stars') { starHelp = true; return render(); }
     if (act === 'closestars') { starHelp = false; return render(); }
     if (act === 'home' || act === 'chapter' || act === 'up') {
-      view = base = act === 'up' ? base : act; run = null; cur = null; sheet = null; wipe = false; incoming = null; bkmsg = '';
+      view = base = act === 'up' ? base : act; run = null; cur = null; sheet = null; wipe = false; bkmsg = '';
       return render();
     }
     if (act === 'review') return startRun('review', null, S.REVIEWS.find(r => r.id === b.dataset.id));
@@ -530,34 +531,13 @@
     if (act === 'skip' || act === 'go') return startRun('lesson', intro.sec);
     if (act === 'practice') return startRun('practice', null);
     if (act === 'mistakes') return startRun('mistakes', null);
-    if (act === 'backup') { view = 'backup'; wipe = false; incoming = null; bkmsg = ''; return render(); }
+    if (act === 'backup') { view = 'backup'; wipe = false; bkmsg = ''; return render(); }
     if (act === 'savefile') return saveFile();
     if (act === 'share') return shareFile();
-    if (act === 'copy') {
-      const txt = JSON.stringify(state);
-      Promise.resolve().then(() => navigator.clipboard.writeText(txt)).then(() => { state.lastBackup = Date.now(); save(); bkmsg = 'Copied. Paste it into a note to keep it.'; render(); },
-        () => { bkmsg = 'Couldn’t copy automatically. The text is in the box: select it and copy.'; render(); const ta = document.getElementById('paste'); ta.value = txt; ta.select(); });
-      return;
-    }
-    if (act === 'readpaste') return takeIncoming(document.getElementById('paste').value);
-    if (act === 'cancelrestore') { incoming = null; return render(); }
-    if (act === 'restore') {
-      if (!incoming) return;
-      keepSafety('before a backup was added');
-      state = clean(S.wakeUp(S.mergeStates(state, incoming))); incoming = null; save();
-      bkmsg = 'Added the backup to your progress.'; return render();
-    }
-    if (act === 'replace') {
-      if (!incoming) return;
-      keepSafety('before a backup replaced it');
-      state = clean(S.wakeUp(JSON.parse(JSON.stringify(incoming)))); incoming = null; save();
-      if (cloud && cloud.user) cloud.flush(true);
-      bkmsg = 'Replaced your progress with the backup.'; return render();
-    }
     if (act === 'safety') {
       const safe = loadSafety(); if (!safe) return;
       state = clean(S.wakeUp(S.mergeStates(state, safe.state))); save();
-      bkmsg = 'Added the safety copy to your progress.'; return render();
+      bkmsg = `Added it back. You now have ${esc(describe(state))}.`; return render();
     }
     if (act === 'signin') { if (cloud) cloud.signIn(); return; }
     if (act === 'signout') {
@@ -574,7 +554,7 @@
     if (act === 'wipe') {
       if (wipe) {
         keepSafety('before Start over');
-        state = Object.assign(S.freshState(), { lastBackup: state.lastBackup }); save(); wipe = false; bkmsg = 'Progress erased. A safety copy is on the Backup screen.';
+        state = Object.assign(S.freshState(), { lastBackup: state.lastBackup }); save(); wipe = false; bkmsg = 'Progress erased. Earlier progress, below, can bring it back.';
         if (cloud && cloud.user) cloud.flush(true);
       }
       else wipe = true;
@@ -633,7 +613,8 @@
   });
   app.addEventListener('change', e => {
     if (e.target.id !== 'file' || !e.target.files[0]) return;
-    e.target.files[0].text().then(takeIncoming, () => { bkmsg = 'Couldn’t read that file.'; render(); });
+    const f = e.target.files[0]; e.target.value = ''; // so the same file can be chosen again
+    f.text().then(loadFile, () => { bkmsg = 'Couldn’t read that file.'; render(); });
   });
   document.addEventListener('keydown', e => {
     if (starHelp) { if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); starHelp = false; render(); } return; }

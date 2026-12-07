@@ -12,12 +12,12 @@ The game keeps one thing about a player: their progress (stars, finished Lessons
 ## Never losing progress
 
 - **Saving merges, never overwrites.** Every save to the account first reads the account's copy and combines the two. The most stars of each skill win, a Lesson finished anywhere counts, and Mistakes cleared on any device stay cleared. Two devices can't overwrite each other, and the order they save in doesn't matter. `test/sync.test.js` checks this.
-- **Two actions replace instead of merging:** Start over, and Replace on the Backup screen. Both ask first.
+- **One action replaces instead of merging:** Start over. It asks first.
 - **A safety copy.** Before anything replaces or erases progress, the game keeps the old progress on the device. That covers a merge from the account, a restore, Start over and signing out. The Backup screen offers to add it back. It is offered only to the account it came from.
 - **A browser shared between people.** The game remembers which account a browser's progress belongs to. If a different account signs in, the earlier progress is set aside, never merged into the new account.
 - **Signing out saves first.** If the account can't be reached, the player stays signed in and is told so.
 - **Offline.** Progress keeps saving in the browser and is sent when the connection returns.
-- **Backup files** still work for everyone. Restoring one adds it to the player's progress unless they choose Replace.
+- **Backup files** still work for everyone. Loading one always adds it to the player's progress; there is no way to overwrite progress with a file.
 - **Free Supabase projects pause** after a week with no visits. Progress is kept. Until the owner restores the project in the Supabase dashboard, the game saves in the browser and merges when it can reach the account again.
 
 ## The site
