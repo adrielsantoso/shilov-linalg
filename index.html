@@ -356,6 +356,13 @@ button.cell:hover{background:#0000000d}
 .note{font-size:14px;color:var(--mute)}
 .bkrow{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:10px 0 0;font-size:15px;color:var(--mute)}
 .btns{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}
+/* The hover glow is the colour of your prestige (set on <html> as data-prestige). Green gems glow in the
+   blue-green of the ticks and mastery bars. */
+:root{--glow:var(--pen2)}
+[data-prestige=stone]{--glow:#9a9da6}[data-prestige=bronze]{--glow:#c98a58}[data-prestige=silver]{--glow:#e4e7ee}[data-prestige=gold]{--glow:#ffc845}
+[data-prestige=diamond]{--glow:#67e8f9}[data-prestige=emerald],[data-prestige=jade]{--glow:var(--ok)}[data-prestige=ruby]{--glow:#ff4d6a}
+[data-prestige=sapphire]{--glow:#4d86ff}[data-prestige=amethyst]{--glow:#b45be6}[data-prestige=topaz]{--glow:var(--or3)}[data-prestige=crystal]{--glow:#9fe8ff}
+[data-prestige=obsidian]{--glow:#b9a9ff}[data-prestige=onyx]{--glow:#c9ccd4}[data-prestige=pearl]{--glow:#f4efe1}[data-prestige=rainbow]{--glow:#9d7bff}
 /* Press or read: anything you can press wears the chapter ring's outline (2px, --line) and glows under the
    pointer; cards you only read have a fill and no outline. The logo is a framed Home button like the rest. */
 .panel,.card,.stat,.today{border-color:transparent}
@@ -370,7 +377,7 @@ button.cell:hover{background:#0000000d}
 .ring,.btn,.pill,.avbtn,.gbtn,.pcard,.opt,.key,.x,.seg,.kstep,.brand,.lines button,.placed button,.pool button{transition:border-color .15s,box-shadow .15s}
 @media (hover:hover){
   .brand:hover,.panel.pcard:hover,.btn:not(:disabled):hover,.pill:hover,.avbtn:hover,.gbtn:hover,.opt:hover,.key:hover,.x:hover,.seg:hover,.kstep:hover,
-  .lines button:hover,.placed button:hover,.pool button:hover,.node>button:hover .ring{border-color:var(--pen2);box-shadow:0 0 0 4px color-mix(in srgb,var(--pen) 18%,transparent),0 0 16px color-mix(in srgb,var(--pen) 30%,transparent)}
+  .lines button:hover,.placed button:hover,.pool button:hover,.node>button:hover .ring{border-color:var(--glow);box-shadow:0 0 0 4px color-mix(in srgb,var(--glow) 20%,transparent),0 0 16px color-mix(in srgb,var(--glow) 35%,transparent)}
   .kicker button:hover,.bar .r:hover{text-decoration:underline}
 }
 @media (prefers-reduced-motion:reduce){.ring,.btn,.pill,.avbtn,.gbtn,.pcard,.opt,.key,.x,.seg,.kstep,.brand,.lines button,.placed button,.pool button{transition:none}}
@@ -379,10 +386,10 @@ button.cell:hover{background:#0000000d}
 </head>
 <body>
 <div id="app"><p style="padding:40px 0;color:#a4a7ae">Loading the puzzles…</p></div>
-<script src="js/core.js?v=36"></script>
-<script src="js/content.js?v=36"></script>
-<script src="js/config.js?v=36"></script>
-<script src="js/cloud.js?v=36"></script>
-<script src="js/ui.js?v=36"></script>
+<script src="js/core.js?v=37"></script>
+<script src="js/content.js?v=37"></script>
+<script src="js/config.js?v=37"></script>
+<script src="js/cloud.js?v=37"></script>
+<script src="js/ui.js?v=37"></script>
 </body>
 </html>

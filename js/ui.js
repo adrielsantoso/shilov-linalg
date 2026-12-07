@@ -620,6 +620,7 @@
     const inRun = view === 'puzzle' || view === 'intro';
     const body = { home: homeHTML, chapter: chapterHTML, backup: backupHTML, account: accountHTML, intro: introHTML, puzzle: puzzleHTML }[view] || summaryHTML;
     app.className = inRun ? 'inrun' : 'page';
+    document.documentElement.dataset.prestige = tier(); // the hover glow takes the colour of your prestige
     app.innerHTML = (inRun ? '' : topHTML()) + body();
     if (starHelp) app.insertAdjacentHTML('beforeend', starHelpHTML());
     const qr = document.getElementById('qr'); if (qr && acct && acct.enroll) qr.src = acct.enroll.qr; // a data: URL, set directly rather than quoted into HTML
