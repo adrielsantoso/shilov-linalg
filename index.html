@@ -152,9 +152,14 @@ h2{font:600 26px/1.15 var(--math);margin:0 0 8px}
 [data-tier]{color:var(--tc)!important}[data-bg]{background:var(--tc)!important}
 [data-tier=stone],[data-bg=stone]{--tc:#a7a9b0}[data-tier=bronze],[data-bg=bronze]{--tc:#d69462}[data-tier=silver],[data-bg=silver]{--tc:#e4e7ee}[data-tier=gold],[data-bg=gold]{--tc:#ffc845}
 [data-tier=diamond],[data-bg=diamond]{--tc:#67e8f9}[data-tier=emerald],[data-bg=emerald]{--tc:#4ade80}[data-tier=sapphire],[data-bg=sapphire]{--tc:#4f8df7}[data-tier=ruby],[data-bg=ruby]{--tc:#f43f5e}
-[data-tier=crystal],[data-bg=crystal]{--tc:#f9a8d4}[data-tier=opal],[data-bg=opal]{--tc:#b4c0ff}[data-tier=amethyst],[data-bg=amethyst]{--tc:#b06cff}[data-tier=obsidian],[data-bg=obsidian]{--tc:#3b2f5c}[data-tier=obsidian]{-webkit-text-stroke:.6px #e4dcff;text-shadow:0 0 2px #d9ceff,0 0 6px #b9a9ffaa,0 0 14px #9d86ff66}.av[data-bg=obsidian]{color:#e6e1f5}
+[data-tier=amethyst],[data-bg=amethyst]{--tc:#b06cff}[data-tier=obsidian],[data-bg=obsidian]{--tc:#3b2f5c}[data-tier=obsidian]{-webkit-text-stroke:.6px #e4dcff;text-shadow:0 0 2px #d9ceff,0 0 6px #b9a9ffaa,0 0 14px #9d86ff66}.av[data-bg=obsidian]{color:#e6e1f5}
 [data-tier=topaz],[data-bg=topaz]{--tc:#ffa94d}[data-tier=jade],[data-bg=jade]{--tc:#2fbf9a}[data-tier=onyx],[data-bg=onyx]{--tc:#c9ccd4}[data-tier=pearl],[data-bg=pearl]{--tc:#f4efe1}
 [data-tier=rainbow]{background:linear-gradient(90deg,#ff5f5f,#ffb347,#ffe75c,#5ce68a,#5cc8ff,#9d7bff,#ff7ad9);-webkit-background-clip:text;background-clip:text;color:transparent!important}
+/* Crystal: icy and prismatic, catching a little pink and violet. Nebula: magenta to violet to deep blue, glowing. */
+[data-tier=crystal]{background:linear-gradient(135deg,#f4feff 8%,#9fe8ff 38%,#c8b6ff 62%,#ffd1f1 88%);-webkit-background-clip:text;background-clip:text;color:transparent!important;filter:drop-shadow(0 0 4px #bff3ff99)}
+[data-bg=crystal]{background:linear-gradient(135deg,#f4feff,#9fe8ff 40%,#c8b6ff 65%,#ffd1f1)!important}
+[data-tier=nebula]{background:linear-gradient(120deg,#ff4fd8 22%,#8b5cff 50%,#22b8ff 78%);-webkit-background-clip:text;background-clip:text;color:transparent!important;filter:drop-shadow(0 0 5px #c45cffaa)}
+[data-bg=nebula]{background:linear-gradient(120deg,#ff4fd8,#8b5cff 50%,#22b8ff)!important}
 [data-bg=rainbow]{background:linear-gradient(90deg,#ff5f5f,#ffb347,#ffe75c,#5ce68a,#5cc8ff,#9d7bff,#ff7ad9)!important}
 .pres{margin:0 0 14px;padding:12px 14px;border:1px solid var(--line);border-radius:14px}
 .pres .pnow{display:flex;align-items:baseline;gap:12px}.pres .pnow .big{font:600 30px/1 var(--math)}.pres .pnow span{color:var(--mute)}
@@ -343,10 +348,10 @@ button.cell:hover{background:#0000000d}
 </head>
 <body>
 <div id="app"><p style="padding:40px 0;color:#a4a7ae">Loading the puzzles…</p></div>
-<script src="js/core.js?v=27"></script>
-<script src="js/content.js?v=27"></script>
-<script src="js/config.js?v=27"></script>
-<script src="js/cloud.js?v=27"></script>
-<script src="js/ui.js?v=27"></script>
+<script src="js/core.js?v=28"></script>
+<script src="js/content.js?v=28"></script>
+<script src="js/config.js?v=28"></script>
+<script src="js/cloud.js?v=28"></script>
+<script src="js/ui.js?v=28"></script>
 </body>
 </html>

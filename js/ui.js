@@ -235,7 +235,7 @@
   /* Prestige: the colour of all your stars, set by how many you have in the whole book. Stone, Bronze at 50,
      Silver at 100, Gold at 200, then a new one every 200 stars, up to Rainbow at the last multiple of 200 the
      whole book can reach (estimated from the chapters built so far, so it grows as chapters are added). */
-  const GEMS = ['Diamond', 'Emerald', 'Ruby', 'Sapphire', 'Amethyst', 'Crystal', 'Opal', 'Obsidian', 'Topaz', 'Jade', 'Onyx', 'Pearl'];
+  const GEMS = ['Diamond', 'Emerald', 'Ruby', 'Sapphire', 'Amethyst', 'Crystal', 'Nebula', 'Obsidian', 'Topaz', 'Jade', 'Onyx', 'Pearl'];
   function prestiges() {
     const chapters = new Set(builtKinds().map(k => k.sec.split('.')[0])).size || 1;
     const cap = Math.max(400, Math.floor(S.mastery(state, builtKinds()).of / chapters * CHAPTERS.length / 200) * 200);
