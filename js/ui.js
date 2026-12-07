@@ -105,6 +105,7 @@
     if (!!(cloud && cloud.needsCode) !== !!document.getElementById('code2')) return render();
     if (view === 'account' && !(cloud && cloud.user)) { view = 'home'; return render(); }
   }
+  const CARET = '<svg class="caret" viewBox="0 0 10 6" aria-hidden="true"><path d="M0 0h10L5 6z" fill="currentColor"/></svg>'; // marks every button that opens a popup or menu
   const initials = n => (n || '?').split(/[\s@._-]+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('');
   const G = '<svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="currentColor" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="currentColor" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="currentColor" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>';
   function meHTML() {
@@ -113,7 +114,7 @@
     if (!cloud.user) return `<button class="gbtn" data-act="signin">${G}<span class="long">Continue with Google</span><span class="short">Sign in</span></button>`;
     const nm = cloud.name(), st = notice ? 'note' : cloud.status === 'saving' ? 'saving' : cloud.status === 'error' ? 'err' : 'ok';
     const sync = notice || { saving: 'Saving…', err: 'Offline. Progress is safe in this browser and saves when you’re back.', ok: 'Progress saved to your account', note: '' }[st];
-    return `<button class="avbtn" data-act="menu" aria-haspopup="menu" aria-expanded="${menu}" aria-label="Account: ${esc(nm)}"><span class="av" data-bg="${tier()}">${esc(initials(nm))}</span><span class="nm">${esc(nm.split(' ')[0])}</span><span class="caret" aria-hidden="true">▾</span></button>
+    return `<button class="avbtn" data-act="menu" aria-haspopup="menu" aria-expanded="${menu}" aria-label="Account: ${esc(nm)}"><span class="av" data-bg="${tier()}">${esc(initials(nm))}</span><span class="nm">${esc(nm.split(' ')[0])}</span>${CARET}</button>
       ${menu ? `<div class="menu" role="menu"><div class="who"><span class="av" data-bg="${tier()}">${esc(initials(nm))}</span><span><b>${esc(nm)}</b><small>${esc(cloud.email())}</small></span></div>
         <p class="sync ${st}">${esc(sync)}</p><hr>
         <button role="menuitem" data-act="account">Account and security</button>
@@ -125,7 +126,7 @@
     return `<header class="top"><div class="topin">
       <button class="brand" data-act="home" aria-label="Shilov Puzzles: the book" title="Home: the book"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.6" class="on"/><rect x="12.5" y="4" width="7" height="7" rx="1.6"/><rect x="21" y="4" width="7" height="7" rx="1.6"/><rect x="4" y="12.5" width="7" height="7" rx="1.6"/><rect x="12.5" y="12.5" width="7" height="7" rx="1.6" class="on"/><rect x="21" y="12.5" width="7" height="7" rx="1.6"/><rect x="4" y="21" width="7" height="7" rx="1.6"/><rect x="12.5" y="21" width="7" height="7" rx="1.6"/><rect x="21" y="21" width="7" height="7" rx="1.6" class="on"/></svg><span class="bt">Shilov Puzzles</span></button>
       ${crumb ? `<span class="crumb" aria-hidden="true">›</span><span class="crumb">${crumb}</span>` : ''}<span class="grow"></span>
-      <button class="pill" data-act="stars" aria-label="${p.got} stars, ${p.now.name} prestige. How stars work"><b data-tier="${p.now.id}"><i>★</i>${p.got}</b><span>${p.now.name}</span></button>
+      <button class="pill" data-act="stars" aria-haspopup="dialog" aria-label="${p.got} stars, ${p.now.name} prestige. How stars work"><b data-tier="${p.now.id}"><i>★</i>${p.got}</b><span>${p.now.name}</span>${CARET}</button>
       <div class="me" id="me">${meHTML()}</div></div></header>`;
   }
   // Two-step sign-in, at the door: Google said yes; now the code from the authenticator app.
@@ -295,20 +296,21 @@
       const bar = m ? `<span class="mbar" title="${m.got} of ${m.of} stars"><i style="width:${m.pct}%"></i></span>` : '';
       const inner = `<span class="ring">${ring}</span><span><span class="tl"><span class="t">${title}</span>${m ? starTag(m) : ''}</span><span class="pp">${pp}</span>${bar}</span><span class="st">${label}</span>`;
       return `<li class="node ${st}">${btn ? `<button ${btn}>${inner}</button>` : `<div>${inner}</div>`}</li>`;
+
     };
     const lessonNode = l => {
       const st = l.later ? 'later' : done(l.sec) ? 'done' : l.sec === nextSec ? 'next' : unlocked(l.sec) ? 'open' : 'locked';
-      const label = { later: 'Not built yet', done: 'Play again', next: 'Start', open: 'Open', locked: 'Locked' }[st];
+      const label = { later: 'Not built yet', done: 'Play again', next: 'Start', open: 'Open', locked: 'Locked' + CARET }[st];
       const can = st === 'done' || st === 'next' || st === 'open';
       // A locked stop opens the path rules, so it says why it is locked and what opens it.
-      return node(st, l.sec, l.title, `Pages ${l.pages}`, l.later ? null : S.mastery(state, secKinds(l.sec)), label, can ? `data-act="lesson" data-sec="${l.sec}"` : st === 'locked' ? 'data-act="path"' : '');
+      return node(st, l.sec, l.title, `Pages ${l.pages}`, l.later ? null : S.mastery(state, secKinds(l.sec)), label, can ? `data-act="lesson" data-sec="${l.sec}"` : st === 'locked' ? 'data-act="path" aria-haspopup="dialog"' : '');
     };
     // A review has no stars of its own, so its stop shows none: the unit's header carries them.
     const reviewNode = r => {
       const rs = done(r.id) ? 'done' : ns && ns.review === r ? 'next' : reviewOpen(r) ? 'open' : 'locked';
       const pp = r.type === 'chapter' ? 'Mixed puzzles from the whole chapter' : `Mixed puzzles from §${r.covers[0]}–§${r.covers[r.covers.length - 1]}`;
       return node('review ' + r.type + ' ' + rs, r.type === 'chapter' ? '★' : '↻', r.title, pp, null,
-        { done: 'Play again', next: 'Start', open: 'Open', locked: 'Locked' }[rs], rs === 'locked' ? 'data-act="path"' : `data-act="review" data-id="${r.id}"`);
+        { done: 'Play again', next: 'Start', open: 'Open', locked: 'Locked' + CARET }[rs], rs === 'locked' ? 'data-act="path" aria-haspopup="dialog"' : `data-act="review" data-id="${r.id}"`);
     };
     // The path in units: a header with the unit's stars, then its Lessons and its Unit review on their own line.
     const group = (head, lessons, r, m, live, fin) => `<section class="ugroup${live ? '' : ' dim'}"><h2 class="uh"><b>${head}</b>${fin ? '<span class="ok">✓ Done</span>' : ''}<i class="rule"></i>${m ? starTag(m) : ''}</h2>
@@ -329,7 +331,7 @@
       <header class="ph"><p class="kicker"><button data-act="home">The book</button> › Chapter 1</p><h1>Determinants</h1><p class="sub">Shilov’s <i>Linear Algebra</i>, pages 1–30.</p></header>
       <section class="mainc">${nodes}</section>
       <aside class="side"><div class="panel chap"><b class="n">${doneN}<small> of ${OPEN_SECS.length}</small></b><span class="note">Lessons done</span><span class="dots" aria-hidden="true">${dots}</span>${go}
-        <button class="howp" data-act="path"><span class="qm" aria-hidden="true">?</span>How the path opens up</button></div>
+        <button class="howp" data-act="path" aria-haspopup="dialog">How the path opens up${CARET}</button></div>
         <div class="panel"><span class="ptl">This chapter’s stars</span>${starTag(m)}<span class="mbar"><i style="width:${m.pct}%"></i></span><span class="note">${m.pct}% mastered</span></div>
         ${OPEN_SECS.some(done) ? '<button class="btn wide" data-act="practice">Practice: mixed puzzles from every Lesson you have done</button>' : ''}
       </aside></div></div></div>`;
@@ -532,7 +534,7 @@
     const marks = cur.marks, inst = cur.inst, scratch = inst.board && inst.board.scratch;
     const prog = run.slots.map((_, i) => `<span class="${i < run.results.length ? ({ 1: 'ok', 0.5: 'half', 0: 'no' }[run.results[i]] || 'no') : i === run.i ? 'now' : ''}"></span>`).join('');
     const board = inst.input.type === 'rooks' ? '' : boardHTML(inst.board, { tap: scratch, marks });
-    return `<div class="bar"><button class="x" data-act="up" aria-label="Leave" title="Leave">✕</button><div class="prog">${prog}</div><button class="r stars" data-tier="${tier()}" data-act="stars" aria-label="${S.stars(state, cur.kind)} of ${cur.kind.levels} stars. How stars work">${starRow(cur.kind)}</button></div>
+    return `<div class="bar"><button class="x" data-act="up" aria-label="Leave" title="Leave">✕</button><div class="prog">${prog}</div><button class="r stars" data-act="stars" aria-haspopup="dialog" aria-label="${S.stars(state, cur.kind)} of ${cur.kind.levels} stars. How stars work"><span data-tier="${tier()}">${starRow(cur.kind)}</span>${CARET}</button></div>
       <div class="stage"><div class="scroll"><div class="q"><div class="tag">${tagHTML()}</div><div class="prompt">${inst.prompt}</div>
       ${cur.hinted ? `<div class="hintbox">${inst.hint}</div>` : ''}${board}${widgetHTML()}</div></div>
       ${dockHTML()}</div>${leaving ? leaveHTML() : sheet ? sheetHTML() : ''}`;
