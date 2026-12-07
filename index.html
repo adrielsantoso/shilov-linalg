@@ -82,7 +82,7 @@ h1.pt{font-size:clamp(32px,6vw,42px);margin:0 0 16px}
 
 /* pop-ups: the sign-in code */
 .modal{position:fixed;inset:0;z-index:9;display:grid;place-items:center;background:#000b;padding:16px}
-.modal .in{width:100%;max-width:420px;background:var(--desk2);border:1px solid var(--line);border-radius:18px;padding:22px}
+.modal .in{width:100%;max-width:420px;background:var(--desk2);border:1px solid var(--line);border-radius:18px;padding:30px}
 .modal h3{font:600 26px var(--math);margin:0 0 8px}
 .modal .row{display:flex;gap:10px;margin-top:6px}.modal .row .btn{flex:1}
 input.code{width:100%;height:56px;margin-top:6px;font:600 28px/1 var(--math);letter-spacing:.35em;text-align:center;background:var(--desk);color:var(--ink);border:2px solid var(--line);border-radius:12px}
@@ -114,7 +114,6 @@ input.code:focus{border-color:var(--glow);outline:none}
   .stage>.dock{width:380px;flex:none;border-top:0;border-left:1px solid var(--line);padding:24px;overflow-y:auto;background:var(--desk2)}
   .stage>.dock .key{height:52px}
   .sheet{top:0;align-items:center;background:#000a;padding:24px}
-  .sheet .in{max-width:600px;border-radius:18px;border:1px solid var(--line);border-top-width:3px;max-height:86vh;padding:22px 24px}
 }
 h1{font:600 clamp(34px,8vw,46px)/1.05 var(--math);letter-spacing:-.02em;margin:0;text-wrap:balance}
 h2{font:600 26px/1.15 var(--math);margin:0 0 8px}
@@ -165,7 +164,7 @@ h2{font:600 26px/1.15 var(--math);margin:0 0 8px}
 .pres .meter{display:block;height:8px;border-radius:4px;background:var(--line);overflow:hidden}.pres .meter span{display:block;height:100%;border-radius:4px;background:var(--ink)}
 .pres .ladder{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;margin-top:14px}
 .pres .ladder span{display:flex;flex-direction:column;align-items:center;opacity:.45}.pres .ladder span.past,.pres .ladder span.on{opacity:1}
-.pres .ladder b{font:600 clamp(18px,6vw,27px)/1.35 var(--math)}.pres .ladder small i{font-style:normal}.pres .ladder .short{display:none}
+.pres .ladder b{font:600 clamp(16px,5vw,23px)/1.35 var(--math)}.pres .ladder small i{font-style:normal}.pres .ladder .short{display:none}
 @media (max-width:620px){.pres .ladder .long{display:none}.pres .ladder .short{display:inline}.pres .ladder small{font-size:12px}}.pres .ladder small{font-size:13px;color:var(--mute);white-space:nowrap}
 .pres .ladder span.on b{transform:scale(1.25)}.pres .ladder span.on small{color:var(--ink);font-weight:700}
 .rate .qm{display:inline-grid;place-items:center;width:18px;height:18px;margin-left:4px;border:1px solid var(--line);border-radius:50%;font-size:12px;vertical-align:1px}
@@ -350,7 +349,7 @@ button.cell:hover{background:#0000000d}
 
 /* sheet */
 .sheet{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;justify-content:center;background:linear-gradient(transparent,#0008 30%);padding-top:40px}
-.sheet .in{width:100%;max-width:560px;max-height:78svh;overflow-y:auto;background:var(--desk2);border-top:3px solid var(--line);border-radius:18px 18px 0 0;padding:18px max(16px,env(safe-area-inset-left)) max(16px,env(safe-area-inset-bottom));animation:up .22s ease-out}
+.sheet .in{width:100%;max-width:560px;max-height:78svh;overflow-y:auto;background:var(--desk2);border-top:3px solid var(--line);border-radius:18px 18px 0 0;padding:24px max(24px,env(safe-area-inset-left)) max(22px,env(safe-area-inset-bottom));animation:up .22s ease-out}
 .sheet.good .in{border-top-color:var(--ok)}.sheet.bad .in{border-top-color:var(--pen)}.sheet.mid .in{border-top-color:var(--warn)}
 .sheet h3{font:600 24px var(--math);margin:0 0 6px}
 .sheet .delta{float:right;font:600 20px var(--math)}
@@ -365,6 +364,8 @@ button.cell:hover{background:#0000000d}
 .walk li.off{color:var(--pen2)}
 .line{font:400 19px/1.6 var(--math);margin:8px 0}
 @keyframes up{from{transform:translateY(30px);opacity:0}}
+/* the desktop dialog, after the phone sheet above so it wins */
+@media (min-width:960px){.sheet .in{max-width:620px;border-radius:18px;border:1px solid var(--line);border-top-width:3px;max-height:86vh;padding:30px 38px 28px}}
 @media (prefers-reduced-motion:reduce){.sheet .in{animation:none}.tile{transition:none}}
 
 /* cards */
@@ -404,10 +405,10 @@ button.cell:hover{background:#0000000d}
 </head>
 <body>
 <div id="app"><p style="padding:40px 0;color:#a4a7ae">Loading the puzzles…</p></div>
-<script src="js/core.js?v=50"></script>
-<script src="js/content.js?v=50"></script>
-<script src="js/config.js?v=50"></script>
-<script src="js/cloud.js?v=50"></script>
-<script src="js/ui.js?v=50"></script>
+<script src="js/core.js?v=51"></script>
+<script src="js/content.js?v=51"></script>
+<script src="js/config.js?v=51"></script>
+<script src="js/cloud.js?v=51"></script>
+<script src="js/ui.js?v=51"></script>
 </body>
 </html>
