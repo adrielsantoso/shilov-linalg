@@ -296,20 +296,29 @@
       const inner = `<span class="ring">${ring}</span><span><span class="tl"><span class="t">${title}</span>${m ? starTag(m) : ''}</span><span class="pp">${pp}</span>${bar}</span><span class="st">${label}</span>`;
       return `<li class="node ${st}">${btn ? `<button ${btn}>${inner}</button>` : `<div>${inner}</div>`}</li>`;
     };
-    const nodes = S.LESSONS.map(l => {
+    const lessonNode = l => {
       const st = l.later ? 'later' : done(l.sec) ? 'done' : l.sec === nextSec ? 'next' : unlocked(l.sec) ? 'open' : 'locked';
       const label = { later: 'Not built yet', done: 'Play again', next: 'Start', open: 'Open', locked: 'Locked' }[st];
       const can = st === 'done' || st === 'next' || st === 'open';
       // A locked stop opens the path rules, so it says why it is locked and what opens it.
-      let out = node(st, l.sec, l.title, `Pages ${l.pages}`, l.later ? null : S.mastery(state, secKinds(l.sec)), label, can ? `data-act="lesson" data-sec="${l.sec}"` : st === 'locked' ? 'data-act="path"' : '');
-      if (!l.later) for (const r of S.REVIEWS.filter(r => r.after === l.sec)) {
-        const rs = done(r.id) ? 'done' : ns && ns.review === r ? 'next' : reviewOpen(r) ? 'open' : 'locked';
-        const pp = r.type === 'chapter' ? 'Mixed puzzles from the whole chapter' : `Mixed puzzles from §${r.covers[0]}–§${r.covers[r.covers.length - 1]}`;
-        out += node('review ' + r.type + ' ' + rs, r.type === 'chapter' ? '★' : '↻', r.title, pp, S.mastery(state, coverKinds(r)),
-          { done: 'Play again', next: 'Start', open: 'Open', locked: 'Locked' }[rs], rs === 'locked' ? 'data-act="path"' : `data-act="review" data-id="${r.id}"`);
-      }
-      return out;
-    }).join('');
+      return node(st, l.sec, l.title, `Pages ${l.pages}`, l.later ? null : S.mastery(state, secKinds(l.sec)), label, can ? `data-act="lesson" data-sec="${l.sec}"` : st === 'locked' ? 'data-act="path"' : '');
+    };
+    // A review has no stars of its own, so its stop shows none: the unit's header carries them.
+    const reviewNode = r => {
+      const rs = done(r.id) ? 'done' : ns && ns.review === r ? 'next' : reviewOpen(r) ? 'open' : 'locked';
+      const pp = r.type === 'chapter' ? 'Mixed puzzles from the whole chapter' : `Mixed puzzles from §${r.covers[0]}–§${r.covers[r.covers.length - 1]}`;
+      return node('review ' + r.type + ' ' + rs, r.type === 'chapter' ? '★' : '↻', r.title, pp, null,
+        { done: 'Play again', next: 'Start', open: 'Open', locked: 'Locked' }[rs], rs === 'locked' ? 'data-act="path"' : `data-act="review" data-id="${r.id}"`);
+    };
+    // The path in units: a header with the unit's stars, then its Lessons and its Unit review on their own line.
+    const group = (head, lessons, r, m, live, fin) => `<section class="ugroup${live ? '' : ' dim'}"><h2 class="uh"><b>${head}</b>${fin ? '<span class="ok">✓ Done</span>' : ''}<i class="rule"></i>${m ? starTag(m) : ''}</h2>
+      <ol class="path">${lessons.map(lessonNode).join('')}${r ? reviewNode(r) : ''}</ol></section>`;
+    const units = S.REVIEWS.filter(r => r.type === 'unit'), chap = S.REVIEWS.find(r => r.type === 'chapter');
+    const inUnit = new Set(units.flatMap(r => r.covers)), loose = S.LESSONS.filter(l => !inUnit.has(l.sec));
+    const nodes = units.map(r => group(`Unit ${r.unit}<span class="rng">§${r.covers[0]}–§${r.covers[r.covers.length - 1]}</span>`, r.covers.map(lessonOf), r,
+      S.mastery(state, coverKinds(r)), unlocked(r.covers[0]), done(r.id))).join('')
+      + (loose.length ? group('Later', loose, null, null, false, false) : '')
+      + (chap ? group('Whole chapter', [], chap, null, reviewOpen(chap) || done(chap.id), done(chap.id)) : '');
     // The chapter's own header: its Lessons done, a dot for each, and the way to the next one.
     const doneN = OPEN_SECS.filter(done).length;
     const dots = OPEN_SECS.map(s => `<i class="${done(s) ? 'd' : s === nextSec ? 'n' : ''}"></i>`).join('');
@@ -318,7 +327,7 @@
     const m = S.mastery(state, builtKinds());
     return `<div class="scroll"><div class="wrap"><div class="cols">
       <header class="ph"><p class="kicker"><button data-act="home">The book</button> › Chapter 1</p><h1>Determinants</h1><p class="sub">Shilov’s <i>Linear Algebra</i>, pages 1–30.</p></header>
-      <section class="mainc"><ol class="path">${nodes}</ol></section>
+      <section class="mainc">${nodes}</section>
       <aside class="side"><div class="panel chap"><b class="n">${doneN}<small> of ${OPEN_SECS.length}</small></b><span class="note">Lessons done</span><span class="dots" aria-hidden="true">${dots}</span>${go}
         <button class="howp" data-act="path"><span class="qm" aria-hidden="true">?</span>How the path opens up</button></div>
         <div class="panel"><span class="ptl">This chapter’s stars</span>${starTag(m)}<span class="mbar"><i style="width:${m.pct}%"></i></span><span class="note">${m.pct}% mastered</span></div>

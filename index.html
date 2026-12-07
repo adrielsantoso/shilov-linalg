@@ -222,6 +222,13 @@ h2{font:600 26px/1.15 var(--math);margin:0 0 8px}
 .today{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin:22px 0 8px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--desk2)}
 .today .due{color:var(--warn);font-weight:700;min-height:44px;padding:0 6px}
 .path{list-style:none;margin:18px 0 8px;padding:0;position:relative}
+.ugroup{margin:18px 0 0}.ugroup+.ugroup{margin-top:30px}
+.uh{display:flex;align-items:center;gap:12px;margin:0;font:700 13px var(--ui);letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.uh b{display:flex;align-items:baseline;gap:10px;color:var(--ink);font-weight:700}.uh .rng{font:400 14px var(--ui);letter-spacing:0;text-transform:none;color:var(--mute)}
+.uh .ok{font:600 13px var(--ui);letter-spacing:0;text-transform:none;color:var(--ok)}
+.uh .rule{flex:1;height:1px;background:var(--line)}
+.uh .sc{font:600 15px/1.2 var(--math);letter-spacing:0;color:var(--mute);white-space:nowrap}.uh .sc small{font-size:13px;font-weight:400}
+.ugroup .path{margin-top:10px}.ugroup.dim .uh{opacity:.6}
 .path:before{content:"";position:absolute;left:23px;top:24px;bottom:24px;border-left:2px dashed var(--line)}
 .node{position:relative;margin:0 0 10px}
 .node>button,.node>div{display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:14px;align-items:center;width:100%;text-align:left;padding:8px 0;min-height:64px}
@@ -397,10 +404,10 @@ button.cell:hover{background:#0000000d}
 </head>
 <body>
 <div id="app"><p style="padding:40px 0;color:#a4a7ae">Loading the puzzles…</p></div>
-<script src="js/core.js?v=49"></script>
-<script src="js/content.js?v=49"></script>
-<script src="js/config.js?v=49"></script>
-<script src="js/cloud.js?v=49"></script>
-<script src="js/ui.js?v=49"></script>
+<script src="js/core.js?v=50"></script>
+<script src="js/content.js?v=50"></script>
+<script src="js/config.js?v=50"></script>
+<script src="js/cloud.js?v=50"></script>
+<script src="js/ui.js?v=50"></script>
 </body>
 </html>
