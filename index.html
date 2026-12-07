@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Shilov Puzzles</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=STIX+Two+Text:ital,wght@0,400;0,600;1,400&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
@@ -37,7 +38,8 @@ h1.pt{font-size:clamp(32px,6vw,42px);margin:0 0 16px}
 .top{flex:none;border-bottom:1px solid var(--line);background:#121317;position:relative;z-index:6;padding-top:env(safe-area-inset-top)}
 .topin{max-width:1180px;margin:0 auto;height:60px;display:flex;align-items:center;gap:10px;padding:0 max(16px,env(safe-area-inset-left))}
 .brand{display:flex;align-items:center;gap:10px;font:600 19px var(--math);white-space:nowrap}
-.logo{display:inline-grid;place-items:center;height:28px;padding:0 7px;border-left:2px solid var(--pen2);border-right:2px solid var(--pen2);font:italic 600 19px/1 var(--math);color:var(--pen2)}
+/* The logo: a 3×3 board with its diagonal lit, the identity matrix as a puzzle. */
+.logo{width:28px;height:28px;flex:none;fill:var(--line)}.logo .on{fill:var(--pen2)}
 .crumb{color:var(--mute);font-size:15px;white-space:nowrap}
 .grow{flex:1}
 .pill{display:flex;align-items:center;gap:8px;height:38px;padding:0 14px;border:1px solid var(--line);border-radius:19px;font-size:14px;color:var(--mute);white-space:nowrap}
@@ -356,10 +358,10 @@ button.cell:hover{background:#0000000d}
 </head>
 <body>
 <div id="app"><p style="padding:40px 0;color:#a4a7ae">Loading the puzzles…</p></div>
-<script src="js/core.js?v=33"></script>
-<script src="js/content.js?v=33"></script>
-<script src="js/config.js?v=33"></script>
-<script src="js/cloud.js?v=33"></script>
-<script src="js/ui.js?v=33"></script>
+<script src="js/core.js?v=34"></script>
+<script src="js/content.js?v=34"></script>
+<script src="js/config.js?v=34"></script>
+<script src="js/cloud.js?v=34"></script>
+<script src="js/ui.js?v=34"></script>
 </body>
 </html>
