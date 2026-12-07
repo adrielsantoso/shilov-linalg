@@ -251,13 +251,13 @@
   }
   const tier = () => prestige().now.id;
   // A node's stars, shown beside its title: earned out of possible, in your prestige colour.
-  const starTag = m => `<span class="sc${m.got ? '' : ' none'}" data-tier="${tier()}" title="${m.got} of ${m.of} stars">★ ${m.got}<small>/${m.of}</small></span>`;
+  const starTag = m => `<span class="sc${m.got ? '' : ' none'}" title="${m.got} of ${m.of} stars">★ ${m.got}<small>/${m.of}</small></span>`;
   function homeHTML() {
     const d = state.days[today()] || { ms: 0, solved: 0 };
     const due = S.dueMistakes(state).length;
     const all = S.mastery(state, builtKinds());
     const started = OPEN_SECS.some(done);
-    const ch1 = `<li class="node ${started ? 'open' : 'next'}"><button data-act="chapter"><span class="ring">1</span><span><span class="tl"><span class="t">${CHAPTERS[0]}</span>${starTag(all)}</span><span class="pp">Pages 1–30 · ${OPEN_SECS.filter(done).length} of ${OPEN_SECS.length} Lessons done</span><span class="mbar" title="${all.got} of ${all.of} stars"><i style="width:${all.pct}%"></i></span></span><span class="st">${started ? 'Continue' : 'Start'}</span></button></li>`;
+    const ch1 = `<li class="node ${started ? 'open go' : 'next'}"><button data-act="chapter"><span class="ring">1</span><span><span class="tl"><span class="t">${CHAPTERS[0]}</span>${starTag(all)}</span><span class="pp">Pages 1–30 · ${OPEN_SECS.filter(done).length} of ${OPEN_SECS.length} Lessons done</span><span class="mbar" title="${all.got} of ${all.of} stars"><i style="width:${all.pct}%"></i></span></span><span class="st">${started ? 'Continue' : 'Start'}</span></button></li>`;
     const rest = [...CHAPTERS.slice(1).map((t, i) => [String(i + 2), t]), ['A', 'Appendix: categories of finite-dimensional spaces']]
       .map(([n, t]) => `<li class="node later"><div><span class="ring">${n}</span><span><span class="t">${t}</span></span><span class="st">Not built yet</span></div></li>`).join('');
     return `<div class="scroll"><div class="wrap"><div class="cols">
@@ -274,7 +274,7 @@
     const p = prestige(), n = p.next, pct = n ? Math.round((p.got - p.now.at) / (n.at - p.now.at) * 100) : 100;
     return `<button class="panel pcard" data-act="stars" aria-label="How stars work"><span class="ptop"><b data-tier="${p.now.id}">★ ${p.got}</b>
       <span class="pn"><b data-tier="${p.now.id}">${p.now.name}</b><small>${all.pct}% of the built chapters mastered</small></span><span class="qm" aria-hidden="true">?</span></span>
-      ${n ? `<span class="meter"><span data-bg="${n.id}" style="width:${Math.max(pct, 3)}%"></span></span><span class="pnext">Next prestige: <b data-tier="${n.id}">${n.name}</b> at ${n.at} ★, ${n.at - p.got} to go</span>` : '<span class="pnext">The top prestige.</span>'}</button>`;
+      ${n ? `<span class="meter"><span style="width:${Math.max(pct, 3)}%"></span></span><span class="pnext">Next prestige: <b>${n.name}</b> at ${n.at} ★, ${n.at - p.got} to go</span>` : '<span class="pnext">The top prestige.</span>'}</button>`;
   }
   // ---------- Chapter 1: the path of Lessons and Review stops ----------
   function chapterHTML() {
@@ -541,7 +541,7 @@
     const title = s.solved ? (s.score === 1 ? 'Solved' : cur.hinted ? 'Solved, with the Hint' : 'Solved on the retry') : 'Missed';
     const cls = s.solved ? (s.score === 1 ? 'good' : 'mid') : 'bad';
     const delta = s.rec.star ? '<span class="delta up">+★</span>' : '';
-    const skill = `<p class="skill"><b>${cur.kind.name}</b> <span class="stars" data-tier="${tier()}">${starRow(cur.kind)}</span> ${skillNote(s.rec)}</p>`;
+    const skill = `<p class="skill"><b>${cur.kind.name}</b> <span class="stars">${starRow(cur.kind)}</span> ${skillNote(s.rec)}</p>`;
     let body = '';
     if (s.steps) {
       const st = s.steps[s.step];
@@ -572,7 +572,7 @@
     const pct = n ? Math.round((p.got - p.now.at) / (n.at - p.now.at) * 100) : 100;
     const ladder = p.list.map((x, i) => `<span class="${i === p.i ? 'on' : i < p.i ? 'past' : ''}" title="${x.name}, ${x.at} stars"><b data-tier="${x.id}">★</b><small>${x.at}</small></span>`).join('');
     return `<div class="pres"><div class="pnow"><b class="big" data-tier="${p.now.id}">★ ${p.got}</b><span><b data-tier="${p.now.id}">${p.now.name}</b> prestige</span></div>
-      ${n ? `<p>Next prestige: <b data-tier="${n.id}">${n.name}</b> at ${n.at} ★, <b>${n.at - p.got}</b> to go.</p><span class="meter"><span data-bg="${n.id}" style="width:${Math.max(pct, 3)}%"></span></span>` : '<p>The top prestige. Every star in the book is yours.</p>'}
+      ${n ? `<p>Next prestige: <b data-tier="${n.id}">${n.name}</b> at ${n.at} ★, <b>${n.at - p.got}</b> to go.</p><span class="meter"><span style="width:${Math.max(pct, 3)}%"></span></span>` : '<p>The top prestige. Every star in the book is yours.</p>'}
       <div class="ladder" aria-hidden="true">${ladder}</div></div>`;
   }
   // How stars work: four small pictures, each with one sentence, instead of paragraphs of rules.
@@ -581,7 +581,7 @@
     if (view === 'puzzle' && cur) {
       const k = cur.kind, sk = state.skills[k.id] || { stars: 0, run: 0 };
       const note = skillNote({ star: false, reset: false, stars: sk.stars, max: k.levels, run: sk.run, need: k.type === 'gen' ? S.NEED : 1 });
-      mine = `<div class="mine"><span class="stars" data-tier="${tier()}">${starRow(k)}</span><span><b>${k.name}</b><br>${note}</span></div>`;
+      mine = `<div class="mine"><span class="stars">${starRow(k)}</span><span><b>${k.name}</b><br>${note}</span></div>`;
     }
     const ok = '<i class="t ok">✓</i>', miss = '<i class="t no">✗</i>', star = '<i class="t st">★</i>', to = '<i class="to">→</i>';
     const clean = ok.repeat(S.NEED), all = S.mastery(state, builtKinds());
@@ -620,7 +620,6 @@
     const inRun = view === 'puzzle' || view === 'intro';
     const body = { home: homeHTML, chapter: chapterHTML, backup: backupHTML, account: accountHTML, intro: introHTML, puzzle: puzzleHTML }[view] || summaryHTML;
     app.className = inRun ? 'inrun' : 'page';
-    document.documentElement.dataset.prestige = tier(); // the hover glow takes the colour of your prestige
     app.innerHTML = (inRun ? '' : topHTML()) + body();
     if (starHelp) app.insertAdjacentHTML('beforeend', starHelpHTML());
     const qr = document.getElementById('qr'); if (qr && acct && acct.enroll) qr.src = acct.enroll.qr; // a data: URL, set directly rather than quoted into HTML
