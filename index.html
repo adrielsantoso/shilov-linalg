@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Shilov Puzzles</title>
+<meta name="description" content="A puzzle game for the whole of G. E. Shilov's Linear Algebra, chapter by chapter: play first, read second.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -16,7 +17,7 @@
    TYPE STIX Two Text for maths and titles, Source Sans 3 for the interface
    LAYOUT a web app: top bar with the account at top right; pages in a main column and a side panel from 960px;
           in a run, the question beside a side dock. Phones get one column and a thumb dock. */
-:root{color-scheme:dark;--desk:#161513;--desk2:#201e1b;--line:#34302c;--ink:#ece8e1;--mute:#a39e96;--bar:#8a847a;--paper:#f2eee4;--pink:#1c1b19;--or1:#f8cebf;--or2:#f4af9a;--or3:#f19481;--or4:#ed765f;--or5:#ce563e;--or6:#913726;--gr1:#ddf5ea;--gr2:#a4e1c7;--gr3:#6dc1a1;--gr4:#44ac87;--gr5:#278866;--gr6:#145c45;--pen:var(--or4);--pen2:var(--or3);--ok:var(--gr3);--warn:var(--or2);--math:"STIX Two Text","Times New Roman",serif;--ui:"Source Sans 3",system-ui,-apple-system,"Segoe UI",sans-serif}
+:root{color-scheme:dark;--desk:#161513;--desk2:#201e1b;--line:#34302c;--ink:#ece8e1;--mute:#a39e96;--bar:#8a847a;--paper:#f2eee4;--pink:#1c1b19;--or1:#fdccbe;--or2:#fbab95;--or3:#f88364;--or4:#eb6c4a;--or5:#cf5331;--or6:#943419;--gr1:#daf6e9;--gr2:#99e4c3;--gr3:#57cc9f;--gr4:#2eb184;--gr5:#118b65;--gr6:#045d42;--pen:var(--or3);--pen2:var(--or3);--ok:var(--gr3);--warn:var(--or2);--math:"STIX Two Text","Times New Roman",serif;--ui:"Source Sans 3",system-ui,-apple-system,"Segoe UI",sans-serif}
 :root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0}
@@ -282,7 +283,7 @@ button.cell:hover{background:#0000000d}
 .opt .mini{font-size:19px}
 .mini.wide{column-gap:1.5em}
 .cell.dim .lab{opacity:.22}
-.cell.z .lab{color:var(--gr5);font-weight:600}
+.cell.z .lab{color:var(--ok);font-weight:600}
 .boardwrap.rm{align-items:flex-start;gap:6px}
 .rhs{display:flex;flex-direction:column;padding-top:10px}
 .rh{width:42px;border-radius:8px;color:var(--mute);font:600 15px var(--ui);border:1.5px solid transparent}
