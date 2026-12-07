@@ -11,9 +11,11 @@
   /* client: a Supabase client.
      app.get(): this device's progress. app.set(state): replace it with a merged copy. app.changed(): repaint.
      app.claim(userId): called when an account signs in, before anything is merged. Progress this browser holds
-     for a different account must be set aside there, so it is never merged into someone else's account. */
+     for a different account must be set aside there, so it is never merged into someone else's account.
+     Two-step sign-in: an account that has an authenticator app set up is held at the door (needsCode) until
+     its code is entered. Until then nothing is claimed, read or written, and the database refuses it anyway. */
   function cloudSync(client, app) {
-    let user = null, status = 'out', busy = false, again = false, againReplace = false, timer = null, retry = null;
+    let user = null, gate = false, status = 'out', busy = false, again = false, againReplace = false, timer = null, retry = null;
     const changed = () => { try { app.changed(); } catch (e) { /* the page is not ready yet */ } };
 
     async function pull() {
@@ -27,7 +29,7 @@
     }
     // Read the account's copy, merge, write. With replace, write this device's copy as it is.
     async function sync(replace = false) {
-      if (!user) return false;
+      if (!user || gate) return false;
       if (busy) { again = true; againReplace = againReplace || replace; return false; }
       busy = true; clearTimeout(retry); status = 'saving'; changed();
       let ok = true;
@@ -54,13 +56,22 @@
     client.auth.onAuthStateChange((event, session) => {
       const u = session && session.user;
       if (u && (!user || user.id !== u.id)) {
-        user = u; status = 'saving';
-        if (app.claim) app.claim(u.id);
+        user = u; status = 'saving'; gate = false;
         changed();
-        setTimeout(() => sync(), 0); // supabase-js asks that this callback not wait on its own calls
+        setTimeout(begin, 0); // supabase-js asks that this callback not wait on its own calls
       } else if (u) user = u;
-      else if (user) { user = null; status = 'out'; changed(); }
+      else if (user) { user = null; gate = false; status = 'out'; changed(); }
     });
+    // After sign-in: ask for the code first if the account has two-step sign-in on, then claim and merge.
+    async function begin() {
+      try {
+        const { data } = await client.auth.mfa.getAuthenticatorAssuranceLevel();
+        if (data && data.nextLevel === 'aal2' && data.currentLevel !== 'aal2') { gate = true; status = 'code'; changed(); return; }
+      } catch (e) { /* can't tell: carry on; the database still refuses a session that needs a code */ }
+      enter();
+    }
+    function enter() { gate = false; if (app.claim) app.claim(user.id); changed(); sync(); }
+    const verified = async () => { const { data, error } = await client.auth.mfa.listFactors(); if (error) throw error; return (data.totp || []).filter(f => f.status === 'verified'); };
     if (root.addEventListener) root.addEventListener('online', () => { if (user) sync(); });
 
     return {
@@ -72,11 +83,36 @@
       signIn() { return client.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: root.location.origin + root.location.pathname } }); },
       // Save to the account first; sign out only if that worked, so nothing is stranded on this device.
       async signOut() {
-        if (user && !(await this.flush())) return { ok: false };
+        const held = gate; // held at the door: nothing of this browser's went to the account, so nothing to save
+        if (user && !held && !(await this.flush())) return { ok: false };
         await client.auth.signOut();
-        user = null; status = 'out'; changed();
-        return { ok: true };
-      }
+        user = null; gate = false; status = 'out'; changed();
+        return held ? { ok: true, held } : { ok: true };
+      },
+      email() { return (user && user.email) || ''; },
+      get needsCode() { return gate; },
+      // The code from the authenticator app, at sign-in. Resolves true when it was right.
+      async enterCode(code) {
+        const f = (await verified())[0]; if (!f) { enter(); return true; }
+        const { error } = await client.auth.mfa.challengeAndVerify({ factorId: f.id, code });
+        if (error) return false;
+        enter(); return true;
+      },
+      // Two-step sign-in settings: the apps set up, adding one (a QR code, then its first code), removing one.
+      factors: verified,
+      async enroll() {
+        const { data: all } = await client.auth.mfa.listFactors();
+        for (const f of ((all && all.all) || []).filter(f => f.status !== 'verified')) await client.auth.mfa.unenroll({ factorId: f.id }); // a set-up left half done
+        const { data, error } = await client.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'Authenticator ' + new Date().toISOString().slice(0, 16) });
+        if (error) throw error;
+        return { id: data.id, qr: data.totp.qr_code, secret: data.totp.secret };
+      },
+      async confirm(factorId, code) {
+        const { error } = await client.auth.mfa.challengeAndVerify({ factorId, code });
+        return !error;
+      },
+      async unenroll(factorId) { const { error } = await client.auth.mfa.unenroll({ factorId }); if (error) throw error; },
+      async signOutOthers() { const { error } = await client.auth.signOut({ scope: 'others' }); if (error) throw error; }
     };
   }
 

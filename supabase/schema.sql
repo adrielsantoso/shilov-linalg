@@ -28,3 +28,14 @@ create policy "change own progress" on public.progress
 revoke all on public.progress from anon;
 revoke all on public.progress from authenticated;
 grant select, insert, update on public.progress to authenticated;
+
+-- Two-step sign-in: a player who has set up an authenticator app reaches their row only in a session where they
+-- entered its code (aal2). Everyone else is unaffected. Restrictive, so it narrows the rules above, never widens them.
+drop policy if exists "code when two-step is on" on public.progress;
+create policy "code when two-step is on" on public.progress as restrictive to authenticated
+  using (array[(select auth.jwt() ->> 'aal')] <@ (
+    select case when count(id) > 0 then array['aal2'] else array['aal1', 'aal2'] end
+    from auth.mfa_factors where (select auth.uid()) = user_id and status = 'verified'))
+  with check (array[(select auth.jwt() ->> 'aal')] <@ (
+    select case when count(id) > 0 then array['aal2'] else array['aal1', 'aal2'] end
+    from auth.mfa_factors where (select auth.uid()) = user_id and status = 'verified'));

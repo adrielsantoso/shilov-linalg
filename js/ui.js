@@ -155,8 +155,11 @@
     'Quadratic forms in Euclidean and unitary spaces', 'Finite-dimensional algebras and their representations'];
   const reviewOf = sec => S.REVIEWS.find(r => r.after === sec);
   const coverKinds = r => S.KINDS.filter(k => r.covers.includes(k.sec));
-  // A node's stars, shown beside its title: earned out of possible.
-  const starTag = m => `<span class="sc${m.got ? '' : ' none'}" title="${m.got} of ${m.of} stars">★ ${m.got}<small>/${m.of}</small></span>`;
+  // Star colours climb with mastery, a new one every tenth of the way, from grey Stone to Rainbow at 100%.
+  const TIERS = ['Stone', 'Iron', 'Gold', 'Diamond', 'Emerald', 'Sapphire', 'Ruby', 'Crystal', 'Opal', 'Amethyst', 'Rainbow'];
+  const tierOf = (got, of) => !of ? 0 : got >= of ? 10 : Math.min(9, Math.floor(got / of * 10));
+  // A node's stars, shown beside its title: earned out of possible, in the colour of their tier.
+  const starTag = m => `<span class="sc" data-tier="${tierOf(m.got, m.of)}" title="${m.got} of ${m.of} stars · ${TIERS[tierOf(m.got, m.of)]}">★ ${m.got}<small>/${m.of}</small></span>`;
   function homeHTML() {
     const d = state.days[today()] || { ms: 0, solved: 0 };
     const due = S.dueMistakes(state).length;
@@ -167,7 +170,7 @@
       .map(([n, t]) => `<li class="node later"><div><span class="ring">${n}</span><span><span class="t">${t}</span></span><span class="st">Not built yet</span></div></li>`).join('');
     return `<div class="scroll home">
       <div class="head"><div><h1>Linear Algebra</h1><p class="sub">G. E. Shilov’s book, one puzzle at a time.</p></div>
-      <button class="rate" data-act="stars" aria-label="How stars work"><b>${all.got} ★</b><span class="lvl">${all.pct}% mastered</span><span>of ${all.of} stars so far <span class="qm">?</span></span></button></div>
+      <button class="rate" data-act="stars" aria-label="How stars work"><b data-tier="${tierOf(all.got, all.of)}">${all.got} ★</b><span class="lvl">${TIERS[tierOf(all.got, all.of)]} · ${all.pct}% mastered</span><span>of ${all.of} stars so far <span class="qm">?</span></span></button></div>
       <div class="today"><span>Today: <b>${Math.round(d.ms / 60000)} min</b>, <b>${d.solved}</b> solved</span>
       ${due ? `<button class="due" data-act="mistakes">${due} mistake${due === 1 ? '' : 's'} due</button>` : `<span class="note">No mistakes due</span>`}</div>
       <div class="bkrow"><span>${backupAge()}</span><button class="btn${signedIn() ? ' ghost' : ''}" data-act="backup">${signedIn() ? 'Backups' : 'Back up'}</button></div>
@@ -408,7 +411,7 @@
     const marks = cur.marks, inst = cur.inst, scratch = inst.board && inst.board.scratch;
     const prog = run.slots.map((_, i) => `<span class="${i < run.results.length ? ({ 1: 'ok', 0.5: 'half', 0: 'no' }[run.results[i]] || 'no') : i === run.i ? 'now' : ''}"></span>`).join('');
     const board = inst.input.type === 'rooks' ? '' : boardHTML(inst.board, { tap: scratch, marks });
-    return `<div class="bar"><button class="x" data-act="up" aria-label="Leave this run">✕</button><div class="prog">${prog}</div><button class="r stars" data-act="stars" aria-label="${S.stars(state, cur.kind)} of ${cur.kind.levels} stars. How stars work">${starRow(cur.kind)}</button></div>
+    return `<div class="bar"><button class="x" data-act="up" aria-label="Leave this run">✕</button><div class="prog">${prog}</div><button class="r stars" data-tier="${tierOf(S.stars(state, cur.kind), cur.kind.levels)}" data-act="stars" aria-label="${S.stars(state, cur.kind)} of ${cur.kind.levels} stars. How stars work">${starRow(cur.kind)}</button></div>
       <div class="scroll"><div class="tag">${tagHTML()}</div><div class="prompt">${inst.prompt}</div>
       ${cur.hinted ? `<div class="hintbox">${inst.hint}</div>` : ''}${board}${widgetHTML()}</div>
       ${dockHTML()}${sheet ? sheetHTML() : ''}`;
@@ -480,6 +483,7 @@
       ${frame(`<span class="g">${ok + miss + to}</span><span class="g">${clean + to + star}</span>`, 'A miss only restarts the count. <b>You never lose a star.</b>')}
       ${frame('<span class="lad"><b>★</b><b>★</b><span>☆</span><span>☆</span></span>', 'Each star opens a harder level of that puzzle, up to four.')}
       ${frame(`<span class="meter"><span style="width:${Math.max(all.pct, 3)}%"></span></span><b class="pct">${all.pct}%</b>`, `<b>Mastered</b> is the stars you have out of all there are: ${all.got} of ${all.of} so far.`)}
+      ${frame(`<span class="tiers">${TIERS.map((n, i) => `<b data-tier="${i}" title="${n}">★</b>`).join('')}</span>`, `Stars change colour as you master more, every tenth of the way: <b data-tier="${tierOf(all.got, all.of)}">${TIERS[tierOf(all.got, all.of)]}</b> now, Rainbow at 100%.`)}
       <p class="foot">Concept, Proof and Boss puzzles take one clean solve. Earlier skills drop back in now and then, so they stick.</p>
       <div class="row"><button class="btn pri" data-act="closestars">Got it</button></div></div></div>`;
   }

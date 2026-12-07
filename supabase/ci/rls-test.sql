@@ -37,8 +37,27 @@ select set_config('request.jwt.claim.sub', '', false);
 select pg_temp.must_fail($q$select * from public.progress$q$, 'anon reading');
 select pg_temp.must_fail($q$insert into public.progress (user_id, state) values ('00000000-0000-0000-0000-00000000000a', '{}')$q$, 'anon writing');
 
+-- Carol has two-step sign-in on. Signed in with Google alone (aal1) she can't read or write her row; after the code (aal2) she can.
+reset role;
+insert into auth.users values ('00000000-0000-0000-0000-00000000000c');
+insert into auth.mfa_factors values ('00000000-0000-0000-0000-0000000000f1', '00000000-0000-0000-0000-00000000000c', 'verified');
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000c', false);
+select set_config('request.jwt.claims', '{"aal":"aal2"}', false);
+insert into public.progress (user_id, state) values ('00000000-0000-0000-0000-00000000000c', '{"v":3,"skills":{"det2":{"stars":4}}}');
+select pg_temp.check((select count(*) from public.progress) = 1, 'carol, after the code, sees her row');
+select set_config('request.jwt.claims', '{"aal":"aal1"}', false);
+select pg_temp.check((select count(*) from public.progress) = 0, 'carol, without the code, sees nothing');
+update public.progress set state = '{}' where user_id = '00000000-0000-0000-0000-00000000000c';
+select pg_temp.must_fail($q$insert into public.progress (user_id, state) values ('00000000-0000-0000-0000-00000000000c', '{}') on conflict (user_id) do update set state = excluded.state$q$, 'carol writing without the code');
+-- Alice has no app set up, so Google alone is still enough for her.
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000a', false);
+select pg_temp.check((select count(*) from public.progress) = 1, 'alice, without two-step, still sees her row');
+select set_config('request.jwt.claims', '', false);
+
 -- Alice's progress came through Bob's attempts unchanged.
 reset role;
 select pg_temp.check((select state #>> '{skills,det2,stars}' from public.progress where user_id = '00000000-0000-0000-0000-00000000000a') = '3', 'alice''s row is unchanged and still hers');
-select pg_temp.check((select count(*) from public.progress) = 2, 'one row each, nothing lost');
+select pg_temp.check((select state #>> '{skills,det2,stars}' from public.progress where user_id = '00000000-0000-0000-0000-00000000000c') = '4', 'carol''s row is unchanged by the tries without the code');
+select pg_temp.check((select count(*) from public.progress) = 3, 'one row each, nothing lost');
 select 'row rules hold' as result;
