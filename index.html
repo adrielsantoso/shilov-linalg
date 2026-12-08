@@ -208,7 +208,7 @@ h2{font:600 26px/1.15 var(--math);margin:0 0 8px}
    sky blue. On the ladder its star takes the whole spectrum round its points (a conic gradient), and it stays bright
    while still ahead, the goal at the end of the row. Its name keeps the plain black outline, like the gems'. */
 :is(.pres .ladder,.sheet.help .pic,.stars) [data-tier=rainbow]{filter:drop-shadow(0 0 .6px #fefdfe) drop-shadow(0 0 .6px #fefdfe) drop-shadow(0 0 3px #ff7ad980) drop-shadow(0 0 7px #5cc8ff66)}
-.pres .ladder b[data-tier=rainbow]{background-image:conic-gradient(from 200deg,#ff5f5f,var(--or2),#ffe75c,var(--az3),#5cc8ff,#9d7bff,#ff7ad9,#ff5f5f)}
+:is(.pres .ladder b,.sheet.help .pic i)[data-tier=rainbow]{background-image:conic-gradient(from 200deg,#ff5f5f,var(--or2),#ffe75c,var(--az3),#5cc8ff,#9d7bff,#ff7ad9,#ff5f5f)}
 .pres .ladder span:has(b[data-tier=rainbow]){opacity:.85}
 [data-bg=rainbow]{background:linear-gradient(90deg,#ff5f5f,var(--or2),#ffe75c,var(--az3),#5cc8ff,#9d7bff,#ff7ad9)!important}
 .pres{margin:0 0 18px;padding:20px 24px 18px;border:1px solid var(--line);border-radius:14px}
