@@ -391,6 +391,24 @@ test('a Lesson reviews each earlier section at most once, and skips mastered ski
   }
 });
 
+test('a Lesson played again draws only on its own and earlier sections, never later ones', () => {
+  const secs = S.chapterSecs(1), now = Date.UTC(2026, 11, 9);
+  const st = S.freshState();
+  // Every Chapter 1 skill mastered and seen long ago, so every section is due for review and every fallback is open.
+  for (const k of S.KINDS.filter(k => secs.includes(k.sec))) { st.skills[k.id] = { stars: S.byId[k.id].levels, run: 0 }; st.seen[k.id] = now - 30 * 864e5; st.solved[k.id] = 5; }
+  for (const sec of ['1.1', '1.2', '1.4']) {
+    const allowed = secs.slice(0, secs.indexOf(sec) + 1);
+    for (let r = 0; r < 300; r++) {
+      const run = S.planRun(st, 'lesson', sec, '2026-12-09'), used = [];
+      run.slots.forEach((slot, i) => {
+        const k = S.byId[S.fillSlot(st, slot, S.KINDS, sec, secs, used, r * 50 + i + 1, now).kindId];
+        assert.ok(allowed.includes(k.sec), `§${sec} run ${r}, slot ${i}: ${k.id} is from later §${k.sec}`);
+        used.push(k.id);
+      });
+    }
+  }
+});
+
 const sub = (M, rs, cs) => rs.map(r => cs.map(c => M[r][c]));
 const rest = (n, xs) => [...Array(n).keys()].filter(i => !xs.includes(i));
 const crossing = circles => [[...new Set(circles.map(c => c[0]))].sort((p, q) => p - q), [...new Set(circles.map(c => c[1]))].sort((p, q) => p - q)];
