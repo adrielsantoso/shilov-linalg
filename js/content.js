@@ -2436,10 +2436,10 @@
   /* Ids are kept in saves, so a unit whose sections change gets a new id; S.migrate carries finished reviews across.
      R1 (§1.1–§1.3) and R2 (§1.4–§1.5) were the first two units before they became R6 and R7. */
   const REVIEWS = [
-    { id: 'R6', type: 'unit', unit: 1, name: 'Numbers and equations', after: '1.2', title: 'Unit review: §1.1–§1.2', covers: ['1.1', '1.2'] },
-    { id: 'R7', type: 'unit', unit: 2, name: 'Defining and expanding', after: '1.5', title: 'Unit review: §1.3–§1.5', covers: ['1.3', '1.4', '1.5'] },
-    { id: 'R3', type: 'unit', unit: 3, name: 'Computing and solving', after: '1.7', title: 'Unit review: §1.6–§1.7', covers: ['1.6', '1.7'] },
-    { id: 'R5', type: 'unit', unit: 4, name: 'Minors and dependence', after: '1.9', title: 'Unit review: §1.8–§1.9', covers: ['1.8', '1.9'] },
+    { id: 'R6', type: 'unit', unit: 1, name: 'Setting up', after: '1.2', title: 'Unit review: §1.1–§1.2', covers: ['1.1', '1.2'] },
+    { id: 'R7', type: 'unit', unit: 2, name: 'Building a determinant', after: '1.5', title: 'Unit review: §1.3–§1.5', covers: ['1.3', '1.4', '1.5'] },
+    { id: 'R3', type: 'unit', unit: 3, name: 'Solving systems', after: '1.7', title: 'Unit review: §1.6–§1.7', covers: ['1.6', '1.7'] },
+    { id: 'R5', type: 'unit', unit: 4, name: 'Reading the rank', after: '1.9', title: 'Unit review: §1.8–§1.9', covers: ['1.8', '1.9'] },
     { id: 'R4', type: 'chapter', after: '1.9', needs: 'R5', title: 'Chapter review', covers: ['1.1', '1.2', '1.3', '1.4', '1.5', '1.6', '1.7', '1.8', '1.9'] }
   ];
 
