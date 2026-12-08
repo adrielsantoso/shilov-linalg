@@ -897,7 +897,7 @@
     if (view === 'account' && !(cloud && cloud.user)) view = 'home';
     const inRun = view === 'puzzle' || view === 'intro';
     const body = { home: homeHTML, chapter: chapterHTML, backup: backupHTML, account: accountHTML, intro: introHTML, puzzle: puzzleHTML }[view] || summaryHTML;
-    app.className = inRun ? 'inrun' : 'page';
+    app.className = inRun ? 'inrun' : 'page'; app.dataset.view = view; // the desk's moving grid (js/fx.js) shows on home only
     app.innerHTML = (inRun ? '' : topHTML()) + body();
     document.title = pageTitle();
     if (starHelp) app.insertAdjacentHTML('beforeend', starHelpHTML());

@@ -480,6 +480,8 @@ button.cell:hover{background:#0000000d}
 #app{position:relative;z-index:1}
 @media (max-width:620px){#fx{opacity:.55}}
 body:has(.stage) #fx{opacity:.3}
+/* The moving grid belongs to the home page only: every other page sits on the plain desk. */
+body:has(#app[data-view]:not([data-view=home])) #fx{opacity:0}
 /* Loading: the logo's 3x3 tiles in the middle of the desk, the diagonal lighting up one tile after another, like the
    identity matrix being written. Under reduced motion the diagonal simply stays lit. */
 .boot{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding-bottom:8vh}
@@ -507,7 +509,7 @@ body:has(.stage) #fx{opacity:.3}
 <script src="js/cloud.js?v=107"></script>
 <script src="js/store.js?v=105"></script>
 <script src="js/route.js?v=109"></script>
-<script src="js/ui.js?v=109"></script>
-<script src="js/fx.js?v=105"></script>
+<script src="js/ui.js?v=110"></script>
+<script src="js/fx.js?v=106"></script>
 </body>
 </html>
