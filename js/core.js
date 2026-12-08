@@ -139,8 +139,9 @@
      played and the player's rating had passed that level's own rating; any solved Concept, Proof or Boss counts. */
   // Units regrouped: a finished old Unit review counts for the new one that took over its place on the path.
   // Old entries stay, so a save from before still merges cleanly. R1 covered §1.1–§1.3, now R6 (§1.1–§1.2);
-  // R2 covered §1.4–§1.5, now R7 (§1.3–§1.5).
-  const REGROUPED = { R1: 'R6', R2: 'R7' };
+  // R2 covered §1.4–§1.5, now R7 (§1.3–§1.5); R3 covered §1.6–§1.7, now R8 (§1.6–§1.8); R5 covered §1.8–§1.9,
+  // now R9 (§1.9 alone).
+  const REGROUPED = { R1: 'R6', R2: 'R7', R3: 'R8', R5: 'R9' };
   function regroup(s) {
     const ls = s.lessons;
     if (!ls) return s;

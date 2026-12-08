@@ -509,6 +509,25 @@ test('units regrouped: an old save keeps every finished review, gains credit for
   for (const r of S.REVIEWS) assert.ok(/^R/.test(r.id), r.id + ' starts with R, so the Backup screen does not count it as a Lesson');
 });
 
+test('units regrouped again: §1.8 joins Unit 3, and a chapter finished on any older layout stays finished', () => {
+  // The first layout: R1 §1.1–§1.3, R2 §1.4–§1.5, R3 §1.6–§1.7, R5 §1.8–§1.9, then the Chapter review R4.
+  const old = S.freshState();
+  for (const l of S.LESSONS) old.lessons[l.sec] = { done: true, runs: 1 };
+  for (const id of ['R1', 'R2', 'R3', 'R5', 'R4']) old.lessons[id] = { done: true, runs: 1 };
+  const now = S.migrate(JSON.parse(JSON.stringify(old)));
+  for (const r of S.REVIEWS) assert.ok(now.lessons[r.id] && now.lessons[r.id].done, r.id + ' counts as done');
+  for (const id of ['R1', 'R2', 'R3', 'R5']) assert.deepEqual(now.lessons[id], old.lessons[id], id + ' is kept as it was');
+  // A player who had finished the old Unit 3 review and was about to start §1.8.
+  const mid = S.freshState();
+  for (const sec of ['1.1', '1.2', '1.3', '1.4', '1.5', '1.6', '1.7']) mid.lessons[sec] = { done: true, runs: 1 };
+  for (const id of ['R6', 'R7', 'R3']) mid.lessons[id] = { done: true, runs: 1 };
+  const m = S.migrate(mid);
+  assert.ok(m.lessons.R8.done, 'the old Unit 3 review counts for the new one');
+  assert.ok(!m.lessons.R9, 'no credit for Unit 4 without its old review');
+  const u3 = S.REVIEWS.find(r => r.unit === 3), u4 = S.REVIEWS.find(r => r.unit === 4);
+  assert.deepEqual(u3.covers, ['1.6', '1.7', '1.8']); assert.deepEqual(u4.covers, ['1.9']);
+});
+
 test('every review follows an open Lesson and covers only open sections', () => {
   const open = S.LESSONS.filter(l => !l.later).map(l => l.sec);
   for (const r of S.REVIEWS) {

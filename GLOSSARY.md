@@ -73,7 +73,7 @@ The single line of Lessons through a chapter, in Shilov's order, with Review sto
 _Avoid_: Tree, map, course
 
 **Review stop**:
-A stop on the Path, after every two or three Lessons, that mixes Puzzles from the sections since the last Review stop with due ones from the Mistakes queue. The last one reviews the whole chapter. It opens when the Lesson before it is done and never blocks the next Lesson.
+A stop on the Path, usually after every two or three Lessons (one, when a section stands best alone), that mixes Puzzles from the sections since the last Review stop with due ones from the Mistakes queue. The last one reviews the whole chapter. It opens when the Lesson before it is done and never blocks the next Lesson.
 _Avoid_: Checkpoint, test, practice lesson
 
 **Mastery map**:

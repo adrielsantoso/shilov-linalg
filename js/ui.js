@@ -264,6 +264,7 @@
     'The canonical form of the matrix of a linear operator', 'Bilinear and quadratic forms', 'Euclidean spaces', 'Unitary spaces',
     'Quadratic forms in Euclidean and unitary spaces', 'Finite-dimensional algebras and their representations'];
     const coverKinds = r => S.KINDS.filter(k => r.covers.includes(k.sec));
+    const span = r => r.covers.length > 1 ? `§${r.covers[0]}–§${r.covers[r.covers.length - 1]}` : `§${r.covers[0]}`; // a one-Lesson unit shows one section
   /* Prestige: the colour of all your stars, set by how many you have in the whole book. Stone at 0, gems at 100,
      200 and 400, then a step every 300 stars, the last of them Obsidian. Rainbow comes at the highest multiple of
      500 the whole book can reach (estimated from the chapters built so far, so the ladder grows as chapters are
@@ -324,7 +325,7 @@
     // A review has no stars of its own, so its stop shows none: the unit's header carries them.
     const reviewNode = r => {
       const rs = done(r.id) ? 'done' : ns && ns.review === r ? 'next' : reviewOpen(r) ? 'open' : 'locked';
-      const pp = r.type === 'chapter' ? 'Mixed puzzles from the whole chapter' : `Mixed puzzles from §${r.covers[0]}–§${r.covers[r.covers.length - 1]}`;
+      const pp = r.type === 'chapter' ? 'Mixed puzzles from the whole chapter' : `Mixed puzzles from ${span(r)}`;
       return node('review ' + r.type + ' ' + rs, r.type === 'chapter' ? '★' : '↻', r.title, pp, null,
         { done: 'Play again', next: 'Start', open: 'Open', locked: 'Locked' + CARET }[rs], rs === 'locked' ? 'data-act="path" aria-haspopup="dialog"' : `data-act="review" data-id="${r.id}"`);
     };
@@ -333,8 +334,8 @@
       <ol class="path">${lessons.map(lessonNode).join('')}${r ? reviewNode(r) : ''}</ol></section>`;
     const units = S.REVIEWS.filter(r => r.type === 'unit'), chap = S.REVIEWS.find(r => r.type === 'chapter');
     const inUnit = new Set(units.flatMap(r => r.covers)), loose = S.LESSONS.filter(l => !inUnit.has(l.sec));
-    const nodes = units.map(r => group(`Unit ${r.unit}: ${r.name}<span class="rng">§${r.covers[0]}–§${r.covers[r.covers.length - 1]}</span>`, r.covers.map(lessonOf), r,
-      S.mastery(state, coverKinds(r)), unlocked(r.covers[0]), done(r.id))).join('')
+    const nodes = units.map(r => group(`Unit ${r.unit}: ${r.name}<span class="rng">${span(r)}</span>`, r.covers.map(lessonOf), r,
+      S.mastery(state, coverKinds(r)), unlocked(r.covers[0]), done(r.id) && r.covers.every(done))).join('') // Done: the review and every Lesson in it
       + (loose.length ? group('Later', loose, null, null, false, false) : '')
       + (chap ? group('Whole chapter', [], chap, null, reviewOpen(chap) || done(chap.id), done(chap.id)) : '');
     // The chapter's own header: its Lessons done, a dot for each, and the way to the next one.
@@ -665,7 +666,7 @@
     const reviewRow = r => `<div class="rv"><span class="sn"><i aria-hidden="true">${r.type === 'chapter' ? '★' : '↻'}</i>${r.title}</span>${tag(reviewSt(r))}</div>`;
     const unitHTML = r => {
       const m = S.mastery(state, coverKinds(r));
-      return `<section class="unit"><div class="uh"><b>Unit ${r.unit}: ${r.name}</b><span>§${r.covers[0]}–§${r.covers[r.covers.length - 1]}</span>${starTag(m)}</div>${r.covers.map(lessonRow).join('')}${reviewRow(r)}</section>`;
+      return `<section class="unit"><div class="uh"><b>Unit ${r.unit}: ${r.name}</b><span>${span(r)}</span>${starTag(m)}</div>${r.covers.map(lessonRow).join('')}${reviewRow(r)}</section>`;
     };
     const all = S.mastery(state, builtKinds());
     const step = (a, b) => `<span class="chip ${a}">${b}</span>`, to = '<i class="to">→</i>';
