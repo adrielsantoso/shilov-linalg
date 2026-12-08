@@ -35,6 +35,10 @@
   // The field axioms in two columns, + and ×: rows are [words, [number, formula], [number, formula]?].
   // A narrow screen may break a formula only before its = sign.
   const axioms = rows => `<div class="ax"><b class="axc">Addition +</b><b class="axc">Multiplication ×</b>${rows.map(([words, ...fs]) => `<p class="axl">${words}</p>${fs.map(([n, f]) => `<span class="axf${fs.length === 1 ? ' both' : ''}"><span class="n">${n}</span><span>${f.split(' = ').map((x, i) => `<span class="nw">${i ? '= ' : ''}${x}</span>`).join(' ')}</span></span>`).join('')}`).join('')}</div>`;
+  // Card layout: a highlighted key line, a display line, and short labelled rows (label, then what it says).
+  const rule = t => `<div class="rule">${t}</div>`;
+  const show = t => `<div class="pair"><span>${t}</span></div>`;
+  const cases = rows => `<div class="cases">${rows.map(([k, v]) => `<div class="ck">${k}</div><div class="cv">${v}</div>`).join('')}</div>`;
   const cellsOf = p => p.map((r, c) => [r, c]);                        // rows by column -> cells
   const negSegs = p => inversionPairs(p).map(([i, j]) => [[p[i], i], [p[j], j]]);
   const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
@@ -318,15 +322,15 @@
   });
   concept({
     id: 'c11-two', sec: '1.1', name: 'A two-element system',
-    prompt: 'Take two numbers N and E with N + N = N, N + E = E, E + E = N, N times anything = N, and E · E = E. Is this a number field in Shilov’s sense?',
-    options: ['Yes: all nine axioms hold', 'No: E has no reciprocal', 'No: here 1 + 1 = 0, and Shilov requires 1, 1 + 1, 1 + 1 + 1, … to be nonzero', 'No: addition is not associative'],
-    correct: 2, explain: 'N plays 0 and E plays 1, and the nine axioms do hold. But E + E = N says 1 + 1 = 0. Shilov rules such systems out on page 2: natural numbers must be nonzero.'
+    prompt: 'Take two numbers N and E with N + N = N, N + E = E, E + E = N, N times anything = N, and E · E = E. Is this a number field?',
+    options: ['Yes: all nine axioms hold', 'No: E has no reciprocal', 'No: here 1 + 1 = 0, and the extra rule needs 1, 1 + 1, 1 + 1 + 1, … to be nonzero', 'No: addition is not associative'],
+    correct: 2, explain: 'N plays 0 and E plays 1, and the nine axioms do hold. But E + E = N says 1 + 1 = 0. The extra rule on the axiom card rules such systems out: 1, 1 + 1, 1 + 1 + 1, … must never be 0.'
   });
   concept({
     id: 'c11-rationals', sec: '1.1', name: 'Rationals inside every field',
     prompt: 'Why does every number field contain a copy of the rational numbers?',
     options: ['It contains 1, so 1 + 1, 1 + 1 + 1, … (all nonzero), their negatives, 0, and every quotient p/q', 'Every number field is part of the real numbers', 'The axioms list the rationals by name', 'It does not: some number fields have no 1'],
-    correct: 0, explain: 'Axiom 7 gives 1. Adding it to itself gives the natural numbers, nonzero by Shilov’s rule. Negatives give the integers, and quotients give every p/q.'
+    correct: 0, explain: 'Axiom 7 gives 1. Adding it to itself gives the natural numbers, nonzero by the extra rule. Negatives give the integers, and quotients give every p/q.'
   });
   concept({
     id: 'c11-roots', sec: '1.1', name: 'z² + 1 = 0',
@@ -443,7 +447,7 @@
       const x = [...Array(n)].map(() => t.int(-5, 5)), b = A.map(r => dot(r, x));
       const D = det(A);
       const walk = n === 2 ? [
-        { html: `Shilov's formulas (page 7): ${X(0)} = (<i>b</i><sub>1</sub>${a(2, 2)} − <i>b</i><sub>2</sub>${a(1, 2)}) / (${a(1, 1)}${a(2, 2)} − ${a(2, 1)}${a(1, 2)}), ${X(1)} = (${a(1, 1)}<i>b</i><sub>2</sub> − ${a(2, 1)}<i>b</i><sub>1</sub>) / (same).` },
+        { html: `The formulas for two unknowns: ${X(0)} = (<i>b</i><sub>1</sub>${a(2, 2)} − <i>b</i><sub>2</sub>${a(1, 2)}) / (${a(1, 1)}${a(2, 2)} − ${a(2, 1)}${a(1, 2)}), ${X(1)} = (${a(1, 1)}<i>b</i><sub>2</sub> − ${a(2, 1)}<i>b</i><sub>1</sub>) / (same).` },
         { html: `Bottom: ${par(A[0][0])}·${par(A[1][1])} − ${par(A[1][0])}·${par(A[0][1])} = ${neg(D)}.` },
         { html: `${X(0)} = (${par(b[0])}·${par(A[1][1])} − ${par(b[1])}·${par(A[0][1])}) / ${par(D)} = ${neg(b[0] * A[1][1] - b[1] * A[0][1])} / ${par(D)} = ${neg(x[0])}` },
         { html: `${X(1)} = (${par(A[0][0])}·${par(b[1])} − ${par(A[1][0])}·${par(b[0])}) / ${par(D)} = ${neg(A[0][0] * b[1] - A[1][0] * b[0])} / ${par(D)} = ${neg(x[1])}` }
@@ -683,7 +687,7 @@
       make() {
         const cells = cells1.map(([r, c]) => [r - 1, c - 1]), p = [];
         cells.forEach(([r, c]) => { p[c] = r; });
-        return signPuzzle(p, cells, `Shilov, Problem 1. With what sign does ${term(cells)} appear in the determinant of order 6?`, false);
+        return signPuzzle(p, cells, `With what sign does ${term(cells)} appear in the determinant of order 6?`, false);
       }
     });
   }
@@ -812,7 +816,7 @@
   });
   proofOrder({
     id: 'p13-slope', sec: '1.3', name: 'Two sign rules agree',
-    prompt: 'Put the lines in order to prove that Shilov’s two sign rules (inversions, and negative-slope segments) always agree.',
+    prompt: 'Put the lines in order to prove that the two sign rules (inversions, and negative-slope segments) always agree.',
     steps: [
       [`The term is <i>a</i><sub>α₁1</sub><i>a</i><sub>α₂2</sub>⋯<i>a</i><sub>αₙn</sub>`, 'its factors written in column order'],
       ['Two of its factors sit in columns <i>i</i> &lt; <i>j</i>, the second to the right', 'take any pair of factors'],
@@ -821,7 +825,7 @@
       ['Negative-slope segments = <i>N</i>(α₁, …, αₙ), so the two signs agree', 'lines 3–4 hold for every pair']
     ],
     hint: 'Look at one pair of circled elements at a time.',
-    explain: 'Shilov §1.32: the picture and the count are the same thing, pair by pair.'
+    explain: 'The picture and the count are the same thing, pair by pair.'
   });
   proofLine({
     id: 'p13-anti', sec: '1.3', name: 'The anti-diagonal',
@@ -843,12 +847,12 @@
     correct: 0, explain: 'All the other pairs contribute the same before and after. The one swapped pair flips between inversion and not.'
   });
   kind({
-    id: 'b13-p2', sec: '1.3', type: 'boss', name: 'Problem 2', levels: 1,
+    id: 'b13-p2', sec: '1.3', type: 'boss', name: 'Minus terms through a₂₃', levels: 1,
     make(level, seed) {
       const ps = permutations(4).filter(p => p[2] === 1).sort((x, y) => x.join('') < y.join('') ? -1 : 1);
       const rowOrder = p => { const cells = cellsOf(p).sort((u, v) => u[0] - v[0]); return term(cells); };
       return choice({
-        prompt: `Shilov, Problem 2. Select every term of the determinant of order 4 that contains ${a(2, 3)} and has a minus sign.`,
+        prompt: `Select every term of the determinant of order 4 that contains ${a(2, 3)} and has a minus sign.`,
         multi: true, fixed: true, options: ps.map(rowOrder),
         correct: ps.map((p, i) => sign(p) < 0 ? i : -1).filter(i => i >= 0),
         hint: 'Six terms contain a₂₃. Read each one in column order, count inversions, keep the odd ones.',
@@ -857,10 +861,10 @@
     }
   });
   kind({
-    id: 'b13-p3', sec: '1.3', type: 'boss', name: 'Problem 3', levels: 1,
+    id: 'b13-p3', sec: '1.3', type: 'boss', name: 'The reverse diagonal’s sign', levels: 1,
     make(level, seed) {
       return choice({
-        prompt: `Shilov, Problem 3. With what sign does ${a(1, '<i>n</i>')}<i>a</i><sub>2,<i>n</i>−1</sub>⋯${a('<i>n</i>', 1)} appear in the determinant of order <i>n</i>?`,
+        prompt: `With what sign does ${a(1, '<i>n</i>')}<i>a</i><sub>2,<i>n</i>−1</sub>⋯${a('<i>n</i>', 1)} appear in the determinant of order <i>n</i>?`,
         options: ['(−1)<sup><i>n</i>(<i>n</i>−1)/2</sup>', '(−1)<sup><i>n</i></sup>', '(−1)<sup><i>n</i>−1</sup>', 'Always +'], correct: 0,
         hint: 'Work out the sign for n = 2, 3, 4, 5 and compare the pattern with each choice.',
         walk: () => [
@@ -871,12 +875,12 @@
     }
   });
   proofOrder({
-    id: 'b13-p4', sec: '1.3', boss: true, name: 'Problem 4',
-    prompt: 'Shilov, Problem 4. Put the lines in order to prove that exactly half of the <i>n</i>! terms of a determinant of order <i>n</i> ≥ 2 have a plus sign.',
+    id: 'b13-p4', sec: '1.3', boss: true, name: 'Half the terms are plus',
+    prompt: 'Put the lines in order to prove that exactly half of the <i>n</i>! terms of a determinant of order <i>n</i> ≥ 2 have a plus sign.',
     steps: [
       ['Each permutation is paired with the one made by swapping its first two numbers', 'a pairing'],
       ['Every permutation is in exactly one pair', 'swapping again gives back the original'],
-      ['Swapping two neighbours changes <i>N</i> by exactly 1', 'proved in §1.3'],
+      ['Swapping two neighbours changes <i>N</i> by exactly 1', 'proved before: one neighbour swap'],
       ['In each pair, one permutation has <i>N</i> even and the other <i>N</i> odd', 'its first two numbers are neighbours'],
       ['Exactly <i>n</i>!/2 terms have each sign', 'each pair gives one + term and one − term']
     ],
@@ -999,7 +1003,7 @@
     }
   });
 
-  // Split a column (§1.44): the determinant is linear in each column, one column at a time.
+  // Split a column: the determinant is linear in each column, one column at a time.
   kind({
     id: 'split-col', sec: '1.4', type: 'gen', name: 'Split a column', levels: 3,
     make(level, seed) {
@@ -1100,7 +1104,7 @@
     id: 'c14-transpose', sec: '1.4', name: 'The transpose',
     prompt: 'A determinant equals 5. You swap its rows and columns (transpose it). What does it equal now?',
     options: ['5', '−5', '1/5', 'It depends on the order <i>n</i>'], correct: 0,
-    explain: 'Shilov §1.41: the transpose has the same terms, and each keeps its sign, because turning the matrix over its diagonal keeps every negative-slope segment negative.'
+    explain: 'The transpose has the same terms, and each keeps its sign, because turning the matrix over its diagonal keeps every negative-slope segment negative.'
   });
   concept({
     id: 'c14-whole', sec: '1.4', name: 'Doubling everything',
@@ -1112,7 +1116,7 @@
     id: 'c14-which', sec: '1.4', name: 'The harmless Move',
     prompt: 'Which of these leaves the determinant unchanged?',
     options: ['Add 5 times row 1 to row 3', 'Multiply row 3 by 5', 'Swap rows 1 and 3', 'Replace row 3 by 5 times row 3 plus row 1'], correct: 0,
-    explain: 'Adding a multiple of another row changes nothing (§1.47). Multiplying a row by 5 multiplies the determinant by 5, a swap flips its sign, and the last choice multiplies it by 5.'
+    explain: 'Adding a multiple of another row changes nothing. Multiplying a row by 5 multiplies the determinant by 5, a swap flips its sign, and the last choice multiplies it by 5.'
   });
   concept({
     id: 'c14-sum', sec: '1.4', name: 'Linear, one column at a time',
@@ -1131,13 +1135,13 @@
       ['2<i>m</i> + 1 neighbour swaps in all, an odd number of sign changes, so the determinant changes sign', 'lines 2, 3 and 4']
     ],
     hint: 'Do neighbours first, then build any swap out of neighbour swaps.',
-    explain: 'Shilov §1.42. Every swap is made of an odd number of neighbour swaps, and each neighbour swap flips one segment in every term.'
+    explain: 'Every swap is made of an odd number of neighbour swaps, and each neighbour swap flips one segment in every term.'
   });
   proofNext({
     id: 'p14-equal', sec: '1.4', name: 'Two equal columns',
     prompt: `Claim: a determinant <i>D</i> with two equal columns is 0. So far:${sofar([['Columns <i>j</i> and <i>k</i> of <i>D</i> are equal', 'assumed'], ['Swapping them gives <i>D</i> again', 'every element stays where it was']])}Which line comes next?`,
-    options: [['Swapping them also gives −<i>D</i>, so <i>D</i> = −<i>D</i> and <i>D</i> = 0', 'a column swap changes the sign (§1.42), and 2 ≠ 0'], ['<i>D</i> = <i>D</i>, so the terms must be compared one by one', 'nothing changed'], ['<i>D</i> &gt; 0', 'the swap kept its value']],
-    correct: 0, explain: 'Shilov §1.43: the same determinant is both <i>D</i> and −<i>D</i>, and only 0 is its own negative.'
+    options: [['Swapping them also gives −<i>D</i>, so <i>D</i> = −<i>D</i> and <i>D</i> = 0', 'a column swap changes the sign, and 2 ≠ 0'], ['<i>D</i> = <i>D</i>, so the terms must be compared one by one', 'nothing changed'], ['<i>D</i> &gt; 0', 'the swap kept its value']],
+    correct: 0, explain: 'The same determinant is both <i>D</i> and −<i>D</i>, and only 0 is its own negative.'
   });
   proofLine({
     id: 'p14-add', sec: '1.4', name: 'Adding a multiple',
@@ -1150,22 +1154,22 @@
       ['The new determinant = <i>D</i>', 'lines 2, 3 and 4']
     ],
     wrong: 3, hint: 'What does column j of D_j(a_ik) actually hold?',
-    explain: 'In <i>D<sub>j</sub></i>(<i>a<sub>ik</sub></i>) column <i>j</i> is a copy of column <i>k</i>, not zeros. It is 0 because two of its columns are equal (§1.43).'
+    explain: 'In <i>D<sub>j</sub></i>(<i>a<sub>ik</sub></i>) column <i>j</i> is a copy of column <i>k</i>, not zeros. It is 0 because two of its columns are equal.'
   });
 
   kind({
-    id: 'b14-p5', sec: '1.4', type: 'boss', name: 'Problem 5', levels: 1,
+    id: 'b14-p5', sec: '1.4', type: 'boss', name: 'Splitting both columns', levels: 1,
     make(level, seed) {
       const it = s => s.split('').map(ch => `<i>${ch}</i>`).join('');
       return choice({
-        prompt: `Shilov, Problem 5. Use the linear property (§1.44) to find<div class="pair">${mini([[`${it('am')} + ${it('bp')}`, `${it('an')} + ${it('bq')}`], [`${it('cm')} + ${it('dp')}`, `${it('cn')} + ${it('dq')}`]])}</div>`,
+        prompt: `Use the linear property to find<div class="pair">${mini([[`${it('am')} + ${it('bp')}`, `${it('an')} + ${it('bq')}`], [`${it('cm')} + ${it('dp')}`, `${it('cn')} + ${it('dq')}`]])}</div>`,
         options: [`(${it('ad')} − ${it('bc')})(${it('mq')} − ${it('np')})`, `(${it('ad')} + ${it('bc')})(${it('mq')} + ${it('np')})`, `(${it('ad')} − ${it('bc')})(${it('mq')} + ${it('np')})`, `${it('admq')} − ${it('bcnp')}`], correct: 0,
         hint: 'Column 1 is m times (a, c) plus p times (b, d). Split it, then split column 2 the same way.',
         walk: () => {
           const A = '<b>A</b>', B = '<b>B</b>', d2 = (x, y) => mini([[x, y]]), nAqB = `${it('n')}${A} + ${it('q')}${B}`;
           return [
             { html: `Call the columns of the small determinant ${A} = (${it('a')}, ${it('c')}) and ${B} = (${it('b')}, ${it('d')}). Then column 1 is ${it('m')}${A} + ${it('p')}${B}, and column 2 is ${it('n')}${A} + ${it('q')}${B}.` },
-            { html: `A determinant is linear in each column (§1.44): a column that is a sum splits into two determinants, and a factor comes out in front. Split column 1:<div class="pair"><span>${it('m')}${d2(A, nAqB)}</span><span>+ ${it('p')}${d2(B, nAqB)}</span></div>` },
+            { html: `A determinant is linear in each column: a column that is a sum splits into two determinants, and a factor comes out in front. Split column 1:<div class="pair"><span>${it('m')}${d2(A, nAqB)}</span><span>+ ${it('p')}${d2(B, nAqB)}</span></div>` },
             { html: `Split column 2 in each. Four determinants:<div class="pair"><span>${it('mn')}${d2(A, A)}</span><span>+ ${it('mq')}${d2(A, B)}</span><span>+ ${it('pn')}${d2(B, A)}</span><span>+ ${it('pq')}${d2(B, B)}</span></div>` },
             { html: `The first and last have two equal columns, so they are 0. The second is ${it('ad')} − ${it('bc')}. The third has the same columns swapped, and a swap flips the sign, so it is −(${it('ad')} − ${it('bc')}).` },
             { html: `What is left: ${it('mq')}(${it('ad')} − ${it('bc')}) − ${it('pn')}(${it('ad')} − ${it('bc')}) = (${it('ad')} − ${it('bc')})(${it('mq')} − ${it('np')}).` }
@@ -1176,13 +1180,13 @@
   });
   const P6 = [[2, 0, 6, 0, 4], [5, 3, 2, 2, 7], [2, 5, 7, 5, 5], [2, 0, 9, 2, 7], [7, 8, 4, 2, 1]];
   proofOrder({
-    id: 'b14-p6', sec: '1.4', boss: true, name: 'Problem 6', data: { M: P6 },
-    prompt: `Shilov, Problem 6. The numbers 20604, 53227, 25755, 20927 and 78421 are all divisible by 17. Put the lines in order to prove that this determinant is divisible by 17 too.<div class="pair">${mini(P6)}</div>`,
+    id: 'b14-p6', sec: '1.4', boss: true, name: 'Divisible by 17', data: { M: P6 },
+    prompt: `The numbers 20604, 53227, 25755, 20927 and 78421 are all divisible by 17. Put the lines in order to prove that this determinant is divisible by 17 too.<div class="pair">${mini(P6)}</div>`,
     steps: [
-      ['Adding 10⁴·column 1 + 10³·column 2 + 10²·column 3 + 10·column 4 to column 5 leaves <i>D</i> unchanged', 'adding multiples of other columns (§1.47)'],
+      ['Adding 10⁴·column 1 + 10³·column 2 + 10²·column 3 + 10·column 4 to column 5 leaves <i>D</i> unchanged', 'adding multiples of other columns'],
       ['Column 5 now reads 20604, 53227, 25755, 20927, 78421', 'each row’s five digits as one number'],
       ['Every entry of column 5 is 17 times a whole number', 'all five numbers are divisible by 17'],
-      ['<i>D</i> = 17·<i>D</i>′, with <i>D</i>′ a determinant of whole numbers', 'the common factor 17 taken out of column 5 (§1.45)'],
+      ['<i>D</i> = 17·<i>D</i>′, with <i>D</i>′ a determinant of whole numbers', 'the common factor 17 taken out of column 5'],
       ['<i>D</i>′ is a whole number, so 17 divides <i>D</i>', '<i>D</i>′ is a sum of products of whole numbers']
     ],
     hint: 'Turn each row into the five-digit number it spells.',
@@ -1190,10 +1194,10 @@
   });
   const P7A = [[246, 427, 327], [1014, 543, 443], [-342, 721, 621]];
   kind({
-    id: 'b14-p7a', sec: '1.4', type: 'boss', name: 'Problem 7, first part', levels: 1,
+    id: 'b14-p7a', sec: '1.4', type: 'boss', name: 'Big numbers', levels: 1,
     make() {
       return keypad({
-        prompt: 'Shilov, Problem 7. Find this determinant. The numbers are big on purpose: use Moves, not the six terms.', board: numBoard(P7A, { bars: 'det' }),
+        prompt: 'Find this determinant. The numbers are big on purpose: use Moves, not the six terms.', board: numBoard(P7A, { bars: 'det' }),
         fields: ['det'], answer: [-29400000],
         hint: 'Subtract column 3 from column 2. Then subtract row 1 from the other rows.',
         walk: () => [
@@ -1352,19 +1356,19 @@
     id: 'c15-alien', sec: '1.5', name: 'Someone else’s cofactors',
     prompt: 'Multiply each element of row 1 by the cofactor of the element below it in row 2, and add up. What do you get?',
     options: ['0', 'The determinant', 'Minus the determinant', 'The minor <i>M</i><sub>12</sub>'], correct: 0,
-    explain: 'Shilov §1.52: that sum is the expansion along row 2 of the determinant whose row 2 has been replaced by row 1. It has two equal rows, so it is 0.'
+    explain: 'That sum is the expansion along row 2 of the determinant whose row 2 has been replaced by row 1. It has two equal rows, so it is 0.'
   });
   concept({
     id: 'c15-six', sec: '1.5', name: 'How many expansions',
     prompt: 'In how many ways can you expand a determinant of order 3 along a single row or column?',
     options: ['6', '3', '9', '2'], correct: 0,
-    explain: 'Three rows and three columns, and every one of them gives the same value (Shilov §1.55a).'
+    explain: 'Three rows and three columns, and every one of them gives the same value.'
   });
   concept({
     id: 'c15-own', sec: '1.5', name: 'What a cofactor ignores',
     prompt: `Does the cofactor ${Aij('<i>i</i>', '<i>j</i>')} depend on the elements of row <i>i</i>?`,
     options: ['No: it uses only the other rows and columns', 'Yes, on the whole of row <i>i</i>', 'Only on <i>a<sub>ij</sub></i> itself', 'Only through its sign'], correct: 0,
-    explain: `${Aij('<i>i</i>', '<i>j</i>')} = ±${Mij('<i>i</i>', '<i>j</i>')}, and the minor is what is left after crossing out row <i>i</i> and column <i>j</i>. That is why the expansion stays true when row <i>i</i> is replaced by other numbers (§1.52).`
+    explain: `${Aij('<i>i</i>', '<i>j</i>')} = ±${Mij('<i>i</i>', '<i>j</i>')}, and the minor is what is left after crossing out row <i>i</i> and column <i>j</i>. That is why the expansion stays true when row <i>i</i> is replaced by other numbers.`
   });
   proofOrder({
     id: 'p15-sign', sec: '1.5', name: 'Cofactor from minor',
@@ -1373,17 +1377,17 @@
       [`Each term of <i>D</i> containing ${a(1, 1)} is ${a(1, 1)} times a term of ${Mij(1, 1)}`, 'cross out row 1 and column 1'],
       [`${Aij(1, 1)} = ${Mij(1, 1)}`, `${a(1, 1)} makes no negative-slope segment with the other factors, so no term changes sign`],
       [`${a('<i>i</i>', '<i>j</i>')} reaches the top-left corner in <i>i</i> − 1 neighbour row swaps and <i>j</i> − 1 neighbour column swaps`, 'move it up, then left'],
-      ['The determinant is multiplied by (−1)<sup><i>i</i>+<i>j</i>−2</sup> = (−1)<sup><i>i</i>+<i>j</i></sup>, and the other rows and columns keep their order', 'each neighbour swap changes the sign (§1.42)'],
+      ['The determinant is multiplied by (−1)<sup><i>i</i>+<i>j</i>−2</sup> = (−1)<sup><i>i</i>+<i>j</i></sup>, and the other rows and columns keep their order', 'each neighbour swap changes the sign'],
       [`${Aij('<i>i</i>', '<i>j</i>')} = (−1)<sup><i>i</i>+<i>j</i></sup>${Mij('<i>i</i>', '<i>j</i>')}`, `the corner minor is now ${Mij('<i>i</i>', '<i>j</i>')}; apply line 2`]
     ],
     hint: 'Prove the corner case first, then bring any element to the corner.',
-    explain: 'Shilov §1.53: the corner is easy because nothing slopes down to it; every other place costs one sign change per neighbour swap.'
+    explain: 'The corner is easy because nothing slopes down to it; every other place costs one sign change per neighbour swap.'
   });
   proofNext({
     id: 'p15-alien', sec: '1.5', name: 'Why the alien sum is 0',
     prompt: `Claim: <i>a</i><sub>1<i>k</i></sub>${Aij(1, '<i>j</i>')} + ⋯ + <i>a</i><sub><i>nk</i></sub>${Aij('<i>n</i>', '<i>j</i>')} = 0 for <i>k</i> ≠ <i>j</i>. So far:${sofar([[`<i>D</i> = <i>a</i><sub>1<i>j</i></sub>${Aij(1, '<i>j</i>')} + ⋯ + <i>a<sub>nj</sub></i>${Aij('<i>n</i>', '<i>j</i>')}`, 'expand along column <i>j</i>'], ['No cofactor in line 1 uses column <i>j</i>', 'a cofactor is ± the minor without its own row and column'], ['Line 1 stays true whatever numbers stand in column <i>j</i>', 'they appear only as the <i>a</i>’s on the right']])}Which line comes next?`,
-    options: [['With column <i>k</i> copied into column <i>j</i>, the left side of line 1 is 0 and the right side is the sum in the claim', 'two equal columns (§1.43)'], ['With zeros in column <i>j</i>, both sides of line 1 are 0', 'a column of zeros'], ['Swapping columns <i>j</i> and <i>k</i> changes the sign of the sum, so it is 0', 'a column swap changes the sign']],
-    correct: 0, explain: 'Shilov §1.52. The identity holds whatever sits in column <i>j</i>; choosing a copy of column <i>k</i> makes the determinant vanish.'
+    options: [['With column <i>k</i> copied into column <i>j</i>, the left side of line 1 is 0 and the right side is the sum in the claim', 'two equal columns'], ['With zeros in column <i>j</i>, both sides of line 1 are 0', 'a column of zeros'], ['Swapping columns <i>j</i> and <i>k</i> changes the sign of the sum, so it is 0', 'a column swap changes the sign']],
+    correct: 0, explain: 'The identity holds whatever sits in column <i>j</i>; choosing a copy of column <i>k</i> makes the determinant vanish.'
   });
   proofLine({
     id: 'p15-tri', sec: '1.5', name: 'The triangular determinant',
@@ -1407,11 +1411,11 @@
       const diffs = []; for (let m = 1; m < 4; m++) for (let i = 0; i < m; i++) diffs.push(xs[m] - xs[i]);
       const W = diffs.reduce((s, d) => s * d, 1);
       return keypad({
-        prompt: `Shilov §1.55c. Each column is 1, <i>x</i>, <i>x</i>², <i>x</i>³ for <i>x</i> = ${xs.map(neg).join(', ')}. Find the determinant.`, board: numBoard(M, { bars: 'det' }),
+        prompt: `Each column is 1, <i>x</i>, <i>x</i>², <i>x</i>³ for <i>x</i> = ${xs.map(neg).join(', ')}. Find the determinant.`, board: numBoard(M, { bars: 'det' }),
         fields: ['det'], answer: [W],
         hint: 'If two of the x were equal, two columns would be equal. So every difference of two x is a factor.',
         walk: () => [
-          { html: 'If two of the <i>x</i> were equal, two columns would be equal and the determinant 0. So it is divisible by every difference <i>x<sub>m</sub></i> − <i>x<sub>i</sub></i>, and Shilov shows it is exactly their product, later minus earlier.' },
+          { html: 'If two of the <i>x</i> were equal, two columns would be equal and the determinant 0. So it is divisible by every difference <i>x<sub>m</sub></i> − <i>x<sub>i</sub></i>, and it is exactly their product, later minus earlier.' },
           { html: `${[...Array(3)].map((_, m) => [...Array(m + 1)].map((_, i) => `(${neg(xs[m + 1])} − ${par(xs[i])})`).join('')).join('')} = ${diffs.map(par).join('·')} = ${neg(W)}` }
         ]
       });
@@ -1419,10 +1423,10 @@
   });
   const P7B = [[2, 1, 1, 1, 1], [1, 3, 1, 1, 1], [1, 1, 4, 1, 1], [1, 1, 1, 5, 1], [1, 1, 1, 1, 6]];
   kind({
-    id: 'b15-p7b', sec: '1.5', type: 'boss', name: 'Problem 7, second part', levels: 1,
+    id: 'b15-p7b', sec: '1.5', type: 'boss', name: 'Big numbers again', levels: 1,
     make() {
       return keypad({
-        prompt: 'Shilov, Problem 7. Find this determinant.', board: numBoard(P7B, { bars: 'det' }),
+        prompt: 'Find this determinant.', board: numBoard(P7B, { bars: 'det' }),
         fields: ['det'], answer: [394],
         hint: 'Subtract row 1 from every other row. Then clear column 1 using the other columns.',
         walk: () => [
@@ -1434,11 +1438,11 @@
     }
   });
   kind({
-    id: 'b15-p8', sec: '1.5', type: 'boss', name: 'Problem 8', levels: 1,
+    id: 'b15-p8', sec: '1.5', type: 'boss', name: 'A polynomial determinant', levels: 1,
     make(level, seed) {
       const x2 = '<i>x</i>²';
       return choice({
-        prompt: `Shilov, Problem 8. Find <i>P</i>(<i>x</i>), the determinant below.`,
+        prompt: `Find <i>P</i>(<i>x</i>), the determinant below.`,
         board: { n: 4, sym: true, cells: [['1', '1', '2', '3'], ['1', `2−${x2}`, '2', '3'], ['2', '3', '1', '5'], ['2', '3', '1', `9−${x2}`]], bars: 'det' },
         options: [`−3(${x2} − 1)(${x2} − 4)`, `3(${x2} − 1)(${x2} − 4)`, `−3(${x2} − 1)(${x2} − 9)`, `(${x2} − 1)(${x2} − 4)`], correct: 0,
         hint: 'For which x do two rows become equal?',
@@ -1480,7 +1484,7 @@
     }
   });
 
-  // Shilov §1.61: clear one column down to a single ±1 with Moves, then expand along it.
+  // Clear one column down to a single ±1 with Moves, then expand along it.
   kind({
     id: 'clear-expand', sec: '1.6', type: 'gen', name: 'Clear a column, then expand', levels: 3,
     make(level, seed) {
@@ -1516,7 +1520,7 @@
     id: 'c16-pivot', sec: '1.6', name: 'The best pivot',
     prompt: 'You will clear a column by hand, adding whole-number multiples of one row to the others. Which element of the column makes the best pivot?',
     options: ['A 1 or a −1', 'The largest element', 'The element on the diagonal', 'Any element: it makes no difference'], correct: 0,
-    explain: 'To clear an entry <i>b</i> with a pivot <i>p</i>, you add −<i>b</i>/<i>p</i> times the pivot’s row. With <i>p</i> = ±1 that is always a whole number, so no fractions appear (Shilov §1.61).'
+    explain: 'To clear an entry <i>b</i> with a pivot <i>p</i>, you add −<i>b</i>/<i>p</i> times the pivot’s row. With <i>p</i> = ±1 that is always a whole number, so no fractions appear.'
   });
   concept({
     id: 'c16-work', sec: '1.6', name: 'Why clear first',
@@ -1525,12 +1529,12 @@
     explain: 'Expanding along the cleared column leaves one element times its cofactor: a determinant of order 4, with 4! = 24 terms. Clear again and it drops to 3! = 6.'
   });
   proofOrder({
-    id: 'p16-method', sec: '1.6', name: 'Shilov’s method',
-    prompt: 'Put the lines of Shilov’s method for evaluating a determinant in order (§1.61).',
+    id: 'p16-method', sec: '1.6', name: 'Clear, then expand',
+    prompt: 'Put the lines of the clear-then-expand method in order.',
     steps: [
       [`${a('<i>i</i>', '<i>k</i>')} ≠ 0`, 'pick a nonzero element in row <i>i</i>'],
       [`Column <i>j</i> becomes column <i>j</i> − λ·column <i>k</i>, with λ = ${a('<i>i</i>', '<i>j</i>')}/${a('<i>i</i>', '<i>k</i>')}`, `for another nonzero ${a('<i>i</i>', '<i>j</i>')} in row <i>i</i>`],
-      ['<i>D</i> is unchanged, and row <i>i</i> has 0 in column <i>j</i>', `a Move (§1.47), and ${a('<i>i</i>', '<i>j</i>')} − λ${a('<i>i</i>', '<i>k</i>')} = 0`],
+      ['<i>D</i> is unchanged, and row <i>i</i> has 0 in column <i>j</i>', `a Move, and ${a('<i>i</i>', '<i>j</i>')} − λ${a('<i>i</i>', '<i>k</i>')} = 0`],
       [`${a('<i>i</i>', '<i>k</i>')} is the only nonzero element of row <i>i</i>`, 'lines 2–3 again for each other nonzero element'],
       [`<i>D</i> = ${a('<i>i</i>', '<i>k</i>')}${Aij('<i>i</i>', '<i>k</i>')}, and ${Aij('<i>i</i>', '<i>k</i>')} has order <i>n</i> − 1`, 'expand along row <i>i</i>']
     ],
@@ -1539,13 +1543,13 @@
   });
   proofLine({
     id: 'p16-slip', sec: '1.6', name: 'A slip in the working',
-    prompt: 'This working for Shilov’s order-five example has one wrong line. Tap it.',
+    prompt: 'This working for an order-five determinant has one wrong line. Tap it.',
     lines: [
-      ['After R2 + 3·R5 and R4 − 4·R5, <i>D</i> is unchanged', 'adding multiples of one row to another (§1.47)'],
+      ['After R2 + 3·R5 and R4 − 4·R5, <i>D</i> is unchanged', 'adding multiples of one row to another'],
       ['Column 3 has one nonzero element, −1, in row 5', 'the Moves in line 1'],
       [`<i>D</i> = (−1)<sup>5+3</sup>·(−1)·<i>M</i><sub>53</sub> = −<i>M</i><sub>53</sub>`, 'expand along column 3'],
       ['After R1 + 2·R2, <i>M</i><sub>53</sub> is doubled', 'twice a row was added'],
-      ['The common factor 2 of one row comes out in front of <i>M</i><sub>53</sub>', '§1.45']
+      ['The common factor 2 of one row comes out in front of <i>M</i><sub>53</sub>', 'a common factor comes out in front']
     ],
     wrong: 3, hint: 'Which Moves never change a determinant?',
     explain: 'Adding a multiple of one row to another never changes the determinant, whatever the multiple. Only multiplying a row by a number does.'
@@ -1553,11 +1557,11 @@
 
   const E162 = [[-2, 5, 0, -1, 3], [1, 0, 3, 7, -2], [3, -1, 0, 5, -5], [2, 6, -4, 1, 2], [0, -3, -1, 2, 3]];
   kind({
-    id: 'b16-example', sec: '1.6', type: 'boss', name: 'Shilov’s order-five example', levels: 1,
+    id: 'b16-example', sec: '1.6', type: 'boss', name: 'An order-five determinant', levels: 1,
     make() {
       const sol = [{ type: 'add', from: 4, to: 1, k: 3 }, { type: 'add', from: 4, to: 3, k: -4 }];
       return {
-        prompt: 'Shilov §1.62. Find this determinant of order five: use Moves to make zeros, then expand.',
+        prompt: 'Find this determinant of order five: use Moves to make zeros, then expand.',
         input: { type: 'rows', M: E162, goal: 'det', fields: ['det'] }, data: { M: E162 },
         hint: 'Column 3 already has two zeros, and a −1 in row 5. Clear the rest of column 3 using row 5.',
         check(ans) { const ok = ans.vals[0] === -1032; return { ok, why: ok ? '' : ans.vals[0] === 1032 ? 'A sign is off somewhere.' : '' }; },
@@ -1571,13 +1575,13 @@
     }
   });
   kind({
-    id: 'b16-p9', sec: '1.6', type: 'boss', name: 'Problem 9', levels: 1,
+    id: 'b16-p9', sec: '1.6', type: 'boss', name: 'x on the diagonal', levels: 1,
     make(level, seed) {
       const t = tools(seed), n = 4, x = t.pick([4, 5, 6, -2]), c = t.pick([1, 2, -1]);
       const M = [...Array(n)].map((_, r) => [...Array(n)].map((_, k) => r === k ? x : c));
       const top = x + (n - 1) * c, D = top * (x - c) ** (n - 1);
       return keypad({
-        prompt: `Shilov, Problem 9, with <i>n</i> = 4: <i>x</i> = ${neg(x)} on the diagonal and <i>a</i> = ${neg(c)} everywhere else. Find the determinant.`,
+        prompt: `Order 4, with <i>x</i> = ${neg(x)} on the diagonal and <i>a</i> = ${neg(c)} everywhere else. Find the determinant.`,
         board: numBoard(M, { bars: 'det' }), fields: ['det'], answer: [D],
         hint: 'Add every row to the first: each entry of row 1 becomes the same number. Take it out in front.',
         walk: () => [
@@ -1679,18 +1683,18 @@
   });
   concept({
     id: 'c17-vector', sec: '1.7', name: 'Vectors on the right',
-    prompt: 'Shilov §1.74: <div class="sys"><div><i>x</i><sub>1</sub> + <i>x</i><sub>2</sub> = <b>i</b> − 3<b>j</b></div><div><i>x</i><sub>1</sub> − <i>x</i><sub>2</sub> = <b>i</b> + 5<b>j</b></div></div>The right-hand sides are vectors. What is <i>x</i><sub>1</sub>?',
+    prompt: '<div class="sys"><div><i>x</i><sub>1</sub> + <i>x</i><sub>2</sub> = <b>i</b> − 3<b>j</b></div><div><i>x</i><sub>1</sub> − <i>x</i><sub>2</sub> = <b>i</b> + 5<b>j</b></div></div>The right-hand sides are vectors. What is <i>x</i><sub>1</sub>?',
     options: ['<b>i</b> + <b>j</b>', '−4<b>j</b>', '2<b>i</b> + 2<b>j</b>', '<b>i</b> − 4<b>j</b>'], correct: 0,
     explain: 'Cramer’s rule still works, with vectors in place of numbers. <i>D</i> = −2 and <i>D</i><sub>1</sub> = −(<b>i</b> − 3<b>j</b>) − (<b>i</b> + 5<b>j</b>) = −2<b>i</b> − 2<b>j</b>, so <i>x</i><sub>1</sub> = <b>i</b> + <b>j</b> (and <i>x</i><sub>2</sub> = −4<b>j</b>).'
   });
   proofOrder({
     id: 'p17-unique', sec: '1.7', name: 'Only one solution',
-    prompt: `Put the lines in order to show that a solution must have <i>c</i><sub>1</sub> = ${Dj(1)}/<i>D</i> (§1.71).`,
+    prompt: `Put the lines in order to show that a solution must have <i>c</i><sub>1</sub> = ${Dj(1)}/<i>D</i>.`,
     steps: [
       ['<i>c</i><sub>1</sub>, …, <i>c<sub>n</sub></i> solve the system', 'assumed'],
       [`(Σ<sub><i>k</i></sub> <i>a</i><sub><i>k</i>1</sub>${Aij('<i>k</i>', 1)})<i>c</i><sub>1</sub> + ⋯ + (Σ<sub><i>k</i></sub> <i>a<sub>kn</sub></i>${Aij('<i>k</i>', 1)})<i>c<sub>n</sub></i> = Σ<sub><i>k</i></sub> <i>b<sub>k</sub></i>${Aij('<i>k</i>', 1)}`, `multiply equation <i>k</i> by ${Aij('<i>k</i>', 1)}, and add them all`],
       ['The coefficient of <i>c</i><sub>1</sub> is <i>D</i>', 'its own cofactors: the expansion along column 1'],
-      ['The coefficient of every other <i>c<sub>j</sub></i> is 0', 'column <i>j</i> with column 1’s cofactors (§1.52)'],
+      ['The coefficient of every other <i>c<sub>j</sub></i> is 0', 'column <i>j</i> with column 1’s cofactors'],
       [`<i>D</i><i>c</i><sub>1</sub> = ${Dj(1)}`, `the right side of line 2 is ${Dj(1)} expanded along column 1`]
     ],
     hint: 'Start from a solution; the cofactors are the multipliers.',
@@ -1698,7 +1702,7 @@
   });
   proofNext({
     id: 'p17-exists', sec: '1.7', name: 'A solution exists',
-    prompt: `Claim: the numbers <i>c<sub>j</sub></i> = <i>D<sub>j</sub></i>/<i>D</i> really solve the system (§1.72). So far:${sofar([['If a solution exists, it is <i>c<sub>j</sub></i> = <i>D<sub>j</sub></i>/<i>D</i>', '§1.71']])}Which line shows they do?`,
+    prompt: `Claim: the numbers <i>c<sub>j</sub></i> = <i>D<sub>j</sub></i>/<i>D</i> really solve the system. So far:${sofar([['If a solution exists, it is <i>c<sub>j</sub></i> = <i>D<sub>j</sub></i>/<i>D</i>', 'shown just before']])}Which line shows they do?`,
     options: [
       ['The left side of equation <i>i</i>, with <i>c<sub>j</sub></i> = <i>D<sub>j</sub></i>/<i>D</i>, is <i>b<sub>i</sub></i>', 'expand each <i>D<sub>j</sub></i> along column <i>j</i> and group by the <i>b</i>’s: only <i>b<sub>i</sub></i> keeps a coefficient, <i>D</i>'],
       ['A solution exists', 'it is unique'],
@@ -1709,10 +1713,10 @@
 
   const P11A = [[1, 2, 3, 4, 5], [2, 1, 2, 3, 4], [2, 2, 1, 2, 3], [2, 2, 2, 1, 2], [2, 2, 2, 2, 1]], P11B = [13, 10, 11, 6, 3];
   kind({
-    id: 'b17-p11', sec: '1.7', type: 'boss', name: 'Problem 11', levels: 1,
+    id: 'b17-p11', sec: '1.7', type: 'boss', name: 'A system to solve', levels: 1,
     make() {
       return keypad({
-        prompt: `Shilov, Problem 11. Solve the system.${sys(P11A, P11B)}`,
+        prompt: `Solve the system.${sys(P11A, P11B)}`,
         fields: ['x1', 'x2', 'x3', 'x4', 'x5'], answer: [0, 2, -2, 0, 3],
         hint: 'Subtract each equation from the one above it. The differences are short, and subtracting them again is shorter still.',
         walk: () => [
@@ -1843,11 +1847,11 @@
     id: 'c18-alien', sec: '1.8', name: 'Someone else’s cofactors again',
     prompt: 'Fix rows 1 and 2 of a determinant of order 4. Multiply each of their minors by the cofactor that belongs to the minor in rows 3 and 4 with the same columns, and add up. What do you get? (Problem 12)',
     options: ['0', '<i>D</i>', '−<i>D</i>', '<i>D</i>²'], correct: 0,
-    explain: 'That sum is Laplace’s expansion, along rows 3 and 4, of a determinant whose rows 3 and 4 have been replaced by copies of rows 1 and 2. It has two equal rows, so it is 0, just as in §1.52.'
+    explain: 'That sum is Laplace’s expansion, along rows 3 and 4, of a determinant whose rows 3 and 4 have been replaced by copies of rows 1 and 2. It has two equal rows, so it is 0, just as a row with another row’s cofactors gives 0.'
   });
   proofOrder({
     id: 'p18-laplace', sec: '1.8', name: 'Laplace’s theorem',
-    prompt: 'Put the lines of the proof of Laplace’s theorem in order (§1.81).',
+    prompt: 'Put the lines of the proof of Laplace’s theorem in order.',
     steps: [
       ['<i>M</i><sub>1</sub> is the minor in the first <i>k</i> rows and columns, and <i>M</i><sub>2</sub> its complementary minor', 'start in the corner'],
       ['A term’s sign = its sign in <i>M</i><sub>1</sub> × its sign in <i>M</i><sub>2</sub>', 'no negative-slope segment joins <i>M</i><sub>1</sub> to <i>M</i><sub>2</sub>'],
@@ -1856,7 +1860,7 @@
       ['<i>D</i> = Σ <i>M A</i>', 'each term of <i>D</i> belongs to exactly one minor in the fixed rows']
     ],
     hint: 'The corner case first, then move any minor to the corner, then add up.',
-    explain: 'It is the proof of §1.53 for one element, done for a whole block of rows and columns at once.'
+    explain: 'It is the proof of row expansion for one element, done for a whole block of rows and columns at once.'
   });
   proofLine({
     id: 'p18-quasi', sec: '1.8', name: 'The quasi-triangular determinant',
@@ -1882,7 +1886,7 @@
         P = det(subM(M, top, top)); Q = det(subM(M, bot, bot));
       } while (P === 0 || Q === 0);
       return keypad({
-        prompt: 'Shilov §1.82, at order six. Find the determinant: it has 720 terms, but Laplace’s theorem needs only two small ones.',
+        prompt: 'Find this determinant of order six: it has 720 terms, but Laplace’s theorem needs only two small ones.',
         board: numBoard(M, { bars: 'det' }), fields: ['det'], answer: [P * Q],
         hint: 'Rows 1–3 are zero in columns 4–6. Expand along rows 1–3.',
         walk: () => [
@@ -1984,40 +1988,40 @@
     id: 'c19-rows', sec: '1.9', name: 'Rows too',
     prompt: 'A determinant is 0. What can you say about its rows?',
     options: ['One row is a combination of the others', 'Two rows are equal', 'One row is all zeros', 'Nothing: the theorem is only about columns'], correct: 0,
-    explain: 'Transposing doesn’t change the value, and it turns rows into columns. So <i>D</i> = 0 exactly when the rows are linearly dependent (§1.97). Equal rows or a zero row are only special cases.'
+    explain: 'Transposing doesn’t change the value, and it turns rows into columns. So <i>D</i> = 0 exactly when the rows are linearly dependent. Equal rows or a zero row are only special cases.'
   });
   concept({
     id: 'c19-rank', sec: '1.9', name: 'What rank 2 means',
     prompt: 'A 4 × 4 matrix has rank 2. Which is true?',
     options: ['Some minor of order 2 is not 0, and every minor of order 3 is 0', 'Every minor of order 2 is not 0', 'Exactly two of its entries are not 0', 'Its determinant is 2'], correct: 0,
-    explain: 'That is the definition (§1.92): a nonzero minor of order <i>r</i>, and every minor of order <i>r</i> + 1 vanishes.'
+    explain: 'That is the definition of rank: a nonzero minor of order <i>r</i>, and every minor of order <i>r</i> + 1 vanishes.'
   });
   proofOrder({
     id: 'p19-combo', sec: '1.9', name: 'A combination gives 0',
-    prompt: 'Put the lines in order to prove: if one column of <i>D</i> is a linear combination of the others, then <i>D</i> = 0 (§1.91).',
+    prompt: 'Put the lines in order to prove: if one column of <i>D</i> is a linear combination of the others, then <i>D</i> = 0.',
     steps: [
       ['Column <i>q</i> = λ<sub><i>j</i></sub>·column <i>j</i> + λ<sub><i>k</i></sub>·column <i>k</i> + ⋯', 'assumed'],
-      ['After column <i>q</i> − λ<sub><i>j</i></sub>·column <i>j</i>, <i>D</i> is unchanged', 'subtracting a multiple of another column (§1.47)'],
-      ['After the same with column <i>k</i> and each of the rest, <i>D</i> is still unchanged', '§1.47 again'],
+      ['After column <i>q</i> − λ<sub><i>j</i></sub>·column <i>j</i>, <i>D</i> is unchanged', 'subtracting a multiple of another column'],
+      ['After the same with column <i>k</i> and each of the rest, <i>D</i> is still unchanged', 'adding a multiple again'],
       ['Column <i>q</i> is now all zeros', 'the whole combination in line 1 has been subtracted'],
       ['<i>D</i> = 0', 'a column of zeros, and <i>D</i> never changed']
     ],
     hint: 'Undo the combination one column at a time.',
-    explain: 'Each subtraction is the Move of §1.47, which never changes a determinant; a column of zeros makes it 0.'
+    explain: 'Each subtraction adds a multiple of one column to another, which never changes a determinant; a column of zeros makes it 0.'
   });
   proofNext({
     id: 'p19-converse', sec: '1.9', name: 'And the other way',
-    prompt: `Claim: if <i>D</i> = 0, one column is a combination of the others. So far:${sofar([['<i>D</i> = 0', 'assumed'], ['The basis minor has order <i>r</i> &lt; <i>n</i>', 'the only minor of order <i>n</i> is <i>D</i>, and it is 0']])}Which line comes next (§1.94)?`,
+    prompt: `Claim: if <i>D</i> = 0, one column is a combination of the others. So far:${sofar([['<i>D</i> = 0', 'assumed'], ['The basis minor has order <i>r</i> &lt; <i>n</i>', 'the only minor of order <i>n</i> is <i>D</i>, and it is 0']])}Which line comes next?`,
     options: [
-      ['Some column lies outside the basis minor, so it is a combination of the basis columns', 'the basis minor theorem (§1.93)'],
+      ['Some column lies outside the basis minor, so it is a combination of the basis columns', 'the basis minor theorem'],
       ['Some column is all zeros', '<i>r</i> &lt; <i>n</i>'],
       ['Two columns are equal', '<i>D</i> = 0']
     ], correct: 0,
-    explain: 'The basis minor theorem (§1.93) makes every column a combination of the basis columns; with <i>r</i> &lt; <i>n</i> there is a column outside them.'
+    explain: 'The basis minor theorem makes every column a combination of the basis columns; with <i>r</i> &lt; <i>n</i> there is a column outside them.'
   });
   proofLine({
     id: 'p19-every', sec: '1.9', name: 'Which column?',
-    prompt: 'This argument from §1.95 has one wrong line. Tap it.',
+    prompt: 'This argument has one wrong line. Tap it.',
     lines: [
       ['λ<sub>1</sub><i>A</i><sub>1</sub> + ⋯ + λ<sub><i>m</i></sub><i>A<sub>m</sub></i> = 0, with λ<sub><i>m</i></sub> ≠ 0', 'assumed'],
       ['λ<sub><i>m</i></sub><i>A<sub>m</sub></i> = −λ<sub>1</sub><i>A</i><sub>1</sub> − ⋯ − λ<sub><i>m</i>−1</sub><i>A</i><sub><i>m</i>−1</sub>', 'move the other terms across'],
@@ -2030,7 +2034,7 @@
 
   // Problem 13: which of these has four linearly independent columns?
   kind({
-    id: 'b19-p13', sec: '1.9', type: 'boss', name: 'Problem 13', levels: 1,
+    id: 'b19-p13', sec: '1.9', type: 'boss', name: 'Independent columns', levels: 1,
     make(level, seed) {
       const t = tools(seed), mats = [];
       let good;
@@ -2047,7 +2051,7 @@
       }
       const opts = [good, ...mats.map(x => x.M)];
       return choice({
-        prompt: 'Shilov, Problem 13: four linearly independent columns of four numbers each. Which matrix has them?',
+        prompt: 'Four linearly independent columns of four numbers each. Which matrix has them?',
         options: opts.map(M => mini(M)), correct: 0, data: { mats: opts },
         hint: 'In three of them one column is a simple combination of the others. Look for a repeated column or a sum.',
         walk: () => [{ html: mats.map(x => `${mini(x.M)}: ${x.how}, so dependent.`).join('<br>') }, { html: `${mini(good)} has determinant ${neg(det(good))}, not 0, so its columns are independent.` }]
@@ -2055,17 +2059,17 @@
     }
   });
   proofOrder({
-    id: 'b19-p14', sec: '1.9', boss: true, name: 'Problem 14',
-    prompt: 'Shilov, Problem 14. Put the lines in order to show: if the rows of a determinant are linearly dependent, so are its columns.',
+    id: 'b19-p14', sec: '1.9', boss: true, name: 'Dependent rows, dependent columns',
+    prompt: 'Put the lines in order to show: if the rows of a determinant are linearly dependent, so are its columns.',
     steps: [
       ['The rows of <i>D</i> are linearly dependent', 'assumed'],
       ['<i>D</i>′, the transpose of <i>D</i>, equals <i>D</i>, and its columns are the rows of <i>D</i>', 'transposing does not change a determinant'],
-      ['<i>D</i>′ = 0, so <i>D</i> = 0', 'the columns of <i>D</i>′ are dependent (§1.91)'],
-      ['A column of <i>D</i> is a combination of the others', 'a determinant equal to 0 (§1.94)'],
+      ['<i>D</i>′ = 0, so <i>D</i> = 0', 'the columns of <i>D</i>′ are dependent'],
+      ['A column of <i>D</i> is a combination of the others', 'a determinant equal to 0 makes one column a combination of the others'],
       ['The columns of <i>D</i> are linearly dependent', 'line 4']
     ],
     hint: 'Go through the value of the determinant: dependent rows make it 0, and 0 makes the columns dependent.',
-    explain: 'The determinant is the bridge: rows dependent ⇔ <i>D</i> = 0 ⇔ columns dependent (§1.96–§1.97).'
+    explain: 'The determinant is the bridge: rows dependent ⇔ <i>D</i> = 0 ⇔ columns dependent.'
   });
 
   // =====================================================================
@@ -2073,7 +2077,7 @@
   // =====================================================================
   const LESSONS = [
     { sec: '1.1', title: 'Number fields', pages: '1–3', cards: [
-      { title: 'What a field is', html: 'A <b>number field</b> is a set <i>K</i> where you can add, subtract, multiply and divide (never by 0) and always land back in <i>K</i>. Shilov pins this down with nine rules, the <b>axioms</b>: four for +, four matching ones for ×, and one joining the two. <b>The next card lists them.</b>' },
+      { title: 'What a field is', html: `A <b>number field</b> is a set <i>K</i> where +, −, × and ÷ always give an answer back in <i>K</i>. You never divide by 0.${rule('Nine rules, the <b>axioms</b>, make this exact. The next card lists them.')}` },
       // The axioms as twins: each rule for + sits beside the matching rule for ×, under what it says in words.
       { title: 'The nine axioms', html: `For any numbers α, β, γ in <i>K</i>. Each rule for + has a twin for ×.${axioms([
         ['Order doesn’t matter', [1, 'α + β = β + α'], [5, 'αβ = βα']],
@@ -2081,59 +2085,73 @@
         ['A number that changes nothing', [3, 'α + 0 = α'], [7, 'α · 1 = α']],
         ['A way back (for ×, when α ≠ 0)', [4, 'α + (−α) = 0'], [8, 'α · α<sup>−1</sup> = 1']],
         ['Joining + and ×', [9, 'α(β + γ) = αβ + αγ']]
-      ])}<div class="axx"><b>One more rule:</b> 1, 1 + 1, 1 + 1 + 1, … are never 0. Without it, the computer bits 0 and 1, where 1 + 1 = 0, would count as a field.</div>Puzzles quote the axioms by number, as in “axiom 8”.` },
-      { title: 'Testing a set', html: 'The rationals pass: 1/2 + 1/3 = 5/6, and 2/3 has the reciprocal 3/2. The integers fail axiom 8: no integer γ has 2γ = 1.' },
-      { title: 'Complex numbers', html: `(2 + 3${II})(1 − ${II}) = 2 − 2${II} + 3${II} − 3${II}² = 2 + ${II} + 3 = 5 + ${II}.<br>The only new rule is ${II}² = −1.` },
-      { title: 'Why it matters', html: 'From now on Shilov writes <i>K</i> for any number field. Whatever is proved for <i>K</i> holds for the reals R and the complex numbers C at once.' }
+      ])}${rule('<b>One more rule:</b> 1, 1 + 1, 1 + 1 + 1, … are never 0. Without it, the computer bits 0 and 1, where 1 + 1 = 0, would count as a field.')}Puzzles quote the axioms by number, as in “axiom 8”.` },
+      { title: 'Testing a set', html: `To test a set, look for an axiom it breaks.${cases([
+        ['Rationals ✓', '1/2 + 1/3 = 5/6, and 2/3 has the reciprocal 3/2'],
+        ['Integers ✗', '2 has no reciprocal: no integer γ has 2γ = 1 (axiom 8)']])}` },
+      { title: 'Complex numbers', html: `Multiply out the brackets, then use the one new rule, ${II}² = −1:${show(`(2 + 3${II})(1 − ${II}) = 2 − 2${II} + 3${II} − 3${II}²`)}${show(`= 5 + ${II}`)}` },
+      { title: 'Why it matters', html: `From now on, <i>K</i> stands for any number field.${rule('Whatever is proved for <i>K</i> holds for the real numbers R and the complex numbers C at once.')}` }
     ] },
     { sec: '1.2', title: 'Systems of linear equations', pages: '3–5', cards: [
-      { title: 'A system', html: `A system of <i>k</i> equations in <i>n</i> unknowns: ${sys([[1, 2], [3, -1]], [5, 1])}In ${a('<i>i</i>', '<i>j</i>')}, the first index is the equation and the second is the unknown. Read ${a(3, 4)} as “a three four”, not “a thirty-four”.` },
-      { title: 'Three outcomes', html: `${sys([[2, 3], [2, 3]], [5, 6])}has no solution: same left sides, different right sides. It is <b>incompatible</b>.${sys([[2, 3], [4, 6]], [0, 0])}has many, such as (0, 0) and (3, −2): <b>indeterminate</b>. A system with exactly one solution is <b>determinate</b>.` },
-      { title: 'Solving one', html: `${sys([[1, 1], [1, -1]], [5, 1])}Add the equations: 2${X(0)} = 6, so ${X(0)} = 3 and ${X(1)} = 2. Then substitute back to check.` }
+      { title: 'A system', html: `A system of linear equations:${sys([[1, 2], [3, -1]], [5, 1])}In ${a('<i>i</i>', '<i>j</i>')}, <i>i</i> is the equation and <i>j</i> the unknown. Read ${a(3, 4)} as “a three four”.` },
+      { title: 'Three outcomes', html: `A system has no solution, exactly one, or infinitely many.${cases([
+        ['<b>Incompatible</b>', `${sys([[2, 3], [2, 3]], [5, 6])}no solution: same left sides, different right sides`],
+        ['<b>Determinate</b>', `${sys([[1, 1], [1, -1]], [5, 1])}exactly one: (3, 2)`],
+        ['<b>Indeterminate</b>', `${sys([[2, 3], [4, 6]], [0, 0])}many: (0, 0), (3, −2), …`]])}` },
+      { title: 'Solving one', html: `${sys([[1, 1], [1, -1]], [5, 1])}Add the equations and ${X(1)} drops out:${show(`2${X(0)} = 6, so ${X(0)} = 3 and ${X(1)} = 2`)}${rule('Put the answer back into every equation to check it.')}` }
     ] },
     { sec: '1.3', title: 'Determinants of order n', pages: '5–8', cards: [
-      { title: 'A term', html: 'Pick one element from each row and each column, like rooks that cannot attack each other. Their product is a <b>term</b>. A matrix of order <i>n</i> has <i>n</i>! of them.', board: symBoard(3, { circles: [[1, 0], [0, 1], [2, 2]] }) },
-      { title: 'Inversions', html: 'An inversion is a larger number before a smaller one. In 2, 1, 4, 3 there are two (2 before 1, 4 before 3), so <i>N</i>(2, 1, 4, 3) = 2. In 4, 3, 1, 2 there are five.' },
-      { title: 'The sign', html: `Write a term with its columns in order and read the rows. ${a(2, 1)}${a(1, 2)}${a(3, 3)} gives rows 2, 1, 3: one inversion, odd, so its sign is −.<br><b>Odd number of inversions: −. Even number: +.</b><br>The <b>determinant</b> is the sum of all <i>n</i>! terms, each with its sign.` },
-      { title: 'Orders 2 and 3', html: `Order 2: ${a(1, 1)}${a(2, 2)} − ${a(2, 1)}${a(1, 2)}.<br>Order 3 has six terms, three with + and three with −.` },
-      { title: 'Shilov’s picture', html: `Join every two circled elements. Count the segments whose right end is higher: that count is <i>N</i> again. Here, for ${a(3, 1)}${a(2, 2)}${a(4, 3)}${a(1, 4)}, there are four, so the sign is +.`, board: symBoard(4, { circles: cellsOf([2, 1, 3, 0]), segs: negSegs([2, 1, 3, 0]) }) }
+      { title: 'A term', html: `Pick one element from each row and each column, like rooks that can’t attack each other. Their product is a <b>term</b>.${rule('A matrix of order <i>n</i> has <i>n</i>! terms.')}`, board: symBoard(3, { circles: [[1, 0], [0, 1], [2, 2]] }) },
+      { title: 'Inversions', html: `An <b>inversion</b> is a larger number before a smaller one.${cases([
+        ['2, 1, 4, 3', '2 inversions: 2 before 1, and 4 before 3'],
+        ['4, 3, 1, 2', '5 inversions']])}<i>N</i> counts them: <i>N</i>(2, 1, 4, 3) = 2.` },
+      { title: 'The sign', html: `To find a term’s sign, put its columns in order and read off the rows.${show(`${a(2, 1)}${a(1, 2)}${a(3, 3)} → rows 2, 1, 3 → 1 inversion → −`)}${rule('Even number of inversions: +. Odd: −.')}` },
+      { title: 'The determinant', html: `The <b>determinant</b> is the sum of all <i>n</i>! terms, each with its sign.${show(`Order 2: ${a(1, 1)}${a(2, 2)} − ${a(2, 1)}${a(1, 2)}`)}Order 3 has six terms: three +, three −.` },
+      { title: 'Counting with lines', html: `Another way to count inversions: join every two circled elements.${rule('Count the lines whose right end is higher. That count is <i>N</i>.')}Here there are four, so the sign is +.`, board: symBoard(4, { circles: cellsOf([2, 1, 3, 0]), segs: negSegs([2, 1, 3, 0]) }) }
     ] },
     { sec: '1.4', title: 'Properties of determinants', pages: '8–11', cards: [
-      { title: 'Transpose', html: `Swap rows with columns and the determinant stays the same:<div class="pair">${mini([[1, 2], [3, 4]])}<span>=</span>${mini([[1, 3], [2, 4]])}<span>= −2</span></div>So everything true for columns is true for rows.` },
-      { title: 'A swap flips the sign', html: `Swap the two rows of the last example and the sign flips:<div class="pair">${mini([[3, 4], [1, 2]])}<span>= 2</span></div>So two equal rows give 0: swapping them changes nothing, yet flips the sign, and only 0 = −0.` },
-      { title: 'Factors and zeros', html: `A factor common to one row comes out in front:<div class="pair">${mini([[2, 4], [1, 3]])}<span>= 2 ·</span>${mini([[1, 2], [1, 3]])}<span>= 2</span></div>A row of zeros makes the determinant 0.` },
-      { title: 'Splitting a column', html: `If every entry of one column is a sum, split it into two determinants. Keep the other columns; one gets the first parts, the other the second parts:<div class="pair">${mini([[1, '2 + 5'], [3, '4 + 6']], true)}<span>= ${mini([[1, 2], [3, 4]])}</span><span>+ ${mini([[1, 5], [3, 6]])}</span></div><div class="pair"><span>−11 = −2 + (−9)</span></div>Each term takes exactly one entry from that column, so each term splits in two. Only one column at a time.` },
-      { title: 'Adding a multiple', html: `Add any multiple of one row to another: the determinant does not change. Here R2 − 3·R1:<div class="pair">${mini([[1, 2], [3, 4]])}<span>→</span>${mini([[1, 2], [0, -2]])}<span>both −2</span></div>This is the Move that makes zeros.` },
-      { title: 'Moves on the board', html: 'Some puzzles now let you make Moves. Tap a row, then another: <b>Add</b> puts a multiple of the first row onto the second, and <b>Swap</b> exchanges them. Adding leaves the determinant alone; a swap flips its sign.' }
+      { title: 'Transpose', html: `Swap rows with columns: the determinant stays the same.<div class="pair">${mini([[1, 2], [3, 4]])}<span>=</span>${mini([[1, 3], [2, 4]])}<span>= −2</span></div>${rule('So every rule for columns works for rows too.')}` },
+      { title: 'A swap flips the sign', html: `Swap two rows and the sign flips.<div class="pair">${mini([[1, 2], [3, 4]])}<span>= −2</span><span>→</span>${mini([[3, 4], [1, 2]])}<span>= 2</span></div>${rule('Two equal rows give 0: swapping them changes nothing, yet flips the sign.')}` },
+      { title: 'Factors and zeros', html: `A factor shared by a whole row comes out in front.<div class="pair">${mini([[2, 4], [1, 3]])}<span>= 2 ·</span>${mini([[1, 2], [1, 3]])}<span>= 2</span></div>${rule('A row of zeros makes the determinant 0.')}` },
+      { title: 'Splitting a column', html: `If every entry of one column is a sum, split the determinant in two.<div class="pair">${mini([[1, '2 + 5'], [3, '4 + 6']], true)}<span>= ${mini([[1, 2], [3, 4]])}</span><span>+ ${mini([[1, 5], [3, 6]])}</span></div>${show('−11 = −2 + (−9)')}${rule('Split one column at a time. The other columns stay as they are.')}` },
+      { title: 'Adding a multiple', html: `Add a multiple of one row to another: the determinant doesn’t change. Here R2 − 3·R1:<div class="pair">${mini([[1, 2], [3, 4]])}<span>→</span>${mini([[1, 2], [0, -2]])}<span>both −2</span></div>${rule('This is how you make zeros.')}` },
+      { title: 'Moves on the board', html: `Some puzzles now let you make Moves: tap a row, then another.${cases([
+        ['<b>Add</b>', 'puts a multiple of the first row onto the second. The determinant stays the same.'],
+        ['<b>Swap</b>', 'exchanges the two rows. The sign flips.']])}` }
     ] },
     { sec: '1.5', title: 'Cofactors and minors', pages: '12–15', cards: [
-      { title: 'A minor', html: `Cross out a row and a column. The determinant of what is left is a <b>minor</b>. Crossing out row 1 and column 2 here leaves<div class="pair">${mini([[0, 1], [5, 6]])}<span>= −5, so ${Mij(1, 2)} = −5.</span></div>`, board: numBoard([[2, 1, 3], [0, 4, 1], [5, 2, 6]], { bars: 'det', circles: [[0, 1]], dim: { r: 0, c: 1 } }) },
-      { title: 'A cofactor', html: `The <b>cofactor</b> is the minor with a sign: ${Aij('<i>i</i>', '<i>j</i>')} = (−1)<sup><i>i</i>+<i>j</i></sup>${Mij('<i>i</i>', '<i>j</i>')}. The signs make a checkerboard with + in the corner, so ${Aij(1, 2)} = 5 above.`, board: checker(4, []) },
-      { title: 'Expanding', html: `Along any row or column, the determinant is the sum of each element times its cofactor. Pick the line with the most zeros. Here column 2 holds only the 5, at row 3, column 2, with sign −:<div class="pair"><span><i>D</i> = 5 · (−</span>${mini([[3, 1], [2, 4]])}<span>) = −50</span></div>`, board: numBoard([[3, 0, 1], [2, 0, 4], [1, 5, 2]], { bars: 'det', circles: [[2, 1]] }) },
-      { title: 'Triangular', html: 'If every element above the diagonal is 0, expand along row 1 again and again: only the diagonal survives. Here 2·3·(−1) = −6.', board: numBoard([[2, 0, 0], [5, 3, 0], [1, 4, -1]], { bars: 'det', circles: [[0, 0], [1, 1], [2, 2]] }) },
-      { title: 'Moves, then multiply', html: 'So the quick way to a determinant: use Moves to make zeros below the diagonal, then multiply the diagonal. Count your swaps: each one flips the sign.' }
+      { title: 'A minor', html: `Cross out a row and a column. The determinant of what’s left is a <b>minor</b>. Crossing out row 1 and column 2:<div class="pair">${mini([[0, 1], [5, 6]])}<span>= −5, so ${Mij(1, 2)} = −5</span></div>`, board: numBoard([[2, 1, 3], [0, 4, 1], [5, 2, 6]], { bars: 'det', circles: [[0, 1]], dim: { r: 0, c: 1 } }) },
+      { title: 'A cofactor', html: `A <b>cofactor</b> is a minor with the sign from this checkerboard:${show(`${Aij('<i>i</i>', '<i>j</i>')} = (−1)<sup><i>i</i>+<i>j</i></sup>${Mij('<i>i</i>', '<i>j</i>')}`)}Place (1, 2) has −, so ${Aij(1, 2)} = −${Mij(1, 2)} = −(−5) = 5.`, board: checker(4, []) },
+      { title: 'Expanding', html: `Along any row or column, multiply each element by its cofactor and add.${rule('Choose the line with the most zeros.')}Column 2 here holds only the 5, on a − place:<div class="pair"><span><i>D</i> = 5 · (−</span>${mini([[3, 1], [2, 4]])}<span>) = −50</span></div>`, board: numBoard([[3, 0, 1], [2, 0, 4], [1, 5, 2]], { bars: 'det', circles: [[2, 1]] }) },
+      { title: 'Triangular', html: `If everything above the diagonal is 0, only the diagonal counts.${show('2 · 3 · (−1) = −6')}`, board: numBoard([[2, 0, 0], [5, 3, 0], [1, 4, -1]], { bars: 'det', circles: [[0, 0], [1, 1], [2, 2]] }) },
+      { title: 'Moves, then multiply', html: `${rule('The quick way to a determinant: use Moves to make zeros below the diagonal, then multiply the diagonal.')}Count your swaps: each one flips the sign.` }
     ] },
     { sec: '1.6', title: 'Practical evaluation', pages: '16–18', cards: [
-      { title: 'Clear, then expand', html: 'If a column has only one element that is not 0, expanding along it leaves a single term: that element times its cofactor. So first use Moves to make zeros in one column, then expand.' },
-      { title: 'Pick a ±1', html: `Clear with a 1 or a −1 and no fractions appear. Here R2 − 2·R1 and R3 − 3·R1:<div class="pair">${mini([[1, 2, 3], [2, 5, 1], [3, 4, 2]])}<span>→</span>${mini([[1, 2, 3], [0, 1, -5], [0, -2, -7]])}</div>Expand along column 1: <i>D</i> = 1·(−7 − 10) = −17.` },
-      { title: 'Shilov’s example', html: 'An order-five determinant has 120 terms. In Shilov’s, column 3 already has two zeros and a −1, so two Moves leave one element there. Expanding leaves order four, 24 terms; do it again and order three is left.', board: numBoard(E162, { bars: 'det', circles: [[4, 2]] }) }
+      { title: 'Clear, then expand', html: `If a column has just one element that isn’t 0, expanding along it leaves a single term.${rule('So make zeros in one column with Moves, then expand along it.')}` },
+      { title: 'Pick a ±1', html: `Clear with a 1 or a −1 and no fractions appear. Here R2 − 2·R1 and R3 − 3·R1:<div class="pair">${mini([[1, 2, 3], [2, 5, 1], [3, 4, 2]])}<span>→</span>${mini([[1, 2, 3], [0, 1, -5], [0, -2, -7]])}</div>${show('<i>D</i> = 1 · (−7 − 10) = −17')}` },
+      { title: 'A big one', html: `Order five means 120 terms, but you need only a few. Column 3 already has two zeros and a −1:${cases([
+        ['Clear', 'two Moves leave the −1 alone in column 3'],
+        ['Expand', 'order 4 is left: 24 terms'],
+        ['Repeat', 'order 3 is left: 6 terms']])}`, board: numBoard(E162, { bars: 'det', circles: [[4, 2]] }) }
     ] },
     { sec: '1.7', title: 'Cramer’s rule', pages: '18–20', cards: [
-      { title: 'D and its replacements', html: `For a system of <i>n</i> equations in <i>n</i> unknowns, <i>D</i> is the determinant of the coefficients. ${Dj('<i>j</i>')} is <i>D</i> with column <i>j</i> replaced by the right-hand sides.` },
-      { title: 'The rule', html: `If <i>D</i> ≠ 0, the system has exactly one solution: ${X(0)} = ${Dj(1)}/<i>D</i>, …, <i>x<sub>n</sub></i> = <i>D<sub>n</sub></i>/<i>D</i>.${sys([[1, 1], [1, -1]], [5, 1])}<i>D</i> = −2, ${Dj(1)} = −6, ${Dj(2)} = −4, so ${X(0)} = 3 and ${X(1)} = 2.` },
-      { title: 'When D = 0', html: 'Then the rule says nothing: the system has no solution or infinitely many. Chapter 3 tells which.' }
+      { title: 'D and its replacements', html: `For <i>n</i> equations in <i>n</i> unknowns:${cases([
+        ['<i>D</i>', 'the determinant of the coefficients'],
+        [Dj('<i>j</i>'), `<i>D</i> with column <i>j</i> replaced by the right-hand sides`]])}` },
+      { title: 'The rule', html: `${rule(`If <i>D</i> ≠ 0, there is exactly one solution: <i>x<sub>j</sub></i> = ${Dj('<i>j</i>')}/<i>D</i>.`)}${sys([[1, 1], [1, -1]], [5, 1])}${show(`<i>D</i> = −2, ${Dj(1)} = −6, ${Dj(2)} = −4`)}${show(`${X(0)} = 3, ${X(1)} = 2`)}` },
+      { title: 'When D = 0', html: `${rule('If <i>D</i> = 0, the rule says nothing: the system has no solution or infinitely many.')}A later chapter shows how to tell which.` }
     ] },
     { sec: '1.8', title: 'Minors of arbitrary order. Laplace’s theorem', pages: '20–23', cards: [
-      { title: 'A minor of order k', html: `Choose <i>k</i> rows and <i>k</i> columns. The elements where they cross form a minor <i>M</i>. Cross those rows and columns out and what is left is its <b>complementary minor</b> ${MB}. Here rows 1, 3 and columns 2, 3.`, board: symBoard(4, { circles: crossCells([0, 2], [1, 2]) }) },
-      { title: 'Its cofactor', html: `The cofactor of <i>M</i> is <i>A</i> = (−1)<sup><i>i</i>+<i>j</i></sup>${MB}, where <i>i</i> adds the row numbers and <i>j</i> the column numbers. Above, 1 + 3 + 2 + 3 = 9, odd, so <i>A</i> = −${MB}.` },
-      { title: 'Laplace’s theorem', html: 'Fix any <i>k</i> rows. The determinant is the sum, over every choice of <i>k</i> columns, of the minor in those rows and columns times its cofactor. With <i>k</i> = 1 it is the row expansion of §1.5.' },
-      { title: 'Quasi-triangular', html: `If a corner block is all zeros, only one product is left: the two corner determinants.<div class="pair">${mini([[1, 2, 0, 0], [3, 4, 0, 0], [5, 6, 2, 1], [7, 8, 1, 1]])}<span>= (−2)·1 = −2</span></div>` }
+      { title: 'A minor of order k', html: `Choose <i>k</i> rows and <i>k</i> columns: where they cross is a minor <i>M</i>. Cross them all out, and what’s left is its <b>complementary minor</b> ${MB}. Here: rows 1, 3 and columns 2, 3.`, board: symBoard(4, { circles: crossCells([0, 2], [1, 2]) }) },
+      { title: 'Its cofactor', html: `${show(`<i>A</i> = (−1)<sup><i>i</i>+<i>j</i></sup>${MB}`)}Here <i>i</i> adds the chosen row numbers and <i>j</i> the column numbers. Above, 1 + 3 + 2 + 3 = 9 is odd, so <i>A</i> = −${MB}.` },
+      { title: 'Laplace’s theorem', html: `Fix any <i>k</i> rows.${rule('<i>D</i> is the sum, over every choice of <i>k</i> columns, of the minor there times its cofactor.')}With <i>k</i> = 1 it is the row expansion from §1.5.` },
+      { title: 'A block of zeros', html: `If a corner block is all zeros, one product is left: the two corner determinants.<div class="pair">${mini([[1, 2, 0, 0], [3, 4, 0, 0], [5, 6, 2, 1], [7, 8, 1, 1]])}<span>= (−2) · 1 = −2</span></div>` }
     ] },
     { sec: '1.9', title: 'Linear dependence between columns', pages: '23–28', cards: [
-      { title: 'A linear combination', html: `A column is a <b>linear combination</b> of others if it is a sum of multiples of them:<div class="pair">${colv([5, 7])}<span>= 1·</span>${colv([1, 1])}<span>+ 2·</span>${colv([2, 3])}</div>` },
-      { title: 'Dependent columns', html: 'Columns are <b>linearly dependent</b> if some combination of them with coefficients not all 0 is the zero column. Then one of them is a combination of the others.' },
-      { title: 'The theorem', html: 'A determinant is 0 exactly when its columns are linearly dependent. Since transposing keeps the value, the same holds for its rows.' },
-      { title: 'Rank', html: 'The <b>rank</b> of a matrix is the largest order of a minor that is not 0. Such a minor is a <b>basis minor</b>, and every column is a combination of the columns through it.' }
+      { title: 'A linear combination', html: `A column is a <b>linear combination</b> of others if it is a sum of multiples of them:<div class="pair">${colv([5, 7])}<span>= 1 ·</span>${colv([1, 1])}<span>+ 2 ·</span>${colv([2, 3])}</div>` },
+      { title: 'Dependent columns', html: `Columns are <b>linearly dependent</b> if some combination of them, with coefficients not all 0, is the zero column:<div class="pair"><span>2 ·</span>${colv([1, 2])}<span>− 1 ·</span>${colv([2, 4])}<span>=</span>${colv([0, 0])}</div>${rule('Then one of them is a combination of the others.')}` },
+      { title: 'The theorem', html: `${rule('A determinant is 0 exactly when its columns are linearly dependent.')}Transposing keeps the value, so the same holds for rows.` },
+      { title: 'Rank', html: `The <b>rank</b> of a matrix is the largest order of a minor that isn’t 0.<div class="pair">${mini([[1, 2], [2, 4]])}<span>= 0, but the entry 1 ≠ 0: rank 1</span></div>${rule('A nonzero minor of that order is a <b>basis minor</b>. Every column is a combination of the columns through it.')}` }
     ] }
   ];
 
@@ -2163,14 +2181,14 @@
         explain: `1/2 would need <i>a</i> = 1/2, which is not an integer, so axiom 8 fails. Some elements do have reciprocals in the set: 1/(1 + ${R2}) = −1 + ${R2}.` }
     ] },
     'c11-two': { more: [
-      { prompt: 'Take the numbers 0, 1, 2, and add and multiply them by taking the remainder after dividing by 3, so 2 + 2 = 1 and 2 · 2 = 1. Is this a number field in Shilov’s sense?', options: ['Yes: all nine axioms hold', 'No: 2 has no reciprocal', 'No: here 1 + 1 + 1 = 0, and Shilov requires 1, 1 + 1, 1 + 1 + 1, … to be nonzero', 'No: multiplication is not commutative'], correct: 2,
-        explain: 'The nine axioms hold, and 2 is its own reciprocal, since 2 · 2 = 1. But 1 + 1 + 1 = 0, and Shilov rules such systems out: natural numbers must be nonzero.' },
-      { prompt: 'Which of these is a number field in Shilov’s sense?', options: ['The real numbers', 'The remainders after dividing by 2: 0 and 1, with 1 + 1 = 0', 'The remainders after dividing by 5', 'The integers'], correct: 0,
-        explain: 'The remainders after dividing by 2 or by 5 satisfy the nine axioms, but there 1 + 1 = 0 or 1 + 1 + 1 + 1 + 1 = 0, which Shilov rules out. The integers fail axiom 8: 2 has no reciprocal.' }
+      { prompt: 'Take the numbers 0, 1, 2, and add and multiply them by taking the remainder after dividing by 3, so 2 + 2 = 1 and 2 · 2 = 1. Is this a number field?', options: ['Yes: all nine axioms hold', 'No: 2 has no reciprocal', 'No: here 1 + 1 + 1 = 0, and the extra rule needs 1, 1 + 1, 1 + 1 + 1, … to be nonzero', 'No: multiplication is not commutative'], correct: 2,
+        explain: 'The nine axioms hold, and 2 is its own reciprocal, since 2 · 2 = 1. But 1 + 1 + 1 = 0, and the extra rule rules such systems out: 1, 1 + 1, 1 + 1 + 1, … must never be 0.' },
+      { prompt: 'Which of these is a number field?', options: ['The real numbers', 'The remainders after dividing by 2: 0 and 1, with 1 + 1 = 0', 'The remainders after dividing by 5', 'The integers'], correct: 0,
+        explain: 'The remainders after dividing by 2 or by 5 satisfy the nine axioms, but there 1 + 1 = 0 or 1 + 1 + 1 + 1 + 1 = 0, which the extra rule rules out. The integers fail axiom 8: 2 has no reciprocal.' }
     ] },
     'c11-rationals': { more: [
       { prompt: 'Does every number field contain a number that behaves like 1/3?', options: ['Yes: 1 + 1 + 1 is not 0, so axiom 8 gives it a reciprocal', 'No: only the rationals and the reals do', 'Only if the field contains √3', 'No: the axioms say nothing about fractions'], correct: 0,
-        explain: 'In Shilov’s fields 1 + 1 + 1 ≠ 0, so it has a reciprocal, and that reciprocal multiplies and adds exactly like 1/3.' },
+        explain: 'In a number field 1 + 1 + 1 ≠ 0, so it has a reciprocal, and that reciprocal multiplies and adds exactly like 1/3.' },
       { prompt: 'Which number field is contained in every number field?', options: ['The rational numbers', 'The integers', 'The real numbers', 'The field {0, 1}'], correct: 0,
         explain: 'Every field contains a copy of the rationals, and the rationals form a field themselves. The integers are not a field, not every field contains √2, and {0, 1} has 1 + 1 = 0.' }
     ] },
@@ -2235,7 +2253,7 @@
       { prompt: `In row 1 only one element is nonzero, ${a(1, 2)}. Which terms can be nonzero?`, options: [`Only those that contain ${a(1, 2)}`, 'All of them', 'Only the principal-diagonal term', 'None of them'], correct: 0,
         explain: `Each term contains exactly one element of row 1. If that element is not ${a(1, 2)}, it is 0, and so is the term.` }
     ] },
-    'p13-slope': { claim: 'Shilov’s two sign rules, inversions and negative-slope segments, always agree',
+    'p13-slope': { claim: 'the two sign rules, inversions and negative-slope segments, always agree',
       slip: [2, ['Their segment has negative slope ⇔ α<sub><i>j</i></sub> &gt; α<sub><i>i</i></sub>', 'negative slope: the right end is lower'], 'A segment has negative slope when its right end is higher, in a row with a smaller number. A lower right end means α<sub><i>j</i></sub> &gt; α<sub><i>i</i></sub>, which is no inversion.'] },
     'p13-anti': { alts: [[0, 1, 2, 3, 4], [0, 1, 3, 2, 4], [0, 3, 1, 2, 4], [3, 0, 1, 2, 4]], claim: `the term ${a(1, '<i>n</i>')}<i>a</i><sub>2,<i>n</i>−1</sub>⋯${a('<i>n</i>', 1)} has the sign (−1)<sup><i>n</i>(<i>n</i>−1)/2</sup>`,
       fix: ['<i>n</i> numbers make <i>n</i>(<i>n</i> − 1)/2 pairs', '<i>n</i> choices, then <i>n</i> − 1, and each pair counted twice'],
@@ -2250,7 +2268,7 @@
       { prompt: 'A determinant of order 3 equals 5. You write its rows in reverse order: row 3, row 2, row 1. What does it equal now?', options: ['−5', '5', '1/5', '15'], correct: 0,
         explain: 'Reversing three rows swaps rows 1 and 3 and leaves row 2 in place: one swap, so the sign flips.' },
       { prompt: 'Why does every property of a determinant’s columns also hold for its rows?', options: ['Transposing keeps the value and turns rows into columns', 'Because a determinant is symmetric', 'It does not: the linear property is only for columns', 'Because rows and columns have the same length'], correct: 0,
-        explain: 'Shilov §1.41: the transpose has the same value. Apply a column property to the transpose and you get the row property.' }
+        explain: 'The transpose has the same value. Apply a column property to the transpose and you get the row property.' }
     ] },
     'c14-whole': { more: [[2, 2, 5], [3, 2, 2], [2, 4, 3], [3, 3, 2]].map(([k, n, v]) => () => ({
       prompt: `A determinant of order ${n} equals ${v}. You multiply every element by ${k}. What does it equal now?`,
@@ -2267,32 +2285,32 @@
       { prompt: 'For a matrix <i>A</i> of order 3 and a number λ, what is det(λ<i>A</i>)?', options: ['λ³ det <i>A</i>', 'λ det <i>A</i>, by the linear property', '3λ det <i>A</i>', 'λ + det <i>A</i>'], correct: 0,
         explain: 'λ<i>A</i> multiplies each of the three columns by λ, and each factor comes out separately.' },
       { prompt: `<i>D<sub>j</sub></i>(<i>a<sub>ij</sub></i> + <i>b<sub>ij</sub></i>) is the determinant with <i>a<sub>ij</sub></i> + <i>b<sub>ij</sub></i> in column <i>j</i> and the other columns fixed. Which is true?`, options: ['It is <i>D<sub>j</sub></i>(<i>a<sub>ij</sub></i>) + <i>D<sub>j</sub></i>(<i>b<sub>ij</sub></i>)', 'It is <i>D<sub>j</sub></i>(<i>a<sub>ij</sub></i>) · <i>D<sub>j</sub></i>(<i>b<sub>ij</sub></i>)', 'It is 2<i>D<sub>j</sub></i>(<i>a<sub>ij</sub></i>)', 'It is <i>D<sub>j</sub></i>(<i>a<sub>ij</sub></i>)'], correct: 0,
-        explain: 'Each term contains exactly one element of column <i>j</i>, so each term splits into two, one for each determinant. That is the linear property (§1.44).' }
+        explain: 'Each term contains exactly one element of column <i>j</i>, so each term splits into two, one for each determinant. That is the linear property.' }
     ] },
     'p14-swap': { claim: 'swapping any two columns changes the sign of a determinant',
       slip: [3, ['The old column <i>k</i>, now in place <i>k</i> − 1, reaches place <i>j</i> in <i>m</i> + 1 neighbour swaps', 'move it left one place at a time'], 'After column <i>j</i> has passed it, the old column <i>k</i> has only the <i>m</i> middle columns between it and place <i>j</i>: <i>m</i> swaps. With <i>m</i> + 1 the total would be even, and the next line could not follow.'] },
     'p14-equal': { claim: 'a determinant <i>D</i> with two equal columns is 0',
-      steps: [['Columns <i>j</i> and <i>k</i> of <i>D</i> are equal', 'assumed'], ['Swapping them gives <i>D</i> again', 'every element stays where it was'], ['Swapping them gives −<i>D</i>', 'a column swap changes the sign (§1.42)'], ['<i>D</i> = −<i>D</i>, so 2<i>D</i> = 0', 'lines 2 and 3'], ['<i>D</i> = 0', '2 ≠ 0 in a number field']],
-      slip: [4, ['<i>D</i> = 0', 'in every system of numbers, even one where 1 + 1 = 0'], 'Going from 2<i>D</i> = 0 to <i>D</i> = 0 needs 2 ≠ 0, which is exactly what Shilov’s rule about natural numbers gives. Where 1 + 1 = 0, every number equals its own negative.'],
-      about: 'Shilov §1.43: the same determinant is both <i>D</i> and −<i>D</i>, and only 0 is its own negative.' },
+      steps: [['Columns <i>j</i> and <i>k</i> of <i>D</i> are equal', 'assumed'], ['Swapping them gives <i>D</i> again', 'every element stays where it was'], ['Swapping them gives −<i>D</i>', 'a column swap changes the sign'], ['<i>D</i> = −<i>D</i>, so 2<i>D</i> = 0', 'lines 2 and 3'], ['<i>D</i> = 0', '2 ≠ 0 in a number field']],
+      slip: [4, ['<i>D</i> = 0', 'in every system of numbers, even one where 1 + 1 = 0'], 'Going from 2<i>D</i> = 0 to <i>D</i> = 0 needs 2 ≠ 0, which is exactly what the extra rule, 1 + 1 ≠ 0, gives. Where 1 + 1 = 0, every number equals its own negative.'],
+      about: 'The same determinant is both <i>D</i> and −<i>D</i>, and only 0 is its own negative.' },
     'p14-add': { alts: [[0, 1, 2, 3, 4], [0, 1, 3, 2, 4]], claim: 'adding λ times column <i>k</i> to column <i>j</i> leaves the determinant unchanged',
-      fix: ['<i>D<sub>j</sub></i>(<i>a<sub>ik</sub></i>) = 0', 'its column <i>j</i> is a copy of column <i>k</i> (§1.43)'],
+      fix: ['<i>D<sub>j</sub></i>(<i>a<sub>ik</sub></i>) = 0', 'its column <i>j</i> is a copy of column <i>k</i>'],
       about: 'Split the new column with the linear property: one part is the old determinant, the other has two equal columns and vanishes.' },
 
     // ---------- §1.5 ----------
     'c15-alien': { more: [
       { prompt: 'Multiply each element of column 2 by its own cofactor, and add up. What do you get?', options: ['The determinant', '0', 'Minus the determinant', `The minor ${Mij(2, 2)}`], correct: 0,
-        explain: 'That is the expansion along column 2 (§1.55a).' },
+        explain: 'That is the expansion along column 2.' },
       { prompt: `For a determinant of order 3, what is ${a(1, 1)}${Aij(3, 1)} + ${a(1, 2)}${Aij(3, 2)} + ${a(1, 3)}${Aij(3, 3)}?`, options: ['0', '<i>D</i>', '−<i>D</i>', `${a(1, 1)}${a(2, 2)}${a(3, 3)}`], correct: 0,
         explain: 'Elements of row 1 with the cofactors of row 3: the expansion along row 3 of a determinant whose row 3 is a copy of row 1. It has two equal rows, so it is 0.' }
     ] },
     'c15-six': { more: [[4, 8], [5, 10], [6, 12]].map(([n, w]) => () => ({
       prompt: `In how many ways can you expand a determinant of order ${n} along a single row or column?`,
       options: [w, n, n * n, fact(n)].map(String), correct: 0,
-      explain: `${n} rows and ${n} columns, and every one of them gives the same value (Shilov §1.55a).`
+      explain: `${n} rows and ${n} columns, and every one of them gives the same value.`
     })).concat([
       { prompt: 'Expanding a determinant along row 2 gives 7. What does expanding it along column 3 give?', options: ['7', '−7', 'It depends on the elements', '0'], correct: 0,
-        explain: 'Every row and every column expands to the same number: the determinant (§1.55a).' }
+        explain: 'Every row and every column expands to the same number: the determinant.' }
     ]) },
     'c15-own': { more: [
       { prompt: `Does the cofactor ${Aij('<i>i</i>', '<i>j</i>')} depend on the element ${a('<i>i</i>', '<i>j</i>')} itself?`, options: ['No: row <i>i</i> and column <i>j</i> are crossed out', `Yes: it is ${a('<i>i</i>', '<i>j</i>')} times the minor`, 'Only through its sign', 'Only when <i>i</i> = <i>j</i>'], correct: 0,
@@ -2303,9 +2321,9 @@
     'p15-sign': { claim: `${Aij('<i>i</i>', '<i>j</i>')} = (−1)<sup><i>i</i>+<i>j</i></sup>${Mij('<i>i</i>', '<i>j</i>')}`,
       slip: [1, [`${Aij(1, 1)} = −${Mij(1, 1)}`, `${a(1, 1)} makes a negative-slope segment with every other factor`], `${a(1, 1)} sits in the top-left corner: every other factor is lower and to the right, so no segment from it has negative slope. No sign changes, and ${Aij(1, 1)} = ${Mij(1, 1)}.`] },
     'p15-alien': { claim: `<i>a</i><sub>1<i>k</i></sub>${Aij(1, '<i>j</i>')} + ⋯ + <i>a</i><sub><i>nk</i></sub>${Aij('<i>n</i>', '<i>j</i>')} = 0 for <i>k</i> ≠ <i>j</i>`,
-      steps: [[`<i>D</i> = <i>a</i><sub>1<i>j</i></sub>${Aij(1, '<i>j</i>')} + ⋯ + <i>a<sub>nj</sub></i>${Aij('<i>n</i>', '<i>j</i>')}`, 'expand along column <i>j</i>'], ['No cofactor in line 1 uses column <i>j</i>', `${Aij('<i>i</i>', '<i>j</i>')} is ± the minor without row <i>i</i> and column <i>j</i>`], ['Line 1 stays true whatever numbers stand in column <i>j</i>', 'they appear only as the <i>a</i>’s on the right'], ['With column <i>k</i> copied into column <i>j</i>, the left side of line 1 is 0', 'two equal columns (§1.43)'], [`<i>a</i><sub>1<i>k</i></sub>${Aij(1, '<i>j</i>')} + ⋯ + <i>a</i><sub><i>nk</i></sub>${Aij('<i>n</i>', '<i>j</i>')} = 0`, 'the right side of line 1 after the copy']],
+      steps: [[`<i>D</i> = <i>a</i><sub>1<i>j</i></sub>${Aij(1, '<i>j</i>')} + ⋯ + <i>a<sub>nj</sub></i>${Aij('<i>n</i>', '<i>j</i>')}`, 'expand along column <i>j</i>'], ['No cofactor in line 1 uses column <i>j</i>', `${Aij('<i>i</i>', '<i>j</i>')} is ± the minor without row <i>i</i> and column <i>j</i>`], ['Line 1 stays true whatever numbers stand in column <i>j</i>', 'they appear only as the <i>a</i>’s on the right'], ['With column <i>k</i> copied into column <i>j</i>, the left side of line 1 is 0', 'two equal columns'], [`<i>a</i><sub>1<i>k</i></sub>${Aij(1, '<i>j</i>')} + ⋯ + <i>a</i><sub><i>nk</i></sub>${Aij('<i>n</i>', '<i>j</i>')} = 0`, 'the right side of line 1 after the copy']],
       slip: [1, ['Every cofactor in line 1 uses every column, column <i>j</i> included', 'cofactors come from the whole determinant'], `A cofactor ${Aij('<i>i</i>', '<i>j</i>')} is ± the minor left after crossing out row <i>i</i> and column <i>j</i>, so it never sees column <i>j</i>. The whole proof rests on that.`],
-      about: 'Shilov §1.52. The identity holds whatever sits in column <i>j</i>; choosing a copy of column <i>k</i> makes the determinant vanish.' },
+      about: 'The identity holds whatever sits in column <i>j</i>; choosing a copy of column <i>k</i> makes the determinant vanish.' },
     'p15-tri': { claim: 'a triangular determinant, with zeros above the diagonal, is the product of its diagonal',
       fix: [`<i>D<sub>n</sub></i> = ${a(1, 1)}<i>D</i><sub><i>n</i>−1</sub>`, `${Aij(1, 1)} = ${Mij(1, 1)}: its sign is (−1)<sup>1+1</sup> = +1`],
       about: 'Expand along the first row again and again: each time only the corner element is left, and a corner cofactor is just its minor.' },
@@ -2322,19 +2340,19 @@
       options: [`${left}: one determinant of order ${n - 1}`, `${all}: the value did not change, so neither did the work`, String(all - left), `${n} determinants of order ${n - 1}, so ${all}`], correct: 0,
       explain: `Expanding along the cleared column leaves one element times its cofactor: a determinant of order ${n - 1}, with ${n - 1}! = ${left} terms.`
     })) },
-    'p16-method': { claim: 'Shilov’s method turns a determinant of order <i>n</i> into one of order <i>n</i> − 1 (§1.61)',
+    'p16-method': { claim: 'clearing a column, then expanding, turns a determinant of order <i>n</i> into one of order <i>n</i> − 1',
       slip: [1, [`Column <i>j</i> becomes column <i>j</i> − λ·column <i>k</i>, with λ = ${a('<i>i</i>', '<i>k</i>')}/${a('<i>i</i>', '<i>j</i>')}`, `for another nonzero ${a('<i>i</i>', '<i>j</i>')} in row <i>i</i>`], `The new element in row <i>i</i>, column <i>j</i> is ${a('<i>i</i>', '<i>j</i>')} − λ${a('<i>i</i>', '<i>k</i>')}, which is 0 only for λ = ${a('<i>i</i>', '<i>j</i>')}/${a('<i>i</i>', '<i>k</i>')}. Upside down, it stays nonzero.`] },
     'p16-slip': { also: [
-      { lines: [['After R2 + 3·R5 and R4 − 4·R5, <i>D</i> is unchanged', 'adding multiples of one row to another (§1.47)'], ['Column 3 has one nonzero element, −1, in row 5', 'the Moves in line 1'], [`<i>D</i> = (−1)<sup>5+3</sup>·(−1)·<i>M</i><sub>53</sub> = <i>M</i><sub>53</sub>`, 'expand along column 3'], ['After R1 + 2·R2, <i>M</i><sub>53</sub> is unchanged', 'adding a multiple of one row to another (§1.47)'], ['The common factor 2 of one row comes out in front of <i>M</i><sub>53</sub>', '§1.45']], wrong: 2,
+      { lines: [['After R2 + 3·R5 and R4 − 4·R5, <i>D</i> is unchanged', 'adding multiples of one row to another'], ['Column 3 has one nonzero element, −1, in row 5', 'the Moves in line 1'], [`<i>D</i> = (−1)<sup>5+3</sup>·(−1)·<i>M</i><sub>53</sub> = <i>M</i><sub>53</sub>`, 'expand along column 3'], ['After R1 + 2·R2, <i>M</i><sub>53</sub> is unchanged', 'adding a multiple of one row to another'], ['The common factor 2 of one row comes out in front of <i>M</i><sub>53</sub>', 'a common factor comes out in front']], wrong: 2,
         explain: '(−1)<sup>5+3</sup> = +1, and the element itself is −1, so <i>D</i> = −<i>M</i><sub>53</sub>.' },
-      { lines: [['After R2 + 3·R5 and R4 − 4·R5, <i>D</i> is multiplied by 3·4 = 12', 'each Move multiplies by its factor'], ['Column 3 has one nonzero element, −1, in row 5', 'the Moves in line 1'], [`<i>D</i> = (−1)<sup>5+3</sup>·(−1)·<i>M</i><sub>53</sub> = −<i>M</i><sub>53</sub>`, 'expand along column 3'], ['After R1 + 2·R2, <i>M</i><sub>53</sub> is unchanged', 'adding a multiple of one row to another (§1.47)'], ['The common factor 2 of one row comes out in front of <i>M</i><sub>53</sub>', '§1.45']], wrong: 0,
+      { lines: [['After R2 + 3·R5 and R4 − 4·R5, <i>D</i> is multiplied by 3·4 = 12', 'each Move multiplies by its factor'], ['Column 3 has one nonzero element, −1, in row 5', 'the Moves in line 1'], [`<i>D</i> = (−1)<sup>5+3</sup>·(−1)·<i>M</i><sub>53</sub> = −<i>M</i><sub>53</sub>`, 'expand along column 3'], ['After R1 + 2·R2, <i>M</i><sub>53</sub> is unchanged', 'adding a multiple of one row to another'], ['The common factor 2 of one row comes out in front of <i>M</i><sub>53</sub>', 'a common factor comes out in front']], wrong: 0,
         explain: 'Adding a multiple of one row to another never changes the determinant, whatever the multiple. Only multiplying a row by a number does.' }
     ] },
 
     // ---------- §1.7 ----------
     'c17-homog': { more: [
       { prompt: 'A square system has <i>D</i> ≠ 0. Can it be incompatible?', options: ['No: Cramer’s rule gives a solution, and it is the only one', 'Yes, if the right-hand sides are large', 'Yes, if some right-hand side is 0', 'Only for more than three unknowns'], correct: 0,
-        explain: 'With <i>D</i> ≠ 0, <i>x<sub>j</sub></i> = <i>D<sub>j</sub></i>/<i>D</i> always solves the system (§1.72), and no other numbers do (§1.71).' },
+        explain: 'With <i>D</i> ≠ 0, <i>x<sub>j</sub></i> = <i>D<sub>j</sub></i>/<i>D</i> always solves the system, and no other numbers do.' },
       { prompt: 'A square system has <i>D</i> ≠ 0, and only <i>b</i><sub>1</sub> is nonzero. What is <i>x<sub>j</sub></i>?', options: [`<i>b</i><sub>1</sub>${Aij(1, '<i>j</i>')}/<i>D</i>`, '<i>b</i><sub>1</sub>/<i>D</i>', `<i>b</i><sub>1</sub>${Aij('<i>j</i>', 1)}/<i>D</i>`, '0'], correct: 0,
         explain: `Expand <i>D<sub>j</sub></i> along its column <i>j</i>, the column of <i>b</i>’s: only <i>b</i><sub>1</sub> is nonzero, so <i>D<sub>j</sub></i> = <i>b</i><sub>1</sub>${Aij(1, '<i>j</i>')}.` }
     ] },
@@ -2350,11 +2368,11 @@
       { prompt: `<div class="sys"><div>${x_(1)} + ${x_(2)} = 2${bi}</div><div>${x_(2)} = ${bj}</div></div>The right-hand sides are vectors. What is ${x_(1)}?`, options: [`2${bi} − ${bj}`, `2${bi}`, `2${bi} + ${bj}`, `${bj} − 2${bi}`], correct: 0,
         explain: `<i>D</i> = 1 and <i>D</i><sub>1</sub> = 2${bi}·1 − ${bj}·1 = 2${bi} − ${bj}. Or simply: ${x_(1)} = 2${bi} − ${x_(2)}.` }
     ] },
-    'p17-unique': { alts: [[0, 1, 2, 3, 4], [0, 1, 3, 2, 4]], claim: `a solution must have <i>c</i><sub>1</sub> = ${Dj(1)}/<i>D</i> (§1.71)`,
-      slip: [3, ['The coefficient of every other <i>c<sub>j</sub></i> is <i>D</i> as well', 'the same expansion'], `For <i>j</i> ≠ 1 the coefficient is ${a(1, '<i>j</i>')}${Aij(1, 1)} + ⋯ + ${a('<i>n</i>', '<i>j</i>')}${Aij('<i>n</i>', 1)}: column <i>j</i> with the cofactors of column 1. Someone else’s cofactors give 0 (§1.52), not <i>D</i>.`] },
-    'p17-exists': { claim: 'the numbers <i>c<sub>j</sub></i> = <i>D<sub>j</sub></i>/<i>D</i> really solve the system (§1.72)',
-      steps: [['The left side of equation <i>i</i> = Σ<sub><i>j</i></sub> <i>a<sub>ij</sub></i><i>D<sub>j</sub></i>/<i>D</i>', 'put in <i>c<sub>j</sub></i> = <i>D<sub>j</sub></i>/<i>D</i>'], [`= (1/<i>D</i>) Σ<sub><i>j</i></sub> <i>a<sub>ij</sub></i>(<i>b</i><sub>1</sub>${Aij(1, '<i>j</i>')} + ⋯ + <i>b<sub>n</sub></i>${Aij('<i>n</i>', '<i>j</i>')})`, 'expand each <i>D<sub>j</sub></i> along its column <i>j</i>, the column of <i>b</i>’s'], [`= (1/<i>D</i>) Σ<sub><i>m</i></sub> <i>b<sub>m</sub></i>(${a('<i>i</i>', 1)}${Aij('<i>m</i>', 1)} + ⋯ + ${a('<i>i</i>', '<i>n</i>')}${Aij('<i>m</i>', '<i>n</i>')})`, 'group by the <i>b</i>’s'], ['The bracket is <i>D</i> for <i>m</i> = <i>i</i>, and 0 for <i>m</i> ≠ <i>i</i>', 'row <i>i</i> with its own cofactors, or with someone else’s (§1.51, §1.52)'], ['The left side of equation <i>i</i> = <i>b<sub>i</sub></i>, so equation <i>i</i> holds', 'lines 3 and 4']],
-      slip: [3, ['The bracket is <i>D</i> for every <i>m</i>', 'each bracket is an expansion of <i>D</i>'], 'Only for <i>m</i> = <i>i</i> do the elements and the cofactors come from the same row. For <i>m</i> ≠ <i>i</i> the bracket is a sum with someone else’s cofactors, which is 0 (§1.52).'],
+    'p17-unique': { alts: [[0, 1, 2, 3, 4], [0, 1, 3, 2, 4]], claim: `a solution must have <i>c</i><sub>1</sub> = ${Dj(1)}/<i>D</i>`,
+      slip: [3, ['The coefficient of every other <i>c<sub>j</sub></i> is <i>D</i> as well', 'the same expansion'], `For <i>j</i> ≠ 1 the coefficient is ${a(1, '<i>j</i>')}${Aij(1, 1)} + ⋯ + ${a('<i>n</i>', '<i>j</i>')}${Aij('<i>n</i>', 1)}: column <i>j</i> with the cofactors of column 1. Someone else’s cofactors give 0, not <i>D</i>.`] },
+    'p17-exists': { claim: 'the numbers <i>c<sub>j</sub></i> = <i>D<sub>j</sub></i>/<i>D</i> really solve the system',
+      steps: [['The left side of equation <i>i</i> = Σ<sub><i>j</i></sub> <i>a<sub>ij</sub></i><i>D<sub>j</sub></i>/<i>D</i>', 'put in <i>c<sub>j</sub></i> = <i>D<sub>j</sub></i>/<i>D</i>'], [`= (1/<i>D</i>) Σ<sub><i>j</i></sub> <i>a<sub>ij</sub></i>(<i>b</i><sub>1</sub>${Aij(1, '<i>j</i>')} + ⋯ + <i>b<sub>n</sub></i>${Aij('<i>n</i>', '<i>j</i>')})`, 'expand each <i>D<sub>j</sub></i> along its column <i>j</i>, the column of <i>b</i>’s'], [`= (1/<i>D</i>) Σ<sub><i>m</i></sub> <i>b<sub>m</sub></i>(${a('<i>i</i>', 1)}${Aij('<i>m</i>', 1)} + ⋯ + ${a('<i>i</i>', '<i>n</i>')}${Aij('<i>m</i>', '<i>n</i>')})`, 'group by the <i>b</i>’s'], ['The bracket is <i>D</i> for <i>m</i> = <i>i</i>, and 0 for <i>m</i> ≠ <i>i</i>', 'row <i>i</i> with its own cofactors, or with someone else’s'], ['The left side of equation <i>i</i> = <i>b<sub>i</sub></i>, so equation <i>i</i> holds', 'lines 3 and 4']],
+      slip: [3, ['The bracket is <i>D</i> for every <i>m</i>', 'each bracket is an expansion of <i>D</i>'], 'Only for <i>m</i> = <i>i</i> do the elements and the cofactors come from the same row. For <i>m</i> ≠ <i>i</i> the bracket is a sum with someone else’s cofactors, which is 0.'],
       about: 'Uniqueness alone doesn’t give existence: the substitution does. The same cofactor sums appear, and they give <i>D</i> or 0.' },
 
     // ---------- §1.8 ----------
@@ -2375,7 +2393,7 @@
       { prompt: 'Can you fix two columns instead of two rows in Laplace’s theorem?', options: ['Yes: transposing turns columns into rows and keeps <i>D</i>', 'No: it is only for rows', 'Only for two neighbouring columns', 'Only when the order is even'], correct: 0,
         explain: 'Apply the theorem to the transpose: its rows are your columns, and its value is <i>D</i>.' }
     ] },
-    'p18-laplace': { claim: 'fixing <i>k</i> rows, <i>D</i> is the sum of their minors times their cofactors (Laplace, §1.81)',
+    'p18-laplace': { claim: 'fixing <i>k</i> rows, <i>D</i> is the sum of their minors times their cofactors (Laplace’s theorem)',
       slip: [1, ['A term’s sign = minus its sign in <i>M</i><sub>1</sub> × its sign in <i>M</i><sub>2</sub>', 'a negative-slope segment joins every element of <i>M</i><sub>1</sub> to every element of <i>M</i><sub>2</sub>'], 'Every element of <i>M</i><sub>2</sub> is lower and to the right of every element of <i>M</i><sub>1</sub>, so no segment between them has negative slope. The signs simply multiply.'] },
     'p18-quasi': { claim: 'a quasi-triangular determinant, with zeros in the first <i>k</i> rows and last <i>n</i> − <i>k</i> columns, is the top-left determinant times the bottom-right one',
       fix: ['<i>A</i> = the bottom-right determinant', 'its sign is (−1)<sup>(1 + ⋯ + <i>k</i>) + (1 + ⋯ + <i>k</i>)</sup> = +1, an even exponent'],
@@ -2390,7 +2408,7 @@
     ] },
     'c19-rows': { more: [
       { prompt: 'The rows of a determinant are linearly independent. What can you say about it?', options: ['It is not 0', 'It is 0', 'It is 1', 'Nothing'], correct: 0,
-        explain: 'A determinant is 0 exactly when its rows are linearly dependent (§1.97). Independent rows mean <i>D</i> ≠ 0.' },
+        explain: 'A determinant is 0 exactly when its rows are linearly dependent. Independent rows mean <i>D</i> ≠ 0.' },
       { prompt: 'In a determinant of order 3, row 3 = row 1 + 2·row 2. What is it?', options: ['0', 'It depends on rows 1 and 2', 'Twice something', 'It can’t be found without numbers'], correct: 0,
         explain: 'Subtract row 1 and twice row 2 from row 3: the determinant does not change, and row 3 becomes all zeros.' }
     ] },
@@ -2400,12 +2418,12 @@
       { prompt: 'A matrix is not all zeros, but every minor of order 2 is 0. What is its rank?', options: ['1', '0', '2', 'It depends on its size'], correct: 0,
         explain: 'A nonzero element is a nonzero minor of order 1, and every minor of order 2 vanishes.' }
     ] },
-    'p19-combo': { claim: 'if one column of <i>D</i> is a linear combination of the others, then <i>D</i> = 0 (§1.91)',
-      slip: [1, ['After column <i>q</i> − λ<sub><i>j</i></sub>·column <i>j</i>, <i>D</i> is multiplied by λ<sub><i>j</i></sub>', 'subtracting a multiple of another column'], 'Adding or subtracting a multiple of another column never changes a determinant (§1.47). Only multiplying a column itself by a number does.'] },
-    'p19-converse': { claim: 'if <i>D</i> = 0, one of its columns is a linear combination of the others (§1.94)',
-      steps: [['<i>D</i> = 0 has order <i>n</i>, and a basis minor of its matrix has order <i>r</i>', 'assumed'], ['<i>r</i> &lt; <i>n</i>', 'the only minor of order <i>n</i> is <i>D</i> itself, and it is 0'], ['Some column lies outside the basis minor', 'line 2'], ['That column is a linear combination of the basis columns', 'the basis minor theorem (§1.93)'], ['That column is a combination of all the others', 'give every other column the coefficient 0']],
+    'p19-combo': { claim: 'if one column of <i>D</i> is a linear combination of the others, then <i>D</i> = 0',
+      slip: [1, ['After column <i>q</i> − λ<sub><i>j</i></sub>·column <i>j</i>, <i>D</i> is multiplied by λ<sub><i>j</i></sub>', 'subtracting a multiple of another column'], 'Adding or subtracting a multiple of another column never changes a determinant. Only multiplying a column itself by a number does.'] },
+    'p19-converse': { claim: 'if <i>D</i> = 0, one of its columns is a linear combination of the others',
+      steps: [['<i>D</i> = 0 has order <i>n</i>, and a basis minor of its matrix has order <i>r</i>', 'assumed'], ['<i>r</i> &lt; <i>n</i>', 'the only minor of order <i>n</i> is <i>D</i> itself, and it is 0'], ['Some column lies outside the basis minor', 'line 2'], ['That column is a linear combination of the basis columns', 'the basis minor theorem'], ['That column is a combination of all the others', 'give every other column the coefficient 0']],
       slip: [2, ['Some column is all zeros', 'line 2'], 'A determinant can be 0 with no zero column, for example with two equal columns. What <i>r</i> &lt; <i>n</i> gives is a column outside the basis minor.'],
-      about: 'The basis minor theorem (§1.93) makes every column a combination of the basis columns; with <i>r</i> &lt; <i>n</i> there is a column outside them.' },
+      about: 'The basis minor theorem makes every column a combination of the basis columns; with <i>r</i> &lt; <i>n</i> there is a column outside them.' },
     'p19-every': { claim: 'if λ<sub>1</sub><i>A</i><sub>1</sub> + ⋯ + λ<sub><i>m</i></sub><i>A<sub>m</sub></i> = 0 with λ<sub><i>m</i></sub> ≠ 0, then <i>A<sub>m</sub></i> is a combination of the others',
       fix: ['<i>A<sub>m</sub></i>, a column whose coefficient is not 0, is a combination of the others', 'line 3'],
       about: 'Solve for a column whose coefficient is not 0: only that division is allowed.' }

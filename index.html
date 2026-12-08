@@ -109,7 +109,10 @@ input.code:focus{border-color:var(--glow);outline:none}
 .ax .axf{display:flex;align-items:center;gap:10px;background:var(--desk);border:1px solid var(--line);border-radius:10px;padding:9px 12px;font:18px var(--math);color:var(--ink)}
 .ax .axf.both{grid-column:1/-1;justify-self:center;min-width:50%;justify-content:center}
 .ax .nw{white-space:nowrap}
-.axx{background:var(--desk);border-left:3px solid var(--pen2);border-radius:0 10px 10px 0;padding:12px 16px;margin:0 0 14px;font-size:15px;line-height:1.55}.axx b{color:var(--ink)}
+.card .rule{background:var(--desk);border-left:3px solid var(--pen2);border-radius:0 10px 10px 0;padding:10px 16px;margin:14px 0;line-height:1.5}.card .rule b{color:var(--ink)}
+.card .cases{display:grid;grid-template-columns:max-content 1fr;gap:10px 16px;align-items:center;margin:14px 0}
+.card .cases .ck{font-weight:600;color:var(--ink)}.card .cases .cv{color:var(--mute)}.card .cases .sys{margin:0 0 4px;color:var(--ink)}
+@media (max-width:620px){.card .cases{grid-template-columns:1fr;gap:2px}.card .cases .cv{margin:0 0 10px}}
 .ax .n{flex:none;display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--line);font:600 12px var(--ui);color:var(--ink)}
 @media (max-width:620px){.ax{column-gap:8px}.ax .axf{font-size:15px;padding:8px 9px;gap:7px}.ax .axf.both{min-width:0;justify-self:stretch}}
 .note.scratch{font-size:13px;margin:8px 0 0;text-align:center}
@@ -460,11 +463,11 @@ body:has(.stage) #fx{opacity:.3}
 <body>
 <canvas id="fx" aria-hidden="true"></canvas>
 <div id="app"><div class="boot" role="status"><div class="idm" aria-hidden="true"><b class="d"></b><b></b><b></b><b></b><b class="d d2"></b><b></b><b></b><b></b><b class="d d3"></b></div><p>Loading the puzzles…</p></div></div>
-<script src="js/core.js?v=90"></script>
-<script src="js/content.js?v=90"></script>
-<script src="js/config.js?v=90"></script>
-<script src="js/cloud.js?v=90"></script>
-<script src="js/ui.js?v=90"></script>
-<script src="js/fx.js?v=90"></script>
+<script src="js/core.js?v=91"></script>
+<script src="js/content.js?v=91"></script>
+<script src="js/config.js?v=91"></script>
+<script src="js/cloud.js?v=91"></script>
+<script src="js/ui.js?v=91"></script>
+<script src="js/fx.js?v=91"></script>
 </body>
 </html>
