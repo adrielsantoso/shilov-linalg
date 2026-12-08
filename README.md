@@ -76,8 +76,22 @@ CI runs the same checks on every push.
 - `js/route.js`: each page's address, so Back, Forward, reload and shared links work
 - `js/cloud.js`, `js/config.js`: Google sign-in and saving to the account, through Supabase
 - `supabase/`: the progress table, its row rules, and their CI test
+- `assets/audio/`: sound effects (see Credits)
 - `vercel.json`: the site's security headers
 - `privacy.html`: what the game keeps, linked from Google's sign-in screen
 - `GLOSSARY.md`: the game's terms
 - `docs/adr/`: decisions
 - `RESEARCH.md`: how Khan Academy and Hypixel Bed Wars measure progress, with sources
+
+## Credits
+
+The sounds in `assets/audio/` each keep the licence of their source:
+
+| Asset | Credit |
+|---|---|
+| `correct.mp3` | [Correct](https://pixabay.com/sound-effects/technology-correct-472358/) by DRAGON-STUDIO via Pixabay |
+| `lesson_complete.mp3` | [Level Complete](https://pixabay.com/sound-effects/film-special-effects-level-complete-143022/) by Universfield via Pixabay |
+| `star.mp3` | [Shooting Star 2](https://pixabay.com/sound-effects/nature-shooting-star-2-104073/) by freesound_community via Pixabay |
+| `wrong.mp3` | [Wrong Answer](https://pixabay.com/sound-effects/film-special-effects-wrong-answer-126515/) by Universfield via Pixabay |
+
+Sounds: [Pixabay Content License](https://pixabay.com/service/license-summary/).
