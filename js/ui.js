@@ -206,9 +206,9 @@
       <div class="card who"><span class="av xl" data-bg="${tier()}">${esc(initials(nm))}</span><div><h2>${esc(nm)}</h2>
         <p class="note">${esc(cloud.email())} · signed in with Google</p></div></div>
       <div class="card"><h2>Two-step sign-in</h2>${two}<p class="err" role="alert">${esc(acct.err)}</p></div>
-      <div class="card"><h2>Other devices</h2><p class="note">Signs you out everywhere except here.</p>
+      <div class="card"><h2>Other devices</h2><p class="note">Signed in on a computer you no longer use? This signs out every other session while keeping this one signed in.</p>
         <button class="btn" data-act="others">Sign out on other devices</button><p class="note msg" role="status">${esc(acct.msg)}</p></div>
-      <div class="card"><h2>Sign out</h2><p class="note">Saves your progress to your account, then clears this browser for the next player.</p>
+      <div class="card"><h2>Sign out</h2><p class="note">This saves your progress to your account and then clears this browser, so whoever plays next starts fresh.</p>
         <button class="btn ghost" data-act="signout">Sign out</button></div>
     </div></div>`;
   }
