@@ -308,6 +308,9 @@ h2{font:600 26px/1.15 var(--math);margin:0 0 8px}
 .node.done .ring{border-color:var(--ok);color:var(--ok)}
 .node.done .ring:after{content:"✓";position:absolute;right:-5px;bottom:-5px;width:19px;height:19px;border-radius:50%;display:grid;place-items:center;background:var(--ok);color:var(--desk);font:700 11px/1 var(--ui);border:2px solid var(--desk)}
 .node.next .ring{border-color:var(--pen);color:var(--pen2);box-shadow:0 0 0 5px color-mix(in srgb,var(--pen) 20%,transparent)}
+/* On hover a Lesson's ring and number glow in a brighter shade of their own colour: blue when done, coral when next, grey otherwise. */
+.node>button .ring{--hc:var(--mute)}.node.done>button .ring{--hc:color-mix(in srgb,var(--az3) 50%,var(--az2))}.node.next>button .ring,.node.go>button .ring{--hc:color-mix(in srgb,var(--or3) 50%,var(--or2))}
+.node>button .ring,.node>button .ring:after{transition:border-color .15s,box-shadow .15s,color .15s,text-shadow .15s,background-color .15s}
 .node.next .st{color:var(--pen2);font-weight:700}
 .node.later{opacity:.5}
 .node.review .ring{border-style:dashed;font-size:20px}
@@ -477,12 +480,14 @@ button.cell:hover{background:#0000000d}
   .top .name:hover{text-shadow:0 0 10px color-mix(in srgb,var(--ink) 55%,transparent)}
   /* The Next button glows on hover, like a lit coral square, in place of the outline ring. */
   .btn.pri.go:hover{border-color:var(--pen);background:color-mix(in srgb,var(--pen) 82%,var(--or2));box-shadow:0 0 12px color-mix(in srgb,var(--or3) 60%,transparent),0 0 28px color-mix(in srgb,var(--or3) 35%,transparent)}
+  .node>button:hover .ring{border-color:var(--hc);color:var(--hc);text-shadow:0 0 8px color-mix(in srgb,var(--hc) 75%,transparent);box-shadow:0 0 0 4px color-mix(in srgb,var(--hc) 22%,transparent),0 0 16px color-mix(in srgb,var(--hc) 45%,transparent)}
+  .node.done>button:hover .ring:after{background:var(--hc)}
   .pill:hover,.avbtn:hover{filter:drop-shadow(0 0 8px color-mix(in srgb,var(--ink) 55%,transparent))}
   .btn:not(:disabled):hover,.gbtn:hover,.opt:hover,.key:hover,.x:hover,.seg:hover,.kstep:hover,
-  .lines button:hover,.placed button:hover,.pool button:hover,.node>button:hover .ring{border-color:var(--glow);box-shadow:0 0 0 4px color-mix(in srgb,var(--glow) 20%,transparent),0 0 16px color-mix(in srgb,var(--glow) 35%,transparent)}
+  .lines button:hover,.placed button:hover,.pool button:hover{border-color:var(--glow);box-shadow:0 0 0 4px color-mix(in srgb,var(--glow) 20%,transparent),0 0 16px color-mix(in srgb,var(--glow) 35%,transparent)}
   .bar .r:hover{text-decoration:underline}
 }
-@media (prefers-reduced-motion:reduce){.ring,.btn,.pill,.avbtn,.gbtn,.opt,.key,.x,.seg,.kstep,.lines button,.placed button,.pool button,.top .name{transition:none}}
+@media (prefers-reduced-motion:reduce){.ring,.btn,.pill,.avbtn,.gbtn,.opt,.key,.x,.seg,.kstep,.lines button,.placed button,.pool button,.top .name,.node>button .ring,.node>button .ring:after{transition:none}}
 @media (max-width:380px){body{font-size:16px}.prompt .big,.big{font-size:23px}.key{height:42px}}
 /* phones: boxes keep a little less room inside, so their text keeps its width */
 @media (max-width:620px){.panel{padding:20px 22px}.pres{padding:16px 16px 14px}.sheet.help .mine{padding:12px 14px}.card{padding:20px}.stat{padding:16px}.opt{padding:13px 16px}}
