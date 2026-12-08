@@ -8,7 +8,7 @@
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const neg = S.html.neg;
 
-  let state = null, view = 'home', base = 'home', run = null, cur = null, intro = null, sheet = null, wipe = false, bkmsg = '', starHelp = false, pathHelp = false, leaving = false;
+  let view = 'home', base = 'home', run = null, cur = null, intro = null, sheet = null, wipe = false, bkmsg = '', starHelp = false, pathHelp = false, leaving = false;
   let downloads = null; // the artifact's file-saving permission, when the page runs on claude.ai
   let db = null, uid = null, where = 'device', writing = false, again = false, timer = null;
   let cloud = null, notice = ''; // cloud: Google sign-in through Supabase, on the public site only
@@ -16,38 +16,18 @@
   const freshSetup = () => ({ enroll: null, busy: false, failed: false, err: '' });
   let setup = freshSetup(); // setting up the first app, at the door
   const inClaude = !!(window.claude && window.claude.use);
-  const SAFE = LS + '-safety', OWNER = LS + '-owner'; // OWNER: the account this browser's progress belongs to
-  const owner = () => { try { return localStorage.getItem(OWNER); } catch (e) { return null; } };
-  // Saves made under the old name move to the new one once, before anything reads them: progress, safety copy, owner.
-  try {
-    for (const end of ['', '-safety', '-owner']) {
-      const old = localStorage.getItem(OLD_LS + end);
-      if (old !== null && localStorage.getItem(LS + end) === null) localStorage.setItem(LS + end, old);
-      if (old !== null) localStorage.removeItem(OLD_LS + end);
-    }
-  } catch (e) { /* private mode: nothing was saved under the old name either */ }
+  // Progress in this browser, and every way it is replaced (js/store.js). Each save also goes to the account.
+  let localStore; try { localStore = window.localStorage; } catch (e) { localStore = { getItem() { return null; }, setItem() { throw e; }, removeItem() {} }; }
+  const store = S.deviceStore({ storage: localStore, key: LS, oldKey: OLD_LS, onSave: () => { if (db && uid) { clearTimeout(timer); timer = setTimeout(push, 1200); } if (cloud) cloud.queue(); } });
   // Inside Claude: the account copy's path. The old one is read only when the new one has nothing yet.
   const DOC = id => 'data/users/' + id + '/shilov-linear-algebra', OLD_DOC = id => 'data/users/' + id + '/shilov';
 
   // ---------- saving ----------
-  function clean(s) { s.mistakes = s.mistakes.filter(m => S.byId[m.kindId]); return s; }
-  function loadLocal() { try { const s = JSON.parse(localStorage.getItem(LS)); return S.validState(s) ? s : null; } catch (e) { return null; } }
-  function writeLocal() { try { localStorage.setItem(LS, JSON.stringify(state)); } catch (e) { /* private mode: the account copy still works */ } }
-  function save() { state.savedAt = Date.now(); writeLocal(); if (db && uid) { clearTimeout(timer); timer = setTimeout(push, 1200); } if (cloud) cloud.queue(); }
-  /* A safety copy on this device, kept before anything replaces or erases progress: a merge from the account,
-     a restore, Start over, signing out. The Backup screen can add it back. */
-  function keepSafety(why) {
-    if (!state || S.sameProgress(state, Object.assign(S.freshState(), { created: state.created }))) return;
-    try { localStorage.setItem(SAFE, JSON.stringify({ at: Date.now(), why, owner: owner(), state })); } catch (e) { /* storage full: the account copy remains */ }
-  }
-  // The safety copy, offered back only to the account it came from (or to anyone, if it was never in an account).
-  function loadSafety() {
-    try { const x = JSON.parse(localStorage.getItem(SAFE)); return x && S.validState(x.state) && (!x.owner || x.owner === owner()) ? x : null; } catch (e) { return null; }
-  }
+  const save = () => store.save();
   async function push() {
     if (writing) { again = true; return; }
     writing = true;
-    try { await db.doc(DOC(uid)).set(JSON.parse(JSON.stringify(state))); where = 'account'; }
+    try { await db.doc(DOC(uid)).set(JSON.parse(JSON.stringify(store.state))); where = 'account'; }
     catch (e) { if (e && e.code === 'unavailable') setTimeout(push, 2500 + Math.random() * 2500); else where = 'device'; }
     writing = false;
     if (again) { again = false; push(); }
@@ -66,11 +46,10 @@
       let snap = await Promise.race([db.doc(DOC(uid)).get(), slow]);
       if (!snap.exists) snap = await Promise.race([db.doc(OLD_DOC(uid)).get(), slow]);
       const remote = snap.exists ? snap.data() : null;
-      if (remote && S.validState(remote) && (remote.savedAt || 0) > (state.savedAt || 0)) {
-        state = clean(S.wakeUp(JSON.parse(JSON.stringify(remote))));
-        writeLocal();
+      if (remote && S.validState(remote) && (remote.savedAt || 0) > (store.state.savedAt || 0)) {
+        store.adopt(remote);
         if (view === 'home' || view === 'chapter') render();
-      } else if (state.savedAt) push();
+      } else if (store.state.savedAt) push();
       where = 'account';
       paintWhere();
     } catch (e) { /* stays on this device only */ }
@@ -85,13 +64,15 @@
       try {
         const client = window.supabase.createClient(cfg.url, cfg.anonKey);
         cloud = S.cloudSync(client, {
-          get: () => state,
-          set: next => { keepSafety('before adding progress from your account'); state = clean(S.wakeUp(next)); writeLocal(); if (view === 'home' || view === 'chapter' || view === 'backup') render(); },
-          // Progress this browser holds for another account is set aside, never merged into this one.
+          get: () => store.state,
+          set: next => { store.adopt(next); if (view === 'home' || view === 'chapter' || view === 'backup') render(); },
+          // Progress this browser holds for another account is set aside, never merged into this one. When that
+          // can't be done safely the store says no, and cloud.js signs the account out again.
           claim: id => {
-            const was = owner();
-            if (was && was !== id) { keepSafety('from the account that was signed in before'); state = S.freshState(); writeLocal(); if (view !== 'puzzle') render(); }
-            try { localStorage.setItem(OWNER, id); } catch (e) { /* the account copy still works */ }
+            const was = store.owner(), ok = store.claim(id);
+            if (!ok) notice = 'Couldn’t set aside the progress in this browser from the account signed in before, so you weren’t signed in. Free some space in your browser, or save a backup file, then try again.';
+            else if (was && was !== id && view !== 'puzzle') render();
+            return ok;
           },
           changed: paintWhere
         });
@@ -220,7 +201,7 @@
   // ---------- helpers ----------
   const today = () => S.dayKey();
   const lessonOf = sec => S.LESSONS.find(l => l.sec === sec);
-  const done = sec => !!(state.lessons[sec] && state.lessons[sec].done);
+  const done = sec => !!(store.state.lessons[sec] && store.state.lessons[sec].done);
   // A Lesson opens when the one before it is done and, if a unit ended there, its Unit review is done too.
   // A Lesson already done stays open, so saves from before Unit reviews gated anything lose nothing.
   const unitReviewAfter = sec => S.REVIEWS.find(r => r.type === 'unit' && r.after === sec);
@@ -245,7 +226,7 @@
   const openSecs = () => OPEN_SECS.filter(unlocked);
   const secKinds = sec => S.KINDS.filter(k => k.sec === sec);
   const builtKinds = () => S.KINDS.filter(k => OPEN_SECS.includes(k.sec));
-  const starRow = k => { const n = Math.min(S.stars(state, k), k.levels); return '★'.repeat(n) + '☆'.repeat(k.levels - n); };
+  const starRow = k => { const n = Math.min(S.stars(store.state, k), k.levels); return '★'.repeat(n) + '☆'.repeat(k.levels - n); };
   function fieldLabel(f) {
     if (f === 'det') return 'det';
     if (f === 'N') return '<i>N</i>';
@@ -300,7 +281,7 @@
   const GEMS = ['Topaz', 'Citrine', 'Jade', 'Diamond', 'Lapis', 'Tanzanite'];
   function prestiges() {
     const chapters = new Set(builtKinds().map(k => k.sec.split('.')[0])).size || 1;
-    const book = S.mastery(state, builtKinds()).of / chapters * CHAPTERS.length;
+    const book = S.mastery(store.state, builtKinds()).of / chapters * CHAPTERS.length;
     const top = Math.max(1000, Math.floor(book / 500) * 500), at = [0, 100, 200, 400];
     for (let n = 700; n <= top - 300; n += 300) at.push(n);
     at.push(top);
@@ -309,7 +290,7 @@
     return at.map((n, i) => ({ name: name(i), at: n, id: name(i).toLowerCase().replace(/\s/g, '') }));
   }
   function prestige() {
-    const list = prestiges(), got = S.mastery(state, builtKinds()).got;
+    const list = prestiges(), got = S.mastery(store.state, builtKinds()).got;
     let i = 0; while (i + 1 < list.length && got >= list[i + 1].at) i++;
     return { got, list, now: list[i], next: list[i + 1] || null, i };
   }
@@ -317,9 +298,9 @@
   // A node's stars, shown beside its title: earned out of possible, in your prestige colour.
   const starTag = m => `<span class="sc${m.got ? '' : ' none'}" title="${m.got} of ${m.of} stars">★ ${m.got}<small>/${m.of}</small></span>`;
   function homeHTML() {
-    const d = state.days[today()] || { ms: 0, solved: 0 };
-    const due = S.dueMistakes(state).length;
-    const all = S.mastery(state, builtKinds());
+    const d = store.state.days[today()] || { ms: 0, solved: 0 };
+    const due = S.dueMistakes(store.state).length;
+    const all = S.mastery(store.state, builtKinds());
     const started = OPEN_SECS.some(done);
     const ch1 = `<li class="node ${started ? 'open go' : 'next'}"><button data-act="chapter"><span class="ring">1</span><span><span class="tl"><span class="t">${CHAPTERS[0]}</span>${starTag(all)}</span><span class="pp">Pages 1–30 · ${OPEN_SECS.filter(done).length} of ${OPEN_SECS.length} Lessons done</span><span class="mbar" title="${all.got} of ${all.of} stars"><i style="width:${all.pct}%"></i></span></span><span class="st">${started ? 'Continue' : 'Start'}</span></button></li>`;
     const rest = [...CHAPTERS.slice(1).map((t, i) => [String(i + 2), t]), ['A', 'Appendix: categories of finite-dimensional spaces']]
@@ -347,7 +328,7 @@
       const label = { later: 'Not built yet', done: 'Play again', next: 'Start', open: 'Open', locked: 'Locked' + CARET }[st];
       const can = st === 'done' || st === 'next' || st === 'open';
       // A locked stop opens the path rules, so it says why it is locked and what opens it.
-      return node(st, l.sec, l.title, `Pages ${l.pages}`, l.later ? null : S.mastery(state, secKinds(l.sec)), label, can ? `data-act="lesson" data-sec="${l.sec}"` : st === 'locked' ? 'data-act="path" aria-haspopup="dialog"' : '');
+      return node(st, l.sec, l.title, `Pages ${l.pages}`, l.later ? null : S.mastery(store.state, secKinds(l.sec)), label, can ? `data-act="lesson" data-sec="${l.sec}"` : st === 'locked' ? 'data-act="path" aria-haspopup="dialog"' : '');
     };
     // A review has no stars of its own, so its stop shows none: the unit's header carries them.
     const reviewNode = r => {
@@ -362,7 +343,7 @@
     const units = S.REVIEWS.filter(r => r.type === 'unit'), chap = S.REVIEWS.find(r => r.type === 'chapter');
     const inUnit = new Set(units.flatMap(r => r.covers)), loose = S.LESSONS.filter(l => !inUnit.has(l.sec));
     const nodes = units.map(r => group(`Unit ${r.unit}: ${r.name}<span class="rng">${span(r)}</span>`, r.covers.map(lessonOf), r,
-      S.mastery(state, coverKinds(r)), unlocked(r.covers[0]), done(r.id) && r.covers.every(done))).join('') // Done: the review and every Lesson in it
+      S.mastery(store.state, coverKinds(r)), unlocked(r.covers[0]), done(r.id) && r.covers.every(done))).join('') // Done: the review and every Lesson in it
       + (loose.length ? group('Later', loose, null, null, false, false) : '')
       + (chap ? group('Whole chapter', [], chap, null, reviewOpen(chap) || done(chap.id), done(chap.id)) : '');
     // The chapter's own header: its Lessons done, a dot for each, and the way to the next one.
@@ -371,7 +352,7 @@
     // Two-line buttons: a small label, then the thing itself, so a long title wraps under its label.
     const go = nextSec ? `<button class="btn pri wide go" data-act="lesson" data-sec="${nextSec}"><small>Next</small><span>§${nextSec} ${lessonOf(nextSec).title}</span></button>`
       : ns ? `<button class="btn pri wide go" data-act="review" data-id="${ns.review.id}"><small>Next</small><span>${ns.review.title}</span></button>` : '<p class="lvl">Chapter finished</p>';
-    const m = S.mastery(state, builtKinds());
+    const m = S.mastery(store.state, builtKinds());
     return `<div class="scroll"><div class="wrap"><div class="cols">
       <header class="ph"><p class="kicker"><button data-act="home">The book</button> › Chapter 1</p><h1>Determinants</h1><p class="sub">Shilov’s <i>Linear Algebra</i>, pages 1–30.</p></header>
       <section class="mainc">${nodes}</section>
@@ -383,8 +364,8 @@
   }
   function backupAge() {
     if (signedIn()) return 'Saved to your account. A backup file is optional.';
-    if (!state.lastBackup) return 'No backup file yet';
-    const days = S.daysBetween(S.dayKey(new Date(state.lastBackup)), today());
+    if (!store.state.lastBackup) return 'No backup file yet';
+    const days = S.daysBetween(S.dayKey(new Date(store.state.lastBackup)), today());
     return 'Last backup: ' + (days === 0 ? 'today' : days === 1 ? 'yesterday' : days + ' days ago');
   }
   // A save in a few words: its stars, Lessons and Mistakes. Older saves are read as they would load.
@@ -399,15 +380,14 @@
   // Backup: one file out, one file in. Loading a file always adds to your progress, so nothing is ever lost.
   function backupHTML() {
     const canFile = downloads || !inClaude, canShare = shareable();
-    let safe = loadSafety();
-    if (safe && S.sameProgress(clean(S.wakeUp(S.mergeStates(state, safe.state))), state)) safe = null; // Undo would add nothing: don't offer it
+    const safe = store.offer(); // the safety copy, when adding it back would bring something
     const why = cloud && cloud.user ? `Your progress saves to your account, <b>${esc(cloud.name())}</b>, on every device where you sign in. You only need a file to carry it to a <b>different Google account</b>, or to keep a copy of your own.`
       : where === 'account' ? 'Your progress saves to your Claude account. You only need a file to carry it somewhere else, such as the game’s website, or to keep a copy of your own.'
       : cloud ? 'Your progress is only in <b>this browser</b>. Sign in on the home screen to keep it on every device. A file carries it to another browser or phone without signing in.'
       : 'Your progress is only on <b>this device</b>. A file carries it to another one.';
     return `<div class="scroll"><div class="wrap narrow bk"><h1 class="pt">Backup</h1>
       <p class="lead">${why}</p>
-      <p class="now">You have ${esc(describe(state))}.</p>
+      <p class="now">You have ${esc(describe(store.state))}.</p>
       <div class="two">
         <div class="card"><h2>Save a file</h2><p class="note">${canFile ? 'A small file of your progress, saved to Downloads.' : 'Files can’t be saved here. Open the game at shilov-psi.vercel.app to save one.'}</p>
           <div class="btns">${canFile ? '<button class="btn pri" data-act="savefile">Save backup file</button>' : ''}${canShare ? '<button class="btn" data-act="share">Share…</button>' : ''}</div></div>
@@ -422,8 +402,8 @@
       </div></div>`;
   }
   function saveFile() {
-    const filename = 'shilov-linear-algebra-backup-' + today() + '.json', data = JSON.stringify(state);
-    const ok = () => { state.lastBackup = Date.now(); save(); bkmsg = 'Saved <b>' + filename + '</b> to Downloads.'; render(); };
+    const filename = 'shilov-linear-algebra-backup-' + today() + '.json', data = JSON.stringify(store.state);
+    const ok = () => { store.state.lastBackup = Date.now(); save(); bkmsg = 'Saved <b>' + filename + '</b> to Downloads.'; render(); };
     if (downloads) {
       downloads.save({ filename, data }).then(ok, e => {
         bkmsg = e && e.code === 'declined' ? 'Not saved.' : 'Saving didn’t work here. Open the game at shilov-psi.vercel.app to save a file.';
@@ -439,9 +419,9 @@
   }
   function shareFile() {
     const filename = 'shilov-linear-algebra-backup-' + today() + '.txt';
-    const file = new File([JSON.stringify(state)], filename, { type: 'text/plain' });
+    const file = new File([JSON.stringify(store.state)], filename, { type: 'text/plain' });
     navigator.share({ files: [file], title: filename }).then(() => {
-      state.lastBackup = Date.now(); save(); bkmsg = 'Shared <b>' + filename + '</b>.'; render();
+      store.state.lastBackup = Date.now(); save(); bkmsg = 'Shared <b>' + filename + '</b>.'; render();
     }, e => {
       if (e && e.name === 'AbortError') return; // the player closed the share sheet
       bkmsg = 'Sharing isn’t allowed here. Use Save backup file instead.'; render();
@@ -453,9 +433,8 @@
     try { s = JSON.parse(text); if (!S.validState(s)) s = null; } catch (e) { s = null; }
     if (!s) bkmsg = 'That file isn’t a backup of this game.';
     else {
-      const next = clean(S.wakeUp(S.mergeStates(state, s)));
-      if (S.sameProgress(next, state)) bkmsg = 'Nothing new in that file: you already have everything in it.';
-      else { keepSafety('before a backup file was added'); state = next; save(); bkmsg = `Added. You now have ${esc(describe(state))}.`; }
+      if (!store.addFile(s).added) bkmsg = 'Nothing new in that file: you already have everything in it.';
+      else bkmsg = `Added. You now have ${esc(describe(store.state))}.`;
     }
     render();
     const el = document.getElementById('bkmsg'); if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' });
@@ -473,16 +452,16 @@
 
   // ---------- a run ----------
   function startRun(mode, sec, review) {
-    run = S.planRun(state, mode, sec);
+    run = S.planRun(store.state, mode, sec);
     if (!run.slots.length) { run = null; return; }
     if (review) Object.assign(run, { review: review.id, covers: review.covers.filter(x => OPEN_SECS.includes(x)) });
-    Object.assign(run, { i: 0, used: [], results: [], stars0: S.mastery(state, builtKinds()).got, ms: 0, queued0: state.mistakes.length });
+    Object.assign(run, { i: 0, used: [], results: [], stars0: S.mastery(store.state, builtKinds()).got, ms: 0, queued0: store.state.mistakes.length });
     next();
   }
   function next() {
     if (run.i >= run.slots.length) return finishRun();
     const slot = run.slots[run.i];
-    const f = slot.only ? { kindId: slot.only, level: S.chooseLevel(state, S.byId[slot.only]), seed: S.newSeed() } : S.fillSlot(state, slot, S.KINDS, run.sec, run.mode === 'review' ? run.covers : run.mode === 'practice' ? OPEN_SECS.filter(done) : openSecs(), run.used, S.newSeed());
+    const f = slot.only ? { kindId: slot.only, level: S.chooseLevel(store.state, S.byId[slot.only]), seed: S.newSeed() } : S.fillSlot(store.state, slot, S.KINDS, run.sec, run.mode === 'review' ? run.covers : run.mode === 'practice' ? OPEN_SECS.filter(done) : openSecs(), run.used, S.newSeed());
     const inst = S.make(f.kindId, f.level, f.seed);
     cur = { f, inst, kind: S.byId[f.kindId], tries: 0, hinted: false, t0: Date.now(), marks: new Set(), a: freshAnswer(inst) };
     sheet = null; view = 'puzzle'; render();
@@ -581,7 +560,7 @@
     const marks = cur.marks, inst = cur.inst, scratch = inst.board && inst.board.scratch;
     const prog = run.slots.map((_, i) => `<span class="${i < run.results.length ? ({ 1: 'ok', 0.5: 'half', 0: 'no' }[run.results[i]] || 'no') : i === run.i ? 'now' : ''}"></span>`).join('');
     const board = inst.input.type === 'rooks' ? '' : boardHTML(inst.board, { tap: scratch, marks });
-    return `<div class="bar"><button class="x" data-act="up" aria-label="Leave" title="Leave">✕</button><div class="prog">${prog}</div><button class="r stars" data-act="stars" aria-haspopup="dialog" aria-label="${S.stars(state, cur.kind)} of ${cur.kind.levels} stars. How stars work"><span data-tier="${tier()}">${starRow(cur.kind)}</span>${CARET}</button></div>
+    return `<div class="bar"><button class="x" data-act="up" aria-label="Leave" title="Leave">✕</button><div class="prog">${prog}</div><button class="r stars" data-act="stars" aria-haspopup="dialog" aria-label="${S.stars(store.state, cur.kind)} of ${cur.kind.levels} stars. How stars work"><span data-tier="${tier()}">${starRow(cur.kind)}</span>${CARET}</button></div>
       <div class="stage"><div class="scroll"><div class="q"><div class="tag">${tagHTML()}</div><div class="prompt">${inst.prompt}</div>
       ${cur.hinted ? `<div class="hintbox">${inst.hint}</div>` : ''}${board}${scratch ? '<p class="note scratch">Optional: tap entries to circle them while you work it out. The circles are only to help you keep track; nothing about them is checked.</p>' : ''}${widgetHTML()}</div></div>
       ${dockHTML()}</div>${leaving ? leaveHTML() : sheet ? sheetHTML() : ''}`;
@@ -598,8 +577,8 @@
   function finish(solved, why) {
     const score = !solved || cur.hinted ? 0 : cur.tries === 0 ? 1 : 0.5;
     const ms = Math.min(Date.now() - cur.t0, 4 * 60000);
-    const rec = S.record(state, cur.kind, { level: cur.f.level, seed: cur.f.seed, score, failed: !solved, mistakeId: cur.f.mistakeId });
-    const day = state.days[today()]; day.ms += ms; run.ms += ms;
+    const rec = S.record(store.state, cur.kind, { level: cur.f.level, seed: cur.f.seed, score, failed: !solved, mistakeId: cur.f.mistakeId });
+    const day = store.state.days[today()]; day.ms += ms; run.ms += ms;
     run.results.push(score);
     save();
     const steps = solved ? null : cur.inst.walk(answer());
@@ -620,7 +599,7 @@
     const title = s.solved ? (s.score === 1 ? 'Solved' : cur.hinted ? 'Solved, with the Hint' : 'Solved on the retry') : 'Missed';
     const cls = s.solved ? (s.score === 1 ? 'good' : 'mid') : 'bad';
     const delta = s.rec.star ? '<span class="delta up">+★</span>' : '';
-    const got = Math.min(S.stars(state, cur.kind), cur.kind.levels);
+    const got = Math.min(S.stars(store.state, cur.kind), cur.kind.levels);
     const skill = `<p class="skill"><b>${cur.kind.name}</b><span class="stars" aria-hidden="true">${starRow(cur.kind)}</span> <span class="of">${got} of ${cur.kind.levels} stars</span><br>${skillNote(s.rec)}</p>`;
     let body = '';
     if (s.steps) {
@@ -659,12 +638,12 @@
   function starHelpHTML() {
     let mine = '';
     if (view === 'puzzle' && cur) {
-      const k = cur.kind, sk = state.skills[k.id] || { stars: 0, run: 0 };
+      const k = cur.kind, sk = store.state.skills[k.id] || { stars: 0, run: 0 };
       const note = skillNote({ star: false, reset: false, stars: sk.stars, max: k.levels, run: sk.run, need: k.type === 'gen' ? S.NEED : 1 });
       mine = `<div class="mine"><span class="stars"><span data-tier="${tier()}">${starRow(k)}</span></span><span><b>${k.name}</b><br>${note}</span></div>`;
     }
     const ok = '<i class="t ok">✓</i>', miss = '<i class="t no">✗</i>', star = '<i class="t st" data-tier="topaz">★</i>', to = '<i class="to">→</i>';
-    const clean = ok.repeat(S.NEED), all = S.mastery(state, builtKinds());
+    const clean = ok.repeat(S.NEED), all = S.mastery(store.state, builtKinds());
     const frame = (pic, text) => `<div class="fr"><div class="pic" aria-hidden="true">${pic}</div><p>${text}</p></div>`;
     return `<div class="sheet help"><div class="in" role="dialog" aria-modal="true" aria-labelledby="sht"><button class="x close" data-act="closehelp" aria-label="Close" title="Close">✕</button><h3 id="sht">How stars work</h3>${prestigeHTML()}${mine}
       ${frame(clean + to + star, `Solve a puzzle <b>right first time, without the Hint</b>, ${S.NEED === 2 ? 'twice' : S.NEED + ' times'} in a row: that’s a star.`)}
@@ -690,15 +669,15 @@
     const reviewSt = r => done(r.id) ? 'done' : ns && ns.review === r ? 'next' : reviewOpen(r) ? 'open' : 'locked';
     const kindRow = k => `<li><span>${k.name}</span><span class="ks">${starRow(k)}</span></li>`;
     const lessonRow = sec => {
-      const m = S.mastery(state, secKinds(sec));
+      const m = S.mastery(store.state, secKinds(sec));
       return `<details><summary><span class="sn">§${sec} ${lessonOf(sec).title}</span>${starTag(m)}${tag(lessonSt(sec))}</summary><ul>${secKinds(sec).map(kindRow).join('')}</ul></details>`;
     };
     const reviewRow = r => `<div class="rv"><span class="sn"><i aria-hidden="true">${r.type === 'chapter' ? '★' : '↻'}</i>${r.title}</span>${tag(reviewSt(r))}</div>`;
     const unitHTML = r => {
-      const m = S.mastery(state, coverKinds(r));
+      const m = S.mastery(store.state, coverKinds(r));
       return `<section class="unit"><div class="uh"><b>Unit ${r.unit}: ${r.name}</b><span>${span(r)}</span>${starTag(m)}</div>${r.covers.map(lessonRow).join('')}${reviewRow(r)}</section>`;
     };
-    const all = S.mastery(state, builtKinds());
+    const all = S.mastery(store.state, builtKinds());
     const step = (a, b) => `<span class="chip ${a}">${b}</span>`, to = '<i class="to">→</i>';
     const frame = (pic, text) => `<div class="fr"><div class="pic" aria-hidden="true">${pic}</div><p>${text}</p></div>`;
     return `<div class="sheet help ps-sheet"><div class="in" role="dialog" aria-modal="true" aria-labelledby="pht"><button class="x close" data-act="closehelp" aria-label="Close" title="Close">✕</button><h3 id="pht">How the path opens up</h3>
@@ -713,20 +692,20 @@
   }
   function finishRun() {
     const id = run.mode === 'lesson' ? run.sec : run.mode === 'review' ? run.review : null;
-    if (id) { const l = state.lessons[id] || (state.lessons[id] = { done: false, runs: 0 }); l.done = true; l.runs++; save(); }
+    if (id) { const l = store.state.lessons[id] || (store.state.lessons[id] = { done: false, runs: 0 }); l.done = true; l.runs++; save(); }
     view = 'summary'; cur = null; sheet = null; render();
   }
   function summaryHTML() {
-    const solved = run.results.filter(x => x > 0).length, all = S.mastery(state, builtKinds()), d = all.got - run.stars0;
+    const solved = run.results.filter(x => x > 0).length, all = S.mastery(store.state, builtKinds()), d = all.got - run.stars0;
     const rv = run.review && S.REVIEWS.find(r => r.id === run.review);
-    const sec = run.sec ? S.mastery(state, secKinds(run.sec)) : rv ? S.mastery(state, coverKinds(rv)) : null;
+    const sec = run.sec ? S.mastery(store.state, secKinds(run.sec)) : rv ? S.mastery(store.state, coverKinds(rv)) : null;
     const added = Math.max(0, run.results.filter(x => x === 0).length);
     const title = run.mode === 'lesson' ? `§${run.sec} ${lessonOf(run.sec).title}: done` : rv ? `${rv.title}: done` : run.mode === 'mistakes' ? 'Mistakes reviewed' : 'Practice done';
     return `<div class="scroll"><div class="wrap narrow"><h1 class="pt">${title}</h1>
       <div class="stats"><div class="stat"><b>${solved} / ${run.results.length}</b><span>solved</span></div>
       <div class="stat"><b>+${d} ★</b><span>${sec ? `${run.sec ? '§' + run.sec : 'These sections'} now ${sec.pct}% mastered` : `${all.pct}% mastered`}</span></div>
       <div class="stat"><b>${Math.max(1, Math.round(run.ms / 60000))} min</b><span>this run</span></div>
-      <div class="stat"><b>${S.dueMistakes(state).length + state.mistakes.filter(m => m.due > today()).length}</b><span>in the Mistakes queue</span></div></div>
+      <div class="stat"><b>${S.dueMistakes(store.state).length + store.state.mistakes.filter(m => m.due > today()).length}</b><span>in the Mistakes queue</span></div></div>
       ${run.mode === 'lesson' ? `<p class="sub">To read this part of the book: Shilov §${run.sec}, pages ${lessonOf(run.sec).pages}.</p>` : ''}
       <div style="margin-top:20px"><button class="btn pri wide" data-act="up">${base === 'chapter' ? 'Back to the path' : 'Back to the book'}</button></div></div></div>`;
   }
@@ -825,9 +804,8 @@
     if (act === 'savefile') return saveFile();
     if (act === 'share') return shareFile();
     if (act === 'safety') {
-      const safe = loadSafety(); if (!safe) return;
-      state = clean(S.wakeUp(S.mergeStates(state, safe.state))); save();
-      bkmsg = `Added it back. You now have ${esc(describe(state))}.`; return render();
+      if (!store.addSafety().ok) return;
+      bkmsg = `Added it back. You now have ${esc(describe(store.state))}.`; return render();
     }
     if (act === 'signin') { if (cloud) cloud.signIn(); return; }
     if (act === 'signout') {
@@ -836,17 +814,16 @@
       cloud.signOut().then(r => {
         if (r.ok && r.held) { notice = ''; codeErr = ''; setup = freshSetup(); return render(); } // stopped at the door: this browser's progress was never touched
         if (!r.ok) { notice = 'Couldn’t reach your account, so you are still signed in and nothing was lost. Try again when you’re online.'; return paintWhere(); }
-        keepSafety('when you signed out'); // the account has it; this browser starts fresh for whoever plays next
-        try { localStorage.removeItem(OWNER); } catch (e) { /* nothing to remove */ }
-        state = S.freshState(); writeLocal(); notice = ''; view = 'home'; render();
+        store.signOut(); // the account has it: keep a copy, and start fresh for whoever plays next
+        notice = ''; view = 'home'; render();
       });
       return;
     }
     if (act === 'wipe') {
       if (wipe) {
-        keepSafety('before Start over');
-        state = Object.assign(S.freshState(), { lastBackup: state.lastBackup }); save(); wipe = false; bkmsg = 'Progress erased. Earlier progress, below, can bring it back.';
-        if (cloud && cloud.user) cloud.flush(true);
+        wipe = false;
+        if (!store.startOver().ok) bkmsg = 'Couldn’t keep a safety copy in this browser, so nothing was erased. Save a backup file first, or free some space, then try again.';
+        else { bkmsg = 'Progress erased. Earlier progress, below, can bring it back.'; if (cloud && cloud.user) cloud.flush(true); }
       }
       else wipe = true;
       return render();
@@ -938,13 +915,12 @@
 
   // ---------- start ----------
   function start(hot) {
-    const local = loadLocal();
-    state = clean(S.wakeUp(S.validState(hot) ? hot : local || Object.assign(S.freshState(), { savedAt: 0 })));
+    store.load(hot);
     render();
     connect();
     const m = /^#try-(.+)$/.exec(location.hash); // developer link: #try-<kind id> opens one puzzle of that kind
-    if (m && S.byId[m[1]]) { run = { mode: 'practice', sec: null, slots: [{ only: m[1] }], i: 0, used: [], results: [], stars0: S.mastery(state, builtKinds()).got, ms: 0 }; next(); }
+    if (m && S.byId[m[1]]) { run = { mode: 'practice', sec: null, slots: [{ only: m[1] }], i: 0, used: [], results: [], stars0: S.mastery(store.state, builtKinds()).got, ms: 0 }; next(); }
   }
-  if (window.claude && window.claude.hot && window.claude.hot.snapshot) window.claude.hot.snapshot(() => state);
+  if (window.claude && window.claude.hot && window.claude.hot.snapshot) window.claude.hot.snapshot(() => store.state);
   if (window.claude && window.claude.hot && window.claude.hot.ready) window.claude.hot.ready(start); else start(window.claude && window.claude.hot ? window.claude.hot.data : null);
 }

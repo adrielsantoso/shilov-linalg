@@ -11,7 +11,8 @@
   /* client: a Supabase client.
      app.get(): this device's progress. app.set(state): replace it with a merged copy. app.changed(): repaint.
      app.claim(userId): called when an account signs in, before anything is merged. Progress this browser holds
-     for a different account must be set aside there, so it is never merged into someone else's account.
+     for a different account must be set aside there, so it is never merged into someone else's account. It returns
+     false when that couldn't be done safely, and the account is then signed out again.
      Two-step sign-in is required. An account with an authenticator app is held at the door (needsCode) until
      its code is entered; one without an app yet is held (needsSetup) until it sets one up. Until then nothing is
      claimed, read or written, and the database refuses any session that hasn't entered a code anyway. */
@@ -81,7 +82,13 @@
       enter();
     }
     function hold(why) { gate = why; status = why; changed(); }
-    function enter() { gate = null; if (app.claim) app.claim(user.id); changed(); sync(); }
+    // Let the account in. If the progress this browser holds for another account couldn't be set aside safely,
+    // claim says no: then the account is signed out again before anything is read or written.
+    function enter() {
+      gate = null;
+      if (app.claim && app.claim(user.id) === false) { user = null; status = 'refused'; client.auth.signOut(); changed(); return; }
+      changed(); sync();
+    }
     // The apps set up, oldest first: the first is the main one, which stays; the others are spares.
     const verified = async () => {
       const { data, error } = await client.auth.mfa.listFactors(); if (error) throw error;

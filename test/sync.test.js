@@ -6,6 +6,7 @@ const assert = require('node:assert/strict');
 require('../js/core.js');
 require('../js/content.js');
 require('../js/cloud.js');
+require('../js/store.js');
 const S = globalThis.Shilov;
 const copy = x => JSON.parse(JSON.stringify(x));
 const stars = st => Object.values(st.skills).reduce((n, x) => n + x.stars, 0);
@@ -69,15 +70,29 @@ function fakeClient(acct) {
     }
   };
 }
-// A browser: its progress, the account its progress belongs to, and its safety copy, as the game keeps them.
+// A browser's storage: a stand-in for localStorage. fail(key) makes writes to that key throw.
+function memory() {
+  const m = new Map(), bad = new Set();
+  return { fail: k => bad.add(k), getItem: k => (m.has(k) ? m.get(k) : null), setItem(k, v) { if (bad.has(k)) throw new Error('full'); m.set(k, String(v)); }, removeItem: k => { m.delete(k); } };
+}
+// A browser: the game's own store of progress (js/store.js), wired to the account as the page wires it.
 function device(acct, st, mfa) {
-  const d = { state: st, sets: 0, owner: null, safety: null };
+  const storage = memory(); storage.setItem('game', JSON.stringify(st));
+  const store = S.deviceStore({ storage, key: 'game' }); store.load();
+  const d = {
+    store, storage, sets: 0,
+    get state() { return store.state; },
+    get owner() { return store.owner(); },
+    get safety() { const x = store.safety(); return x && x.state; },
+    // The safety copy as stored, whoever it is offered to: its progress and the account it belongs to.
+    get kept() { return JSON.parse(storage.getItem('game-safety')); }
+  };
   const client = fakeClient(acct);
   if (mfa) client.auth.mfa = mfa;
   d.cloud = S.cloudSync(client, {
-    get: () => d.state,
-    set: next => { d.sets++; d.state = next; },
-    claim: id => { if (d.owner && d.owner !== id) { d.safety = d.state; d.state = S.freshState(); } d.owner = id; },
+    get: () => store.state,
+    set: next => { d.sets++; store.adopt(next); },
+    claim: id => store.claim(id),
     changed() {}
   });
   d.signIn = id => client.listeners.forEach(f => f('SIGNED_IN', { user: { id, email: id + '@example.com' } }));
@@ -131,7 +146,7 @@ test('offline: progress stays on the device, and signing out is refused until th
 test('Start over replaces the account copy instead of merging the old progress back', async () => {
   const acct = fakeAccount();
   const d = device(acct, play(S.freshState(), ['det2', 'det3'])); d.signIn('u'); await settle();
-  d.state = S.freshState();
+  assert.ok(d.store.startOver().ok);
   assert.ok(await d.cloud.flush(true));
   assert.equal(stars(acct.rows.u), 0);
   assert.ok(await d.cloud.flush());
@@ -153,7 +168,9 @@ test('when another account signs in on the same browser, the last one’s progre
   d.signIn('bob'); await settle();
   assert.equal(stars(acct.rows.bob), 0, 'bob’s account gets none of alice’s stars');
   assert.equal(stars(d.state), 0);
-  assert.equal(stars(d.safety), 2, 'alice’s progress is kept as the safety copy');
+  assert.equal(stars(d.kept.state), 2, 'alice’s progress is kept as the safety copy');
+  assert.equal(d.kept.owner, 'alice', 'for alice only');
+  assert.equal(d.safety, null, 'so bob isn’t offered it');
   assert.equal(stars(acct.rows.alice), 2, 'and alice’s account still has it');
 });
 
@@ -221,7 +238,8 @@ test('a save under way for one account never lands in another that signs in mean
   await saving; await settle();
   assert.equal(stars(acct.rows.bob || S.freshState()), 0, 'bob’s account gets none of alice’s stars');
   assert.equal(stars(d.state), 0, 'nor does the browser, now bob’s');
-  assert.equal(stars(d.safety), 3, 'alice’s progress is the safety copy');
+  assert.equal(stars(d.kept.state), 3, 'alice’s progress is the safety copy');
+  assert.equal(d.kept.owner, 'alice');
   assert.equal(stars(acct.rows.alice), 2, 'alice’s account is as she left it');
 });
 
@@ -239,4 +257,15 @@ test('an account save from a newer version is never merged or written over', asy
   assert.deepEqual(acct.rows.u.future, { kept: true });
   assert.equal(acct.rows.u.v, S.SAVE_V + 1);
   assert.deepEqual(await d.cloud.signOut(), { ok: true }, 'signing out still works');
+});
+
+test('when the last account’s progress can’t be set aside, the next account isn’t let in', async () => {
+  const acct = fakeAccount();
+  const d = device(acct, play(S.freshState(), ['det2', 'det3'])); d.signIn('alice'); await settle();
+  d.storage.fail('game-safety');
+  d.signIn('bob'); await settle();
+  assert.equal(d.cloud.user, null, 'bob is signed out again');
+  assert.equal(d.cloud.status, 'refused');
+  assert.equal(acct.rows.bob, undefined, 'nothing is written to bob’s account');
+  assert.equal(stars(d.state), 2, 'alice’s progress stays in the browser');
 });
