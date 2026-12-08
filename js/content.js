@@ -38,7 +38,8 @@
   // Card layout: a highlighted key line, a display line, and short labelled rows (label, then what it says).
   const rule = t => `<div class="rule">${t}</div>`;
   const show = t => `<div class="pair"><span>${t}</span></div>`;
-  const cases = rows => `<div class="cases">${rows.map(([k, v]) => `<div class="ck">${k}</div><div class="cv">${v}</div>`).join('')}</div>`;
+  // Rows of a name and what it means. A third item 'sub' indents the name, as one kind of the row above.
+  const cases = rows => `<div class="cases">${rows.map(([k, v, sub]) => `<div class="ck${sub ? ' sub' : ''}">${k}</div><div class="cv">${v}</div>`).join('')}</div>`;
   const cellsOf = p => p.map((r, c) => [r, c]);                        // rows by column -> cells
   const negSegs = p => inversionPairs(p).map(([i, j]) => [[p[i], i], [p[j], j]]);
   const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
@@ -2104,8 +2105,9 @@
       { title: 'A system', html: `A system of linear equations:${sys([[1, 2], [3, -1]], [5, 1])}In ${a('<i>i</i>', '<i>j</i>')}, <i>i</i> is the equation and <i>j</i> the unknown. Read ${a(3, 4)} as “a three four”.` },
       { title: 'Three outcomes', html: `A system has no solution, exactly one, or infinitely many.${cases([
         ['<b>Incompatible</b>', `${sys([[2, 3], [2, 3]], [5, 6])}no solution: same left sides, different right sides`],
-        ['<b>Determinate</b>', `${sys([[1, 1], [1, -1]], [5, 1])}exactly one: (3, 2)`],
-        ['<b>Indeterminate</b>', `${sys([[2, 3], [4, 6]], [0, 0])}many: (0, 0), (3, −2), …`]])}` },
+        ['<b>Compatible</b>', 'at least one solution, in one of two kinds:'],
+        ['<b>Determinate</b>', `${sys([[1, 1], [1, -1]], [5, 1])}exactly one: (3, 2)`, 'sub'],
+        ['<b>Indeterminate</b>', `${sys([[2, 3], [4, 6]], [0, 0])}many: (0, 0), (3, −2), …`, 'sub']])}` },
       { title: 'Solving one', html: `${sys([[1, 1], [1, -1]], [5, 1])}Add the equations and ${X(1)} drops out:${show(`2${X(0)} = 6, so ${X(0)} = 3 and ${X(1)} = 2`)}${rule('Put the answer back into every equation to check it.')}` }
     ] },
     { sec: '1.3', title: 'Determinants of order n', pages: '5–8', cards: [
