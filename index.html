@@ -367,7 +367,7 @@ button.cell:hover{background:#0000000d}
 .opts.multi .opt.sel:before{background:var(--pen);border-color:var(--pen)}
 .tiles{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:8px 0 12px}
 .tile{width:52px;height:60px;border-radius:10px;background:var(--paper);color:var(--pink);font:600 28px var(--math);box-shadow:0 4px 0 #0006;transition:transform .15s}
-.tile.sel{transform:translateY(-6px);outline:3px solid var(--pen)}
+.tile.sel{transform:translateY(-6px);box-shadow:0 4px 0 #0006,0 0 0 2px var(--pen),0 0 18px color-mix(in srgb,var(--pen) 65%,transparent)}
 .meta{display:flex;justify-content:space-between;align-items:center;color:var(--mute);font-size:15px}
 .meta .btn{min-height:44px;padding:0 14px;font-size:15px}
 .meta .two{display:flex;gap:8px}
@@ -477,7 +477,9 @@ button.cell:hover{background:#0000000d}
 .brand{display:flex}.brand .logo{width:40px;height:40px}
 .node>button .st{color:var(--mute)}.node.next>button .st,.node.go>button .st{color:var(--pen2);font-weight:600}
 .node.later .ring,.node.locked .ring{border-color:transparent;background:var(--desk2)}
-.ring,.gbtn,.opt,.key,.x,.seg,.kstep,.lines button,.pool button{transition:border-color .15s,box-shadow .15s}.placed button{transition:border-color .15s,box-shadow .15s,transform .15s}
+.ring,.gbtn,.opt,.key,.x,.seg,.kstep,.lines button,.pool button{transition:border-color .15s,box-shadow .15s,text-shadow .15s}.placed button{transition:border-color .15s,box-shadow .15s,text-shadow .15s,transform .15s}
+/* A chosen piece glows in its colour rather than wearing a hard ring: a chosen answer or line and the box being typed in glow coral. */
+.opt.sel,.lines button.sel,.fld.act{box-shadow:0 0 14px color-mix(in srgb,var(--pen) 40%,transparent)}
 /* The stars and profile buttons have no frame: like the name, they shine on hover (and the profile while its menu is open). */
 .pill,.avbtn{transition:filter .15s}.avbtn[aria-expanded=true]{filter:drop-shadow(0 0 8px color-mix(in srgb,var(--ink) 55%,transparent))}
 @media (hover:hover){
@@ -490,8 +492,11 @@ button.cell:hover{background:#0000000d}
   .node>button:hover .t{text-shadow:0 0 10px color-mix(in srgb,var(--hc) 60%,transparent)}
   .node>button:hover .st{color:var(--hs);text-shadow:0 0 8px color-mix(in srgb,var(--hc) 65%,transparent)}
   .pill:hover,.avbtn:hover{filter:drop-shadow(0 0 8px color-mix(in srgb,var(--ink) 55%,transparent))}
-  .gbtn:hover,.opt:hover,.key:hover,.x:hover,.seg:hover,.kstep:hover,
-  .lines button:hover,.placed button:hover,.pool button:hover{border-color:var(--glow);box-shadow:0 0 0 4px color-mix(in srgb,var(--glow) 20%,transparent),0 0 16px color-mix(in srgb,var(--glow) 35%,transparent)}
+  /* Puzzle pieces glow softly white on hover, like the buttons; a chosen one keeps its coral, and a placed line glows blue. */
+  .gbtn:hover,.opt:not(.sel):hover,.key:hover,.x:hover,.seg:hover,.kstep:hover,
+  .lines button:not(.sel):hover,.pool button:hover{border-color:color-mix(in srgb,var(--ink) 30%,var(--line));box-shadow:0 0 12px color-mix(in srgb,var(--ink) 18%,transparent);text-shadow:0 0 8px color-mix(in srgb,var(--ink) 45%,transparent)}
+  .opt.sel:hover,.lines button.sel:hover{box-shadow:0 0 18px color-mix(in srgb,var(--pen) 55%,transparent)}
+  .placed button:hover{border-color:var(--ok);box-shadow:0 0 14px color-mix(in srgb,var(--ok) 40%,transparent)}
   .bar .r:hover{text-decoration:underline}
 }
 @media (prefers-reduced-motion:reduce){.ring,.btn,.pill,.avbtn,.gbtn,.opt,.key,.x,.seg,.kstep,.lines button,.placed button,.pool button,.top .name,.node>button .ring,.node>button .ring:after,.node>button .t,.node>button .st{transition:none}}
