@@ -65,7 +65,7 @@ h1.pt{font-size:clamp(32px,6vw,42px);margin:0 0 16px}
 .menu hr{border:0;border-top:1px solid var(--line);margin:6px 0}
 .menu [role=menuitem]{display:block;width:100%;text-align:left;padding:11px 12px;border-radius:8px;font-size:15px}
 .menu [role=menuitem]:hover,.menu [role=menuitem]:focus-visible{background:var(--line)}
-@media (max-width:620px){.brand .bt,.crumb,.avbtn .nm,.pill span{display:none}.gbtn .long{display:none}.gbtn .short{display:inline}.topin{height:56px}}
+@media (max-width:620px){.crumb,.avbtn .nm,.pill span{display:none}.gbtn .long{display:none}.gbtn .short{display:inline}.topin{height:56px}}
 
 /* pages: a heading, a main column and a side panel */
 .cols{display:grid;gap:14px;grid-template-areas:"ph" "side" "main"}
@@ -463,7 +463,6 @@ button.cell:hover{background:#0000000d}
 .placed button{border-width:2px}
 .btn.pri{border-color:var(--pen)}
 .brand{padding:4px;border:2px solid var(--line);border-radius:12px}
-.brand .bt{padding-right:8px}
 .node>button .st{color:var(--mute)}.node.next>button .st,.node.go>button .st{color:var(--pen2);font-weight:600}
 .node.later .ring,.node.locked .ring{border-color:transparent;background:var(--desk2)}
 .ring,.btn,.pill,.avbtn,.gbtn,.opt,.key,.x,.seg,.kstep,.brand,.lines button,.placed button,.pool button{transition:border-color .15s,box-shadow .15s}
@@ -486,7 +485,6 @@ body:has(#app[data-view]:not([data-view=home])) #fx{opacity:0}
 /* Loading: the logo's 3x3 tiles in the middle of the desk, the diagonal lighting up one tile after another, like the
    identity matrix being written. Under reduced motion the diagonal simply stays lit. */
 .boot{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding-bottom:8vh}
-.boot p{margin:0;font:600 16px var(--ui);color:var(--mute)}
 .idm{display:grid;grid-template-columns:repeat(3,26px);gap:6px}
 .idm b{width:26px;height:26px;border-radius:6px;background:var(--line)}
 .idm .d{animation:idm 1.8s ease-in-out infinite}.idm .d2{animation-delay:.3s}.idm .d3{animation-delay:.6s}
@@ -503,14 +501,14 @@ body:has(#app[data-view]:not([data-view=home])) #fx{opacity:0}
 </head>
 <body>
 <canvas id="fx" aria-hidden="true"></canvas>
-<div id="app"><div class="boot" role="status"><div class="idm" aria-hidden="true"><b class="d"></b><b></b><b></b><b></b><b class="d d2"></b><b></b><b></b><b></b><b class="d d3"></b></div><p>Loading the puzzles…</p></div></div>
+<div id="app"><div class="boot" role="status" aria-label="Loading the puzzles"><div class="idm" aria-hidden="true"><b class="d"></b><b></b><b></b><b></b><b class="d d2"></b><b></b><b></b><b></b><b class="d d3"></b></div></div></div>
 <script src="js/core.js?v=105"></script>
 <script src="js/content.js?v=108"></script>
 <script src="js/config.js?v=107"></script>
 <script src="js/cloud.js?v=107"></script>
 <script src="js/store.js?v=105"></script>
 <script src="js/route.js?v=109"></script>
-<script src="js/ui.js?v=116"></script>
+<script src="js/ui.js?v=117"></script>
 <script src="js/fx.js?v=106"></script>
 </body>
 </html>
