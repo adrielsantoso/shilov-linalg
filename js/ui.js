@@ -302,7 +302,7 @@
   /* Prestige: the colour of all your stars, set by how many you have in the whole book. A fixed ladder whose steps
      widen as it climbs. The gems go once round the colour wheel: deep red, coral red, yellow, green, ice blue, deep
      blue, violet; then Rainbow, every colour at once, at 2,000: about all the stars the whole book holds (Chapter 1's
-     192 × 11 chapters). Rainbow is the goal, so the stars in How stars work are drawn in it too. */
+     195 × 11 chapters). Rainbow is the goal, so the stars in How stars work are drawn in it too. */
   const LADDER = [['Stone', 0], ['Ruby', 100], ['Topaz', 200], ['Citrine', 400], ['Jade', 700], ['Diamond', 1000],
     ['Sapphire', 1300], ['Amethyst', 1600], ['Rainbow', 2000]];
   const prestiges = () => LADDER.map(([name, at]) => ({ name, at, id: name.toLowerCase() }));

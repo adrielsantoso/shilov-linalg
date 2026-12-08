@@ -1330,18 +1330,20 @@
 
   // Reduce with Moves until triangular, then multiply the diagonal.
   kind({
-    id: 'row-reduce', sec: '1.5', type: 'gen', name: 'Reduce, then multiply', levels: 3,
+    id: 'row-reduce', sec: '1.5', type: 'gen', name: 'Reduce, then multiply', levels: 4,
     make(level, seed) {
-      const t = tools(seed), n = level === 2 ? 4 : 3;
+      // Level 4 is order 5 with many zeros already in place: a few well-chosen Moves finish it.
+      const t = tools(seed), n = level === 3 ? 5 : level === 2 ? 4 : 3, big = level === 3;
       let M, U, L, sw;
       for (;;) {
-        U = [...Array(n)].map((_, r) => [...Array(n)].map((_, c) => c < r ? 0 : c === r ? t.pick([1, 2, -1, 3, -2]) : t.int(-2, 2)));
-        L = [...Array(n)].map((_, r) => [...Array(n)].map((_, c) => c > r ? 0 : c === r ? 1 : t.int(-2, 2)));
-        sw = level === 1 ? t.int(1, n - 1) : 0;
+        U = [...Array(n)].map((_, r) => [...Array(n)].map((_, c) => c < r ? 0 : c === r ? t.pick(big ? [1, -1, 2, -2, 1, -1] : [1, 2, -1, 3, -2]) : big && t.r() < 0.5 ? 0 : t.int(-2, 2)));
+        L = [...Array(n)].map((_, r) => [...Array(n)].map((_, c) => c > r ? 0 : c === r ? 1 : big ? (t.r() < 0.35 ? t.pick([1, -1, 2, -2]) : 0) : t.int(-2, 2)));
+        sw = level === 1 || (big && t.r() < 0.4) ? t.int(1, n - 1) : 0;
         if (sw) L[sw][0] = 0;
         const LU = L.map(row => U[0].map((_, c) => row.reduce((s, v, k) => s + v * U[k][c], 0)));
         M = copyM(LU); if (sw) [M[0], M[sw]] = [M[sw], M[0]];
-        if (Math.max(...M.flat().map(Math.abs)) <= 12 && L.some((r, i) => r.some((v, c) => c < i && v !== 0))) break;
+        const moves = L.flat().filter((v, k) => v !== 0 && k % n < Math.floor(k / n)).length;
+        if (Math.max(...M.flat().map(Math.abs)) <= 12 && moves >= (big ? 4 : 1)) break;
       }
       const sol = [];
       if (sw) sol.push({ type: 'swap', i: 0, j: sw });
@@ -1575,11 +1577,23 @@
 
   // Clear one column down to a single ±1 with Moves, then expand along it.
   kind({
-    id: 'clear-expand', sec: '1.6', type: 'gen', name: 'Clear a column, then expand', levels: 3,
+    id: 'clear-expand', sec: '1.6', type: 'gen', name: 'Clear a column, then expand', levels: 4,
     make(level, seed) {
-      const t = tools(seed), n = level === 0 ? 3 : 4;
+      const t = tools(seed), n = level === 0 ? 3 : level === 3 ? 5 : 4;
       let M, p, c;
-      for (;;) {
+      // Level 4: build the cleared matrix first, with a second column of one element hidden in what is left,
+      // then undo the clearing by adding multiples of the pivot row to the other rows.
+      if (level === 3) for (;;) {
+        const C = randM(t, n, -3, 4); p = t.int(0, n - 1); c = t.int(0, n - 1);
+        C[p][c] = t.pick([1, -1]);
+        const r2 = t.pick(others(n, [p])), c2 = t.pick(others(n, [c]));
+        others(n, [p]).forEach(r => { C[r][c] = 0; C[r][c2] = r === r2 ? t.pick([1, -1, 2, -2]) : 0; });
+        const ks = others(n, [p]).map(() => t.r() < 0.75 ? t.nz(-2, 2) : 0);
+        if (ks.filter(k => k).length < 3) continue;
+        M = C.map((row, r) => r === p ? row.slice() : row.map((v, j) => v + ks[others(n, [p]).indexOf(r)] * C[p][j] * C[p][c]));
+        if (det(M) !== 0 && Math.max(...M.flat().map(Math.abs)) <= 12) break;
+      }
+      else for (;;) {
         M = randM(t, n, -3, 4); p = t.int(0, n - 1); c = t.int(0, n - 1);
         M[p][c] = t.pick([1, -1]);
         if (level === 1) M[t.pick(others(n, [p]))][c] = 0;
@@ -1591,7 +1605,7 @@
       return {
         prompt: 'Use Moves to clear a column down to one element, then give the determinant.',
         input: { type: 'rows', M, goal: 'det', fields: ['det'] }, data: { M },
-        hint: `Column ${c + 1} has a ${neg(piv)} in row ${p + 1}. Use that row to make the rest of column ${c + 1} zero, then expand along the column.`,
+        hint: `Column ${c + 1} has a ${neg(piv)} in row ${p + 1}. Use that row to make the rest of column ${c + 1} zero, then expand along the column.${level === 3 ? ' In the order-4 minor that is left, look for a column with one element.' : ''}`,
         check(ans) {
           const ok = ans.vals[0] === D;
           return { ok, why: ok ? '' : ans.vals[0] === -D ? 'A sign is off: the last element carries (−1) to the power row + column.' : '' };
@@ -1599,7 +1613,13 @@
         answerHTML: `det = ${neg(D)}`, solution: { moves: sol, vals: [D] },
         walk: () => movesWalk(M, sol, cur => {
           const mn = minorOf(cur, p, c), m = det(mn), s = cofSign(p, c);
-          return `Column ${c + 1} is now 0 except the ${neg(piv)} in row ${p + 1}, so <i>D</i> = ${neg(piv)}·(−1)<sup>${p + 1}+${c + 1}</sup>·${Mij(p + 1, c + 1)}:<div class="pair">${mini(mn)}<span>= ${neg(m)}</span></div><i>D</i> = ${neg(piv)}·${s > 0 ? '' : '(−1)·'}${par(m)} = ${neg(D)}.`;
+          let inner = '';
+          if (level === 3) {
+            const j = mn[0].findIndex((_, k) => mn.filter(r => r[k] !== 0).length === 1), i = mn.findIndex(r => r[j] !== 0), e = mn[i][j];
+            const m3 = det(minorOf(mn, i, j));
+            inner = `In it, column ${j + 1} has only the ${neg(e)} in row ${i + 1}:<div class="pair"><span>${Mij(p + 1, c + 1)} = ${par(e)}·(−1)<sup>${i + 1}+${j + 1}</sup>·</span>${mini(minorOf(mn, i, j))}<span>= ${par(e)}·${cofSign(i, j) > 0 ? '' : '(−1)·'}${par(m3)} = ${neg(m)}</span></div>`;
+          }
+          return `Column ${c + 1} is now 0 except the ${neg(piv)} in row ${p + 1}, so <i>D</i> = ${neg(piv)}·(−1)<sup>${p + 1}+${c + 1}</sup>·${Mij(p + 1, c + 1)}:<div class="pair">${mini(mn)}${level === 3 ? '' : `<span>= ${neg(m)}</span>`}</div>${inner}<i>D</i> = ${neg(piv)}·${s > 0 ? '' : '(−1)·'}${par(m)} = ${neg(D)}.`;
         })
       };
     }
@@ -1931,12 +1951,12 @@
   });
   // Two rows with zeros outside a few columns: Laplace's expansion along those rows has few terms.
   kind({
-    id: 'laplace-rows', sec: '1.8', type: 'gen', name: 'Expand along two rows', levels: 3,
+    id: 'laplace-rows', sec: '1.8', type: 'gen', name: 'Expand along two rows', levels: 4,
     make(level, seed) {
-      const t = tools(seed), n = 4, rs = level === 2 ? t.pick([[0, 2], [1, 3], [0, 3]]) : [0, 1], width = level === 0 ? 2 : 3;
+      const t = tools(seed), n = level === 3 ? 5 : 4, rs = level === 3 ? t.pick(subsets(5, 2)) : level === 2 ? t.pick([[0, 2], [1, 3], [0, 3]]) : [0, 1], width = level === 0 ? 2 : 3;
       let M, D, cs;
       do {
-        M = randM(t, n, -3, 5); cs = pick(t, n, width);
+        M = randM(t, n, level === 3 ? -2 : -3, level === 3 ? 3 : 5); cs = pick(t, n, width);
         for (const r of rs) for (let c = 0; c < n; c++) if (!cs.includes(c)) M[r][c] = 0;
         D = det(M);
       } while (D === 0 && t.r() < 0.8);
