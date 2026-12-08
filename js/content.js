@@ -2133,9 +2133,9 @@
       { title: 'A minor', html: `Cross out a row and a column. The determinant of what’s left is a <b>minor</b>. Crossing out row 1 and column 2:<div class="pair">${mini([[0, 1], [5, 6]])}<span>= −5, so ${Mij(1, 2)} = −5</span></div>`, board: numBoard([[2, 1, 3], [0, 4, 1], [5, 2, 6]], { bars: 'det', circles: [[0, 1]], dim: { r: 0, c: 1 } }) },
       { title: 'A cofactor', html: `A <b>cofactor</b> is a minor with the sign from this checkerboard:${show(`${Aij('<i>i</i>', '<i>j</i>')} = (−1)<sup><i>i</i>+<i>j</i></sup>${Mij('<i>i</i>', '<i>j</i>')}`)}Place (1, 2) has −, so ${Aij(1, 2)} = −${Mij(1, 2)} = −(−5) = 5.`, board: checker(4, []) },
       { title: 'Expanding', html: `Along any row or column, multiply each element by its cofactor and add.${rule('Choose the line with the most zeros.')}Column 2 here holds only the 5, on a − place:<div class="pair"><span><i>D</i> = 5 · (−</span>${mini([[3, 1], [2, 4]])}<span>) = −50</span></div>`, board: numBoard([[3, 0, 1], [2, 0, 4], [1, 5, 2]], { bars: 'det', circles: [[2, 1]] }) },
-      { title: 'Someone else’s cofactors', html: `Row 2’s cofactors here are 4, −11 and 6. Use them with row 1’s elements instead, and the sum is always 0.${cases([
-        ['Row 2, its own', '4 · 4 + 5 · (−11) + 6 · 6 = −3 = <i>D</i>'],
-        ['Row 1, row 2’s', '1 · 4 + 2 · (−11) + 3 · 6 = 0']])}${rule('Own cofactors give <i>D</i>; someone else’s give 0. The sum is <i>D</i> with row 2 rewritten as row 1: two equal rows. The same holds for columns.')}`, board: numBoard([[1, 2, 3], [4, 5, 6], [7, 8, 10]], { bars: 'det', circles: [[0, 0], [0, 1], [0, 2]] }) },
+      { title: 'Someone else’s cofactors', html: `Row 2’s cofactors are 4, −11 and 6. Pair them with row 2, then with row 1:${cases([
+        ['Row 2', '4 · 4 + 5 · (−11) + 6 · 6 = −3 = <i>D</i>'],
+        ['Row 1', '1 · 4 + 2 · (−11) + 3 · 6 = 0']])}${rule('Another row’s cofactors always give 0: the sum is <i>D</i> with row 2 replaced by row 1, and two equal rows give 0. Columns work the same way.')}`, board: numBoard([[1, 2, 3], [4, 5, 6], [7, 8, 10]], { bars: 'det', circles: [[0, 0], [0, 1], [0, 2]] }) },
       { title: 'Triangular', html: `If everything on one side of the diagonal is 0, only the diagonal counts.${show('2 · 3 · (−1) = −6')}${rule('Zeros above, as here, or zeros below: transposing keeps the value.')}`, board: numBoard([[2, 0, 0], [5, 3, 0], [1, 4, -1]], { bars: 'det', circles: [[0, 0], [1, 1], [2, 2]] }) },
       { title: 'Moves, then multiply', html: `${rule('The quick way to a determinant: use Moves to make zeros below the diagonal, then multiply the diagonal.')}Count your swaps: each one flips the sign.` }
     ] },
@@ -2152,17 +2152,20 @@
         ['<i>D</i>', 'the determinant of the coefficients'],
         [Dj('<i>j</i>'), `<i>D</i> with column <i>j</i> replaced by the right-hand sides`]])}` },
       { title: 'The rule', html: `${rule(`If <i>D</i> ≠ 0, there is exactly one solution: <i>x<sub>j</sub></i> = ${Dj('<i>j</i>')}/<i>D</i>.`)}${sys([[1, 1], [1, -1]], [5, 1])}${show(`<i>D</i> = −2, ${Dj(1)} = −6, ${Dj(2)} = −4`)}${show(`${X(0)} = 3, ${X(1)} = 2`)}` },
-      { title: 'Why it works', html: `Multiply each equation by a cofactor from column 1, then add. ${X(0)} meets its own cofactors, so its coefficient is <i>D</i>; ${X(1)} meets someone else’s, so it drops out.${sys([[1, 1], [1, -1]], [5, 1])}${cases([
+      { title: 'Why it works', html: `Multiply the equations by column 1’s cofactors and add.${sys([[1, 1], [1, -1]], [5, 1])}${cases([
         [`× ${Aij(1, 1)} = −1`, `−${X(0)} − ${X(1)} = −5`],
         [`× ${Aij(2, 1)} = −1`, `−${X(0)} + ${X(1)} = −1`],
-        ['Add', `−2${X(0)} = −6, that is <i>D</i>${X(0)} = ${Dj(1)}`]])}${rule(`Column <i>j</i>’s cofactors give <i>D</i><i>x<sub>j</sub></i> = ${Dj('<i>j</i>')} in the same way.`)}` },
+        ['Add', `−2${X(0)} = −6`],
+        [X(0), 'its own cofactors: <i>D</i> = −2', true],
+        [X(1), 'another column’s: 0', true],
+        ['Right side', `${Dj(1)} = −6, expanded down column 1`, true]])}${rule(`So <i>D</i>${X(0)} = ${Dj(1)}. Column <i>j</i>’s cofactors give <i>D</i><i>x<sub>j</sub></i> = ${Dj('<i>j</i>')}.`)}` },
       { title: 'When D = 0', html: `${rule('If <i>D</i> = 0, the rule says nothing: the system has no solution or infinitely many.')}A later chapter shows how to tell which.` }
     ] },
     { sec: '1.8', title: 'Minors of arbitrary order. Laplace’s theorem', pages: '20–23', cards: [
       { title: 'A minor of order k', html: `Choose <i>k</i> rows and <i>k</i> columns: where they cross is a minor <i>M</i>. Cross them all out, and what’s left is its <b>complementary minor</b> ${MB}. Here: rows 1, 3 and columns 2, 3.`, board: symBoard(4, { circles: crossCells([0, 2], [1, 2]) }) },
       { title: 'Its cofactor', html: `${show(`<i>A</i> = (−1)<sup><i>i</i>+<i>j</i></sup>${MB}`)}Here <i>i</i> adds the chosen row numbers and <i>j</i> the column numbers. Above, 1 + 3 + 2 + 3 = 9 is odd, so <i>A</i> = −${MB}.` },
       { title: 'Laplace’s theorem', html: `Fix any <i>k</i> rows.${rule('<i>D</i> is the sum, over every choice of <i>k</i> columns, of the minor there times its cofactor.')}With <i>k</i> = 1 it is the row expansion from §1.5.` },
-      { title: 'Choosing k', html: `Each choice of <i>k</i> columns is one term. With no zeros to use, <i>k</i> = 1 or <i>n</i> − 1 has the fewest. For <i>n</i> = 4:${cases([['<i>k</i> = 1', '4 terms'], ['<i>k</i> = 2', '6 terms'], ['<i>k</i> = 3', '4 terms']])}${rule('With zeros, pick <i>k</i> rows whose nonzero entries fill just <i>k</i> columns. Every other minor is 0, so one term is left. Here: rows 1, 2.')}`, board: numBoard([[1, 2, 0, 0], [3, 4, 0, 0], [5, 6, 2, 1], [7, 8, 1, 1]], { bars: 'det', circles: crossCells([0, 1], [0, 1]) }) },
+      { title: 'Choosing k', html: `One term per choice of <i>k</i> columns. With no zeros, <i>k</i> = 1 or <i>n</i> − 1 gives the fewest. For <i>n</i> = 4:${cases([['<i>k</i> = 1', '4 terms'], ['<i>k</i> = 2', '6 terms'], ['<i>k</i> = 3', '4 terms']])}${rule('With zeros, pick <i>k</i> rows whose nonzero entries lie in just <i>k</i> columns. Every other minor is 0, so one term is left. Here: rows 1, 2.')}`, board: numBoard([[1, 2, 0, 0], [3, 4, 0, 0], [5, 6, 2, 1], [7, 8, 1, 1]], { bars: 'det', circles: crossCells([0, 1], [0, 1]) }) },
       { title: 'A block of zeros', html: `If a corner block is all zeros, one product is left: the two corner determinants.<div class="pair">${mini([[1, 2, 0, 0], [3, 4, 0, 0], [5, 6, 2, 1], [7, 8, 1, 1]])}<span>= (−2) · 1 = −2</span></div>` }
     ] },
     { sec: '1.9', title: 'Linear dependence between columns', pages: '23–28', cards: [
