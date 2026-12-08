@@ -18,7 +18,7 @@
   const inClaude = !!(window.claude && window.claude.use);
   // Progress in this browser, and every way it is replaced (js/store.js). Each save also goes to the account.
   let localStore; try { localStore = window.localStorage; } catch (e) { localStore = { getItem() { return null; }, setItem() { throw e; }, removeItem() {} }; }
-  const store = S.deviceStore({ storage: localStore, key: LS, oldKey: OLD_LS, onSave: () => { if (db && uid) { clearTimeout(timer); timer = setTimeout(push, 1200); } if (cloud) cloud.queue(); } });
+  const store = S.deviceStore({ storage: localStore, key: LS, oldKey: OLD_LS, onSave: () => { if (db && uid) { clearTimeout(timer); timer = setTimeout(push, 1200); } if (cloud) cloud.queue(); paintWarn(); } });
   // Inside Claude: the account copy's path. The old one is read only when the new one has nothing yet.
   const DOC = id => 'data/users/' + id + '/shilov-linear-algebra', OLD_DOC = id => 'data/users/' + id + '/shilov';
 
@@ -84,21 +84,24 @@
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && cloud && cloud.user) cloud.flush(); });
   }
   const signedIn = () => where === 'account' || !!(cloud && cloud.user);
-  function whereText() {
-    if (notice) return notice;
-    if (inClaude) return where === 'account' ? 'Progress saves to your Claude account.' : 'Progress saves on this device.';
-    if (!cloud) return 'Progress saves in this browser.';
-    if (!cloud.user) return 'Progress saves in this browser only. Sign in to keep it in your account, on any device.';
-    const st = cloud.status === 'saving' ? ' Saving…' : cloud.status === 'error' ? ' Couldn’t reach your account just now: it’s safe in this browser and will be saved when you’re back online.'
-      : cloud.status === 'newer' ? ' A newer version of the game saved to your account, so this page won’t change it. Reload the page to update; your progress here is kept in this browser.' : '';
-    return `Progress saves to your account, ${cloud.name()}.${st}`;
+  /* A lasting bar when progress made here isn't being kept: a newer version's save in the account or in this
+     browser, or a browser that can't save while nothing else holds the progress. Empty when all is well. */
+  function warnText() {
+    const held = (cloud && cloud.user && cloud.status === 'saved') || (inClaude && where === 'account');
+    if (cloud && cloud.user && cloud.status === 'newer') return 'A newer version of the game saved to your account, so this page won’t change it. Reload the page to update; what you play here stays in this browser.';
+    if (store.problem === 'newer') return 'A newer version of the game saved your progress in this browser. Reload the page to update' + (held ? '.' : ': until then, what you play here isn’t saved.');
+    if ((store.problem === 'unsafe' || store.saveFailed) && !held) return 'This browser can’t save right now, so what you play will be lost when you close the page. ' + (cloud && !cloud.user ? 'Sign in, or save a backup file.' : 'Save a backup file to keep it.');
+    return '';
   }
+  const warnHTML = () => { const t = warnText(); return `<div class="warnbar" id="warn" role="status"${t ? '' : ' hidden'}>${esc(t)}</div>`; };
+  function paintWarn() { const w = document.getElementById('warn'); if (w) { const t = warnText(); w.textContent = t; w.hidden = !t; } }
   // The top bar's account corner, repainted when signing in or saving changes it. Arriving at or leaving the door
   // (two-step's code, or setting up a first app), or leaving the Account page, needs the whole page drawn again.
   const doorNow = () => (cloud ? (cloud.needsCode ? 'code' : cloud.needsSetup ? 'setup' : '') : '');
   function paintWhere() {
     const me = document.getElementById('me');
     if (me) me.innerHTML = meHTML();
+    paintWarn();
     const shown = document.querySelector('[data-door]');
     if (doorNow() !== (shown ? shown.dataset.door : '')) return render();
     if (view === 'account' && !(cloud && cloud.user)) { view = 'home'; return render(); }
@@ -110,11 +113,11 @@
     if (!cloud) return inClaude ? '' : notice ? `<span class="note">${esc(notice)}</span>` : '';
     // One button: Google makes the account on the first sign-in, so there is no separate sign-up.
     if (!cloud.user) return `<button class="gbtn" data-act="signin">${G}<span class="long">Continue with Google</span><span class="short">Sign in</span></button>`;
-    const nm = cloud.name(), st = notice ? 'note' : cloud.status === 'saving' ? 'saving' : cloud.status === 'error' || cloud.status === 'newer' ? 'err' : 'ok';
-    const sync = notice || { saving: 'Saving…', err: 'Offline. Progress is safe in this browser and saves when you’re back.', ok: 'Progress saved to your account', note: '' }[st];
+    const nm = cloud.name(), st = notice ? 'note' : cloud.status === 'saving' ? 'saving' : cloud.status === 'error' ? 'err' : cloud.status === 'newer' ? 'newer' : 'ok';
+    const sync = notice || { saving: 'Saving…', err: 'Offline. Progress is safe in this browser and saves when you’re back.', newer: 'A newer version saved to your account. Reload the page to update.', ok: 'Progress saved to your account', note: '' }[st];
     return `<button class="avbtn" data-act="menu" aria-haspopup="menu" aria-expanded="${menu}" aria-label="Account: ${esc(nm)}"><span class="av" data-bg="${tier()}">${esc(initials(nm))}</span><span class="nm">${esc(nm.split(' ')[0])}</span>${CARET}</button>
       ${menu ? `<div class="menu" role="menu"><div class="who"><span class="av" data-bg="${tier()}">${esc(initials(nm))}</span><span><b>${esc(nm)}</b><small>${esc(cloud.email())}</small></span></div>
-        <p class="sync ${st}">${esc(sync)}</p><hr>
+        <p class="sync ${st === 'newer' ? 'err' : st}">${esc(sync)}</p><hr>
         <button role="menuitem" data-act="account">Account and security</button>
         <button role="menuitem" data-act="backup">Backup</button>
         <button role="menuitem" data-act="signout">Sign out</button></div>` : ''}`;
@@ -125,7 +128,7 @@
       <button class="brand" data-act="home" aria-label="Shilov Puzzles: the book" title="Home: the book"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.6" class="on"/><rect x="12.5" y="4" width="7" height="7" rx="1.6"/><rect x="21" y="4" width="7" height="7" rx="1.6"/><rect x="4" y="12.5" width="7" height="7" rx="1.6"/><rect x="12.5" y="12.5" width="7" height="7" rx="1.6" class="on"/><rect x="21" y="12.5" width="7" height="7" rx="1.6"/><rect x="4" y="21" width="7" height="7" rx="1.6"/><rect x="12.5" y="21" width="7" height="7" rx="1.6"/><rect x="21" y="21" width="7" height="7" rx="1.6" class="on"/></svg><span class="bt">Shilov Puzzles</span></button>
       ${crumb ? `<span class="crumb" aria-hidden="true">›</span><span class="crumb">${crumb}</span>` : ''}<span class="grow"></span>
       <button class="pill" data-act="stars" aria-haspopup="dialog" aria-label="${p.got} stars, ${p.now.name} prestige. How stars work"><b data-tier="${p.now.id}"><i>★</i>${p.got}</b><span>${p.now.name}</span>${CARET}</button>
-      <div class="me" id="me">${meHTML()}</div></div></header>`;
+      <div class="me" id="me">${meHTML()}</div></div></header>${warnHTML()}`;
   }
   // Two-step sign-in, at the door: Google said yes; now the code from the authenticator app.
   function codeHTML() {
@@ -378,6 +381,12 @@
   // The phone's share sheet (Drive, Gmail, Files…). Chrome only shares some file types, so the shared copy is a .txt.
   const shareable = () => { try { return !!(navigator.share && navigator.canShare && navigator.canShare({ files: [new File(['{}'], 'x.txt', { type: 'text/plain' })] })); } catch (e) { return false; } };
   // Backup: one file out, one file in. Loading a file always adds to your progress, so nothing is ever lost.
+  // Saves this browser couldn't read: kept, never part of your progress, in case a later version can read them.
+  function lostHTML() {
+    const lost = store.recovered(); if (!lost.length) return '';
+    const when = lost.map(x => new Date(x.at).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })).join(', ');
+    return `<p class="note lost">This browser also kept ${lost.length === 1 ? 'a save' : lost.length + ' saves'} it couldn’t read (found ${esc(when)}), in case a later version of the game can. They aren’t part of your progress.</p>`;
+  }
   function backupHTML() {
     const canFile = downloads || !inClaude, canShare = shareable();
     const safe = store.offer(); // the safety copy, when adding it back would bring something
@@ -387,7 +396,7 @@
       : 'Your progress is only on <b>this device</b>. A file carries it to another one.';
     return `<div class="scroll"><div class="wrap narrow bk"><h1 class="pt">Backup</h1>
       <p class="lead">${why}</p>
-      <p class="now">You have ${esc(describe(store.state))}.</p>
+      <p class="now">You have ${esc(describe(store.state))}.</p>${lostHTML()}
       <div class="two">
         <div class="card"><h2>Save a file</h2><p class="note">${canFile ? 'A small file of your progress, saved to Downloads.' : 'Files can’t be saved here. Open the game at shilov-psi.vercel.app to save one.'}</p>
           <div class="btns">${canFile ? '<button class="btn pri" data-act="savefile">Save backup file</button>' : ''}${canShare ? '<button class="btn" data-act="share">Share…</button>' : ''}</div></div>

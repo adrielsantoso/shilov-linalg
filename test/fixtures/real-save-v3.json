@@ -1,0 +1,228 @@
+{
+ "v": 3,
+ "created": 1765189166934,
+ "savedAt": 1765254125907,
+ "lastDay": "2025-12-09",
+ "skills": {
+  "cx-mul": {
+   "run": 0,
+   "stars": 1
+  },
+  "q2-mul": {
+   "run": 0,
+   "stars": 2
+  },
+  "c11-int": {
+   "run": 0,
+   "stars": 1
+  },
+  "c11-even": {
+   "run": 0,
+   "stars": 1
+  },
+  "conj-div": {
+   "run": 0,
+   "stars": 3
+  },
+  "p11-zero": {
+   "run": 0,
+   "stars": 1
+  },
+  "b11-recip": {
+   "run": 0,
+   "stars": 1
+  },
+  "c11-sqrt2": {
+   "run": 0,
+   "stars": 1
+  },
+  "field-or-not": {
+   "run": 0,
+   "stars": 1
+  },
+  "sys-solve": {
+   "stars": 2,
+   "run": 0
+  },
+  "sys-classify": {
+   "stars": 1,
+   "run": 0
+  },
+  "c12-homog": {
+   "stars": 1,
+   "run": 0
+  },
+  "sys-second": {
+   "stars": 1,
+   "run": 1
+  },
+  "p12-many": {
+   "stars": 1,
+   "run": 0
+  },
+  "b12-fixed": {
+   "stars": 1,
+   "run": 0
+  },
+  "is-term": {
+   "stars": 0,
+   "run": 1
+  },
+  "c13-count": {
+   "stars": 1,
+   "run": 0
+  },
+  "det3": {
+   "stars": 0,
+   "run": 1
+  },
+  "p13-slope": {
+   "stars": 1,
+   "run": 0
+  },
+  "term-sign": {
+   "stars": 1,
+   "run": 0
+  },
+  "inv-count": {
+   "stars": 0,
+   "run": 1
+  },
+  "b13-p1a": {
+   "stars": 1,
+   "run": 0
+  },
+  "c11-two": {
+   "stars": 1,
+   "run": 0
+  },
+  "inv-sort": {
+   "stars": 0,
+   "run": 1
+  },
+  "p11-nodiv": {
+   "stars": 1,
+   "run": 0
+  },
+  "term-build": {
+   "stars": 0,
+   "run": 1
+  },
+  "b13-p1b": {
+   "stars": 1,
+   "run": 0
+  }
+ },
+ "lessons": {
+  "1.1": {
+   "done": true,
+   "runs": 1
+  },
+  "1.2": {
+   "done": true,
+   "runs": 1
+  },
+  "1.3": {
+   "done": true,
+   "runs": 1
+  },
+  "R1": {
+   "done": true,
+   "runs": 1
+  },
+  "R6": {
+   "done": true,
+   "runs": 0
+  }
+ },
+ "solved": {
+  "cx-mul": 3,
+  "q2-mul": 5,
+  "c11-int": 1,
+  "c11-even": 1,
+  "conj-div": 6,
+  "p11-zero": 1,
+  "b11-recip": 1,
+  "c11-sqrt2": 1,
+  "field-or-not": 3,
+  "sys-solve": 4,
+  "sys-classify": 2,
+  "c12-homog": 1,
+  "sys-second": 3,
+  "p12-many": 1,
+  "b12-fixed": 1,
+  "is-term": 1,
+  "c13-count": 1,
+  "det3": 1,
+  "p13-slope": 1,
+  "term-sign": 2,
+  "inv-count": 1,
+  "b13-p1a": 1,
+  "c11-two": 1,
+  "inv-sort": 1,
+  "p11-nodiv": 1,
+  "term-build": 1,
+  "b13-p1b": 1
+ },
+ "seen": {
+  "cx-mul": 1765208511434,
+  "q2-mul": 1765243299118,
+  "c11-int": 1765205082051,
+  "c11-even": 1765205799887,
+  "conj-div": 1765250208892,
+  "p11-zero": 1765208783889,
+  "b11-recip": 1765209184665,
+  "c11-sqrt2": 1765208531471,
+  "field-or-not": 1765217339844,
+  "sys-solve": 1765250130280,
+  "sys-classify": 1765249946380,
+  "c12-homog": 1765243242369,
+  "sys-second": 1765249078358,
+  "p12-many": 1765243396272,
+  "b12-fixed": 1765243471989,
+  "is-term": 1765248338684,
+  "c13-count": 1765248378950,
+  "det3": 1765248457900,
+  "p13-slope": 1765248629399,
+  "term-sign": 1765248830441,
+  "inv-count": 1765248695400,
+  "b13-p1a": 1765248737823,
+  "c11-two": 1765249867431,
+  "inv-sort": 1765249886279,
+  "p11-nodiv": 1765250008930,
+  "term-build": 1765250091847,
+  "b13-p1b": 1765250247663
+ },
+ "mistakes": [
+  {
+   "id": "conj-div-498858106",
+   "due": "2025-12-12",
+   "seed": 498858106,
+   "step": 1,
+   "level": 1,
+   "kindId": "conj-div"
+  },
+  {
+   "id": "field-or-not-2144159081",
+   "due": "2025-12-10",
+   "seed": 2144159081,
+   "step": 0,
+   "level": 1,
+   "kindId": "field-or-not"
+  }
+ ],
+ "cleared": {},
+ "days": {
+  "2025-12-08": {
+   "ms": 1433446,
+   "solved": 17,
+   "attempts": 19
+  },
+  "2025-12-09": {
+   "ms": 1788578,
+   "solved": 30,
+   "attempts": 30
+  }
+ },
+ "lastBackup": 1765254125907
+}

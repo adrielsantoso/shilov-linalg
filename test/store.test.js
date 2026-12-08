@@ -15,13 +15,15 @@ function play(st, ids, now = Date.UTC(2026, 11, 7, 12)) {
   return st;
 }
 /* A stand-in for localStorage. fail(key) makes writes to that key throw, as a full or private browser does;
-   lose(key) makes them seem to work but keep nothing, as a few browsers do when full. */
+   lose(key) makes them seem to work but keep nothing, as a few browsers do when full. A key ending in * stands
+   for every key that starts with the rest. */
 function memory(init = {}) {
   const m = new Map(Object.entries(init)), bad = new Set(), lost = new Set();
+  const hit = (set, k) => [...set].some(p => (p.endsWith('*') ? k.startsWith(p.slice(0, -1)) : k === p));
   return {
     m, fail: k => bad.add(k), lose: k => lost.add(k),
     getItem: k => (m.has(k) ? m.get(k) : null),
-    setItem(k, v) { if (bad.has(k)) throw new Error('QuotaExceededError'); if (!lost.has(k)) m.set(k, String(v)); },
+    setItem(k, v) { if (hit(bad, k)) throw new Error('QuotaExceededError'); if (!hit(lost, k)) m.set(k, String(v)); },
     removeItem: k => { m.delete(k); }
   };
 }
@@ -122,4 +124,74 @@ test('a browser that can’t store anything still plays', () => {
   assert.equal(stars(s.state), 0);
   play(s.state, ['det2']); s.save();
   assert.equal(stars(s.state), 1);
+});
+
+// ---------- saves this version can't read ----------
+const fs = require('node:fs'), path = require('node:path');
+
+test('a damaged save is kept under its own key before anything writes over it', () => {
+  for (const raw of ['{"v":3,"skills":{"det2"', '{"nonsense":true}']) {
+    const mem = memory({ [KEY]: raw }), s = store(mem);
+    assert.equal(s.problem, null);
+    assert.equal(stars(s.state), 0, 'the game starts fresh');
+    assert.deepEqual(s.recovered().map(x => x.raw), [raw], 'the damaged save is kept, exactly as it was');
+    play(s.state, ['det2']); s.save();
+    assert.equal(stars(store(mem).state), 1, 'new progress saves over the old key');
+    assert.deepEqual(store(mem).recovered().map(x => x.raw), [raw], 'and the damaged save is still kept');
+  }
+});
+
+test('the last three damaged saves are kept, and older ones go only once a newer one is safe', () => {
+  const mem = memory();
+  for (const n of [1, 2, 3, 4]) { mem.setItem(KEY, 'broken ' + n); store(mem); }
+  assert.deepEqual(store(mem).recovered().map(x => x.raw), ['broken 2', 'broken 3', 'broken 4']);
+  store(mem); store(mem);
+  assert.deepEqual(store(mem).recovered().map(x => x.raw), ['broken 2', 'broken 3', 'broken 4'], 'visiting again doesn’t copy the same save twice');
+  assert.equal([...mem.m.keys()].filter(k => k.startsWith(KEY + '-unreadable-')).length, 3, 'the oldest copy is removed');
+  mem.setItem(KEY, 'broken 5'); mem.fail(KEY + '-unreadable-*');
+  const s = store(mem);
+  assert.equal(s.problem, 'unsafe', 'the fifth couldn’t be copied');
+  assert.deepEqual(s.recovered().map(x => x.raw), ['broken 2', 'broken 3', 'broken 4'], 'so nothing older was removed');
+  play(s.state, ['det2']); s.save();
+  assert.equal(mem.getItem(KEY), 'broken 5', 'and the browser isn’t written to: the damaged save stays');
+});
+
+const newer = () => JSON.stringify(Object.assign(play(S.freshState(), ['det2', 'det3']), { v: S.SAVE_V + 1, future: { kept: true } }));
+
+test('a save from a newer version stays exactly where it is, and this version stops saving to the browser', () => {
+  const raw = newer(), mem = memory({ [KEY]: raw }), s = store(mem);
+  assert.equal(s.problem, 'newer');
+  assert.deepEqual(s.recovered(), [], 'it isn’t treated as damaged');
+  assert.equal(stars(s.state), 0, 'this version plays from fresh');
+  play(s.state, ['cofactor']); s.save();
+  assert.equal(stars(s.state), 1, 'and keeps what is played in this visit');
+  assert.ok(s.startOver().ok); s.adopt(play(S.freshState(), ['det2'])); s.signOut();
+  assert.equal(mem.getItem(KEY), raw, 'nothing this version does touches the newer save');
+  assert.equal(JSON.parse(mem.getItem(KEY)).v, S.SAVE_V + 1, 'so the newer version can still read it');
+});
+
+test('a save that doesn’t stick is reported', () => {
+  const mem = memory(), s = store(mem, play(S.freshState(), ['det2']));
+  play(s.state, ['det3']); s.save();
+  assert.equal(s.saveFailed, false);
+  mem.lose(KEY);
+  play(s.state, ['cofactor']); s.save();
+  assert.equal(s.saveFailed, true, 'a write that kept nothing counts as failed');
+});
+
+// A real save from playing the game, with every date moved back 52 weeks. It still names the old Unit review R1.
+const REAL = fs.readFileSync(path.join(__dirname, 'fixtures', 'real-save-v3.json'), 'utf8');
+
+test('a real save loads, keeps everything, gains the regrouped unit, and merges', () => {
+  const s = store(memory({ [KEY]: REAL }));
+  const orig = JSON.parse(REAL);
+  assert.equal(s.problem, null);
+  assert.equal(stars(s.state), stars(orig), 'every star survives');
+  assert.equal(s.state.mistakes.length, orig.mistakes.length, 'and every Mistake');
+  for (const sec of ['1.1', '1.2', '1.3']) assert.ok(s.state.lessons[sec].done, sec + ' still done');
+  assert.ok(s.state.lessons.R6.done, 'the first Unit review is done');
+  assert.ok(S.sameProgress(S.mergeStates(s.state, S.freshState()), s.state), 'merging with nothing changes nothing');
+  assert.ok(S.sameProgress(S.mergeStates(s.state, s.state), s.state), 'nor does merging with itself');
+  const bumped = JSON.stringify(Object.assign(JSON.parse(REAL), { v: S.SAVE_V + 1 }));
+  assert.equal(store(memory({ [KEY]: bumped })).problem, 'newer', 'the same save from a newer version is left alone');
 });
