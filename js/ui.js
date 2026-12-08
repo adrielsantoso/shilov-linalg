@@ -138,7 +138,7 @@
     return `<header class="top"><div class="topin">
       <button class="brand" data-act="home" aria-label="Shilov Puzzles: the book" title="Home: the book"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.6" class="on"/><rect x="12.5" y="4" width="7" height="7" rx="1.6"/><rect x="21" y="4" width="7" height="7" rx="1.6"/><rect x="4" y="12.5" width="7" height="7" rx="1.6"/><rect x="12.5" y="12.5" width="7" height="7" rx="1.6" class="on"/><rect x="21" y="12.5" width="7" height="7" rx="1.6"/><rect x="4" y="21" width="7" height="7" rx="1.6"/><rect x="12.5" y="21" width="7" height="7" rx="1.6"/><rect x="21" y="21" width="7" height="7" rx="1.6" class="on"/></svg><span class="bt">Shilov Puzzles</span></button>
       ${crumb ? `<span class="crumb" aria-hidden="true">›</span><span class="crumb">${crumb}</span>` : ''}<span class="grow"></span>
-      <button class="pill" data-act="stars" aria-haspopup="dialog" aria-label="${p.got} stars, ${p.now.name} prestige. How stars work"><b data-tier="${p.now.id}"><i>★</i>${p.got}</b><span>${p.now.name}</span>${CARET}</button>
+      <button class="pill" data-act="stars" aria-haspopup="dialog" aria-label="${p.got} stars, ${p.now.name} prestige. How stars work"><b><i data-tier="${p.now.id}">★</i>${p.got}</b><span>${p.now.name}</span>${CARET}</button>
       <div class="me" id="me">${meHTML()}</div></div></header>`;
   }
   // Two-step sign-in, at the door: Google said yes; now the code from the authenticator app.
@@ -620,7 +620,7 @@
     const p = prestige(), n = p.next;
     const pct = n ? Math.round((p.got - p.now.at) / (n.at - p.now.at) * 100) : 100;
     const ladder = p.list.map((x, i) => `<span class="${i === p.i ? 'on' : i < p.i ? 'past' : ''}" title="${x.name}, ${x.at} stars"><b data-tier="${x.id}">★</b><small><i class="long">${x.at}</i><i class="short">${x.at >= 1000 ? x.at / 1000 + 'k' : x.at}</i></small></span>`).join('');
-    return `<div class="pres"><div class="pnow"><b class="big" data-tier="${p.now.id}">★ ${p.got}</b><span><b>${p.now.name}</b> prestige</span></div>
+    return `<div class="pres"><div class="pnow"><b class="big"><i data-tier="${p.now.id}">★</i> ${p.got}</b><span><b>${p.now.name}</b> prestige</span></div>
       ${n ? `<p>Next prestige: <b data-tier="${n.id}">${n.name}</b> at ${n.at} ★, <b>${n.at - p.got}</b> to go.</p><span class="meter"><span style="width:${Math.max(pct, 3)}%"></span></span>` : '<p>The top prestige. Every star in the book is yours.</p>'}
       <div class="ladder" aria-hidden="true">${ladder}</div></div>`;
   }
