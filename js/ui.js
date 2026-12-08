@@ -4,12 +4,13 @@
   const S = window.Shilov;
   const app = document.getElementById('app');
   const LS = 'shilov-linear-algebra-v1', OLD_LS = 'shilov-v1'; // OLD_LS: the name before the repo was renamed
-  const OPEN_SECS = S.LESSONS.filter(l => !l.later).map(l => l.sec);
+  // Every built Lesson's section, in book order. Each chapter's own come from S.chapterSecs(ch).
+  const BUILT_SECS = S.LESSONS.filter(l => !l.later).map(l => l.sec);
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const neg = S.html.neg;
 
   // leaving: false, or the question "Leave this run?" asked by its ✕ ('x') or by Back or Forward ('moved').
-  let view = 'home', base = 'home', run = null, cur = null, intro = null, sheet = null, wipe = false, bkmsg = '', starHelp = false, pathHelp = false, leaving = false;
+  let view = 'home', base = 'home', chap = 1, run = null, cur = null, intro = null, sheet = null, wipe = false, bkmsg = '', starHelp = false, pathHelp = false, leaving = false;
   let downloads = null; // the artifact's file-saving permission, when the page runs on claude.ai
   let db = null, uid = null, where = 'device', writing = false, again = false, timer = null;
   let cloud = null, notice = ''; // cloud: Google sign-in through Supabase, on the public site only
@@ -146,7 +147,7 @@
         <button role="menuitem" data-act="signout">Sign out</button></div>` : ''}`;
   }
   function topHTML() {
-    const crumb = { chapter: 'Chapter 1', backup: 'Backup', account: 'Account' }[view], p = prestige();
+    const crumb = { chapter: 'Chapter ' + chap, backup: 'Backup', account: 'Account' }[view], p = prestige();
     return `<header class="top"><div class="topin"><div class="tside">
       <span class="brand"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.6" class="on"/><rect x="12.5" y="4" width="7" height="7" rx="1.6"/><rect x="21" y="4" width="7" height="7" rx="1.6"/><rect x="4" y="12.5" width="7" height="7" rx="1.6"/><rect x="12.5" y="12.5" width="7" height="7" rx="1.6" class="on"/><rect x="21" y="12.5" width="7" height="7" rx="1.6"/><rect x="4" y="21" width="7" height="7" rx="1.6"/><rect x="12.5" y="21" width="7" height="7" rx="1.6"/><rect x="21" y="21" width="7" height="7" rx="1.6" class="on"/></svg></span>
       ${crumb ? `<span class="crumb" aria-hidden="true">›</span><span class="crumb">${crumb}</span>` : ''}</div><button class="name" data-act="home" aria-label="Shilov Puzzles, home">Shilov Puzzles</button><div class="tside end">
@@ -230,28 +231,32 @@
   const done = sec => !!(store.state.lessons[sec] && store.state.lessons[sec].done);
   // A Lesson opens when the one before it is done and, if a unit ended there, its Unit review is done too.
   // A Lesson already done stays open, so saves from before Unit reviews gated anything lose nothing.
+  // Each chapter is its own Path: its first Lesson is open from the start, whatever the other chapters hold.
   const unitReviewAfter = sec => S.REVIEWS.find(r => r.type === 'unit' && r.after === sec);
   const unlocked = sec => {
-    const i = OPEN_SECS.indexOf(sec), prev = OPEN_SECS[i - 1];
+    const secs = S.chapterSecs(S.chapterOf(sec)), i = secs.indexOf(sec), prev = secs[i - 1];
     if (i <= 0) return i === 0;
     const r = unitReviewAfter(prev);
     return done(prev) && (!r || done(r.id) || done(sec));
   };
   const reviewOpen = r => done(r.after) && (!r.needs || done(r.needs));
-  // The first thing on the path not yet done that you can play: a Lesson or a review.
-  function nextStep() {
-    for (const l of S.LESSONS.filter(l => !l.later)) {
+  // The first thing on a chapter's path not yet done that you can play: a Lesson or a review.
+  function nextStep(ch = chap) {
+    const secs = S.chapterSecs(ch);
+    for (const l of secs.map(lessonOf)) {
       if (!done(l.sec) && unlocked(l.sec)) return { lesson: l };
       // A Unit review skipped in an older save no longer blocks anything once the Lesson after it is done.
-      const past = OPEN_SECS[OPEN_SECS.indexOf(l.sec) + 1], r = S.REVIEWS.filter(r => r.after === l.sec)
+      const past = secs[secs.indexOf(l.sec) + 1], r = S.chapterReviews(ch).filter(r => r.after === l.sec)
         .find(r => !done(r.id) && reviewOpen(r) && !(r.type === 'unit' && past && done(past)));
       if (r) return { review: r };
     }
     return null;
   }
-  const openSecs = () => OPEN_SECS.filter(unlocked);
+  const openSecs = ch => S.chapterSecs(ch).filter(unlocked);
   const secKinds = sec => S.KINDS.filter(k => k.sec === sec);
-  const builtKinds = () => S.KINDS.filter(k => OPEN_SECS.includes(k.sec));
+  const builtKinds = () => S.KINDS.filter(k => BUILT_SECS.includes(k.sec));
+  const chapterKinds = ch => S.KINDS.filter(k => S.chapterSecs(ch).includes(k.sec));
+  const chapterInfo = ch => S.CHAPTERS.find(c => c.ch === ch);
   const starRow = k => { const n = Math.min(S.stars(store.state, k), k.levels); return '★'.repeat(n) + '☆'.repeat(k.levels - n); };
   function fieldLabel(f) {
     if (f === 'det') return 'det';
@@ -294,9 +299,6 @@
   }
 
   // ---------- home: the book ----------
-  const CHAPTERS = ['Determinants', 'Linear spaces', 'Systems of linear equations', 'Linear functions of a vector argument', 'Coordinate transformations',
-    'The canonical form of the matrix of a linear operator', 'Bilinear and quadratic forms', 'Euclidean spaces', 'Unitary spaces',
-    'Quadratic forms in Euclidean and unitary spaces', 'Finite-dimensional algebras and their representations'];
     const coverKinds = r => S.KINDS.filter(k => r.covers.includes(k.sec));
     const span = r => r.covers.length > 1 ? `§${r.covers[0]}–§${r.covers[r.covers.length - 1]}` : `§${r.covers[0]}`; // a one-Lesson unit shows one section
   /* Prestige: the colour of all your stars, set by how many you have in the whole book. A fixed ladder whose steps
@@ -317,22 +319,26 @@
   function homeHTML() {
     const d = store.state.days[today()] || { ms: 0, solved: 0 };
     const due = S.dueMistakes(store.state).length;
-    const all = S.mastery(store.state, builtKinds());
-    const started = OPEN_SECS.some(done);
-    const ch1 = `<li class="node ${started ? 'open go' : 'next'}"><button data-act="chapter"><span class="ring">1</span><span><span class="tl"><span class="t">${CHAPTERS[0]}</span>${starTag(all)}</span><span class="pp">Pages 1–30 <i class="sep">·</i> ${OPEN_SECS.filter(done).length} of ${OPEN_SECS.length} Lessons</span><span class="mbar" title="${all.got} of ${all.of} stars"><i style="width:${all.pct}%"></i></span></span><span class="st">${started ? 'Continue' : 'Start'}</span></button></li>`;
-    const rest = [...CHAPTERS.slice(1).map((t, i) => [String(i + 2), t]), ['A', 'Appendix: categories of finite-dimensional spaces']]
-      .map(([n, t]) => `<li class="node later"><div><span class="ring">${n}</span><span><span class="t">${t}</span></span><span class="st">Not built yet</span></div></li>`).join('');
+    // A chapter with Lessons opens its Path; the others are listed, closed.
+    const chapterNode = c => {
+      const secs = S.chapterSecs(c.ch);
+      if (!secs.length) return `<li class="node later"><div><span class="ring">${c.ch}</span><span><span class="t">${c.title}</span></span><span class="st">Not built yet</span></div></li>`;
+      const all = S.mastery(store.state, chapterKinds(c.ch)), started = secs.some(done);
+      const pp = (c.pages ? `Pages ${c.pages} <i class="sep">·</i> ` : '') + `${secs.filter(done).length} of ${secs.length} Lessons`;
+      return `<li class="node ${started ? 'open go' : 'next'}"><button data-act="chapter" data-ch="${c.ch}"><span class="ring">${c.ch}</span><span><span class="tl"><span class="t">${c.title}</span>${starTag(all)}</span><span class="pp">${pp}</span><span class="mbar" title="${all.got} of ${all.of} stars"><i style="width:${all.pct}%"></i></span></span><span class="st">${started ? 'Continue' : 'Start'}</span></button></li>`;
+    };
     return `<div class="scroll"><div class="wrap"><div class="cols">
       <header class="ph"><h1>Learning Linear Algebra as bite-size lessons.</h1></header>
-      <section class="mainc"><ol class="path chapters">${ch1}${rest}</ol></section>
+      <section class="mainc"><ol class="path chapters">${S.CHAPTERS.map(chapterNode).join('')}</ol></section>
       <aside class="side">
         <div class="panel today"><span class="ptl">Today</span><span><b>${Math.round(d.ms / 60000)} min</b> · <b>${d.solved}</b> solved</span>
         ${due ? `<button class="btn due wide" data-act="mistakes">${due} mistake${due === 1 ? '' : 's'} due: review them</button>` : `<span class="note">No mistakes due</span>`}</div>
         ${signedIn() ? '' : `<div class="panel bkrow"><span>${backupAge()}</span><button class="btn sm" data-act="backup">Back up</button></div>`}
       </aside></div></div></div>`;
   }
-  // ---------- Chapter 1: the path of Lessons, Unit reviews and the Chapter review ----------
+  // ---------- a chapter: the path of Lessons, Unit reviews and the Chapter review ----------
   function chapterHTML() {
+    const secs = S.chapterSecs(chap), info = chapterInfo(chap);
     const ns = nextStep(), nextSec = ns && ns.lesson && ns.lesson.sec;
     const node = (st, ring, title, pp, m, label, btn) => {
       const bar = m ? `<span class="mbar" title="${m.got} of ${m.of} stars"><i style="width:${m.pct}%"></i></span>` : '';
@@ -357,26 +363,27 @@
     // The path in units: a header with the unit's stars, then its Lessons and its Unit review on their own line.
     const group = (head, lessons, r, m, live, fin) => `<section class="ugroup${live ? '' : ' dim'}"><h2 class="uh"><b>${head}</b>${fin ? '<span class="ok">✓ Done</span>' : ''}<i class="rule"></i>${m ? starTag(m) : ''}</h2>
       <ol class="path">${lessons.map(lessonNode).join('')}${r ? reviewNode(r) : ''}</ol></section>`;
-    const units = S.REVIEWS.filter(r => r.type === 'unit'), chap = S.REVIEWS.find(r => r.type === 'chapter');
-    const inUnit = new Set(units.flatMap(r => r.covers)), loose = S.LESSONS.filter(l => !inUnit.has(l.sec));
+    const units = S.chapterReviews(chap).filter(r => r.type === 'unit'), whole = S.chapterReviews(chap).find(r => r.type === 'chapter');
+    const inUnit = new Set(units.flatMap(r => r.covers));
+    const loose = S.LESSONS.filter(l => S.chapterOf(l.sec) === chap && !inUnit.has(l.sec));
     const nodes = units.map(r => group(`Unit ${r.unit}: ${r.name}<span class="rng">${span(r)}</span>`, r.covers.map(lessonOf), r,
       S.mastery(store.state, coverKinds(r)), unlocked(r.covers[0]), done(r.id) && r.covers.every(done))).join('') // Done: the review and every Lesson in it
       + (loose.length ? group('Later', loose, null, null, false, false) : '')
-      + (chap ? group('Whole chapter', [], chap, null, reviewOpen(chap) || done(chap.id), done(chap.id)) : '');
+      + (whole ? group('Whole chapter', [], whole, null, reviewOpen(whole) || done(whole.id), done(whole.id)) : '');
     // The chapter's own header: its Lessons done, a dot for each, and the way to the next one.
-    const doneN = OPEN_SECS.filter(done).length;
-    const dots = OPEN_SECS.map(s => `<i class="${done(s) ? 'd' : s === nextSec ? 'n' : ''}"></i>`).join('');
+    const doneN = secs.filter(done).length;
+    const dots = secs.map(s => `<i class="${done(s) ? 'd' : s === nextSec ? 'n' : ''}"></i>`).join('');
     // Two-line buttons: a small label, then the thing itself, so a long title wraps under its label.
     const go = nextSec ? `<button class="btn pri wide go" data-act="lesson" data-sec="${nextSec}"><small>Next</small><span>§${nextSec} ${lessonOf(nextSec).title}</span></button>`
       : ns ? `<button class="btn pri wide go" data-act="review" data-id="${ns.review.id}"><small>Next</small><span>${ns.review.title}</span></button>` : '<p class="lvl">Chapter finished</p>';
-    const m = S.mastery(store.state, builtKinds());
+    const m = S.mastery(store.state, chapterKinds(chap));
     return `<div class="scroll"><div class="wrap"><div class="cols">
-      <header class="ph"><h1>Determinants</h1><p class="sub">Shilov’s <i>Linear Algebra</i>, pages 1–30.</p></header>
+      <header class="ph"><h1>${info.title}</h1><p class="sub">Shilov’s <i>Linear Algebra</i>${info.pages ? `, pages ${info.pages}` : `, Chapter ${chap}`}.</p></header>
       <section class="mainc">${nodes}</section>
-      <aside class="side"><div class="panel chap"><b class="n">${doneN}<small> of ${OPEN_SECS.length}</small></b><span class="note">Lessons done</span><span class="dots" aria-hidden="true">${dots}</span>${go}
+      <aside class="side"><div class="panel chap"><b class="n">${doneN}<small> of ${secs.length}</small></b><span class="note">Lessons done</span><span class="dots" aria-hidden="true">${dots}</span>${go}
         <button class="howp" data-act="path" aria-haspopup="dialog">How the path opens up${CARET}</button></div>
         <div class="panel"><span class="ptl">This chapter’s stars</span>${starTag(m)}<span class="mbar"><i style="width:${m.pct}%"></i></span><span class="note">${m.pct}% mastered</span></div>
-        ${OPEN_SECS.some(done) ? '<button class="btn wide go practice" data-act="practice"><span>Practice</span><small>Mixed puzzles from every Lesson you’ve done</small></button>' : ''}
+        ${secs.some(done) ? '<button class="btn wide go practice" data-act="practice"><span>Practice</span><small>Mixed puzzles from every Lesson you’ve done</small></button>' : ''}
       </aside></div></div></div>`;
   }
   function backupAge() {
@@ -480,7 +487,8 @@
   function startRun(mode, sec, review, how) {
     run = S.planRun(store.state, mode, sec);
     if (!run.slots.length) { run = null; return; }
-    if (review) Object.assign(run, { review: review.id, covers: review.covers.filter(x => OPEN_SECS.includes(x)) });
+    run.ch = review ? review.ch : sec ? S.chapterOf(sec) : chap; // Practice draws from the chapter it was started in
+    if (review) Object.assign(run, { review: review.id, covers: review.covers.filter(x => BUILT_SECS.includes(x)) });
     const where = review ? { mode: 'review', id: review.id } : mode === 'lesson' ? { mode, sec } : { mode };
     Object.assign(run, { id: runId(), where, i: 0, used: [], results: [], stars0: S.mastery(store.state, builtKinds()).got, ms: 0, queued0: store.state.mistakes.length });
     next();
@@ -488,13 +496,13 @@
   }
   // The developer's link, #/try/<kind id>: one puzzle of that kind.
   function tryRun(kind) {
-    run = { mode: 'practice', sec: null, slots: [{ only: kind }], id: runId(), where: { mode: 'try', kind }, i: 0, used: [], results: [], stars0: S.mastery(store.state, builtKinds()).got, ms: 0 };
+    run = { mode: 'practice', sec: null, ch: chap, slots: [{ only: kind }], id: runId(), where: { mode: 'try', kind }, i: 0, used: [], results: [], stars0: S.mastery(store.state, builtKinds()).got, ms: 0 };
     next();
   }
   function next() {
     if (run.i >= run.slots.length) return finishRun();
     const slot = run.slots[run.i];
-    const f = slot.only ? { kindId: slot.only, level: S.chooseLevel(store.state, S.byId[slot.only]), seed: S.newSeed() } : S.fillSlot(store.state, slot, S.KINDS, run.sec, run.mode === 'review' ? run.covers : run.mode === 'practice' ? OPEN_SECS.filter(done) : openSecs(), run.used, S.newSeed());
+    const f = slot.only ? { kindId: slot.only, level: S.chooseLevel(store.state, S.byId[slot.only]), seed: S.newSeed() } : S.fillSlot(store.state, slot, S.KINDS, run.sec, run.mode === 'review' ? run.covers : run.mode === 'practice' ? S.chapterSecs(run.ch).filter(done) : openSecs(run.ch), run.used, S.newSeed());
     const inst = S.make(f.kindId, f.level, f.seed);
     cur = { f, inst, kind: S.byId[f.kindId], tries: 0, hinted: false, t0: Date.now(), marks: new Set(), a: freshAnswer(inst) };
     sheet = null; view = 'puzzle'; render();
@@ -688,12 +696,12 @@
   /* How the path opens up: the rules for moving on, what to do next, and which stars belong to what. Stars live
      on puzzles, puzzles in Lessons, Lessons in units, units in the chapter; reviews only draw on them. */
   function pathHelpHTML() {
-    const ns = nextStep(), units = S.REVIEWS.filter(r => r.type === 'unit'), chap = S.REVIEWS.find(r => r.type === 'chapter');
+    const secs = S.chapterSecs(chap), ns = nextStep(), units = S.chapterReviews(chap).filter(r => r.type === 'unit'), whole = S.chapterReviews(chap).find(r => r.type === 'chapter');
     const why = () => {
-      if (!ns) return done(chap.id) ? 'Chapter 1 is finished. Play anything again to earn the stars you’re missing.' : '';
-      if (ns.review) return ns.review.type === 'chapter' ? 'Finish it to finish Chapter 1.'
-        : `Finish it to open ${OPEN_SECS[OPEN_SECS.indexOf(ns.review.after) + 1] ? 'Unit ' + (ns.review.unit + 1) + ', starting with §' + OPEN_SECS[OPEN_SECS.indexOf(ns.review.after) + 1] : 'the Chapter review'}.`;
-      const sec = ns.lesson.sec, after = OPEN_SECS[OPEN_SECS.indexOf(sec) + 1], r = unitReviewAfter(sec);
+      if (!ns) return whole && done(whole.id) ? `Chapter ${chap} is finished. Play anything again to earn the stars you’re missing.` : '';
+      if (ns.review) return ns.review.type === 'chapter' ? `Finish it to finish Chapter ${chap}.`
+        : `Finish it to open ${secs[secs.indexOf(ns.review.after) + 1] ? 'Unit ' + (ns.review.unit + 1) + ', starting with §' + secs[secs.indexOf(ns.review.after) + 1] : 'the Chapter review'}.`;
+      const sec = ns.lesson.sec, after = secs[secs.indexOf(sec) + 1], r = unitReviewAfter(sec);
       return r ? `Finish it to open the Unit ${r.unit} review.` : after ? `Finish it to open §${after}.` : 'Finish it to open the Chapter review.';
     };
     const nextLine = ns ? `<b>${ns.lesson ? `§${ns.lesson.sec} ${ns.lesson.title}` : ns.review.title}</b><span>${why()}</span>` : `<b>Nothing locked</b><span>${why()}</span>`;
@@ -710,18 +718,18 @@
       const m = S.mastery(store.state, coverKinds(r));
       return `<section class="unit"><div class="uh"><b>Unit ${r.unit}: ${r.name}</b><span>${span(r)}</span>${starTag(m)}</div>${r.covers.map(lessonRow).join('')}${reviewRow(r)}</section>`;
     };
-    const all = S.mastery(store.state, builtKinds());
+    const all = S.mastery(store.state, chapterKinds(chap)), [s1, s2, s3] = secs;
     const step = (a, b) => `<span class="chip ${a}">${b}</span>`, to = '<i class="to">→</i>';
     const frame = (pic, text) => `<div class="fr"><div class="pic" aria-hidden="true">${pic}</div><p>${text}</p></div>`;
     return `<div class="sheet help ps-sheet"><div class="in" role="dialog" aria-modal="true" aria-labelledby="pht"><button class="x close" data-act="closehelp" aria-label="Close" title="Close">✕</button><h3 id="pht">How the path opens up</h3>
       <div class="nextup"><span class="ptl">Next</span>${nextLine}</div>
-      ${frame(step('d', '§1.1 ✓') + to + step('', '§1.2'), 'Finish a Lesson’s puzzles to open the next Lesson. <b>You don’t need every star:</b> stars show how well you know a skill, they never lock anything.')}
-      ${frame(step('d', '§1.2 ✓') + to + step('r', '↻') + to + step('', '§1.3'), 'Each unit ends with a <b>Unit review</b>. Finish it to open the next unit.')}
+      ${frame(step('d', `§${s1} ✓`) + to + step('', `§${s2 || s1}`), 'Finish a Lesson’s puzzles to open the next Lesson. <b>You don’t need every star:</b> stars show how well you know a skill, they never lock anything.')}
+      ${frame(step('d', `§${s2 || s1} ✓`) + to + step('r', '↻') + to + step('', `§${s3 || s2 || s1}`), 'Each unit ends with a <b>Unit review</b>. Finish it to open the next unit.')}
       ${frame(step('r', '↻ ✓') + to + step('r', '★'), 'After the last unit, the <b>Chapter review</b> mixes the whole chapter. Finish it to finish the chapter.')}
       <h4>Where your stars come from <span class="sc">★ ${all.got}<small>/${all.of}</small></span></h4>
       <p class="note">Each star belongs to a puzzle, each puzzle to a Lesson: open one to see its puzzles. Stars earned in a review count toward the Lessons it draws from.</p>
       ${units.map(unitHTML).join('')}
-      <section class="unit"><div class="uh"><b>Whole chapter</b>${starTag(all)}</div>${reviewRow(chap)}</section></div></div>`;
+      ${whole ? `<section class="unit"><div class="uh"><b>Whole chapter</b>${starTag(all)}</div>${reviewRow(whole)}</section>` : ''}</div></div>`;
   }
   function finishRun() {
     const id = run.mode === 'lesson' ? run.sec : run.mode === 'review' ? run.review : null;
@@ -772,12 +780,12 @@
   const moveKey = () => location.href + ' ' + JSON.stringify(entry());
   const asks = () => !!(run && (run.results.length || (cur && cur.tries))); // leaving now would leave something answered or tried
   const accountNow = () => (cloud && cloud.user ? (doorNow() ? 'wait' : 'in') : starting ? 'wait' : 'out');
-  const lessonCards = sec => { const l = lessonOf(sec); return l && !l.later && OPEN_SECS.includes(sec) && (done(sec) || unlocked(sec)) ? l.cards.length : 0; };
+  const lessonCards = sec => { const l = lessonOf(sec); return l && !l.later && BUILT_SECS.includes(sec) && (done(sec) || unlocked(sec)) ? l.cards.length : 0; };
   // The page on screen, as js/route.js names it.
   function here() {
     if (view === 'intro') return { page: 'cards', sec: intro.sec, card: intro.i + 1 };
     if (view === 'puzzle' || view === 'summary') return Object.assign({ page: view === 'puzzle' ? 'run' : 'done' }, run.where);
-    return view === 'chapter' ? { page: 'chapter', ch: 1 } : { page: view };
+    return view === 'chapter' ? { page: 'chapter', ch: chap } : { page: view };
   }
   const addressNow = () => { const p = S.readAddress(location.hash); return p ? S.address(p) : null; };
   const runNow = () => (run && (view === 'puzzle' || view === 'summary') ? run.id : undefined);
@@ -812,7 +820,8 @@
     if (to.fresh) tryRun(to.kind);
     else if (to.page === 'account' && !to.wait) openAccount();
     else {
-      if (to.page === 'cards') { intro = { sec: to.sec, i: to.card - 1 }; base = 'chapter'; }
+      if (to.page === 'cards') { intro = { sec: to.sec, i: to.card - 1 }; base = 'chapter'; chap = S.chapterOf(to.sec); }
+      if (to.page === 'chapter') chap = to.ch;
       view = to.wait ? 'home' : { cards: 'intro', run: 'puzzle', done: 'summary' }[to.page] || to.page;
       if (view === 'home' || view === 'chapter') base = view;
       render();
@@ -877,7 +886,7 @@
   // The tab's title names the page, as the history's list of pages shows it.
   function pageTitle() {
     const rv = run && run.review && S.REVIEWS.find(r => r.id === run.review), l = intro && lessonOf(intro.sec);
-    const t = view === 'chapter' ? 'Chapter 1: Determinants' : view === 'backup' ? 'Backup' : view === 'account' ? 'Account'
+    const t = view === 'chapter' ? `Chapter ${chap}: ${chapterInfo(chap).title}` : view === 'backup' ? 'Backup' : view === 'account' ? 'Account'
       : view === 'intro' && l ? `§${l.sec} ${l.title}` : !run || (view !== 'puzzle' && view !== 'summary') ? ''
         : run.mode === 'lesson' ? `§${run.sec} ${lessonOf(run.sec).title}` : rv ? rv.title : run.mode === 'mistakes' ? 'Mistakes' : 'Practice';
     return (t ? t.replace(/<[^>]*>/g, '') + ' · ' : '') + 'Shilov Puzzles';
@@ -965,6 +974,7 @@
     if (act === 'up' || act === 'leave') return leave();
     if (act === 'home' || act === 'chapter') {
       leaving = false;
+      if (act === 'chapter' && b.dataset.ch) chap = +b.dataset.ch;
       view = base = act; run = null; cur = null; sheet = null; wipe = false; bkmsg = '';
       render(); return moved('push');
     }
