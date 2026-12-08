@@ -91,7 +91,6 @@ The sounds in `assets/audio/` each keep the licence of their source:
 |---|---|
 | `correct.mp3` | [Correct](https://pixabay.com/sound-effects/technology-correct-472358/) by DRAGON-STUDIO via Pixabay |
 | `lesson_complete.mp3` | [Level Complete](https://pixabay.com/sound-effects/film-special-effects-level-complete-143022/) by Universfield via Pixabay |
-| `star.mp3` | [Shooting Star 2](https://pixabay.com/sound-effects/nature-shooting-star-2-104073/) by freesound_community via Pixabay |
 | `wrong.mp3` | [Error Notification 08](https://pixabay.com/sound-effects/film-special-effects-error-notification-08-206492/) by Universfield via Pixabay |
 
 Sounds: [Pixabay Content License](https://pixabay.com/service/license-summary/).

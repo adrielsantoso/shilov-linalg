@@ -640,7 +640,7 @@
     save();
     const steps = solved ? null : cur.inst.walk(answer());
     sheet = { kind: 'done', solved, score, why, rec, steps, step: 0 };
-    S.sound.play(!solved ? 'wrong' : rec.star ? 'star' : 'correct');
+    S.sound.play(solved ? 'correct' : 'wrong');
     render();
   }
   // Asked before leaving partway: what is kept, and what is lost.
