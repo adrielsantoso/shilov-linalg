@@ -635,7 +635,7 @@
     const ok = '<i class="t ok">✓</i>', miss = '<i class="t no">✗</i>', star = '<i class="t st" data-tier="topaz">★</i>', to = '<i class="to">→</i>';
     const clean = ok.repeat(S.NEED), all = S.mastery(state, builtKinds());
     const frame = (pic, text) => `<div class="fr"><div class="pic" aria-hidden="true">${pic}</div><p>${text}</p></div>`;
-    return `<div class="sheet help"><div class="in" role="dialog" aria-modal="true" aria-labelledby="sht"><h3 id="sht">How stars work</h3>${prestigeHTML()}${mine}
+    return `<div class="sheet help"><div class="in" role="dialog" aria-modal="true" aria-labelledby="sht"><button class="x close" data-act="closehelp" aria-label="Close" title="Close">✕</button><h3 id="sht">How stars work</h3>${prestigeHTML()}${mine}
       ${frame(clean + to + star, `Solve a puzzle <b>right first time, without the Hint</b>, ${S.NEED === 2 ? 'twice' : S.NEED + ' times'} in a row: that’s a star.`)}
       ${frame(`<span class="g">${ok + miss + to}</span><span class="g">${clean + to + star}</span>`, 'A miss only restarts the count. <b>You never lose a star.</b>')}
       ${frame('<span class="lad"><b><i data-tier="topaz">★</i></b><b><i data-tier="topaz">★</i></b><span>☆</span><span>☆</span></span>', 'Each star opens a harder level of that puzzle, up to four.')}
@@ -670,7 +670,7 @@
     const all = S.mastery(state, builtKinds());
     const step = (a, b) => `<span class="chip ${a}">${b}</span>`, to = '<i class="to">→</i>';
     const frame = (pic, text) => `<div class="fr"><div class="pic" aria-hidden="true">${pic}</div><p>${text}</p></div>`;
-    return `<div class="sheet help ps-sheet"><div class="in" role="dialog" aria-modal="true" aria-labelledby="pht"><h3 id="pht">How the path opens up</h3>
+    return `<div class="sheet help ps-sheet"><div class="in" role="dialog" aria-modal="true" aria-labelledby="pht"><button class="x close" data-act="closehelp" aria-label="Close" title="Close">✕</button><h3 id="pht">How the path opens up</h3>
       <div class="nextup"><span class="ptl">Next</span>${nextLine}</div>
       ${frame(step('d', '§1.1 ✓') + to + step('', '§1.2'), 'Finish a Lesson’s puzzles to open the next Lesson. <b>You don’t need every star:</b> stars show how well you know a skill, they never lock anything.')}
       ${frame(step('d', '§1.2 ✓') + to + step('r', '↻') + to + step('', '§1.3'), 'Each unit ends with a <b>Unit review</b>. Finish it to open the next unit.')}
@@ -719,8 +719,8 @@
     else if (v.replace('−', '').length < 9) a.vals[a.act] = (v === '0' ? '' : v === '−0' ? '−' : v) + k;
   }
   app.addEventListener('click', e => {
-    // A help pop-up closes on any tap outside it, the button that opened it included, and that tap does nothing else.
-    if ((starHelp || pathHelp) && !e.target.closest('.sheet.help .in')) { starHelp = pathHelp = false; return render(); }
+    // A help pop-up closes on its ✕ or on any tap outside it, the button that opened it included; that tap does nothing else.
+    if ((starHelp || pathHelp) && (!e.target.closest('.sheet.help .in') || e.target.closest('[data-act="closehelp"]'))) { starHelp = pathHelp = false; return render(); }
     if (menu && !e.target.closest('.menu') && !e.target.closest('[data-act="menu"]')) { menu = false; paintWhere(); }
     const b = e.target.closest('[data-act]'); if (!b || b.disabled) return;
     const act = b.dataset.act, i = +b.dataset.i;
