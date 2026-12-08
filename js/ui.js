@@ -935,7 +935,7 @@
   let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(render, 150); });
 
   /* Tooltips. The browser waits about a second before it shows a title, so under a mouse the game shows its own
-     after 300ms. The title comes off while the pointer is on it, so the browser's doesn't show too, and goes back
+     after 100ms. The title comes off while the pointer is on it, so the browser's doesn't show too, and goes back
      when the pointer leaves, so screen readers still read it. */
   const tip = document.createElement('div');
   tip.className = 'tip'; tip.hidden = true; tip.setAttribute('aria-hidden', 'true'); document.body.appendChild(tip);
@@ -958,7 +958,7 @@
     const el = e.target.closest && e.target.closest('[title]');
     if (!el) return;
     tipOn = el; el.dataset.tip = el.getAttribute('title'); el.removeAttribute('title');
-    tipT = setTimeout(() => tipShow(el), 300);
+    tipT = setTimeout(() => tipShow(el), 100);
   });
   document.addEventListener('pointerout', e => { if (!e.relatedTarget) tipOff(); });
   ['pointerdown', 'keydown', 'scroll'].forEach(t => document.addEventListener(t, tipOff, true));
