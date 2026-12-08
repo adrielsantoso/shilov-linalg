@@ -341,8 +341,9 @@
     // The chapter's own header: its Lessons done, a dot for each, and the way to the next one.
     const doneN = OPEN_SECS.filter(done).length;
     const dots = OPEN_SECS.map(s => `<i class="${done(s) ? 'd' : s === nextSec ? 'n' : ''}"></i>`).join('');
-    const go = nextSec ? `<button class="btn pri wide" data-act="lesson" data-sec="${nextSec}">Next: §${nextSec} ${lessonOf(nextSec).title}</button>`
-      : ns ? `<button class="btn pri wide" data-act="review" data-id="${ns.review.id}">Next: ${ns.review.title}</button>` : '<p class="lvl">Chapter finished</p>';
+    // Two-line buttons: a small label, then the thing itself, so a long title wraps under its label.
+    const go = nextSec ? `<button class="btn pri wide go" data-act="lesson" data-sec="${nextSec}"><small>Next</small><span>§${nextSec} ${lessonOf(nextSec).title}</span></button>`
+      : ns ? `<button class="btn pri wide go" data-act="review" data-id="${ns.review.id}"><small>Next</small><span>${ns.review.title}</span></button>` : '<p class="lvl">Chapter finished</p>';
     const m = S.mastery(state, builtKinds());
     return `<div class="scroll"><div class="wrap"><div class="cols">
       <header class="ph"><p class="kicker"><button data-act="home">The book</button> › Chapter 1</p><h1>Determinants</h1><p class="sub">Shilov’s <i>Linear Algebra</i>, pages 1–30.</p></header>
@@ -350,7 +351,7 @@
       <aside class="side"><div class="panel chap"><b class="n">${doneN}<small> of ${OPEN_SECS.length}</small></b><span class="note">Lessons done</span><span class="dots" aria-hidden="true">${dots}</span>${go}
         <button class="howp" data-act="path" aria-haspopup="dialog">How the path opens up${CARET}</button></div>
         <div class="panel"><span class="ptl">This chapter’s stars</span>${starTag(m)}<span class="mbar"><i style="width:${m.pct}%"></i></span><span class="note">${m.pct}% mastered</span></div>
-        ${OPEN_SECS.some(done) ? '<button class="btn wide" data-act="practice">Practice: mixed puzzles from every Lesson you have done</button>' : ''}
+        ${OPEN_SECS.some(done) ? '<button class="btn wide go practice" data-act="practice"><span>Practice</span><small>Mixed puzzles from every Lesson you’ve done</small></button>' : ''}
       </aside></div></div></div>`;
   }
   function backupAge() {
