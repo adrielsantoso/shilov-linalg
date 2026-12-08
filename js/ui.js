@@ -146,12 +146,20 @@
         <button role="menuitem" data-act="backup">Backup</button>
         <button role="menuitem" data-act="signout">Sign out</button></div>` : ''}`;
   }
+  // The speaker in the top bar: sound effects on or off (js/sound.js), kept in this browser.
+  const SPK = '<path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor"/>';
+  function soundHTML() {
+    const on = S.sound.on();
+    return `<button class="snd" data-act="sound" aria-pressed="${on}" aria-label="Sound effects" title="${on ? 'Sound on' : 'Sound off'}"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">${SPK}${on
+      ? '<path d="M15.5 8.5a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>'
+      : '<path d="M16 9l6 6M22 9l-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>'}</svg></button>`;
+  }
   function topHTML() {
     const crumb = { chapter: 'Chapter ' + chap, backup: 'Backup', account: 'Account' }[view], p = prestige();
     return `<header class="top"><div class="topin"><div class="tside">
       <span class="brand"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.6" class="on"/><rect x="12.5" y="4" width="7" height="7" rx="1.6"/><rect x="21" y="4" width="7" height="7" rx="1.6"/><rect x="4" y="12.5" width="7" height="7" rx="1.6"/><rect x="12.5" y="12.5" width="7" height="7" rx="1.6" class="on"/><rect x="21" y="12.5" width="7" height="7" rx="1.6"/><rect x="4" y="21" width="7" height="7" rx="1.6"/><rect x="12.5" y="21" width="7" height="7" rx="1.6"/><rect x="21" y="21" width="7" height="7" rx="1.6" class="on"/></svg></span>
       ${crumb ? `<span class="crumb" aria-hidden="true">›</span><span class="crumb">${crumb}</span>` : ''}</div><button class="name" data-act="home" aria-label="Shilov Puzzles, home">Shilov Puzzles</button><div class="tside end">
-      <button class="pill" data-act="stars" aria-haspopup="dialog" aria-label="${p.got} stars, ${p.now.name} prestige. How stars work"><b data-tier="${p.now.id}"><i>★</i>${p.got}</b><span>${p.now.name}</span>${CARET}</button>
+      ${soundHTML()}<button class="pill" data-act="stars" aria-haspopup="dialog" aria-label="${p.got} stars, ${p.now.name} prestige. How stars work"><b data-tier="${p.now.id}"><i>★</i>${p.got}</b><span>${p.now.name}</span>${CARET}</button>
       <div class="me" id="me">${meHTML()}</div></div></div></header>${warnHTML()}`;
   }
   // Two-step sign-in, at the door: Google said yes; now the code from the authenticator app.
@@ -620,7 +628,7 @@
     if (!ready() || (sheet && sheet.kind !== 'retry')) return;
     const res = cur.inst.check(answer());
     if (res.ok) return finish(true, '');
-    if (cur.tries === 0) { cur.tries = 1; sheet = { kind: 'retry', why: res.why }; return render(); }
+    if (cur.tries === 0) { cur.tries = 1; sheet = { kind: 'retry', why: res.why }; S.sound.play('wrong'); return render(); }
     finish(false, res.why);
   }
   function finish(solved, why) {
@@ -632,6 +640,7 @@
     save();
     const steps = solved ? null : cur.inst.walk(answer());
     sheet = { kind: 'done', solved, score, why, rec, steps, step: 0 };
+    S.sound.play(!solved ? 'wrong' : rec.star ? 'star' : 'correct');
     render();
   }
   // Asked before leaving partway: what is kept, and what is lost.
@@ -743,7 +752,7 @@
   function finishRun() {
     const id = run.mode === 'lesson' ? run.sec : run.mode === 'review' ? run.review : null;
     if (id) { const l = store.state.lessons[id] || (store.state.lessons[id] = { done: false, runs: 0 }); l.done = true; l.runs++; save(); }
-    view = 'summary'; cur = null; sheet = null; render();
+    view = 'summary'; cur = null; sheet = null; S.sound.play('done'); render();
     moved('replace'); // the summary takes the run's place, so Back goes to the page before the run
   }
   function summaryHTML() {
@@ -931,6 +940,7 @@
     if (menu && !e.target.closest('.menu') && !e.target.closest('[data-act="menu"]')) { menu = false; paintWhere(); popClosed(); }
     const b = e.target.closest('[data-act]'); if (!b || b.disabled) return;
     const act = b.dataset.act, i = +b.dataset.i;
+    if (act === 'sound') { S.sound.toggle(); const b = document.querySelector('.snd'); if (b) b.outerHTML = soundHTML(); const nb = document.querySelector('.snd'); if (nb) nb.focus(); return; }
     if (act === 'menu') { menu = !menu; paintWhere(); return menu ? popOpened() : popClosed(); }
     if (act === 'account') { openAccount(); return moved('push'); }
     if (act === 'code2') {
