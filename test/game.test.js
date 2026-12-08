@@ -485,6 +485,30 @@ test('the units split the chapter: each open Lesson is in exactly one Unit revie
   assert.equal(new Set(S.REVIEWS.map(r => r.id)).size, S.REVIEWS.length, 'review ids are unique');
 });
 
+test('units regrouped: an old save keeps every finished review, gains credit for the new units, and still merges', () => {
+  // Before the regroup: R1 reviewed §1.1–§1.3 and R2 §1.4–§1.5. A player had finished both and was in §1.6.
+  const old = S.freshState();
+  for (const sec of ['1.1', '1.2', '1.3', '1.4', '1.5']) old.lessons[sec] = { done: true, runs: 1 };
+  old.lessons.R1 = { done: true, runs: 2 }; old.lessons.R2 = { done: true, runs: 1 };
+  const before = JSON.parse(JSON.stringify(old));
+  const now = S.migrate(JSON.parse(JSON.stringify(old)));
+  for (const k in before.lessons) assert.deepEqual(now.lessons[k], before.lessons[k], k + ' is kept as it was');
+  assert.ok(now.lessons.R6.done, 'the new Unit 1 review counts as done');
+  assert.ok(now.lessons.R7.done, 'the new Unit 2 review counts as done');
+  assert.ok(S.sameProgress(S.migrate(JSON.parse(JSON.stringify(now))), now), 'migrating twice changes nothing');
+  // A device still on the old units merges with one on the new: nothing is lost either way, in either order.
+  const fresh = S.freshState(); fresh.lessons['1.6'] = { done: true, runs: 1 };
+  const ab = S.mergeStates(before, fresh), ba = S.mergeStates(fresh, before);
+  assert.ok(S.sameProgress(ab, ba), 'order does not matter');
+  for (const k of ['R1', 'R2', 'R6', 'R7', '1.5', '1.6']) assert.ok(ab.lessons[k].done, k + ' survives the merge');
+  // Only a finished old review earns credit: one not yet played gives none, and a new one already done stays done.
+  const mid = S.freshState(); mid.lessons['1.3'] = { done: true, runs: 1 }; mid.lessons.R7 = { done: true, runs: 3 };
+  const m = S.migrate(mid);
+  assert.ok(!m.lessons.R6, 'no credit without the old review');
+  assert.deepEqual(m.lessons.R7, { done: true, runs: 3 });
+  for (const r of S.REVIEWS) assert.ok(/^R/.test(r.id), r.id + ' starts with R, so the Backup screen does not count it as a Lesson');
+});
+
 test('every review follows an open Lesson and covers only open sections', () => {
   const open = S.LESSONS.filter(l => !l.later).map(l => l.sec);
   for (const r of S.REVIEWS) {

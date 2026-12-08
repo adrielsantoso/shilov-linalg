@@ -137,8 +137,19 @@
   }
   /* Version 1 and 2 saves held a chess-style Rating. Carry it over as stars: a level counts as earned when it was
      played and the player's rating had passed that level's own rating; any solved Concept, Proof or Boss counts. */
+  // Units regrouped: a finished old Unit review counts for the new one that took over its place on the path.
+  // Old entries stay, so a save from before still merges cleanly. R1 covered §1.1–§1.3, now R6 (§1.1–§1.2);
+  // R2 covered §1.4–§1.5, now R7 (§1.3–§1.5).
+  const REGROUPED = { R1: 'R6', R2: 'R7' };
+  function regroup(s) {
+    const ls = s.lessons;
+    if (!ls) return s;
+    for (const from in REGROUPED) if (ls[from] && ls[from].done && !(ls[REGROUPED[from]] && ls[REGROUPED[from]].done))
+      ls[REGROUPED[from]] = { done: true, runs: (ls[REGROUPED[from]] || {}).runs || 0 };
+    return s;
+  }
   function migrate(s, kinds = S.KINDS || []) {
-    if (s.v === 3) return s;
+    if (s.v === 3) return regroup(s);
     const r = s.player ? s.player.r : 0; // the player's and the Puzzles' ratings were on the same scale in each version
     s.skills = {};
     for (const k of kinds) {
@@ -150,7 +161,7 @@
     }
     delete s.player; delete s.items; delete s.history;
     s.v = 3;
-    return s;
+    return regroup(s);
   }
   const dueMistakes = (state, today = dayKey()) => state.mistakes.filter(m => m.due <= today);
 

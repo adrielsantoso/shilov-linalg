@@ -674,7 +674,7 @@
     return `<div class="sheet help ps-sheet"><div class="in" role="dialog" aria-modal="true" aria-labelledby="pht"><h3 id="pht">How the path opens up</h3>
       <div class="nextup"><span class="ptl">Next</span>${nextLine}</div>
       ${frame(step('d', '§1.1 ✓') + to + step('', '§1.2'), 'Finish a Lesson’s puzzles to open the next Lesson. <b>You don’t need every star:</b> stars show how well you know a skill, they never lock anything.')}
-      ${frame(step('d', '§1.3 ✓') + to + step('r', '↻') + to + step('', '§1.4'), 'Each unit ends with a <b>Unit review</b>. Finish it to open the next unit.')}
+      ${frame(step('d', '§1.2 ✓') + to + step('r', '↻') + to + step('', '§1.3'), 'Each unit ends with a <b>Unit review</b>. Finish it to open the next unit.')}
       ${frame(step('r', '↻ ✓') + to + step('r', '★'), 'After the last unit, the <b>Chapter review</b> mixes the whole chapter. Finish it to finish the chapter.')}
       <h4>Where your stars come from <span class="sc">★ ${all.got}<small>/${all.of}</small></span></h4>
       <p class="note">Every star belongs to one puzzle, and every puzzle to one Lesson. Open a Lesson to see its puzzles. Reviews have no stars of their own: what you earn in one counts toward the Lessons it draws from.</p>
