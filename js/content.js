@@ -2152,6 +2152,10 @@
         ['<i>D</i>', 'the determinant of the coefficients'],
         [Dj('<i>j</i>'), `<i>D</i> with column <i>j</i> replaced by the right-hand sides`]])}` },
       { title: 'The rule', html: `${rule(`If <i>D</i> ≠ 0, there is exactly one solution: <i>x<sub>j</sub></i> = ${Dj('<i>j</i>')}/<i>D</i>.`)}${sys([[1, 1], [1, -1]], [5, 1])}${show(`<i>D</i> = −2, ${Dj(1)} = −6, ${Dj(2)} = −4`)}${show(`${X(0)} = 3, ${X(1)} = 2`)}` },
+      { title: 'Why it works', html: `Multiply each equation by a cofactor from column 1, then add. ${X(0)} meets its own cofactors, so its coefficient is <i>D</i>; ${X(1)} meets someone else’s, so it drops out.${sys([[1, 1], [1, -1]], [5, 1])}${cases([
+        [`× ${Aij(1, 1)} = −1`, `−${X(0)} − ${X(1)} = −5`],
+        [`× ${Aij(2, 1)} = −1`, `−${X(0)} + ${X(1)} = −1`],
+        ['Add', `−2${X(0)} = −6, that is <i>D</i>${X(0)} = ${Dj(1)}`]])}${rule(`Column <i>j</i>’s cofactors give <i>D</i><i>x<sub>j</sub></i> = ${Dj('<i>j</i>')} in the same way.`)}` },
       { title: 'When D = 0', html: `${rule('If <i>D</i> = 0, the rule says nothing: the system has no solution or infinitely many.')}A later chapter shows how to tell which.` }
     ] },
     { sec: '1.8', title: 'Minors of arbitrary order. Laplace’s theorem', pages: '20–23', cards: [
