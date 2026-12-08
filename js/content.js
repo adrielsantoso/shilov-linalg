@@ -231,6 +231,12 @@
      carries on the line above, so a chain keeps one side fixed. */
   const stepHTML = s => Array.isArray(s) ? `<span class="pf${/^(=|⇔)/.test(s[0]) ? ' cont' : ''}"><span class="ps">${s[0]}</span><span class="pr">${s[1]}</span></span>` : s;
   const sofar = lines => `<ol class="sofar">${lines.map(l => `<li>${stepHTML(l)}</li>`).join('')}</ol>`;
+  /* A "which line comes next" prompt, written as `Claim: …. So far:<ol class="sofar">…</ol>Which line …?`, laid out
+     in three parts so it reads at a glance: the claim in a box, the lines so far, then the question. */
+  const proofAsk = html => {
+    const m = /^Claim: ([\s\S]*?)\. So far:(<ol class="sofar">[\s\S]*<\/ol>)([\s\S]*)$/.exec(html);
+    return m ? `<p class="claim"><span class="lbl">Claim</span>${m[1]}.</p><p class="lbl">So far</p>${m[2]}<p class="ask">${m[3]}</p>` : html;
+  };
   const asChoice = (d, seed) => choice(Object.assign({ walk: () => [{ html: d.explain }], hint: CONCEPT_HINT }, d), seed);
   const concept = d => kind(Object.assign({ type: 'concept', levels: 1, hint: CONCEPT_HINT, make(level, seed) {
     const all = [d].concat((VERSIONS[d.id] || {}).more || []);
@@ -274,7 +280,7 @@
     const base = alts[0], ok = nextAt(alts, k);
     const later = tools(seed ^ 0x3c6ef372).shuffle(base.slice(k + 1).filter(i => !ok.has(i))).slice(0, 2);
     return choice({
-      prompt: `Claim: ${claim}. So far:<ol class="sofar">${base.slice(0, k).map(i => `<li>${steps[i]}</li>`).join('')}</ol>Which line comes next?`,
+      prompt: proofAsk(`Claim: ${claim}. So far:<ol class="sofar">${base.slice(0, k).map(i => `<li>${steps[i]}</li>`).join('')}</ol>Which line comes next?`),
       options: [steps[base[k]]].concat(later.map(i => steps[i])), correct: 0, hint: PROOF_HINT.next, explain: about,
       walk: () => [{ html: 'The proof in order:<ol>' + base.map((i, j) => `<li${j === k ? ' class="off"' : ''}>${steps[i]}</li>`).join('') + '</ol>' }, { html: about }]
     }, seed);
@@ -294,7 +300,7 @@
       if (form === 'line') ways.push(() => lineOf(d.lines, d.wrong, d.prompt, d.hint, d.explain));
       if (form === 'line') for (const o of v.also || []) ways.push(() => lineOf(o.lines, o.wrong, d.prompt, d.hint, o.explain));
       else if (slip && steps) ways.push(() => lineOf(steps.map((s, i) => i === slip[0] ? slip[1] : s), slip[0], `This proof that ${v.claim} has one wrong line. Tap it.`, PROOF_HINT.line, slip[2]));
-      if (form === 'ask') ways.push(s => asChoice(Object.assign({ hint: PROOF_HINT.next }, d, { options: d.options.map(stepHTML) }), s));
+      if (form === 'ask') ways.push(s => asChoice(Object.assign({ hint: PROOF_HINT.next }, d, { prompt: proofAsk(d.prompt), options: d.options.map(stepHTML) }), s));
       const places = steps && v.claim ? nextPlaces(steps.length, alts) : [];
       if (places.length) ways.push(s => nextOf(steps, alts, tools(s ^ 0x7f4a7c15).pick(places), upper(v.claim), about, s));
       return tools(seed ^ 0x1b873593).pick(ways)(seed);
