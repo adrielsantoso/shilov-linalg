@@ -1,31 +1,25 @@
-# How Duolingo and chess.com keep learners coming back
+# How Khan Academy and Hypixel Bed Wars measure progress
 
-Researched 2026-12-07 for the Shilov game. Each claim has its source. **Unconfirmed** means no primary source was found.
+Researched 2026-12-08 for the Shilov game. Each claim has its source. **Unconfirmed** means no primary source was found. Khan Academy shows how to measure what a learner can do; Hypixel Bed Wars shows how to make long-term progress feel worth chasing without changing the game itself.
 
-## Duolingo
-
-| Mechanic | What the source says | For this game |
-|---|---|---|
-| Path | Since 2022 the course is one linear path. Practice and a personalised review (due items plus past mistakes) are mixed into each unit. [blog](https://blog.duolingo.com/new-duolingo-home-screen-design) | Use it: one linear path through each chapter, with review stops mixed in |
-| XP | When rewards were changed to follow effort, learners spent about 1.8M more minutes learning a day. Shorter lessons cut learning time. [blog](https://blog.duolingo.com/time-spent-learning-well) | If there are points at all, weight them by difficulty, never by how many items you did |
-| Streak | Separating the streak from the daily goal raised day-14 retention by 3.3%. Milestone animations: +1.7% at day 7. Two freezes: +0.38% daily active learners. [blog](https://blog.duolingo.com/improving-the-streak), [blog](https://blog.duolingo.com/how-duolingo-streak-builds-habit) | Use it, with a low bar to keep it and a freeze. How streak repair works is unconfirmed |
-| Hearts and energy | Under hearts, beginners were twice as likely to run out mid-lesson. [blog](https://blog.duolingo.com/duolingo-energy/) | Leave out: it punishes the mistakes maths needs |
-| Leagues | More leagues won an A/B test, but no effect size was published. [blog](https://blog.duolingo.com/improving-duolingo-one-experiment-at-a-time) | Only a single-player substitute |
-| Half-life regression | Predicts recall as p = 2^(−Δ/h). Cut prediction error by 45% or more and raised daily engagement by 12%. [paper](https://aclanthology.org/P16-1174/) | Use the idea to decide when each problem type comes back |
-| Birdbrain | Estimates the learner's ability and each exercise's difficulty together, then builds lessons at the right difficulty. No effect sizes published. [blog](https://blog.duolingo.com/learning-how-to-help-you-learn-introducing-birdbrain) | Core idea for choosing the next puzzle |
-| Notifications | A bandit chooses the reminder text and avoids recent repeats: +0.5% daily active users. [paper](https://research.duolingo.com/papers/yancey.kdd20.pdf) | Optional |
-
-## Chess.com and Lichess
+## Khan Academy
 
 | Mechanic | What the source says | For this game |
 |---|---|---|
-| Puzzle rating | Rises on a solve and falls on a fail, scaled by the gap between the puzzle's rating and yours. A hint counts as a fail. There is a target time, but its formula is not published. [help](https://support.chess.com/en/articles/8602396-how-do-puzzle-ratings-work) | Use it |
-| Lichess rating | Each attempt counts as a Glicko-2 game between you and the puzzle, and both ratings change. Puzzles whose theme gives the answer away count for less. [code](https://github.com/lichess-org/lila/blob/master/modules/puzzle/src/main/PuzzleFinisher.scala) | Reference design to copy |
-| Lichess selection | Aims at your rating plus a chosen offset (−600 to +600), widens the search if nothing fits, and leaves out puzzles you have already played. [code](https://github.com/lichess-org/lila/blob/master/modules/puzzle/src/main/PuzzleSelector.scala) | Use it |
-| Glicko-2 | Each player has a rating, a rating deviation (how unsure the rating is) and a volatility. The deviation grows while you are away. [paper](http://www.glicko.net/glicko/glicko2.pdf) | Use it, so the rating is unsure again after a break |
-| Puzzle Rush | 3 or 5 minutes, ends after 3 mistakes, unrated, keeps your best score. [help](https://support.chess.com/en/articles/8608686-how-do-puzzles-work-on-chess-com) | Use it as a solo mode |
-| Daily Puzzle | One puzzle a day, with a 48-hour grace period for the streak. [help](https://support.chess.com/en/articles/8708990-how-does-the-daily-puzzle-work) | Use it |
-| Retry | Game Review lets you retry a move you got wrong. [help](https://support.chess.com/en/articles/9363826-game-review-redesign) | Already covered by the retry and Walkthrough |
+| Skill levels | Each skill moves through Not started, Attempted, Familiar, Proficient and Mastered. A whole exercise right reaches Proficient; Mastered needs a skill already at Proficient to be answered right on a mixed-skill assessment. [help](https://support.khanacademy.org/hc/en-us/articles/5548760867853) | Use it: each kind of Puzzle has up to four star levels, and each star opens a harder level |
+| Levelling down | A skill drops a level when its questions are missed, so the level tracks what the learner can do now. [help](https://support.khanacademy.org/hc/en-us/articles/5548760867853), [help](https://support.khanacademy.org/hc/en-us/articles/115002552631) | Leave out: a star is never lost, and a miss only restarts the count toward the next one. Missed Puzzles return through the Mistakes queue instead |
+| Mixed assessments | Quizzes, unit tests and course challenges mix the skills of a unit or course, and are where a skill can reach Mastered. [help](https://support.khanacademy.org/hc/en-us/articles/5548760867853), [help](https://support.khanacademy.org/hc/en-us/articles/115002552631) | Use it: each unit ends with a Unit review and the chapter with a Chapter review, both mixing the Lessons they cover |
+| Mastery percentage | Course and Unit Mastery are the share of skills at Proficient or Mastered: 5 of 20 skills is 25%. [help](https://support.khanacademy.org/hc/en-us/articles/115002552631) | Use it, counted in stars: Mastered is the stars earned out of all there are, for a Lesson, a unit or the chapter |
+| Mastery Challenges | Six questions on three earlier skills, two each. Both right levels a skill up, both wrong levels it down. At most one every 12 hours, in maths courses only. [help](https://support.khanacademy.org/hc/en-us/articles/360037494231) | Use the idea: Practice mixes Puzzles from every Lesson done, and earlier skills come back now and then so they stick |
+
+## Hypixel Bed Wars
+
+| Mechanic | What the source says | For this game |
+|---|---|---|
+| Stars | A player's Bed Wars level is shown as stars, earned through Bed Wars experience from wins, kills, beds broken and time played. [wiki](https://hypixel.fandom.com/wiki/Bed_Wars#Leveling) | Use it: stars are the one measure of progress, earned only by clean solves |
+| Prestiges | Every 100 levels the player reaches a new prestige, a new colour theme for the level counter that gives no in-game advantage. Each 1,000 stars, up to 4,000, also brings a new star symbol. [wiki](https://hypixel.fandom.com/wiki/Bed_Wars#Prestiges) | Use it: prestiges run from Stone to Rainbow, each a gem colour for the star count and nothing more. They never unlock or change a Puzzle |
+| A quick start to each prestige | The first four levels of each prestige need 500, 1,000, 2,000 and 3,500 experience; every other level needs 5,000. [wiki](https://hypixel.fandom.com/wiki/Bed_Wars#Leveling) | Use the idea: the first prestiges come sooner (100 and 200 stars), and the gaps widen after that |
+| Earlier prestiges | A player can show any prestige already earned. [wiki](https://hypixel.fandom.com/wiki/Bed_Wars#Prestiges) | Optional |
 
 ## Learning science
 
@@ -33,4 +27,4 @@ Researched 2026-12-07 for the Shilov game. Each claim has its source. **Unconfir
 - **Interleaving maths problem types.** Mixing problem types raised scores: d = 0.42 straight away and 0.79 on a delayed test (Rohrer et al. 2015). [IES](https://ies.ed.gov/use-work/awards/interleaved-mathematics-practice)
 - **Testing vs worked examples.** Whether practice testing helps with complex material is disputed, so keep worked examples for each new problem type. [Van Gog & Sweller 2015](https://link.springer.com/10.1007/s10648-015-9309-3)
 - **Broken streaks.** People often quit after breaking a streak, and less often when they can repair it. [CU Boulder](https://www.colorado.edu/business/faculty-research/2023/04/19/or-track-how-broken-streaks-affect-consumer-decisions)
-- **Rewards.** Expected rewards for doing a task lowered intrinsic motivation, d = −0.28 to −0.40 across 128 experiments. [Deci et al. 1999](https://pubmed.ncbi.nlm.nih.gov/10589297/) Gamification overall has small positive effects. [Sailer & Homner 2020](https://link.springer.com/article/10.1007/s10648-019-09498-w) So keep rewards informational (rating, mastery, personal bests) rather than prizes to collect.
+- **Rewards.** Expected rewards for doing a task lowered intrinsic motivation, d = −0.28 to −0.40 across 128 experiments. [Deci et al. 1999](https://pubmed.ncbi.nlm.nih.gov/10589297/) Gamification overall has small positive effects. [Sailer & Homner 2020](https://link.springer.com/article/10.1007/s10648-019-09498-w) So keep rewards informational (stars, mastery, personal bests) rather than prizes to collect.

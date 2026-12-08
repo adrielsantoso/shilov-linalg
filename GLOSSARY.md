@@ -1,6 +1,6 @@
 # Shilov game
 
-A private puzzle game for learning linear algebra from Shilov's *Linear Algebra*, played first and read second. It borrows chess.com's puzzles and Duolingo's daily habit, and never uses recall cards.
+A private puzzle game for learning linear algebra from Shilov's *Linear Algebra*, played first and read second. It borrows Khan Academy's mastery system and the stars and prestiges of Hypixel Bed Wars, and never uses recall cards.
 
 ## Play
 

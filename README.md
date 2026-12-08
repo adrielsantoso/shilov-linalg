@@ -78,4 +78,4 @@ CI runs the same checks on every push.
 - `privacy.html`: what the game keeps, linked from Google's sign-in screen
 - `GLOSSARY.md`: the game's terms
 - `docs/adr/`: decisions
-- `RESEARCH.md`: what Duolingo and chess.com do, with sources
+- `RESEARCH.md`: how Khan Academy and Hypixel Bed Wars measure progress, with sources
