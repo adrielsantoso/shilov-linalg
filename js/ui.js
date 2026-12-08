@@ -549,7 +549,7 @@
     }
     if (inp.type === 'order') {
       const step = k => inp.steps[inp.ids.indexOf(k)];
-      return `<ol class="placed">${a.placed.map(k => `<li><button data-act="unplace" data-k="${k}">${step(k)}</button></li>`).join('') || '<li class="slot-empty">Tap the lines below in order. Tap a placed line to take it back.</li>'}</ol>
+      return `<ol class="placed">${a.placed.map(k => `<li><button data-act="unplace" data-k="${k}">${step(k)}<span class="grip" aria-hidden="true">⠿</span></button></li>`).join('') || '<li class="slot-empty">Tap the lines below in order. Drag a placed line to move it, or tap it to take it back.</li>'}</ol>
         ${a.pool.length ? `<div class="pool">${a.pool.map(k => `<button data-act="place" data-k="${k}">${step(k)}</button>`).join('')}</div>` : ''}`;
     }
     if (inp.type === 'rows') return rowsHTML();
@@ -1078,6 +1078,16 @@
       const btn = app.querySelector('.sheet .btn.pri'); if (btn) btn.click();
       return;
     }
+    // An ordering puzzle: Alt with an arrow moves the focused placed line up or down, like dragging it.
+    if (!sheet && cur.inst.input.type === 'order' && e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+      const b = e.target.closest && e.target.closest('.placed button'); if (!b) return;
+      e.preventDefault();
+      const p = cur.a.placed, i = p.indexOf(+b.dataset.k), j = i + (e.key === 'ArrowUp' ? -1 : 1);
+      if (j < 0 || j >= p.length) return;
+      [p[i], p[j]] = [p[j], p[i]]; render();
+      const nb = app.querySelector(`.placed button[data-k="${b.dataset.k}"]`); if (nb) nb.focus();
+      return;
+    }
     if (sheet || !cur.inst.input.fields) return;
     const a = cur.a;
     if (/^[0-9]$/.test(e.key)) keyIn(e.key);
@@ -1089,6 +1099,49 @@
     render();
   });
   let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(render, 150); });
+
+  /* An ordering puzzle: drag a placed line up or down to move it, without taking the others back. A mouse drags from
+     anywhere on the line, a finger from its grip (so the page still scrolls under a finger elsewhere). A press that
+     doesn't move is still a tap, which takes the line back. The other lines slide aside to show where it will land. */
+  let drag = null, dragged = false;
+  app.addEventListener('pointerdown', e => {
+    dragged = false;
+    const b = e.target.closest('.placed button');
+    if (!b || e.button !== 0 || sheet || !cur || cur.inst.input.type !== 'order') return;
+    if (e.pointerType !== 'mouse' && !e.target.closest('.grip')) return;
+    drag = { b, id: e.pointerId, y0: e.clientY, on: false };
+  });
+  document.addEventListener('pointermove', e => {
+    const d = drag; if (!d || e.pointerId !== d.id) return;
+    const dy = e.clientY - d.y0;
+    if (!d.on) {
+      if (Math.abs(dy) < 6) return;
+      d.on = true; d.items = [...app.querySelectorAll('.placed button')]; d.from = d.items.indexOf(d.b);
+      d.rects = d.items.map(x => x.getBoundingClientRect()); d.to = d.from;
+      d.b.classList.add('drag'); try { d.b.setPointerCapture(e.pointerId); } catch (err) { /* already released */ }
+    }
+    e.preventDefault();
+    d.b.style.transform = `translateY(${dy}px)`;
+    const r = d.rects[d.from], mid = (r.top + r.bottom) / 2 + dy, shift = r.height + 8; // 8: the list's gap
+    d.to = d.from;
+    d.rects.forEach((q, i) => { const m = (q.top + q.bottom) / 2; if (i < d.from && mid < m) d.to = Math.min(d.to, i); if (i > d.from && mid > m) d.to = Math.max(d.to, i); });
+    d.items.forEach((x, i) => {
+      if (x === d.b) return;
+      const s = d.from < i && i <= d.to ? -shift : d.to <= i && i < d.from ? shift : 0;
+      x.style.transform = s ? `translateY(${s}px)` : '';
+    });
+  }, { passive: false });
+  const dragEnd = keep => e => {
+    const d = drag; if (!d || e.pointerId !== d.id) return;
+    drag = null; if (!d.on) return;
+    dragged = true;
+    if (keep && d.to !== d.from) { const p = cur.a.placed, [k] = p.splice(d.from, 1); p.splice(d.to, 0, k); }
+    render();
+  };
+  document.addEventListener('pointerup', dragEnd(true));
+  document.addEventListener('pointercancel', dragEnd(false));
+  // The click that ends a drag is not a tap: it mustn't take the line back.
+  app.addEventListener('click', e => { if (dragged) { dragged = false; e.stopImmediatePropagation(); e.preventDefault(); } }, true);
 
   /* Tooltips. The browser waits about a second before it shows a title, so under a mouse the game shows its own
      after 100ms. The title comes off while the pointer is on it, so the browser's doesn't show too, and goes back

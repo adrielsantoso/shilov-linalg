@@ -395,7 +395,10 @@ button.cell:hover{background:#0000000d}
 .lines li,.placed li{counter-increment:s}
 .lines button:before,.placed button:before{content:counter(s);position:absolute;left:14px;top:10px;font:600 15px var(--math);color:var(--mute)}
 .lines button.sel{border-color:var(--pen);background:color-mix(in srgb,var(--pen) 14%,var(--desk2))}
-.placed button{border-color:color-mix(in srgb,var(--ok) 50%,var(--line))}
+.placed button{border-color:color-mix(in srgb,var(--ok) 50%,var(--line));padding-right:48px;cursor:grab;user-select:none;-webkit-user-select:none}
+/* A placed line can be dragged to a new place: by its grip on a touch screen, from anywhere with a mouse. */
+.placed .grip{position:absolute;right:0;top:0;bottom:0;width:44px;display:grid;place-items:center;color:var(--mute);font-size:18px;touch-action:none}
+.placed button.drag{position:relative;z-index:3;cursor:grabbing;box-shadow:0 8px 24px #0008;transition:none!important}
 /* A proof step: the statement, and under it the reason, small and gray, so each reads on its own line. */
 .pf{display:block}.pf .ps{display:block}.pf .pr{display:block;margin-top:4px;font-size:14.5px;line-height:1.45;color:var(--mute)}.pf .pr:before{content:"↳ ";color:var(--line)}
 .pf.cont .ps,.pf.cont .pr{padding-left:1.4em}
@@ -473,7 +476,7 @@ button.cell:hover{background:#0000000d}
 .brand{display:flex}.brand .logo{width:40px;height:40px}
 .node>button .st{color:var(--mute)}.node.next>button .st,.node.go>button .st{color:var(--pen2);font-weight:600}
 .node.later .ring,.node.locked .ring{border-color:transparent;background:var(--desk2)}
-.ring,.gbtn,.opt,.key,.x,.seg,.kstep,.lines button,.placed button,.pool button{transition:border-color .15s,box-shadow .15s}
+.ring,.gbtn,.opt,.key,.x,.seg,.kstep,.lines button,.pool button{transition:border-color .15s,box-shadow .15s}.placed button{transition:border-color .15s,box-shadow .15s,transform .15s}
 /* The stars and profile buttons have no frame: like the name, they shine on hover (and the profile while its menu is open). */
 .pill,.avbtn{transition:filter .15s}.avbtn[aria-expanded=true]{filter:drop-shadow(0 0 8px color-mix(in srgb,var(--ink) 55%,transparent))}
 @media (hover:hover){
@@ -527,7 +530,7 @@ body:has(#app[data-view]:not([data-view=home])) #fx{opacity:0}
 <script src="js/cloud.js?v=107"></script>
 <script src="js/store.js?v=105"></script>
 <script src="js/route.js?v=109"></script>
-<script src="js/ui.js?v=121"></script>
+<script src="js/ui.js?v=122"></script>
 <script src="js/fx.js?v=106"></script>
 </body>
 </html>
