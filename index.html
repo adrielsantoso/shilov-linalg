@@ -384,7 +384,17 @@ button.cell:hover{background:#0000000d}
 .lines button:before,.placed button:before{content:counter(s);position:absolute;left:14px;top:10px;font:600 15px var(--math);color:var(--mute)}
 .lines button.sel{border-color:var(--pen);background:color-mix(in srgb,var(--pen) 14%,var(--desk2))}
 .placed button{border-color:color-mix(in srgb,var(--ok) 50%,var(--line))}
-.pf{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 18px}.pf .ps{flex:1 1 13em}.pf .pr{flex:0 1 auto;margin-left:auto;text-align:right;font-size:14px;color:var(--mute)}.pf.cont .ps{padding-left:1.4em}
+/* A proof step: the statement, and under it the reason, small and gray, so each reads on its own line. */
+.pf{display:block}.pf .ps{display:block}.pf .pr{display:block;margin-top:4px;font-size:14.5px;line-height:1.45;color:var(--mute)}.pf .pr:before{content:"↳ ";color:var(--line)}
+.pf.cont .ps,.pf.cont .pr{padding-left:1.4em}
+/* "Which line comes next": the claim in a box, the lines so far as a numbered column, then the question. */
+.prompt .lbl{display:block;margin:0 0 6px;font:700 12px var(--ui);letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.prompt .claim{margin:4px 0 22px;padding:14px 18px;border-left:3px solid var(--pen2);border-radius:0 12px 12px 0;background:color-mix(in srgb,var(--line) 40%,transparent);line-height:1.5}
+.prompt .sofar{list-style:none;margin:0 0 22px;padding:0;display:grid;gap:14px;counter-reset:sf}
+.prompt .sofar li{counter-increment:sf;position:relative;padding-left:40px;line-height:1.45}
+.prompt .sofar li:before{content:counter(sf);position:absolute;left:0;top:1px;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--line);font:600 14px/1 var(--math);color:var(--ink)}
+.prompt .ask{margin:0;font-weight:600}
+.opt .pf .ps{line-height:1.45}
 .pool{display:grid;gap:8px;margin-top:14px;padding-top:14px;border-top:1px dashed var(--line)}
 .pool button{padding-left:14px}
 .slot-empty{color:var(--mute);font-size:15px;padding:8px 2px}
@@ -488,7 +498,7 @@ body:has(.stage) #fx{opacity:.3}
 <canvas id="fx" aria-hidden="true"></canvas>
 <div id="app"><div class="boot" role="status"><div class="idm" aria-hidden="true"><b class="d"></b><b></b><b></b><b></b><b class="d d2"></b><b></b><b></b><b></b><b class="d d3"></b></div><p>Loading the puzzles…</p></div></div>
 <script src="js/core.js?v=105"></script>
-<script src="js/content.js?v=105"></script>
+<script src="js/content.js?v=106"></script>
 <script src="js/config.js?v=107"></script>
 <script src="js/cloud.js?v=107"></script>
 <script src="js/store.js?v=105"></script>
