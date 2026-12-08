@@ -434,18 +434,27 @@ button.cell:hover{background:#0000000d}
 #app{position:relative;z-index:1}
 @media (max-width:620px){#fx{opacity:.55}}
 body:has(.stage) #fx{opacity:.3}
+/* Loading: the logo's 3x3 tiles in the middle of the desk, the diagonal lighting up one tile after another, like the
+   identity matrix being written. Under reduced motion the diagonal simply stays lit. */
+.boot{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding-bottom:8vh}
+.boot p{margin:0;font:600 16px var(--ui);color:var(--mute)}
+.idm{display:grid;grid-template-columns:repeat(3,26px);gap:6px}
+.idm b{width:26px;height:26px;border-radius:6px;background:var(--line)}
+.idm .d{animation:idm 1.8s ease-in-out infinite}.idm .d2{animation-delay:.3s}.idm .d3{animation-delay:.6s}
+@keyframes idm{0%,8%{background:var(--line)}25%,65%{background:var(--pen2)}90%,100%{background:var(--line)}}
+@media (prefers-reduced-motion:reduce){.idm .d{animation:none;background:var(--pen2)}}
 .top{background:color-mix(in srgb,#09101d 82%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 @media (prefers-reduced-motion:reduce){#fx{transition:none}}
 </style>
 </head>
 <body>
 <canvas id="fx" aria-hidden="true"></canvas>
-<div id="app"><p style="padding:40px 0;color:#a6b0c3">Loading the puzzles…</p></div>
-<script src="js/core.js?v=83"></script>
-<script src="js/content.js?v=83"></script>
-<script src="js/config.js?v=83"></script>
-<script src="js/cloud.js?v=83"></script>
-<script src="js/ui.js?v=83"></script>
-<script src="js/fx.js?v=83"></script>
+<div id="app"><div class="boot" role="status"><div class="idm" aria-hidden="true"><b class="d"></b><b></b><b></b><b></b><b class="d d2"></b><b></b><b></b><b></b><b class="d d3"></b></div><p>Loading the puzzles…</p></div></div>
+<script src="js/core.js?v=84"></script>
+<script src="js/content.js?v=84"></script>
+<script src="js/config.js?v=84"></script>
+<script src="js/cloud.js?v=84"></script>
+<script src="js/ui.js?v=84"></script>
+<script src="js/fx.js?v=84"></script>
 </body>
 </html>
