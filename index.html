@@ -270,24 +270,24 @@ h2{font:600 26px/1.15 var(--math);margin:0 0 8px}
 .today{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin:22px 0 8px;padding:16px 20px;border:1px solid var(--line);border-radius:14px;background:var(--desk2)}
 .today .due{color:var(--warn);font-weight:700;min-height:44px;padding:0 6px}
 .path{list-style:none;margin:18px 0 8px;padding:0;position:relative}
-.ugroup{margin:18px 0 0}.ugroup+.ugroup{margin-top:30px}
-.uh{display:flex;align-items:center;gap:12px;margin:0;font:700 13px var(--ui);letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.ugroup{margin:30px 0 0}.ugroup+.ugroup{margin-top:52px}
+.uh{display:flex;align-items:center;gap:16px;margin:0;font:700 13px var(--ui);letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
 .uh b{display:flex;align-items:baseline;gap:10px;color:var(--ink);font-weight:700}.uh .rng{font:400 14px var(--ui);letter-spacing:0;text-transform:none;color:var(--mute)}
 .uh .ok{font:600 13px var(--ui);letter-spacing:0;text-transform:none;color:var(--ok)}
 .uh .rule{flex:1;height:1px;background:var(--line)}
 .uh .sc{font:600 15px/1.2 var(--math);letter-spacing:0;color:var(--mute);white-space:nowrap}.uh .sc small{font-size:13px;font-weight:400}
-.ugroup .path{margin-top:10px}.ugroup.dim .uh{opacity:.6}
+.ugroup .path{margin-top:20px}.ugroup.dim .uh{opacity:.6}
 .path:before{content:"";position:absolute;left:23px;top:24px;bottom:24px;border-left:2px dashed var(--line)}
 /* Progress along the Path: the dashed line turns solid azure from each done stop to the one after it, so the line is
    filled up to the current stop. Two halves (a done stop's lower half and the gap below it, then the next stop's upper
    half) meet at any heights; the rings sit above and hide the line inside them. */
 .node.done:not(:last-child):before,.node.done+.node:after{content:"";position:absolute;left:23px;border-left:2px solid var(--ok)}
-.node.done:not(:last-child):before{top:50%;bottom:-10px}
+.node.done:not(:last-child):before{top:50%;bottom:calc(-1 * var(--stop-gap))}
 .node.done+.node:after{top:0;bottom:50%}
-.node{position:relative;margin:0 0 10px}
-.node>button,.node>div{display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:14px;align-items:center;width:100%;text-align:left;padding:8px 0;min-height:64px}
+.node{position:relative;margin:0 0 var(--stop-gap)}.path{--stop-gap:20px}
+.node>button,.node>div{display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:22px;align-items:center;width:100%;text-align:left;padding:10px 0;min-height:68px}
 .ring{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;font:600 15px var(--math);background:var(--desk);border:2px solid var(--line);color:var(--mute);position:relative;z-index:1}
-.node .tl{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:10px;row-gap:2px}
+.node .tl{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:14px;row-gap:2px}
 .node .t{font:600 19px/1.2 var(--math);text-wrap:balance}
 .node .sc{font:600 15px/1.2 var(--math);color:var(--mute);white-space:nowrap}
 .node .sc small{font-size:13px;color:var(--mute);font-weight:400}
