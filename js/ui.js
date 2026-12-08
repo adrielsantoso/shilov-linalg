@@ -264,7 +264,7 @@
     'The canonical form of the matrix of a linear operator', 'Bilinear and quadratic forms', 'Euclidean spaces', 'Unitary spaces',
     'Quadratic forms in Euclidean and unitary spaces', 'Finite-dimensional algebras and their representations'];
     const coverKinds = r => S.KINDS.filter(k => r.covers.includes(k.sec));
-  /* Prestige: the colour of all your stars, set by how many you have in the whole book. Slate at 0, gems at 100,
+  /* Prestige: the colour of all your stars, set by how many you have in the whole book. Stone at 0, gems at 100,
      200 and 400, then a step every 300 stars, the last of them Obsidian. Rainbow comes at the highest multiple of
      500 the whole book can reach (estimated from the chapters built so far, so the ladder grows as chapters are
      added), at least 300 above Obsidian. The gems go once round the colour wheel: coral red, yellow, green, ice
@@ -277,7 +277,7 @@
     for (let n = 700; n <= top - 300; n += 300) at.push(n);
     at.push(top);
     const last = at.length - 1;
-    const name = i => i === 0 ? 'Slate' : i === last ? 'Rainbow' : i === last - 1 ? 'Obsidian' : GEMS[i - 1] || 'Gem ' + i;
+    const name = i => i === 0 ? 'Stone' : i === last ? 'Rainbow' : i === last - 1 ? 'Obsidian' : GEMS[i - 1] || 'Gem ' + i;
     return at.map((n, i) => ({ name: name(i), at: n, id: name(i).toLowerCase().replace(/\s/g, '') }));
   }
   function prestige() {
