@@ -269,7 +269,7 @@
      500 the whole book can reach (estimated from the chapters built so far, so the ladder grows as chapters are
      added), at least 300 above Obsidian. The gems go once round the colour wheel: coral red, yellow, green, ice
      blue, deep blue, violet; then the dark Obsidian, and Rainbow, every colour at once. */
-  const GEMS = ['Topaz', 'Citrine', 'Jade', 'Diamond', 'Lapis', 'Amethyst'];
+  const GEMS = ['Topaz', 'Citrine', 'Jade', 'Diamond', 'Lapis', 'Tanzanite'];
   function prestiges() {
     const chapters = new Set(builtKinds().map(k => k.sec.split('.')[0])).size || 1;
     const book = S.mastery(state, builtKinds()).of / chapters * CHAPTERS.length;
@@ -630,15 +630,15 @@
     if (view === 'puzzle' && cur) {
       const k = cur.kind, sk = state.skills[k.id] || { stars: 0, run: 0 };
       const note = skillNote({ star: false, reset: false, stars: sk.stars, max: k.levels, run: sk.run, need: k.type === 'gen' ? S.NEED : 1 });
-      mine = `<div class="mine"><span class="stars">${starRow(k)}</span><span><b>${k.name}</b><br>${note}</span></div>`;
+      mine = `<div class="mine"><span class="stars"><span data-tier="${tier()}">${starRow(k)}</span></span><span><b>${k.name}</b><br>${note}</span></div>`;
     }
-    const ok = '<i class="t ok">✓</i>', miss = '<i class="t no">✗</i>', star = '<i class="t st">★</i>', to = '<i class="to">→</i>';
+    const ok = '<i class="t ok">✓</i>', miss = '<i class="t no">✗</i>', star = `<i class="t st" data-tier="${tier()}">★</i>`, to = '<i class="to">→</i>';
     const clean = ok.repeat(S.NEED), all = S.mastery(state, builtKinds());
     const frame = (pic, text) => `<div class="fr"><div class="pic" aria-hidden="true">${pic}</div><p>${text}</p></div>`;
     return `<div class="sheet help"><div class="in"><h3>How stars work</h3>${prestigeHTML()}${mine}
       ${frame(clean + to + star, `Solve a puzzle <b>right first time, without the Hint</b>, ${S.NEED === 2 ? 'twice' : S.NEED + ' times'} in a row: that’s a star.`)}
       ${frame(`<span class="g">${ok + miss + to}</span><span class="g">${clean + to + star}</span>`, 'A miss only restarts the count. <b>You never lose a star.</b>')}
-      ${frame('<span class="lad"><b>★</b><b>★</b><span>☆</span><span>☆</span></span>', 'Each star opens a harder level of that puzzle, up to four.')}
+      ${frame(`<span class="lad"><b><i data-tier="${tier()}">★</i></b><b><i data-tier="${tier()}">★</i></b><span>☆</span><span>☆</span></span>`, 'Each star opens a harder level of that puzzle, up to four.')}
       ${frame(`<span class="meter"><span style="width:${Math.max(all.pct, 3)}%"></span></span><b class="pct">${all.pct}%</b>`, `<b>Mastered</b> is the stars you have out of all there are: ${all.got} of ${all.of} so far.`)}
       <p class="foot">Concept, Proof and Boss puzzles take one clean solve. Earlier skills drop back in now and then, so they stick.</p>
       <div class="row"><button class="btn pri" data-act="closestars">Got it</button></div></div></div>`;
