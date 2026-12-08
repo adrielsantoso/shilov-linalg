@@ -14,7 +14,7 @@
    IDEA a printed page of Shilov laid on a dark desk and marked in red pen
    PICTURE the matrix board: paper cells, red circles, Shilov's negative-slope segments
    COLOUR deep navy desk, snowy white paper (#fefdfe), navy ink, coral red pen (#fd614b), azure navy (#3283be) for solved
-   TEXTURE a particle wave drifts on the desk behind the pages (js/fx.js)
+   TEXTURE two planes in space: two subspaces of ℝ³ as grids, meeting in a coral line, behind the pages (js/fx.js)
    TYPE STIX Two Text for maths and titles, Source Sans 3 for the interface
    LAYOUT a web app: top bar with the account at top right; pages in a main column and a side panel from 960px;
           in a run, the question beside a side dock. Phones get one column and a thumb dock. */
@@ -407,9 +407,10 @@ button.cell:hover{background:#0000000d}
 @media (max-width:380px){body{font-size:16px}.prompt .big,.big{font-size:23px}.key{height:42px}}
 /* phones: boxes keep a little less room inside, so their text keeps its width */
 @media (max-width:620px){.panel{padding:18px 20px}.pres{padding:16px 16px 14px}.sheet.help .mine{padding:12px 14px}.card{padding:20px}.stat{padding:16px}.opt{padding:13px 16px}}
-/* Texture: a particle wave on the desk, behind everything. Pages sit above it; in a puzzle run it fades right down. */
+/* Texture: two planes in space on the desk, behind everything. Pages sit above it; in a puzzle run it fades right down. */
 #fx{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;opacity:.75;transition:opacity .6s}
 #app{position:relative;z-index:1}
+@media (max-width:620px){#fx{opacity:.55}}
 body:has(.stage) #fx{opacity:.3}
 .top{background:color-mix(in srgb,#09101d 82%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 @media (prefers-reduced-motion:reduce){#fx{transition:none}}
@@ -418,11 +419,11 @@ body:has(.stage) #fx{opacity:.3}
 <body>
 <canvas id="fx" aria-hidden="true"></canvas>
 <div id="app"><p style="padding:40px 0;color:#a6b0c3">Loading the puzzles…</p></div>
-<script src="js/core.js?v=58"></script>
-<script src="js/content.js?v=58"></script>
-<script src="js/config.js?v=58"></script>
-<script src="js/cloud.js?v=58"></script>
-<script src="js/ui.js?v=58"></script>
-<script src="js/fx.js?v=58"></script>
+<script src="js/core.js?v=62"></script>
+<script src="js/content.js?v=62"></script>
+<script src="js/config.js?v=62"></script>
+<script src="js/cloud.js?v=62"></script>
+<script src="js/ui.js?v=62"></script>
+<script src="js/fx.js?v=62"></script>
 </body>
 </html>
