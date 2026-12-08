@@ -267,7 +267,14 @@
     const mc = /^([MA])(\d)(\d)$/.exec(f);
     if (mc) return `<i>${mc[1]}</i><sub>${mc[2]}${mc[3]}</sub>`;
     const m = /^x(\d)$/.exec(f);
-    return m ? `<i>x</i><sub>${m[1]}</sub>` : `<i>${esc(f)}</i>`;
+    if (m) return `<i>x</i><sub>${m[1]}</sub>`;
+    // Chapter 2: components ξ and η, coefficients α, β, γ, and any letter with a number, such as w₁ or k₂.
+    const greek = { al: 'α', be: 'β', ga: 'γ' }[f];
+    if (greek) return greek;
+    const g = /^([ch])(\d)$/.exec(f);
+    if (g) return `${g[1] === 'c' ? 'ξ' : 'η'}<sub>${g[2]}</sub>`;
+    const ld = /^([a-z])(\d)$/.exec(f);
+    return ld ? `<i>${ld[1]}</i><sub>${ld[2]}</sub>` : `<i>${esc(f)}</i>`;
   }
 
   // ---------- the board ----------
@@ -304,7 +311,7 @@
   /* Prestige: the colour of all your stars, set by how many you have in the whole book. A fixed ladder whose steps
      widen as it climbs. The gems go once round the colour wheel: deep red, coral red, yellow, green, ice blue, deep
      blue, violet; then Rainbow, every colour at once, at 2,000: about all the stars the whole book holds (Chapter 1's
-     198 × 11 chapters). Rainbow is the goal, so the stars in How stars work are drawn in it too. */
+     198 × 11 chapters). Built so far: 242 stars, Chapter 1's 198 and Chapter 2 Unit 1's 44. Rainbow is the goal, so the stars in How stars work are drawn in it too. */
   const LADDER = [['Stone', 0], ['Ruby', 100], ['Topaz', 200], ['Citrine', 400], ['Jade', 700], ['Diamond', 1000],
     ['Sapphire', 1300], ['Amethyst', 1600], ['Rainbow', 2000]];
   const prestiges = () => LADDER.map(([name, at]) => ({ name, at, id: name.toLowerCase() }));
@@ -375,7 +382,8 @@
     const dots = secs.map(s => `<i class="${done(s) ? 'd' : s === nextSec ? 'n' : ''}"></i>`).join('');
     // Two-line buttons: a small label, then the thing itself, so a long title wraps under its label.
     const go = nextSec ? `<button class="btn pri wide go" data-act="lesson" data-sec="${nextSec}"><small>Next</small><span>§${nextSec} ${lessonOf(nextSec).title}</span></button>`
-      : ns ? `<button class="btn pri wide go" data-act="review" data-id="${ns.review.id}"><small>Next</small><span>${ns.review.title}</span></button>` : '<p class="lvl">Chapter finished</p>';
+      : ns ? `<button class="btn pri wide go" data-act="review" data-id="${ns.review.id}"><small>Next</small><span>${ns.review.title}</span></button>`
+      : `<p class="lvl">${loose.length ? 'More Lessons are on the way' : 'Chapter finished'}</p>`;
     const m = S.mastery(store.state, chapterKinds(chap));
     return `<div class="scroll"><div class="wrap"><div class="cols">
       <header class="ph"><h1>${info.title}</h1><p class="sub">Shilov’s <i>Linear Algebra</i>${info.pages ? `, pages ${info.pages}` : `, Chapter ${chap}`}.</p></header>
@@ -698,11 +706,12 @@
   function pathHelpHTML() {
     const secs = S.chapterSecs(chap), ns = nextStep(), units = S.chapterReviews(chap).filter(r => r.type === 'unit'), whole = S.chapterReviews(chap).find(r => r.type === 'chapter');
     const why = () => {
-      if (!ns) return whole && done(whole.id) ? `Chapter ${chap} is finished. Play anything again to earn the stars you’re missing.` : '';
+      if (!ns) return whole && done(whole.id) ? `Chapter ${chap} is finished. Play anything again to earn the stars you’re missing.` : whole ? '' : 'More Lessons are on the way. Play anything again to earn the stars you’re missing.';
       if (ns.review) return ns.review.type === 'chapter' ? `Finish it to finish Chapter ${chap}.`
-        : `Finish it to open ${secs[secs.indexOf(ns.review.after) + 1] ? 'Unit ' + (ns.review.unit + 1) + ', starting with §' + secs[secs.indexOf(ns.review.after) + 1] : 'the Chapter review'}.`;
+        : secs[secs.indexOf(ns.review.after) + 1] ? `Finish it to open Unit ${ns.review.unit + 1}, starting with §${secs[secs.indexOf(ns.review.after) + 1]}.`
+        : whole ? 'Finish it to open the Chapter review.' : 'Finish it to finish every Lesson built so far.';
       const sec = ns.lesson.sec, after = secs[secs.indexOf(sec) + 1], r = unitReviewAfter(sec);
-      return r ? `Finish it to open the Unit ${r.unit} review.` : after ? `Finish it to open §${after}.` : 'Finish it to open the Chapter review.';
+      return r ? `Finish it to open the Unit ${r.unit} review.` : after ? `Finish it to open §${after}.` : whole ? 'Finish it to open the Chapter review.' : '';
     };
     const nextLine = ns ? `<b>${ns.lesson ? `§${ns.lesson.sec} ${ns.lesson.title}` : ns.review.title}</b><span>${why()}</span>` : `<b>Nothing locked</b><span>${why()}</span>`;
     const tag = st => `<span class="ps ${st}">${{ done: 'Done', next: 'Next', open: 'Open', locked: 'Locked' }[st]}</span>`;

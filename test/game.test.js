@@ -526,8 +526,10 @@ test('the units split each chapter: each open Lesson is in exactly one Unit revi
       assert.equal(r.unit, i + 1, `${r.id}: units are numbered from 1 in each chapter`);
       assert.ok(r.name, `${r.id} has a name`);
     });
-    const chap = mine.filter(r => r.type === 'chapter');
-    assert.equal(chap.length, 1, `Chapter ${c.ch} has one Chapter review`);
+    // A Chapter review comes once every Lesson of the chapter is built.
+    const chap = mine.filter(r => r.type === 'chapter'), whole = !S.LESSONS.some(l => l.later && S.chapterOf(l.sec) === c.ch);
+    assert.equal(chap.length, whole ? 1 : 0, `Chapter ${c.ch} has ${whole ? 'one Chapter review' : 'no Chapter review yet'}`);
+    if (!whole) continue;
     assert.deepEqual(chap[0].covers, open, 'the Chapter review covers the whole chapter');
     assert.equal(chap[0].needs, units[units.length - 1].id, 'the Chapter review opens after the last Unit review');
   }
@@ -577,7 +579,7 @@ test('units regrouped again: §1.8 joins Unit 3, and a chapter finished on any o
   for (const l of S.LESSONS) old.lessons[l.sec] = { done: true, runs: 1 };
   for (const id of ['R1', 'R2', 'R3', 'R5', 'R4']) old.lessons[id] = { done: true, runs: 1 };
   const now = S.migrate(JSON.parse(JSON.stringify(old)));
-  for (const r of S.REVIEWS) assert.ok(now.lessons[r.id] && now.lessons[r.id].done, r.id + ' counts as done');
+  for (const r of S.chapterReviews(1)) assert.ok(now.lessons[r.id] && now.lessons[r.id].done, r.id + ' counts as done');
   for (const id of ['R1', 'R2', 'R3', 'R5']) assert.deepEqual(now.lessons[id], old.lessons[id], id + ' is kept as it was');
   // A player who had finished the old Unit 3 review and was about to start §1.8.
   const mid = S.freshState();
@@ -625,4 +627,126 @@ test('whole-number Final answers still match, typed plainly or as a fraction', (
 test('a Final answer that isn’t a whole number or fraction never matches', () => {
   for (const [typed, expected] of [['', 0], ['/4', 0], ['3/', 3], ['1/2/3', S.fr(1, 2)], ['1/0', S.fr(1, 0)], ['0/0', 0], ['1.5', S.fr(3, 2)], ['abc', 0], ['−', 0]])
     assert.equal(S.sameAnswer(typed, expected), false, `${typed} should not match`);
+});
+
+// ---------- Chapter 2 ----------
+const lc = (cs, vs) => vs[0].map((_, i) => cs.reduce((s, c, j) => s + c * vs[j][i], 0));
+const each2 = (id, fn) => { const k = S.byId[id]; for (let l = 0; l < k.levels; l++) for (let s = 1; s <= 400; s++) fn(S.make(id, l, s * 7919 + l), l, s); };
+// For a find-the-value puzzle: the right values pass, and no other whole number from −30 to 30 does.
+function onlyThese(p, good, ok) {
+  for (let v = -30; v <= 30; v++) assert.equal(ok(v), good.includes(v), `${p.kindId} level ${p.level}: k = ${v}`);
+  if (good.length === 2) {
+    assert.ok(p.check([good[1], good[0]]).ok, 'two answers in either order');
+    assert.ok(!p.check([good[0], good[0]]).ok && /There is a second/.test(p.check([good[0], good[0]]).why), 'a value typed twice is told there is a second');
+  } else for (const v of [good[0] + 1, good[0] - 1]) assert.ok(!p.check([v]).ok && p.check([v]).why, 'a wrong value is told what it gives');
+}
+// No give-away answers: a single value is never 0, and vectors are rarely all small.
+function spread(id, level, pick, most = 0.25) {
+  const seen = new Map();
+  for (let s = 1; s <= 400; s++) { const v = JSON.stringify(pick(S.make(id, level, s * 7919 + level))); seen.set(v, (seen.get(v) || 0) + 1); }
+  const top = Math.max(...seen.values());
+  assert.ok(top <= 400 * most, `${id} level ${level}: one answer comes up ${top} times in 400`);
+  return seen;
+}
+
+test('§2.1: combinations, polynomials and the zero vector match an independent calculation', () => {
+  each2('vec-combo', (p, l) => {
+    if (l < 2) assert.deepEqual(p.solution, lc(p.data.cs, p.data.vs));
+    else assert.deepEqual(lc([p.data.al, 1], [p.solution, p.data.y]), p.data.z, 'α·x + y = z');
+  });
+  each2('poly-combo', (p, l) => {
+    if (l < 2) return assert.deepEqual(p.solution, lc(p.data.cs, p.data.ps));
+    const { p: a, q: b, j } = p.data;
+    assert.notEqual(p.solution[0], 0);
+    onlyThese(p, p.solution, v => a[j] + v * b[j] === 0);
+  });
+  each2('space-or-not', (p, l) => {
+    if (l < 2) {
+      assert.ok(p.data.sets.some(x => x.f) && p.data.sets.some(x => !x.f), 'a mix of spaces and non-spaces');
+      return;
+    }
+    const [a, b, c] = p.data.right; // the zero vector is in the set exactly when the right side is 0
+    assert.ok(p.solution.every(v => v !== 0));
+    onlyThese(p, p.solution, v => a + b * v + c * v * v === 0);
+  });
+  for (let l = 0; l < 3; l++) spread('vec-combo', l, p => p.solution);
+  spread('poly-combo', 2, p => p.solution);
+});
+
+test('§2.2: dependence answers match ranks by elimination, and each k is the only one', () => {
+  each2('dep-k', (p, l) => {
+    if (l === 0) {
+      const { x, m, j } = p.data, at = v => [x, x.map((u, i) => (i === j ? v : m * u))];
+      assert.notEqual(p.solution[0], 0);
+      return onlyThese(p, p.solution, v => O.bigRank(at(v)) < 2);
+    }
+    const { M, cellsK } = p.data, at = v => M.map((r, a) => r.map((x, b) => (cellsK.some(([q, c]) => q === a && c === b) ? v : x)));
+    assert.ok(p.solution.every(v => v !== 0));
+    onlyThese(p, p.solution, v => O.bigRank(at(v)) < 3);
+  });
+  each2('find-relation', (p, l) => {
+    assert.deepEqual(lc(p.solution, p.data.vs), p.data.z);
+    assert.equal(O.bigRank(p.data.vs), p.data.vs.length, 'the coefficients are the only ones');
+    if (l === 2) assert.equal(Math.abs(O.bareissDet(p.data.vs)), 1);
+  });
+  each2('dep-or-not-2', (p, l) => {
+    if (l < 2) return assert.equal(p.solution === 0, O.bigRank(p.data.M) < p.data.M.length);
+    p.data.sets.forEach((x, i) => assert.equal(p.solution.includes(i), O.bigRank(x.vs) < x.vs.length, 'a quick sign tells the truth'));
+  });
+  for (let l = 0; l < 3; l++) spread('dep-k', l, p => p.solution);
+  for (let l = 0; l < 2; l++) { const yes = [...Array(400)].filter((_, s) => S.make('dep-or-not-2', l, s * 7919 + l + 7919).solution === 0).length; assert.ok(yes > 120 && yes < 280, `dep-or-not-2 level ${l}: ${yes} of 400 dependent`); }
+  for (let s = 1; s <= 50; s++) {
+    const p = S.make('b22-poly-dep', 0, s), { a, b } = p.data;
+    onlyThese(p, p.solution, v => O.bareissDet([[a, 1, 0], [0, 1, b], [v, 0, 1]]) === 0);
+  }
+});
+
+test('§2.3: components rebuild the vector, new bases are real bases, and spans have the right dimension', () => {
+  each2('components', (p, l) => {
+    if (p.data.kind === 'poly') { // p = ξ₁ + ξ₂(x − a) + ξ₃(x − a)²: compare values at four points
+      const [c1, c2, c3] = p.solution, { a, p: q } = p.data;
+      for (const x of [-2, 0, 1, 3]) assert.equal(c1 + c2 * (x - a) + c3 * (x - a) ** 2, q[0] + q[1] * x + q[2] * x * x);
+      return;
+    }
+    const B = p.data.B;
+    assert.notEqual(O.bareissDet(B), 0, 'a basis');
+    if (l === 0) assert.deepEqual(p.solution, lc(p.data.c, B)); else assert.deepEqual(lc(p.solution, B), p.data.x);
+    if (l === 2) B.forEach((r, i) => r.forEach((v, j) => assert.ok(j > i || v === (i === j ? 1 : 0), 'triangular, with 1s down the diagonal')));
+  });
+  each2('new-basis', (p, l) => {
+    const { U, x } = p.data;
+    assert.notEqual(O.bareissDet(U), 0, 'the new vectors are a basis');
+    assert.deepEqual(U.map(r => r.reduce((s, v, j) => s + v * p.solution[j], 0)), x);
+    if (l === 2) U.forEach((r, i) => r.forEach((v, j) => assert.ok(j > i || v === (i === j ? 1 : 0), 'each new vector adds old ones only from later on')));
+  });
+  each2('dim-span', (p, l) => {
+    if (l < 2) return assert.equal(p.solution[0], O.bigRank(p.data.M));
+    const { M, i, j } = p.data;
+    assert.notEqual(p.solution[0], 0);
+    onlyThese(p, p.solution, v => O.bigRank(M.map((r, a) => r.map((x, b) => (a === i && b === j ? v : x)))) === 2);
+  });
+  for (let s = 1; s <= 50; s++) {
+    const p = S.make('b23-basis', 0, s);
+    assert.equal(p.solution[0], O.bareissDet(p.data.B));
+    assert.deepEqual(lc(p.solution.slice(1), p.data.B), p.data.x);
+  }
+  for (let l = 0; l < 3; l++) spread('new-basis', l, p => p.solution);
+  for (let l = 0; l < 2; l++) assert.ok(spread('dim-span', l, p => p.solution, 0.4).size >= 3, 'dimensions vary');
+});
+
+test('Chapter 2’s Unit 1 holds 44 stars', () => {
+  const u1 = S.KINDS.filter(k => ['2.1', '2.2', '2.3'].includes(k.sec));
+  assert.equal(u1.reduce((n, k) => n + k.levels, 0), 44);
+  assert.equal(S.KINDS.reduce((n, k) => n + k.levels, 0), 242, 'the total in the comment above LADDER in js/ui.js');
+});
+
+test('Chapter 2’s cards, prompts, walkthroughs and wrong-answer notes never show NaN or undefined', () => {
+  const bad = /NaN|undefined|\[object/;
+  for (const l of S.LESSONS.filter(l => S.chapterOf(l.sec) === 2)) for (const c of l.cards) assert.ok(!bad.test(c.title + c.html), `§${l.sec} card ${c.title}`);
+  for (const k of S.KINDS.filter(k => S.chapterOf(k.sec) === 2)) for (let l = 0; l < k.levels; l++) for (let s = 1; s <= 100; s++) {
+    const p = S.make(k.id, l, s), text = [p.prompt, p.hint, p.answerHTML, ...(p.input.options || []), ...p.walk(p.solution).map(w => w.html)];
+    if (p.input.type === 'keypad') for (const d of [1, -1]) text.push(p.check(p.solution.map(v => v + d)).why);
+    if (p.input.type === 'choice' && !p.input.multi) p.input.options.forEach((_, i) => text.push(p.check(i).why));
+    for (const x of text) assert.ok(!bad.test(String(x)), `${k.id} level ${l} seed ${s}: ${x}`);
+  }
 });
