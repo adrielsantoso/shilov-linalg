@@ -621,7 +621,7 @@
     const pct = n ? Math.round((p.got - p.now.at) / (n.at - p.now.at) * 100) : 100;
     const ladder = p.list.map((x, i) => `<span class="${i === p.i ? 'on' : i < p.i ? 'past' : ''}" title="${x.name}, ${x.at} stars"><b data-tier="${x.id}">★</b><small><i class="long">${x.at}</i><i class="short">${x.at >= 1000 ? x.at / 1000 + 'k' : x.at}</i></small></span>`).join('');
     return `<div class="pres"><div class="pnow"><b class="big" data-tier="${p.now.id}">★ ${p.got}</b><span><b>${p.now.name}</b> prestige</span></div>
-      ${n ? `<p>Next prestige: <b data-tier="${n.id}">${n.name}</b> at ${n.at} ★, <b>${n.at - p.got}</b> to go.</p><span class="meter"><span style="width:${Math.max(pct, 3)}%"></span></span>` : '<p>The top prestige. Every star in the book is yours.</p>'}
+      ${n ? `<p>Next prestige: <b data-tier="${n.id}">${n.name}</b> at ${n.at} ★, ${n.at - p.got} to go.</p><span class="meter"><span style="width:${Math.max(pct, 3)}%"></span></span>` : '<p>The top prestige. Every star in the book is yours.</p>'}
       <div class="ladder" aria-hidden="true">${ladder}</div></div>`;
   }
   // How stars work: four small pictures, each with one sentence, instead of paragraphs of rules.
@@ -632,13 +632,13 @@
       const note = skillNote({ star: false, reset: false, stars: sk.stars, max: k.levels, run: sk.run, need: k.type === 'gen' ? S.NEED : 1 });
       mine = `<div class="mine"><span class="stars"><span data-tier="${tier()}">${starRow(k)}</span></span><span><b>${k.name}</b><br>${note}</span></div>`;
     }
-    const ok = '<i class="t ok">✓</i>', miss = '<i class="t no">✗</i>', star = `<i class="t st" data-tier="${tier()}">★</i>`, to = '<i class="to">→</i>';
+    const ok = '<i class="t ok">✓</i>', miss = '<i class="t no">✗</i>', star = '<i class="t st" data-tier="topaz">★</i>', to = '<i class="to">→</i>';
     const clean = ok.repeat(S.NEED), all = S.mastery(state, builtKinds());
     const frame = (pic, text) => `<div class="fr"><div class="pic" aria-hidden="true">${pic}</div><p>${text}</p></div>`;
     return `<div class="sheet help"><div class="in"><h3>How stars work</h3>${prestigeHTML()}${mine}
       ${frame(clean + to + star, `Solve a puzzle <b>right first time, without the Hint</b>, ${S.NEED === 2 ? 'twice' : S.NEED + ' times'} in a row: that’s a star.`)}
       ${frame(`<span class="g">${ok + miss + to}</span><span class="g">${clean + to + star}</span>`, 'A miss only restarts the count. <b>You never lose a star.</b>')}
-      ${frame(`<span class="lad"><b><i data-tier="${tier()}">★</i></b><b><i data-tier="${tier()}">★</i></b><span>☆</span><span>☆</span></span>`, 'Each star opens a harder level of that puzzle, up to four.')}
+      ${frame('<span class="lad"><b><i data-tier="topaz">★</i></b><b><i data-tier="topaz">★</i></b><span>☆</span><span>☆</span></span>', 'Each star opens a harder level of that puzzle, up to four.')}
       ${frame(`<span class="meter"><span style="width:${Math.max(all.pct, 3)}%"></span></span><b class="pct">${all.pct}%</b>`, `<b>Mastered</b> is the stars you have out of all there are: ${all.got} of ${all.of} so far.`)}
       <p class="foot">Concept, Proof and Boss puzzles take one clean solve. Earlier skills drop back in now and then, so they stick.</p>
       <div class="row"><button class="btn pri" data-act="closestars">Got it</button></div></div></div>`;
