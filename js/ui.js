@@ -135,10 +135,10 @@
   function meHTML() {
     if (!cloud) return inClaude ? '' : notice ? `<span class="note">${esc(notice)}</span>` : '';
     // One button: Google makes the account on the first sign-in, so there is no separate sign-up.
-    if (!cloud.user) return `<button class="gbtn" data-act="signin" title="Sign in">${G}<span class="long">Continue with Google</span><span class="short">Sign in</span></button>`;
+    if (!cloud.user) return `<button class="gbtn" data-act="signin" aria-label="Continue with Google">${G}<span class="long">Continue with Google</span><span class="short">Sign in</span></button>`;
     const nm = cloud.name(), st = notice ? 'note' : cloud.status === 'saving' ? 'saving' : cloud.status === 'error' ? 'err' : cloud.status === 'newer' ? 'newer' : 'ok';
     const sync = notice || { saving: 'Saving…', err: 'Offline. Progress is safe in this browser and saves when you’re back.', newer: 'A newer version saved to your account. Reload the page to update.', ok: 'Progress saved to your account', note: '' }[st];
-    return `<button class="avbtn" data-act="menu" aria-haspopup="menu" aria-expanded="${menu}" aria-label="Profile, ${esc(nm)}" title="Profile"><span class="av" data-bg="${tier()}">${esc(initials(nm))}</span><span class="nm">${esc(nm.split(' ')[0])}</span>${CARET}</button>
+    return `<button class="avbtn" data-act="menu" aria-haspopup="menu" aria-expanded="${menu}" aria-label="Profile, ${esc(nm)}"><span class="av" data-bg="${tier()}">${esc(initials(nm))}</span><span class="nm">${esc(nm.split(' ')[0])}</span>${CARET}</button>
       ${menu ? `<div class="menu" role="menu"><div class="who"><span class="av" data-bg="${tier()}">${esc(initials(nm))}</span><span><b>${esc(nm)}</b><small>${esc(cloud.email())}</small></span></div>
         <p class="sync ${st === 'newer' ? 'err' : st}">${esc(sync)}</p><hr>
         <button role="menuitem" data-act="account">Account and security</button>
@@ -148,9 +148,9 @@
   function topHTML() {
     const crumb = { chapter: 'Chapter 1', backup: 'Backup', account: 'Account' }[view], p = prestige();
     return `<header class="top"><div class="topin"><div class="tside">
-      <button class="brand" data-act="home" aria-label="Home" title="Home"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.6" class="on"/><rect x="12.5" y="4" width="7" height="7" rx="1.6"/><rect x="21" y="4" width="7" height="7" rx="1.6"/><rect x="4" y="12.5" width="7" height="7" rx="1.6"/><rect x="12.5" y="12.5" width="7" height="7" rx="1.6" class="on"/><rect x="21" y="12.5" width="7" height="7" rx="1.6"/><rect x="4" y="21" width="7" height="7" rx="1.6"/><rect x="12.5" y="21" width="7" height="7" rx="1.6"/><rect x="21" y="21" width="7" height="7" rx="1.6" class="on"/></svg></button>
-      ${crumb ? `<span class="crumb" aria-hidden="true">›</span><span class="crumb">${crumb}</span>` : ''}</div><span class="name">Shilov Puzzles</span><div class="tside end">
-      <button class="pill" data-act="stars" aria-haspopup="dialog" aria-label="${p.got} stars, ${p.now.name} prestige. How stars work" title="Stars"><b data-tier="${p.now.id}"><i>★</i>${p.got}</b><span>${p.now.name}</span>${CARET}</button>
+      <span class="brand"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.6" class="on"/><rect x="12.5" y="4" width="7" height="7" rx="1.6"/><rect x="21" y="4" width="7" height="7" rx="1.6"/><rect x="4" y="12.5" width="7" height="7" rx="1.6"/><rect x="12.5" y="12.5" width="7" height="7" rx="1.6" class="on"/><rect x="21" y="12.5" width="7" height="7" rx="1.6"/><rect x="4" y="21" width="7" height="7" rx="1.6"/><rect x="12.5" y="21" width="7" height="7" rx="1.6"/><rect x="21" y="21" width="7" height="7" rx="1.6" class="on"/></svg></span>
+      ${crumb ? `<span class="crumb" aria-hidden="true">›</span><span class="crumb">${crumb}</span>` : ''}</div><button class="name" data-act="home" aria-label="Shilov Puzzles, home">Shilov Puzzles</button><div class="tside end">
+      <button class="pill" data-act="stars" aria-haspopup="dialog" aria-label="${p.got} stars, ${p.now.name} prestige. How stars work"><b data-tier="${p.now.id}"><i>★</i>${p.got}</b><span>${p.now.name}</span>${CARET}</button>
       <div class="me" id="me">${meHTML()}</div></div></div></header>${warnHTML()}`;
   }
   // Two-step sign-in, at the door: Google said yes; now the code from the authenticator app.

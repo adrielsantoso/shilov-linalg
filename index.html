@@ -44,8 +44,8 @@ h1.pt{font-size:clamp(32px,6vw,42px);margin:0 0 16px}
 .logo{width:28px;height:28px;flex:none;fill:var(--line)}.logo .on{fill:var(--pen2)}
 .crumb{color:var(--mute);font-size:15px;white-space:nowrap}
 /* The top bar is three columns: the logo and trail, the game's name in the exact centre, then the buttons. */
-.tside{display:flex;align-items:center;gap:10px}.tside.end{grid-column:3;justify-content:flex-end}
-.top .name{font:600 20px/1 var(--math);letter-spacing:-.01em;color:var(--ink);white-space:nowrap}
+.tside{display:flex;align-items:center;gap:10px;min-width:max-content}.tside.end{grid-column:3;justify-content:flex-end}.tside>*{flex:none}
+.top .name{font:600 20px/1 var(--math);letter-spacing:-.01em;color:var(--ink);white-space:nowrap;padding:6px 8px;border-radius:8px;transition:text-shadow .15s}
 .pill{display:flex;align-items:center;gap:10px;height:42px;padding:0 16px 0 14px;border:1px solid var(--line);border-radius:21px;font:600 15px var(--ui);color:var(--mute);white-space:nowrap}
 .pill b{font:600 15px/1 var(--ui);display:flex;align-items:center;gap:5px}.pill b i{font:normal 17px/1 var(--math)}.pill span{color:var(--ink)}
 .pill:hover,.avbtn:hover{border-color:var(--mute)}
@@ -67,7 +67,9 @@ h1.pt{font-size:clamp(32px,6vw,42px);margin:0 0 16px}
 .menu hr{border:0;border-top:1px solid var(--line);margin:6px 0}
 .menu [role=menuitem]{display:block;width:100%;text-align:left;padding:11px 12px;border-radius:8px;font-size:15px}
 .menu [role=menuitem]:hover,.menu [role=menuitem]:focus-visible{background:var(--line)}
-@media (max-width:620px){.crumb,.top .name,.avbtn .nm,.pill span{display:none}.gbtn .long{display:none}.gbtn .short{display:inline}.topin{height:56px}}
+@media (max-width:620px){.crumb,.avbtn .nm,.pill span{display:none}.top .name{font-size:16px;padding:6px 2px}.topin,.tside{gap:6px}.gbtn .long{display:none}.gbtn .short{display:inline}.topin{height:56px}}
+/* The narrowest phones: Google's button is its G alone, so the name fits in the bar. */
+@media (max-width:420px){.gbtn .short{display:none}.gbtn{padding:0;width:40px;justify-content:center}}
 
 /* pages: a heading, a main column and a side panel */
 .cols{display:grid;gap:14px;grid-template-areas:"ph" "side" "main"}
@@ -464,19 +466,21 @@ button.cell:hover{background:#0000000d}
 .pres,.sheet.help .mine{border-color:transparent;background:color-mix(in srgb,var(--line) 40%,transparent)}
 .btn,.pill,.avbtn,.opt,.key,.x,.seg,.kstep,.lines button,.pool button{border:2px solid var(--line)}
 .placed button{border-width:2px}
-.btn.pri{border-color:var(--pen)}
-/* The logo is the home button: no frame round it; on hover its coral diagonal brightens and glows. */
-.brand{padding:2px;border-radius:8px}.brand .logo{width:40px;height:40px;overflow:visible}.brand .logo rect{transition:fill .15s,filter .15s}
+.btn.pri{border-color:var(--pen)}.btn.pri.go{transition:background-color .15s,border-color .15s,box-shadow .15s}
+/* The logo is a mark, not a button: the game's name in the centre of the bar goes home. */
+.brand{display:flex}.brand .logo{width:40px;height:40px}
 .node>button .st{color:var(--mute)}.node.next>button .st,.node.go>button .st{color:var(--pen2);font-weight:600}
 .node.later .ring,.node.locked .ring{border-color:transparent;background:var(--desk2)}
 .ring,.btn,.pill,.avbtn,.gbtn,.opt,.key,.x,.seg,.kstep,.lines button,.placed button,.pool button{transition:border-color .15s,box-shadow .15s}
 @media (hover:hover){
-  .brand:hover .logo .on{fill:var(--or2);filter:drop-shadow(0 0 2px var(--or3)) drop-shadow(0 0 5px color-mix(in srgb,var(--or3) 70%,transparent))}
+  .top .name:hover{text-shadow:0 0 10px color-mix(in srgb,var(--ink) 55%,transparent)}
+  /* The Next button glows on hover, like a lit coral square, in place of the outline ring. */
+  .btn.pri.go:hover{border-color:var(--pen);background:color-mix(in srgb,var(--pen) 82%,var(--or2));box-shadow:0 0 12px color-mix(in srgb,var(--or3) 60%,transparent),0 0 28px color-mix(in srgb,var(--or3) 35%,transparent)}
   .btn:not(:disabled):hover,.pill:hover,.avbtn:hover,.gbtn:hover,.opt:hover,.key:hover,.x:hover,.seg:hover,.kstep:hover,
   .lines button:hover,.placed button:hover,.pool button:hover,.node>button:hover .ring{border-color:var(--glow);box-shadow:0 0 0 4px color-mix(in srgb,var(--glow) 20%,transparent),0 0 16px color-mix(in srgb,var(--glow) 35%,transparent)}
   .bar .r:hover{text-decoration:underline}
 }
-@media (prefers-reduced-motion:reduce){.ring,.btn,.pill,.avbtn,.gbtn,.opt,.key,.x,.seg,.kstep,.brand .logo rect,.lines button,.placed button,.pool button{transition:none}}
+@media (prefers-reduced-motion:reduce){.ring,.btn,.pill,.avbtn,.gbtn,.opt,.key,.x,.seg,.kstep,.lines button,.placed button,.pool button,.top .name{transition:none}}
 @media (max-width:380px){body{font-size:16px}.prompt .big,.big{font-size:23px}.key{height:42px}}
 /* phones: boxes keep a little less room inside, so their text keeps its width */
 @media (max-width:620px){.panel{padding:20px 22px}.pres{padding:16px 16px 14px}.sheet.help .mine{padding:12px 14px}.card{padding:20px}.stat{padding:16px}.opt{padding:13px 16px}}
@@ -513,7 +517,7 @@ body:has(#app[data-view]:not([data-view=home])) #fx{opacity:0}
 <script src="js/cloud.js?v=107"></script>
 <script src="js/store.js?v=105"></script>
 <script src="js/route.js?v=109"></script>
-<script src="js/ui.js?v=120"></script>
+<script src="js/ui.js?v=121"></script>
 <script src="js/fx.js?v=106"></script>
 </body>
 </html>
