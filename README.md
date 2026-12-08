@@ -22,7 +22,7 @@ The home screen lists all eleven chapters. Each one opens when its Path is built
 | 10 | Quadratic forms in Euclidean and unitary spaces | Not built yet |
 | 11 | Finite-dimensional algebras and their representations | Not built yet |
 
-A new chapter follows the same pattern as Chapter 1. Its Lessons and puzzle kinds go in `js/content.js`, each puzzle's answer is checked against `test/oracle.js`, and its Path takes Unit reviews and a Chapter review.
+A new chapter follows the same pattern as Chapter 1. Its Lessons (sections N.1, N.2, …) and puzzle kinds go in `js/content.js`, each puzzle's answer is checked against `test/oracle.js`, and its Path takes Unit reviews and a Chapter review, each marked with the chapter (`ch: N`) and numbered from Unit 1. The chapter opens on the home screen, at `#/chapter/N`, as soon as it has a Lesson; nothing else in `js/ui.js` or `js/route.js` changes.
 
 ## Run it
 

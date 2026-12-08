@@ -515,15 +515,36 @@ test('a Review run draws from every section it covers, only those, and ends on a
   }
 });
 
-test('the units split the chapter: each open Lesson is in exactly one Unit review, which follows its last Lesson', () => {
-  const open = S.LESSONS.filter(l => !l.later).map(l => l.sec), units = S.REVIEWS.filter(r => r.type === 'unit');
-  assert.deepEqual(units.flatMap(r => r.covers), open, 'units cover the Lessons once each, in order');
-  for (const r of units) assert.equal(r.after, r.covers[r.covers.length - 1], r.id);
-  const chap = S.REVIEWS.filter(r => r.type === 'chapter');
-  assert.equal(chap.length, 1);
-  assert.deepEqual(chap[0].covers, open, 'the Chapter review covers the whole chapter');
-  assert.equal(chap[0].needs, units[units.length - 1].id, 'the Chapter review opens after the last Unit review');
+test('the units split each chapter: each open Lesson is in exactly one Unit review, which follows its last Lesson', () => {
+  const built = S.CHAPTERS.filter(c => S.chapterSecs(c.ch).length);
+  assert.ok(built.some(c => c.ch === 1), 'Chapter 1 is built');
+  for (const c of built) {
+    const open = S.chapterSecs(c.ch), mine = S.chapterReviews(c.ch), units = mine.filter(r => r.type === 'unit');
+    assert.deepEqual(units.flatMap(r => r.covers), open, `Chapter ${c.ch}: units cover its Lessons once each, in order`);
+    units.forEach((r, i) => {
+      assert.equal(r.after, r.covers[r.covers.length - 1], r.id);
+      assert.equal(r.unit, i + 1, `${r.id}: units are numbered from 1 in each chapter`);
+      assert.ok(r.name, `${r.id} has a name`);
+    });
+    const chap = mine.filter(r => r.type === 'chapter');
+    assert.equal(chap.length, 1, `Chapter ${c.ch} has one Chapter review`);
+    assert.deepEqual(chap[0].covers, open, 'the Chapter review covers the whole chapter');
+    assert.equal(chap[0].needs, units[units.length - 1].id, 'the Chapter review opens after the last Unit review');
+  }
+  for (const r of S.REVIEWS) {
+    assert.ok(S.CHAPTERS.some(c => c.ch === r.ch), `${r.id} names its chapter`);
+    for (const sec of r.covers) assert.equal(S.chapterOf(sec), r.ch, `${r.id} covers §${sec}, outside Chapter ${r.ch}`);
+  }
   assert.equal(new Set(S.REVIEWS.map(r => r.id)).size, S.REVIEWS.length, 'review ids are unique');
+  // A retired id is carried over by S.migrate to the review that replaced it, so reusing one would give away credit.
+  for (const id in S.REGROUPED) assert.ok(!S.REVIEWS.some(r => r.id === id), `${id} is retired`);
+});
+
+test('the book lists its chapters in order, and a chapter opens once it has Lessons', () => {
+  assert.deepEqual(S.CHAPTERS.slice(0, 11).map(c => c.ch), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+  assert.deepEqual(S.chapterSecs(1), ['1.1', '1.2', '1.3', '1.4', '1.5', '1.6', '1.7', '1.8', '1.9']);
+  for (const l of S.LESSONS) assert.ok(S.CHAPTERS.some(c => c.ch === S.chapterOf(l.sec)), `§${l.sec} is in a chapter of the book`);
+  for (const c of S.CHAPTERS) if (!S.chapterSecs(c.ch).length) assert.equal(S.chapterReviews(c.ch).length, 0, `Chapter ${c.ch} has reviews but no Lessons`);
 });
 
 test('units regrouped: an old save keeps every finished review, gains credit for the new units, and still merges', () => {

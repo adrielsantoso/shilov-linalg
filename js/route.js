@@ -8,7 +8,7 @@
 
   /* The pages and their addresses. The book's address is the site's own, with no #fragment.
        book            (none)                     Backup          #/backup
-       Chapter 1 path  #/chapter/1                Account         #/account
+       a chapter's path  #/chapter/1            Account         #/account
        a Lesson's cards     #/lesson/1.2, then #/lesson/1.2/card/3 for its third card
        a run of puzzles     #/lesson/1.2/play, #/review/R6, #/practice, #/mistakes, #/try/det2
        a run's summary      #/lesson/1.2/done, #/review/R6/done, #/practice/done, #/mistakes/done, #/try/det2/done
@@ -82,7 +82,7 @@
     if (!p) return home;
     switch (p.page) {
       case 'home': case 'backup': return { page: p.page };
-      case 'chapter': return p.ch === 1 ? p : home;
+      case 'chapter': return S.chapterSecs(p.ch).length ? p : home; // a chapter opens once it has Lessons
       case 'account': return f.account === 'in' ? p : f.account === 'wait' ? { page: 'account', wait: true } : home;
       case 'cards': { const n = f.cards(p.sec); return n ? { page: 'cards', sec: p.sec, card: Math.min(p.card, n) } : home; }
       case 'run': case 'done': {

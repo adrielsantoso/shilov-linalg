@@ -324,6 +324,6 @@
     fr, F, sameAnswer, rank, classify, satisfies, gcd, rowMove,
     dayKey, addDays, daysBetween, NEED,
     SAVE_V, newerSave, freshState, wakeUp, migrate, stars, mastered, mastery, chooseLevel, dueMistakes, record, COMEBACK,
-    planRun, fillSlot, newer, validState, mergeStates, sameProgress
+    REGROUPED, planRun, fillSlot, newer, validState, mergeStates, sameProgress
   });
 })(typeof globalThis !== 'undefined' ? globalThis : this);

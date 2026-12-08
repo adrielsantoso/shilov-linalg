@@ -2667,14 +2667,36 @@
      of their own: what you earn in one counts toward the Lessons it draws from. Ids are not in path order: each regroup gave new ids. */
   /* Ids are kept in saves, so a unit whose sections change gets a new id; S.migrate carries finished reviews across.
      R1 (§1.1–§1.3) and R2 (§1.4–§1.5) became R6 and R7; R3 (§1.6–§1.7) and R5 (§1.8–§1.9) became R8 and R9.
-     A unit usually holds two or three Lessons; §1.9 stands alone because Laplace's theorem belongs with computing. */
+     A unit usually holds two or three Lessons; §1.9 stands alone because Laplace's theorem belongs with computing.
+     Each review belongs to one chapter (ch) and covers only that chapter's sections. Unit numbers start again at 1
+     in each chapter. A new review never takes a retired id (R1, R2, R3, R5: S.migrate maps them) or one in use. */
   const REVIEWS = [
-    { id: 'R6', type: 'unit', unit: 1, name: 'Setting up', after: '1.2', title: 'Unit review: §1.1–§1.2', covers: ['1.1', '1.2'] },
-    { id: 'R7', type: 'unit', unit: 2, name: 'Building a determinant', after: '1.5', title: 'Unit review: §1.3–§1.5', covers: ['1.3', '1.4', '1.5'] },
-    { id: 'R8', type: 'unit', unit: 3, name: 'Solving systems', after: '1.8', title: 'Unit review: §1.6–§1.8', covers: ['1.6', '1.7', '1.8'] },
-    { id: 'R9', type: 'unit', unit: 4, name: 'Reading the rank', after: '1.9', title: 'Unit review: §1.9', covers: ['1.9'] },
-    { id: 'R4', type: 'chapter', after: '1.9', needs: 'R9', title: 'Chapter review', covers: ['1.1', '1.2', '1.3', '1.4', '1.5', '1.6', '1.7', '1.8', '1.9'] }
+    { id: 'R6', ch: 1, type: 'unit', unit: 1, name: 'Setting up', after: '1.2', title: 'Unit review: §1.1–§1.2', covers: ['1.1', '1.2'] },
+    { id: 'R7', ch: 1, type: 'unit', unit: 2, name: 'Building a determinant', after: '1.5', title: 'Unit review: §1.3–§1.5', covers: ['1.3', '1.4', '1.5'] },
+    { id: 'R8', ch: 1, type: 'unit', unit: 3, name: 'Solving systems', after: '1.8', title: 'Unit review: §1.6–§1.8', covers: ['1.6', '1.7', '1.8'] },
+    { id: 'R9', ch: 1, type: 'unit', unit: 4, name: 'Reading the rank', after: '1.9', title: 'Unit review: §1.9', covers: ['1.9'] },
+    { id: 'R4', ch: 1, type: 'chapter', after: '1.9', needs: 'R9', title: 'Chapter review', covers: ['1.1', '1.2', '1.3', '1.4', '1.5', '1.6', '1.7', '1.8', '1.9'] }
   ];
+
+  /* The book's chapters, in order, as the Book home lists them. A chapter opens when it has a Lesson that is not
+     marked later: its sections are the ones numbered N.x. Pages are given only once taken from the book. */
+  const CHAPTERS = [
+    { ch: 1, title: 'Determinants', pages: '1–30' },
+    { ch: 2, title: 'Linear spaces' },
+    { ch: 3, title: 'Systems of linear equations' },
+    { ch: 4, title: 'Linear functions of a vector argument' },
+    { ch: 5, title: 'Coordinate transformations' },
+    { ch: 6, title: 'The canonical form of the matrix of a linear operator' },
+    { ch: 7, title: 'Bilinear and quadratic forms' },
+    { ch: 8, title: 'Euclidean spaces' },
+    { ch: 9, title: 'Unitary spaces' },
+    { ch: 10, title: 'Quadratic forms in Euclidean and unitary spaces' },
+    { ch: 11, title: 'Finite-dimensional algebras and their representations' },
+    { ch: 'A', title: 'Appendix: categories of finite-dimensional spaces' }
+  ];
+  const chapterOf = sec => +String(sec).split('.')[0];
+  const chapterSecs = ch => LESSONS.filter(l => !l.later && chapterOf(l.sec) === ch).map(l => l.sec);
+  const chapterReviews = ch => REVIEWS.filter(r => r.ch === ch);
 
   const byId = Object.fromEntries(KINDS.map(k => [k.id, k]));
   function make(kindId, level, seed) {
@@ -2682,5 +2704,5 @@
     const inst = k.make(level, seed);
     return Object.assign(inst, { kindId, level, seed, sec: k.sec, type: k.type, name: k.name });
   }
-  Object.assign(S, { KINDS, LESSONS, REVIEWS, byId, make, html: { neg, a, term, seq } });
+  Object.assign(S, { KINDS, LESSONS, REVIEWS, CHAPTERS, chapterOf, chapterSecs, chapterReviews, byId, make, html: { neg, a, term, seq } });
 })(typeof globalThis !== 'undefined' ? globalThis : this);
