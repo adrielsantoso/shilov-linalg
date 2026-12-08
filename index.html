@@ -465,13 +465,13 @@ button.cell:hover{background:#0000000d}
 .btn,.pill,.avbtn,.opt,.key,.x,.seg,.kstep,.lines button,.pool button{border:2px solid var(--line)}
 .placed button{border-width:2px}
 .btn.pri{border-color:var(--pen)}
-/* The logo is the home button: no frame round it; on hover its squares off the diagonal light up white. */
+/* The logo is the home button: no frame round it; on hover its diagonal turns from coral to white. */
 .brand{padding:2px;border-radius:8px}.brand .logo{width:40px;height:40px}.brand .logo rect{transition:fill .15s}
 .node>button .st{color:var(--mute)}.node.next>button .st,.node.go>button .st{color:var(--pen2);font-weight:600}
 .node.later .ring,.node.locked .ring{border-color:transparent;background:var(--desk2)}
 .ring,.btn,.pill,.avbtn,.gbtn,.opt,.key,.x,.seg,.kstep,.lines button,.placed button,.pool button{transition:border-color .15s,box-shadow .15s}
 @media (hover:hover){
-  .brand:hover .logo rect:not(.on){fill:var(--ink)}
+  .brand:hover .logo .on{fill:var(--ink)}
   .btn:not(:disabled):hover,.pill:hover,.avbtn:hover,.gbtn:hover,.opt:hover,.key:hover,.x:hover,.seg:hover,.kstep:hover,
   .lines button:hover,.placed button:hover,.pool button:hover,.node>button:hover .ring{border-color:var(--glow);box-shadow:0 0 0 4px color-mix(in srgb,var(--glow) 20%,transparent),0 0 16px color-mix(in srgb,var(--glow) 35%,transparent)}
   .bar .r:hover{text-decoration:underline}
