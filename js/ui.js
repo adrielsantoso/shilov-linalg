@@ -317,7 +317,7 @@
     const due = S.dueMistakes(store.state).length;
     const all = S.mastery(store.state, builtKinds());
     const started = OPEN_SECS.some(done);
-    const ch1 = `<li class="node ${started ? 'open go' : 'next'}"><button data-act="chapter"><span class="ring">1</span><span><span class="tl"><span class="t">${CHAPTERS[0]}</span>${starTag(all)}</span><span class="pp">Pages 1–30 · ${OPEN_SECS.filter(done).length} of ${OPEN_SECS.length} Lessons</span><span class="mbar" title="${all.got} of ${all.of} stars"><i style="width:${all.pct}%"></i></span></span><span class="st">${started ? 'Continue' : 'Start'}</span></button></li>`;
+    const ch1 = `<li class="node ${started ? 'open go' : 'next'}"><button data-act="chapter"><span class="ring">1</span><span><span class="tl"><span class="t">${CHAPTERS[0]}</span>${starTag(all)}</span><span class="pp">Pages 1–30 <i class="sep">·</i> ${OPEN_SECS.filter(done).length} of ${OPEN_SECS.length} Lessons</span><span class="mbar" title="${all.got} of ${all.of} stars"><i style="width:${all.pct}%"></i></span></span><span class="st">${started ? 'Continue' : 'Start'}</span></button></li>`;
     const rest = [...CHAPTERS.slice(1).map((t, i) => [String(i + 2), t]), ['A', 'Appendix: categories of finite-dimensional spaces']]
       .map(([n, t]) => `<li class="node later"><div><span class="ring">${n}</span><span><span class="t">${t}</span></span><span class="st">Not built yet</span></div></li>`).join('');
     return `<div class="scroll"><div class="wrap"><div class="cols">
