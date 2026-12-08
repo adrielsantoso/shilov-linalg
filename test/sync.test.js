@@ -277,3 +277,18 @@ test('the authenticator app lists the game as Shilov Puzzles, not the site’s w
   await d.cloud.enroll();
   assert.equal(mfa.lastEnroll.issuer, 'Shilov Puzzles');
 });
+
+// The page keeps an Account link or a sign-in reply in the address until Supabase has started (js/ui.js).
+test('the page is told when sign-in has started, whether or not anyone is signed in', async () => {
+  for (const who of [null, { id: 'u', email: 'u@example.com' }]) {
+    const client = fakeClient(fakeAccount()), store = S.deviceStore({ storage: memory(), key: 'game' });
+    store.load();
+    let told = 0;
+    const cloud = S.cloudSync(client, { get: () => store.state, set: s => store.adopt(s), claim: id => store.claim(id), changed: () => told++ });
+    assert.equal(cloud.ready, false, 'not before Supabase says');
+    client.listeners.forEach(f => f('INITIAL_SESSION', who && { user: who }));
+    assert.equal(cloud.ready, true, who ? 'signed in' : 'signed out');
+    assert.ok(told > 0, 'and the page hears it');
+    await settle();
+  }
+});
