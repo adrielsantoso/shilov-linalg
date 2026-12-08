@@ -313,13 +313,17 @@
     : JSON.stringify(v === undefined ? null : v);
   const sameProgress = (x, y) => canon(Object.assign({}, x, { savedAt: 0, lastDay: 0 })) === canon(Object.assign({}, y, { savedAt: 0, lastDay: 0 }));
   function newer(a, b) { if (!a) return b; if (!b) return a; return (b.savedAt || 0) > (a.savedAt || 0) ? b : a; }
+  // The save format this version writes. A save from a later version can't be read here, and must never be
+  // treated as missing: an older tab would otherwise write over it.
+  const SAVE_V = 3;
+  const newerSave = s => !!s && typeof s === 'object' && typeof s.v === 'number' && s.v > SAVE_V;
   function validState(s) { return !!(s && Array.isArray(s.mistakes) && s.days && (s.v === 3 ? !!s.skills : (s.v === 1 || s.v === 2) && s.player && typeof s.player.r === 'number')); }
 
   Object.assign(S, {
     rng, tools, newSeed, inversionPairs, inversions, sign, permutations, terms, det,
     fr, F, sameAnswer, rank, classify, satisfies, gcd, rowMove,
     dayKey, addDays, daysBetween, NEED,
-    freshState, wakeUp, migrate, stars, mastered, mastery, chooseLevel, dueMistakes, record, COMEBACK,
+    SAVE_V, newerSave, freshState, wakeUp, migrate, stars, mastered, mastery, chooseLevel, dueMistakes, record, COMEBACK,
     planRun, fillSlot, newer, validState, mergeStates, sameProgress
   });
 })(typeof globalThis !== 'undefined' ? globalThis : this);

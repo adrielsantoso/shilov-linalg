@@ -17,6 +17,8 @@ The game keeps one thing about a player: their progress (stars, finished Lessons
 - **One action replaces instead of merging:** Start over. It asks first.
 - **A safety copy.** Before anything replaces or erases progress, the game keeps the old progress on the device. That covers a merge from the account, a restore, Start over and signing out. The Backup screen offers to add it back. It is offered only to the account it came from.
 - **A browser shared between people.** The game remembers which account a browser's progress belongs to. If a different account signs in, the earlier progress is set aside, never merged into the new account.
+- **A save stays with the account it began for.** Each save to the account names the account it started for and drops out if another account signs in while it waits, so one account's progress never lands in another's.
+- **A newer version's save is left alone.** If the account's copy was written by a later version of the game, this version neither reads it nor writes over it, not even for Start over, and asks the player to reload. Progress made meanwhile stays in the browser.
 - **Signing out saves first.** If the account can't be reached, the player stays signed in and is told so.
 - **Offline.** Progress keeps saving in the browser and is sent when the connection returns.
 - **Backup files** still work for everyone. Loading one always adds it to the player's progress; there is no way to overwrite progress with a file.

@@ -19,34 +19,43 @@
     let user = null, gate = null, status = 'out', busy = false, again = false, againReplace = false, timer = null, retry = null;
     const changed = () => { try { app.changed(); } catch (e) { /* the page is not ready yet */ } };
 
-    async function pull() {
-      const { data, error } = await client.from(TABLE).select('state').eq('user_id', user.id).maybeSingle();
+    // The account's copy: null when there is none or it is broken, NEWER when a later version of the game wrote it.
+    const NEWER = {};
+    async function pull(id) {
+      const { data, error } = await client.from(TABLE).select('state').eq('user_id', id).maybeSingle();
       if (error) throw error;
-      return data && S.validState(data.state) ? data.state : null;
+      const st = data && data.state;
+      return S.newerSave(st) ? NEWER : S.validState(st) ? st : null;
     }
-    async function write(state) {
-      const { error } = await client.from(TABLE).upsert({ user_id: user.id, state, updated_at: new Date().toISOString() });
+    async function write(id, state) {
+      const { error } = await client.from(TABLE).upsert({ user_id: id, state, updated_at: new Date().toISOString() });
       if (error) throw error;
     }
     // Read the account's copy, merge, write. With replace, write this device's copy as it is.
+    // Every read and write names the account the sync began for, and the sync drops out if another account
+    // signs in while it waits, so one account's progress never lands in another's. A copy from a newer version
+    // is left alone: this version can neither read it nor write over it.
     async function sync(replace = false) {
       if (!user || gate) return false;
       if (busy) { again = true; againReplace = againReplace || replace; return false; }
       busy = true; clearTimeout(retry); status = 'saving'; changed();
+      const me = user.id, still = () => !!user && user.id === me && !gate;
       let ok = true;
       try {
-        if (replace) await write(app.get());
+        const remote = await pull(me);
+        if (!still()) ok = false;
+        else if (remote === NEWER) { ok = false; status = 'newer'; }
+        else if (replace) await write(me, app.get());
         else {
-          const remote = await pull();
           const here = app.get(); // read after the await, so nothing played meanwhile is lost
           const next = remote ? S.mergeStates(here, remote) : here;
           if (!S.sameProgress(next, here)) app.set(next);
-          if (!remote || !S.sameProgress(next, remote)) await write(next);
+          if (!remote || !S.sameProgress(next, remote)) await write(me, next);
         }
-        status = 'saved';
+        if (ok) status = still() ? 'saved' : status;
       } catch (e) {
-        ok = false; status = 'error';
-        retry = setTimeout(() => sync(), RETRY); if (retry.unref) retry.unref();
+        ok = false;
+        if (still()) { status = 'error'; retry = setTimeout(() => sync(), RETRY); if (retry.unref) retry.unref(); }
       }
       busy = false;
       if (again) { const r = againReplace; again = false; againReplace = false; return sync(r); }
@@ -90,7 +99,8 @@
       // Save to the account first; sign out only if that worked, so nothing is stranded on this device.
       async signOut() {
         const held = gate; // held at the door: nothing of this browser's went to the account, so nothing to save
-        if (user && !held && !(await this.flush())) return { ok: false };
+        // A copy from a newer version can't take this browser's progress; it is set aside here as the safety copy.
+        if (user && !held && !(await this.flush()) && status !== 'newer') return { ok: false };
         await client.auth.signOut();
         user = null; gate = null; status = 'out'; changed();
         return held ? { ok: true, held } : { ok: true };

@@ -108,7 +108,8 @@
     if (inClaude) return where === 'account' ? 'Progress saves to your Claude account.' : 'Progress saves on this device.';
     if (!cloud) return 'Progress saves in this browser.';
     if (!cloud.user) return 'Progress saves in this browser only. Sign in to keep it in your account, on any device.';
-    const st = cloud.status === 'saving' ? ' Saving…' : cloud.status === 'error' ? ' Couldn’t reach your account just now: it’s safe in this browser and will be saved when you’re back online.' : '';
+    const st = cloud.status === 'saving' ? ' Saving…' : cloud.status === 'error' ? ' Couldn’t reach your account just now: it’s safe in this browser and will be saved when you’re back online.'
+      : cloud.status === 'newer' ? ' A newer version of the game saved to your account, so this page won’t change it. Reload the page to update; your progress here is kept in this browser.' : '';
     return `Progress saves to your account, ${cloud.name()}.${st}`;
   }
   // The top bar's account corner, repainted when signing in or saving changes it. Arriving at or leaving the door
@@ -128,7 +129,7 @@
     if (!cloud) return inClaude ? '' : notice ? `<span class="note">${esc(notice)}</span>` : '';
     // One button: Google makes the account on the first sign-in, so there is no separate sign-up.
     if (!cloud.user) return `<button class="gbtn" data-act="signin">${G}<span class="long">Continue with Google</span><span class="short">Sign in</span></button>`;
-    const nm = cloud.name(), st = notice ? 'note' : cloud.status === 'saving' ? 'saving' : cloud.status === 'error' ? 'err' : 'ok';
+    const nm = cloud.name(), st = notice ? 'note' : cloud.status === 'saving' ? 'saving' : cloud.status === 'error' || cloud.status === 'newer' ? 'err' : 'ok';
     const sync = notice || { saving: 'Saving…', err: 'Offline. Progress is safe in this browser and saves when you’re back.', ok: 'Progress saved to your account', note: '' }[st];
     return `<button class="avbtn" data-act="menu" aria-haspopup="menu" aria-expanded="${menu}" aria-label="Account: ${esc(nm)}"><span class="av" data-bg="${tier()}">${esc(initials(nm))}</span><span class="nm">${esc(nm.split(' ')[0])}</span>${CARET}</button>
       ${menu ? `<div class="menu" role="menu"><div class="who"><span class="av" data-bg="${tier()}">${esc(initials(nm))}</span><span><b>${esc(nm)}</b><small>${esc(cloud.email())}</small></span></div>

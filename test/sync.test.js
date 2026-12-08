@@ -50,8 +50,8 @@ test('an old Rating save merges with a star save', () => {
 });
 
 // A stand-in for Supabase: one table of rows by user id shared by every device, and a switch to go offline.
-// Each device gets its own client, as each browser does.
-function fakeAccount() { return { rows: {}, net: { offline: false, writes: 0 } }; }
+// Each device gets its own client, as each browser does. net.hold, a promise, pauses every read until it settles.
+function fakeAccount() { return { rows: {}, net: { offline: false, writes: 0, hold: null } }; }
 function fakeClient(acct) {
   const listeners = [], { rows, net } = acct;
   return {
@@ -63,7 +63,7 @@ function fakeClient(acct) {
     },
     from() {
       return {
-        select() { return { eq(_, id) { return { async maybeSingle() { if (net.offline) return { data: null, error: new Error('offline') }; return { data: id in rows ? { state: copy(rows[id]) } : null, error: null }; } }; } }; },
+        select() { return { eq(_, id) { return { async maybeSingle() { if (net.hold) await net.hold; if (net.offline) return { data: null, error: new Error('offline') }; return { data: id in rows ? { state: copy(rows[id]) } : null, error: null }; } }; } }; },
         async upsert(row) { if (net.offline) return { error: new Error('offline') }; rows[row.user_id] = copy(row.state); net.writes++; return { error: null }; }
       };
     }
@@ -208,4 +208,35 @@ test('a spare app’s code works at sign-in; spares can be removed, the main app
   await assert.rejects(d.cloud.unenroll('main'), 'the main app stays');
   await d.cloud.unenroll('spare');
   assert.deepEqual((await d.cloud.factors()).map(f => f.id), ['main']);
+});
+
+test('a save under way for one account never lands in another that signs in meanwhile', async () => {
+  const acct = fakeAccount();
+  const d = device(acct, play(S.freshState(), ['det2', 'det3'])); d.signIn('alice'); await settle();
+  play(d.state, ['cofactor']);
+  let release; acct.net.hold = new Promise(r => { release = r; });
+  const saving = d.cloud.flush(); // alice's save waits on its read of her account
+  d.signIn('bob'); await settle(); // bob signs in meanwhile: alice's progress is set aside
+  acct.net.hold = null; release();
+  await saving; await settle();
+  assert.equal(stars(acct.rows.bob || S.freshState()), 0, 'bob’s account gets none of alice’s stars');
+  assert.equal(stars(d.state), 0, 'nor does the browser, now bob’s');
+  assert.equal(stars(d.safety), 3, 'alice’s progress is the safety copy');
+  assert.equal(stars(acct.rows.alice), 2, 'alice’s account is as she left it');
+});
+
+// A save from a later version of the game, which this one can't read.
+const newer = () => Object.assign(play(S.freshState(), ['det2']), { v: S.SAVE_V + 1, future: { kept: true } });
+
+test('an account save from a newer version is never merged or written over', async () => {
+  const acct = fakeAccount();
+  acct.rows.u = newer();
+  const d = device(acct, play(S.freshState(), ['det3'])); d.signIn('u'); await settle();
+  assert.equal(d.cloud.status, 'newer');
+  assert.equal(d.sets, 0, 'nothing of it comes into this version');
+  assert.equal(acct.net.writes, 0, 'nothing is written');
+  assert.equal(await d.cloud.flush(true), false, 'not even by Start over');
+  assert.deepEqual(acct.rows.u.future, { kept: true });
+  assert.equal(acct.rows.u.v, S.SAVE_V + 1);
+  assert.deepEqual(await d.cloud.signOut(), { ok: true }, 'signing out still works');
 });
