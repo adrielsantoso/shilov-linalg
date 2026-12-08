@@ -146,18 +146,17 @@ h2{font:600 26px/1.15 var(--math);margin:0 0 8px}
 .bk .msg:empty{display:none}.bk .msg{margin:12px 2px}
 /* Prestige colours. Every gem is one hue cut the same way, at shared brightness steps (oklch), so the set reads
    as one family. --h is the hue, --c the strength, --l the mid tone; --t1, --t2 and --t3 are its light, body and
-   shadow tones, --t4 a shallower shadow for the profile icon, and --rim the colour of its rim light.
+   shadow tones, --t4 a shallower shadow, and --rim a lighter tone between --t1 and --t2.
    Two are drawn in the site's own colour scales: Lapis in the azure navy (--az1 to --az6, body #3283be) and Topaz
    in the coral red (--or1 to --or6, body #fd614b). Stone (unpolished), Obsidian (dark, with a light rim) and
    Rainbow (the whole spectrum) break the pattern. */
 [data-tier],[data-bg]{--l:.74;--t1:oklch(min(calc(var(--l) + .17),.97) calc(var(--c) * .4) var(--h));--t2:oklch(var(--l) var(--c) var(--h));--t3:oklch(max(calc(var(--l) - .17),.3) var(--c) var(--h));--t4:oklch(max(calc(var(--l) - .09),.3) var(--c) var(--h));--rim:oklch(min(calc(var(--l) + .09),.95) calc(var(--c) * .75) var(--h))}
-/* Gems are polished, like a cabochon: one smooth dome of colour, bright where the light falls at the top left,
-   deepening to the shadow tone at the lower edge, with a small soft highlight on the crown and a rim light, a soft
-   glow at the lower right, as if light bounced back inside the stone. No hard edges.
-   The profile icon gets a gentler version: a fainter highlight and rim light and a shallower shadow (--t4), so the
-   initials stay easy to read. */
-[data-tier],[data-bg]{--gem:radial-gradient(circle at 34% 26%,#fefdfee6 0 4%,#fefdfe00 20%),radial-gradient(circle at 74% 82%,color-mix(in srgb,var(--rim) 75%,transparent) 0 6%,transparent 30%),radial-gradient(130% 120% at 38% 22%,var(--t1) 0%,var(--t2) 42%,var(--t3) 100%)}
-[data-bg]{--gem:radial-gradient(circle at 34% 26%,#fefdfe99 0 4%,#fefdfe00 18%),radial-gradient(circle at 74% 82%,color-mix(in srgb,var(--rim) 45%,transparent) 0 6%,transparent 30%),radial-gradient(130% 120% at 38% 22%,var(--t1) 0%,var(--t2) 48%,var(--t4) 100%)}
+/* Gems are satin rather than glossy, close to the flat colours of the logo and the rest of the site: mostly the body
+   colour (--t2), lifting a little to a lighter tone (--rim) where the light falls at the top left and settling to a
+   shallow shadow (--t4) at the lower edge. No white highlight; only a faint rim light, a soft glow of the light tone
+   at the lower right, as if light bounced back inside the stone. The profile icon gets an even flatter version. */
+[data-tier],[data-bg]{--gem:radial-gradient(circle at 74% 82%,color-mix(in srgb,var(--t1) 40%,transparent) 0 6%,transparent 30%),radial-gradient(130% 120% at 38% 22%,var(--rim) 0%,var(--t2) 40%,var(--t4) 100%)}
+[data-bg]{--gem:radial-gradient(circle at 74% 82%,color-mix(in srgb,var(--t1) 25%,transparent) 0 6%,transparent 30%),radial-gradient(130% 120% at 38% 22%,var(--rim) 0%,var(--t2) 50%,var(--t4) 100%)}
 [data-tier]{background-color:transparent;background-image:var(--gem);-webkit-background-clip:text;background-clip:text;color:transparent!important;width:fit-content;max-width:100%}
 [data-bg]{background-image:var(--gem)!important}
 /* Outlines. A gem's star wears an outline in its own light tone, built like Rainbow's rim: two tight drop-shadows
@@ -442,11 +441,11 @@ body:has(.stage) #fx{opacity:.3}
 <body>
 <canvas id="fx" aria-hidden="true"></canvas>
 <div id="app"><p style="padding:40px 0;color:#a6b0c3">Loading the puzzles…</p></div>
-<script src="js/core.js?v=76"></script>
-<script src="js/content.js?v=76"></script>
-<script src="js/config.js?v=76"></script>
-<script src="js/cloud.js?v=76"></script>
-<script src="js/ui.js?v=76"></script>
-<script src="js/fx.js?v=76"></script>
+<script src="js/core.js?v=77"></script>
+<script src="js/content.js?v=77"></script>
+<script src="js/config.js?v=77"></script>
+<script src="js/cloud.js?v=77"></script>
+<script src="js/ui.js?v=77"></script>
+<script src="js/fx.js?v=77"></script>
 </body>
 </html>
