@@ -468,24 +468,25 @@ button.cell:hover{background:#0000000d}
 .pres,.sheet.help .mine{border-color:transparent;background:color-mix(in srgb,var(--line) 40%,transparent)}
 .btn,.opt,.key,.x,.seg,.kstep,.lines button,.pool button{border:2px solid var(--line)}
 .placed button{border-width:2px}
-.btn.pri{border-color:var(--pen)}.btn.pri.go{transition:background-color .15s,border-color .15s,box-shadow .15s}
+.btn.pri{border-color:var(--pen)}.btn{transition:background-color .15s,border-color .15s,box-shadow .15s,text-shadow .15s}
 /* The logo is a mark, not a button: the game's name in the centre of the bar goes home. */
 .brand{display:flex}.brand .logo{width:40px;height:40px}
 .node>button .st{color:var(--mute)}.node.next>button .st,.node.go>button .st{color:var(--pen2);font-weight:600}
 .node.later .ring,.node.locked .ring{border-color:transparent;background:var(--desk2)}
-.ring,.btn,.gbtn,.opt,.key,.x,.seg,.kstep,.lines button,.placed button,.pool button{transition:border-color .15s,box-shadow .15s}
+.ring,.gbtn,.opt,.key,.x,.seg,.kstep,.lines button,.placed button,.pool button{transition:border-color .15s,box-shadow .15s}
 /* The stars and profile buttons have no frame: like the name, they shine on hover (and the profile while its menu is open). */
 .pill,.avbtn{transition:filter .15s}.avbtn[aria-expanded=true]{filter:drop-shadow(0 0 8px color-mix(in srgb,var(--ink) 55%,transparent))}
 @media (hover:hover){
   .top .name:hover{text-shadow:0 0 10px color-mix(in srgb,var(--ink) 55%,transparent)}
-  /* The Next button glows on hover, like a lit coral square, in place of the outline ring. */
-  .btn.pri.go:hover{border-color:var(--pen);background:color-mix(in srgb,var(--pen) 82%,var(--or2));box-shadow:0 0 12px color-mix(in srgb,var(--or3) 60%,transparent),0 0 28px color-mix(in srgb,var(--or3) 35%,transparent)}
+  /* Buttons glow on hover in place of an outline ring: a coral one brightens and glows coral, the others glow softly white. */
+  .btn:not(.pri):not(:disabled):hover{border-color:color-mix(in srgb,var(--ink) 30%,var(--line));box-shadow:0 0 12px color-mix(in srgb,var(--ink) 18%,transparent);text-shadow:0 0 8px color-mix(in srgb,var(--ink) 55%,transparent)}
+  .btn.pri:not(:disabled):hover{border-color:var(--pen);background:color-mix(in srgb,var(--pen) 82%,var(--or2));box-shadow:0 0 12px color-mix(in srgb,var(--or3) 60%,transparent),0 0 28px color-mix(in srgb,var(--or3) 35%,transparent)}
   .node>button:hover .ring{border-color:var(--hc);color:var(--hc);text-shadow:0 0 8px color-mix(in srgb,var(--hc) 75%,transparent);box-shadow:0 0 0 4px color-mix(in srgb,var(--hc) 22%,transparent),0 0 16px color-mix(in srgb,var(--hc) 45%,transparent)}
   .node.done>button:hover .ring:after{background:var(--hc)}
   .node>button:hover .t{text-shadow:0 0 10px color-mix(in srgb,var(--hc) 60%,transparent)}
   .node>button:hover .st{color:var(--hs);text-shadow:0 0 8px color-mix(in srgb,var(--hc) 65%,transparent)}
   .pill:hover,.avbtn:hover{filter:drop-shadow(0 0 8px color-mix(in srgb,var(--ink) 55%,transparent))}
-  .btn:not(:disabled):hover,.gbtn:hover,.opt:hover,.key:hover,.x:hover,.seg:hover,.kstep:hover,
+  .gbtn:hover,.opt:hover,.key:hover,.x:hover,.seg:hover,.kstep:hover,
   .lines button:hover,.placed button:hover,.pool button:hover{border-color:var(--glow);box-shadow:0 0 0 4px color-mix(in srgb,var(--glow) 20%,transparent),0 0 16px color-mix(in srgb,var(--glow) 35%,transparent)}
   .bar .r:hover{text-decoration:underline}
 }
