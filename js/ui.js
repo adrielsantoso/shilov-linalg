@@ -323,7 +323,7 @@
     const rest = [...CHAPTERS.slice(1).map((t, i) => [String(i + 2), t]), ['A', 'Appendix: categories of finite-dimensional spaces']]
       .map(([n, t]) => `<li class="node later"><div><span class="ring">${n}</span><span><span class="t">${t}</span></span><span class="st">Not built yet</span></div></li>`).join('');
     return `<div class="scroll"><div class="wrap"><div class="cols">
-      <header class="ph"><h1>Shilov Puzzles</h1><p class="sub">Learning Linear Algebra as playable puzzles.</p></header>
+      <header class="ph"><h1>Shilov Puzzles</h1><p class="sub">Learning Linear Algebra as bite-size lessons.</p></header>
       <section class="mainc"><ol class="path chapters">${ch1}${rest}</ol></section>
       <aside class="side">
         <div class="panel today"><span class="ptl">Today</span><span><b>${Math.round(d.ms / 60000)} min</b> · <b>${d.solved}</b> solved</span>
