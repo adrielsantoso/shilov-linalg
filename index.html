@@ -42,7 +42,6 @@ h1.pt{font-size:clamp(32px,6vw,42px);margin:0 0 16px}
 .brand{display:flex;align-items:center;gap:10px;font:600 19px var(--math);white-space:nowrap}
 /* The logo: a 3×3 board with its diagonal lit, the identity matrix as a puzzle. */
 .logo{width:28px;height:28px;flex:none;fill:var(--line)}.logo .on{fill:var(--pen2)}
-.crumb{color:var(--mute);font-size:15px;white-space:nowrap}
 .grow{flex:1}
 .pill{display:flex;align-items:center;gap:10px;height:42px;padding:0 16px 0 14px;border:1px solid var(--line);border-radius:21px;font:600 15px var(--ui);color:var(--mute);white-space:nowrap}
 .pill b{font:600 15px/1 var(--ui);display:flex;align-items:center;gap:5px}.pill b i{font:normal 17px/1 var(--math)}.pill span{color:var(--ink)}
@@ -65,7 +64,7 @@ h1.pt{font-size:clamp(32px,6vw,42px);margin:0 0 16px}
 .menu hr{border:0;border-top:1px solid var(--line);margin:6px 0}
 .menu [role=menuitem]{display:block;width:100%;text-align:left;padding:11px 12px;border-radius:8px;font-size:15px}
 .menu [role=menuitem]:hover,.menu [role=menuitem]:focus-visible{background:var(--line)}
-@media (max-width:620px){.crumb,.avbtn .nm,.pill span{display:none}.gbtn .long{display:none}.gbtn .short{display:inline}.topin{height:56px}}
+@media (max-width:620px){.avbtn .nm,.pill span{display:none}.gbtn .long{display:none}.gbtn .short{display:inline}.topin{height:56px}}
 
 /* pages: a heading, a main column and a side panel */
 .cols{display:grid;gap:14px;grid-template-areas:"ph" "side" "main"}
@@ -510,7 +509,7 @@ body:has(#app[data-view]:not([data-view=home])) #fx{opacity:0}
 <script src="js/cloud.js?v=107"></script>
 <script src="js/store.js?v=105"></script>
 <script src="js/route.js?v=109"></script>
-<script src="js/ui.js?v=117"></script>
+<script src="js/ui.js?v=118"></script>
 <script src="js/fx.js?v=106"></script>
 </body>
 </html>
