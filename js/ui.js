@@ -13,6 +13,8 @@
   let db = null, uid = null, where = 'device', writing = false, again = false, timer = null;
   let cloud = null, notice = ''; // cloud: Google sign-in through Supabase, on the public site only
   let menu = false, codeErr = '', acct = null; // the account menu, the sign-in code's error, the Account page's state
+  const freshSetup = () => ({ enroll: null, busy: false, failed: false, err: '' });
+  let setup = freshSetup(); // setting up the first app, at the door
   const inClaude = !!(window.claude && window.claude.use);
   const SAFE = LS + '-safety', OWNER = LS + '-owner'; // OWNER: the account this browser's progress belongs to
   const owner = () => { try { return localStorage.getItem(OWNER); } catch (e) { return null; } };
@@ -109,12 +111,14 @@
     const st = cloud.status === 'saving' ? ' Saving…' : cloud.status === 'error' ? ' Couldn’t reach your account just now: it’s safe in this browser and will be saved when you’re back online.' : '';
     return `Progress saves to your account, ${cloud.name()}.${st}`;
   }
-  // The top bar's account corner, repainted when signing in or saving changes it. Signing in or out of
-  // two-step's code prompt, or out of the Account page, needs the whole page drawn again.
+  // The top bar's account corner, repainted when signing in or saving changes it. Arriving at or leaving the door
+  // (two-step's code, or setting up a first app), or leaving the Account page, needs the whole page drawn again.
+  const doorNow = () => (cloud ? (cloud.needsCode ? 'code' : cloud.needsSetup ? 'setup' : '') : '');
   function paintWhere() {
     const me = document.getElementById('me');
     if (me) me.innerHTML = meHTML();
-    if (!!(cloud && cloud.needsCode) !== !!document.getElementById('code2')) return render();
+    const shown = document.querySelector('[data-door]');
+    if (doorNow() !== (shown ? shown.dataset.door : '')) return render();
     if (view === 'account' && !(cloud && cloud.user)) { view = 'home'; return render(); }
   }
   const CARET = '<svg class="caret" viewBox="0 0 10 6" aria-hidden="true"><path d="M0 0h10L5 6z" fill="currentColor"/></svg>'; // marks every button that opens a popup or menu
@@ -143,11 +147,37 @@
   }
   // Two-step sign-in, at the door: Google said yes; now the code from the authenticator app.
   function codeHTML() {
-    return `<div class="modal"><div class="in" role="dialog" aria-modal="true" aria-labelledby="c2t"><h3 id="c2t">Enter your code</h3>
-      <p class="note">Two-step sign-in is on for ${esc(cloud.email())}. Open your authenticator app and type the 6-digit code for Shilov Puzzles.</p>
+    return `<div class="modal" data-door="code"><div class="in" role="dialog" aria-modal="true" aria-labelledby="c2t"><h3 id="c2t">Enter your code</h3>
+      <p class="note">Two-step sign-in is on for ${esc(cloud.email())}. Open your authenticator app, the main one or a spare, and type the 6-digit code for Shilov Puzzles.</p>
       <input id="code2" class="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" aria-label="6-digit code">
       <p class="err" role="alert">${esc(codeErr)}</p>
       <div class="row"><button class="btn ghost" data-act="signout">Sign out</button><button class="btn pri" data-act="code2">Continue</button></div></div></div>`;
+  }
+
+  // Adding an app: scan its QR code (or type its key), then type its first code. ids name the QR image, the code
+  // box and the button's action, so the door and the Account page can each show one.
+  function stepsHTML(en, ids, label) {
+    return `<ol class="steps">
+        <li><b>Scan this</b> with an authenticator app, such as Google Authenticator, Microsoft Authenticator or 1Password.
+          <span class="qr"><img id="${ids.qr}" alt="QR code for your authenticator app" width="176" height="176"></span>
+          <span class="note">Can’t scan? Type this key into the app instead: <code>${esc(en.secret.replace(/(.{4})/g, '$1 ').trim())}</code></span></li>
+        <li><b>Type the 6-digit code</b> the app now shows for Shilov Puzzles.
+          <span class="codein"><input id="${ids.code}" class="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" aria-label="6-digit code"><button class="btn pri" data-act="${ids.act}">${label}</button></span></li></ol>`;
+  }
+  // Two-step sign-in is required: an account with no app yet sets one up here, after Google, before anything else.
+  function setupHTML() {
+    const body = setup.enroll ? stepsHTML(setup.enroll, { qr: 'qr2', code: 'setup-code', act: 'setup-ok' }, 'Turn on')
+      : setup.failed ? '<div class="row"><button class="btn" data-act="setup-retry">Try again</button></div>' : '<p class="note">Getting your QR code…</p>';
+    return `<div class="modal" data-door="setup"><div class="in" role="dialog" aria-modal="true" aria-labelledby="s2t"><h3 id="s2t">Set up two-step sign-in</h3>
+      <p class="note">Every account signs in with two steps: Google, then a 6-digit code from an app on your phone. Set it up once for ${esc(cloud.email())}, and someone who gets into your Google account still can’t open your progress here.</p>
+      ${body}<p class="err" role="alert">${esc(setup.err)}</p>
+      <div class="row"><button class="btn ghost" data-act="signout">Sign out</button></div></div></div>`;
+  }
+  function startSetup() {
+    if (setup.enroll || setup.busy || setup.failed) return;
+    setup.busy = true;
+    cloud.enroll().then(x => { setup.busy = false; setup.enroll = x; render(); },
+      () => { setup.busy = false; setup.failed = true; setup.err = 'Couldn’t start setting it up. Check your connection and try again.'; render(); });
   }
 
   // ---------- the Account page: who you are, two-step sign-in, other devices ----------
@@ -164,21 +194,17 @@
     const date = x => new Date(x).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
     let two;
     if (f === null) two = '<p class="note">Loading…</p>';
-    else if (acct.enroll) two = `<ol class="steps">
-        <li><b>Scan this</b> with an authenticator app, such as Google Authenticator, Microsoft Authenticator or 1Password.
-          <span class="qr"><img id="qr" alt="QR code for your authenticator app" width="176" height="176"></span>
-          <span class="note">Can’t scan? Type this key into the app instead: <code>${esc(acct.enroll.secret.replace(/(.{4})/g, '$1 ').trim())}</code></span></li>
-        <li><b>Type the 6-digit code</b> the app now shows for Shilov Puzzles.
-          <span class="codein"><input id="enroll-code" class="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" aria-label="6-digit code"><button class="btn pri" data-act="enroll-ok">${on ? 'Add it' : 'Turn on'}</button></span></li></ol>
+    else if (acct.enroll) two = stepsHTML(acct.enroll, { qr: 'qr', code: 'enroll-code', act: 'enroll-ok' }, on ? 'Add it' : 'Turn on') + `
       <button class="btn ghost" data-act="enroll-cancel">Cancel</button>`;
-    else if (on) two = `<p class="state on">On. After Google, signing in asks for a code from your app.</p>
-      <ul class="devs">${f.map((x, i) => `<li><span><b>Authenticator app${f.length > 1 ? ' ' + (i + 1) : ''}</b><small>Added ${date(x.created_at)}</small></span>
-        <button class="btn ghost sm" data-act="unenroll" data-id="${esc(x.id)}">${acct.removing === x.id ? (f.length === 1 ? 'Press again to turn off' : 'Press again to remove') : f.length === 1 ? 'Turn off' : 'Remove'}</button></li>`).join('')}</ul>
-      ${f.length === 1 ? '<p class="note"><b>Add a spare.</b> If you lose the only device with the app, you can’t sign in. A second one, such as a password manager on your computer, keeps you in.</p>' : ''}
+    // The first app set up is the main one and stays; spares can be removed. Two-step sign-in can't be turned off.
+    else if (on) two = `<p class="state on">On for every account. After Google, signing in asks for a code from one of these apps.</p>
+      <ul class="devs">${f.map((x, i) => `<li><span><b>${i === 0 ? 'Main app' : 'Spare app' + (f.length > 2 ? ' ' + i : '')}</b><small>Added ${date(x.created_at)}${i === 0 ? ' · can’t be removed' : ''}</small></span>
+        ${i === 0 ? '' : `<button class="btn ghost sm" data-act="unenroll" data-id="${esc(x.id)}">${acct.removing === x.id ? 'Press again to remove' : 'Remove'}</button>`}</li>`).join('')}</ul>
+      ${f.length === 1 ? '<p class="note"><b>Add a spare.</b> If you lose the only device with the app, you can’t sign in. A second one, such as a password manager on your computer, keeps you in. Spares can be removed later; the main app stays.</p>' : ''}
       <button class="btn" data-act="enroll">Add a spare device</button>`;
-    else two = `<p class="state">Off. Google’s sign-in is the only step.</p>
-      <p class="note">Turn it on to also ask for a 6-digit code from an app on your phone, so someone who gets into your Google account still can’t open your progress here.</p>
-      <button class="btn pri" data-act="enroll">Turn on</button>`;
+    else two = `<p class="state">Not set up yet.</p>
+      <p class="note">Every account signs in with two steps: Google, then a 6-digit code from an app on your phone. Set one up to finish.</p>
+      <button class="btn pri" data-act="enroll">Set it up</button>`;
     return `<div class="scroll"><div class="wrap narrow acct">
       <div class="card who"><span class="av xl" data-bg="${tier()}">${esc(initials(nm))}</span><div><h2>${esc(nm)}</h2>
         <p class="note">${esc(cloud.email())} · signed in with Google. There’s no separate sign-up: your first sign-in made this account.</p></div></div>
@@ -713,6 +739,10 @@
     else if (pathHelp) app.insertAdjacentHTML('beforeend', pathHelpHTML());
     const qr = document.getElementById('qr'); if (qr && acct && acct.enroll) qr.src = acct.enroll.qr; // a data: URL, set directly rather than quoted into HTML
     if (cloud && cloud.needsCode) { app.insertAdjacentHTML('beforeend', codeHTML()); document.getElementById('code2').focus(); }
+    else if (cloud && cloud.needsSetup) {
+      app.insertAdjacentHTML('beforeend', setupHTML()); startSetup();
+      const q = document.getElementById('qr2'); if (q && setup.enroll) { q.src = setup.enroll.qr; document.getElementById('setup-code').focus(); }
+    }
   }
   function keyIn(k) {
     const a = cur.a, v = a.vals[a.act];
@@ -749,9 +779,20 @@
       });
       return;
     }
+    if (act === 'setup-ok') {
+      const v = document.getElementById('setup-code').value.replace(/\D/g, '');
+      if (v.length !== 6) { setup.err = 'The code has 6 digits.'; return render(); }
+      cloud.confirm(setup.enroll.id, v).then(ok => {
+        if (!ok) { setup.err = 'That code didn’t work. Codes change every 30 seconds: try the one showing now.'; return render(); }
+        setup = freshSetup(); render();
+      }, () => { setup.err = 'Couldn’t reach your account. Check your connection and try again.'; render(); });
+      return;
+    }
+    if (act === 'setup-retry') { setup = freshSetup(); return render(); }
     if (act === 'enroll-cancel') { cloud.unenroll(acct.enroll.id).catch(() => {}); acct.enroll = null; acct.err = ''; return render(); }
     if (act === 'unenroll') {
       const id = b.dataset.id;
+      if (acct.factors && acct.factors[0] && acct.factors[0].id === id) return; // the main app stays
       if (acct.removing !== id) { acct.removing = id; return render(); }
       cloud.unenroll(id).then(() => { acct.removing = null; loadFactors(); }, () => { acct.removing = null; acct.err = 'Couldn’t remove it. Check your connection and try again.'; render(); });
       return;
@@ -789,7 +830,7 @@
       if (!cloud) return;
       menu = false; notice = 'Saving to your account before signing out…'; paintWhere();
       cloud.signOut().then(r => {
-        if (r.ok && r.held) { notice = ''; codeErr = ''; return render(); } // stopped at the code: this browser's progress was never touched
+        if (r.ok && r.held) { notice = ''; codeErr = ''; setup = freshSetup(); return render(); } // stopped at the door: this browser's progress was never touched
         if (!r.ok) { notice = 'Couldn’t reach your account, so you are still signed in and nothing was lost. Try again when you’re online.'; return paintWhere(); }
         keepSafety('when you signed out'); // the account has it; this browser starts fresh for whoever plays next
         try { localStorage.removeItem(OWNER); } catch (e) { /* nothing to remove */ }

@@ -70,9 +70,10 @@ function fakeClient(acct) {
   };
 }
 // A browser: its progress, the account its progress belongs to, and its safety copy, as the game keeps them.
-function device(acct, st) {
+function device(acct, st, mfa) {
   const d = { state: st, sets: 0, owner: null, safety: null };
   const client = fakeClient(acct);
+  if (mfa) client.auth.mfa = mfa;
   d.cloud = S.cloudSync(client, {
     get: () => d.state,
     set: next => { d.sets++; d.state = next; },
@@ -154,4 +155,57 @@ test('when another account signs in on the same browser, the last one’s progre
   assert.equal(stars(d.state), 0);
   assert.equal(stars(d.safety), 2, 'alice’s progress is kept as the safety copy');
   assert.equal(stars(acct.rows.alice), 2, 'and alice’s account still has it');
+});
+
+// A stand-in for Supabase's authenticator apps. The right code for an app is 'ok-' and its id; a right code
+// verifies the app and raises the session to aal2, as Supabase does.
+function fakeMfa(apps) {
+  let aal = 'aal1';
+  const all = apps.map(f => ({ ...f, status: 'verified' }));
+  return {
+    all,
+    async getAuthenticatorAssuranceLevel() { return { data: { currentLevel: aal, nextLevel: all.some(f => f.status === 'verified') ? 'aal2' : 'aal1' }, error: null }; },
+    async listFactors() { return { data: { all, totp: all }, error: null }; },
+    async enroll() {
+      const f = { id: 'app' + all.length, created_at: '2026-12-08T0' + all.length + ':00:00Z', status: 'unverified' }; all.push(f);
+      return { data: { id: f.id, totp: { qr_code: 'data:,', secret: 'ABCDEFGH' } }, error: null };
+    },
+    async challengeAndVerify({ factorId, code }) {
+      const f = all.find(x => x.id === factorId);
+      if (!f || code !== 'ok-' + factorId) return { error: new Error('Invalid TOTP code entered') };
+      f.status = 'verified'; aal = 'aal2'; return { error: null };
+    },
+    async unenroll({ factorId }) { const i = all.findIndex(x => x.id === factorId); if (i >= 0) all.splice(i, 1); return { error: null }; }
+  };
+}
+
+test('two-step sign-in is required: an account with no app sets one up before anything is read or written', async () => {
+  const acct = fakeAccount();
+  const d = device(acct, play(S.freshState(), ['det2']), fakeMfa([])); d.signIn('u'); await settle();
+  assert.ok(d.cloud.needsSetup, 'held at the door to set up an app');
+  assert.equal(d.owner, null, 'nothing claimed');
+  assert.equal(acct.net.writes, 0, 'nothing written');
+  const app = await d.cloud.enroll();
+  assert.equal(await d.cloud.confirm(app.id, '123456'), false, 'a wrong first code keeps it held');
+  assert.ok(d.cloud.needsSetup);
+  assert.ok(await d.cloud.confirm(app.id, 'ok-' + app.id)); await settle();
+  assert.ok(!d.cloud.needsSetup && !d.cloud.needsCode, 'the right code lets the account in');
+  assert.equal(d.owner, 'u');
+  assert.equal(stars(acct.rows.u), 1, 'and the progress is saved');
+});
+
+test('a spare app’s code works at sign-in; spares can be removed, the main app can’t', async () => {
+  const acct = fakeAccount();
+  const mfa = fakeMfa([{ id: 'spare', created_at: '2026-12-02T00:00:00Z' }, { id: 'main', created_at: '2026-12-01T00:00:00Z' }]);
+  const d = device(acct, play(S.freshState(), ['det2']), mfa); d.signIn('u'); await settle();
+  assert.ok(d.cloud.needsCode, 'an account with apps is asked for a code');
+  assert.equal(acct.net.writes, 0);
+  assert.equal(await d.cloud.enterCode('000000'), false);
+  assert.ok(await d.cloud.enterCode('ok-spare'), 'the spare’s code is accepted'); await settle();
+  assert.ok(!d.cloud.needsCode);
+  assert.equal(stars(acct.rows.u), 1);
+  assert.deepEqual((await d.cloud.factors()).map(f => f.id), ['main', 'spare'], 'oldest first: the main app leads');
+  await assert.rejects(d.cloud.unenroll('main'), 'the main app stays');
+  await d.cloud.unenroll('spare');
+  assert.deepEqual((await d.cloud.factors()).map(f => f.id), ['main']);
 });

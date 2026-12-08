@@ -90,7 +90,7 @@ h1.pt{font-size:clamp(32px,6vw,42px);margin:0 0 16px}
 .btn.sm{min-height:36px;padding:0 14px;font-size:14px}
 
 /* pop-ups: the sign-in code */
-.modal{position:fixed;inset:0;z-index:9;display:grid;place-items:center;background:#000b;padding:16px}
+.modal{position:fixed;inset:0;z-index:9;display:grid;place-items:center;background:#000b;padding:16px;overflow-y:auto}
 .modal .in{width:100%;max-width:420px;background:var(--desk2);border:1px solid var(--line);border-radius:18px;padding:30px}
 .modal h3{font:600 26px var(--math);margin:0 0 8px}
 .modal .row{display:flex;gap:10px;margin-top:6px}.modal .row .btn{flex:1}
@@ -101,10 +101,10 @@ input.code:focus{border-color:var(--glow);outline:none}
 /* the Account page */
 .acct .who{display:flex;gap:18px;align-items:center}.acct .who h2{color:var(--ink);margin:0 0 4px}
 .acct .state{font-weight:600}.acct .state.on:before{content:"● ";color:var(--ok)}
-.acct .steps{padding-left:22px;margin:8px 0 12px}.acct .steps li{margin:0 0 16px}.acct .steps li>.note{display:block}
-.acct .qr{display:block;width:max-content;background:#fff;padding:10px;border-radius:12px;margin:10px 0}.acct .qr img{display:block}
-.acct code{font:600 15px ui-monospace,Menlo,monospace;color:var(--ink);overflow-wrap:anywhere}
-.acct .codein{display:flex;gap:10px;margin-top:8px;max-width:380px}.acct .codein input{margin:0;height:48px;font-size:22px}
+:is(.acct,.modal) .steps{padding-left:22px;margin:8px 0 12px}:is(.acct,.modal) .steps li{margin:0 0 16px}:is(.acct,.modal) .steps li>.note{display:block}
+:is(.acct,.modal) .qr{display:block;width:max-content;background:#fff;padding:10px;border-radius:12px;margin:10px 0}:is(.acct,.modal) .qr img{display:block}
+:is(.acct,.modal) code{font:600 15px ui-monospace,Menlo,monospace;color:var(--ink);overflow-wrap:anywhere}
+:is(.acct,.modal) .codein{display:flex;gap:10px;margin-top:8px;max-width:380px}:is(.acct,.modal) .codein input{margin:0;height:48px;font-size:22px}:is(.acct,.modal) .codein .btn{white-space:nowrap;flex:none}
 .acct .devs{list-style:none;padding:0;margin:10px 0}
 .acct .devs li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
 .acct .devs small{display:block;color:var(--mute);font-size:13px}
@@ -470,11 +470,11 @@ body:has(.stage) #fx{opacity:.3}
 <body>
 <canvas id="fx" aria-hidden="true"></canvas>
 <div id="app"><div class="boot" role="status"><div class="idm" aria-hidden="true"><b class="d"></b><b></b><b></b><b></b><b class="d d2"></b><b></b><b></b><b></b><b class="d d3"></b></div><p>Loading the puzzles…</p></div></div>
-<script src="js/core.js?v=96"></script>
-<script src="js/content.js?v=96"></script>
-<script src="js/config.js?v=96"></script>
-<script src="js/cloud.js?v=96"></script>
-<script src="js/ui.js?v=96"></script>
-<script src="js/fx.js?v=96"></script>
+<script src="js/core.js?v=97"></script>
+<script src="js/content.js?v=97"></script>
+<script src="js/config.js?v=97"></script>
+<script src="js/cloud.js?v=97"></script>
+<script src="js/ui.js?v=97"></script>
+<script src="js/fx.js?v=97"></script>
 </body>
 </html>

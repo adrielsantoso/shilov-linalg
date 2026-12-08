@@ -40,7 +40,7 @@ Then open http://localhost:4410.
 
 - **On the public site,** progress saves in the player's browser. Players can also sign in with Google to keep their progress in their account, on any device.
 - **Inside Claude,** the game saves to the Claude account instead.
-- **Two-step sign-in** is optional, on the Account page (the menu at top right): an authenticator app's code after Google.
+- **Two-step sign-in** is required: after Google, an account with no authenticator app sets one up before anything else, then every sign-in asks for its code. The Account page (the menu at top right) lists the apps: the first is the main one and stays; spares can be added and removed.
 - **Everywhere,** the Backup screen saves a file and loads one back. Loading always adds the file's progress to yours, so a file can carry progress to another browser or another Google account.
 
 `SECURITY.md` explains how progress is kept private and never lost.

@@ -12,10 +12,11 @@
      app.get(): this device's progress. app.set(state): replace it with a merged copy. app.changed(): repaint.
      app.claim(userId): called when an account signs in, before anything is merged. Progress this browser holds
      for a different account must be set aside there, so it is never merged into someone else's account.
-     Two-step sign-in: an account that has an authenticator app set up is held at the door (needsCode) until
-     its code is entered. Until then nothing is claimed, read or written, and the database refuses it anyway. */
+     Two-step sign-in is required. An account with an authenticator app is held at the door (needsCode) until
+     its code is entered; one without an app yet is held (needsSetup) until it sets one up. Until then nothing is
+     claimed, read or written, and the database refuses an account with an app that skipped its code anyway. */
   function cloudSync(client, app) {
-    let user = null, gate = false, status = 'out', busy = false, again = false, againReplace = false, timer = null, retry = null;
+    let user = null, gate = null, status = 'out', busy = false, again = false, againReplace = false, timer = null, retry = null;
     const changed = () => { try { app.changed(); } catch (e) { /* the page is not ready yet */ } };
 
     async function pull() {
@@ -56,22 +57,27 @@
     client.auth.onAuthStateChange((event, session) => {
       const u = session && session.user;
       if (u && (!user || user.id !== u.id)) {
-        user = u; status = 'saving'; gate = false;
+        user = u; status = 'saving'; gate = null;
         changed();
         setTimeout(begin, 0); // supabase-js asks that this callback not wait on its own calls
       } else if (u) user = u;
-      else if (user) { user = null; gate = false; status = 'out'; changed(); }
+      else if (user) { user = null; gate = null; status = 'out'; changed(); }
     });
-    // After sign-in: ask for the code first if the account has two-step sign-in on, then claim and merge.
+    // After sign-in: ask for the code (or, with no app yet, for setting one up) first, then claim and merge.
     async function begin() {
       try {
         const { data } = await client.auth.mfa.getAuthenticatorAssuranceLevel();
-        if (data && data.nextLevel === 'aal2' && data.currentLevel !== 'aal2') { gate = true; status = 'code'; changed(); return; }
+        if (data && data.currentLevel !== 'aal2') { hold(data.nextLevel === 'aal2' ? 'code' : 'setup'); return; }
       } catch (e) { /* can't tell: carry on; the database still refuses a session that needs a code */ }
       enter();
     }
-    function enter() { gate = false; if (app.claim) app.claim(user.id); changed(); sync(); }
-    const verified = async () => { const { data, error } = await client.auth.mfa.listFactors(); if (error) throw error; return (data.totp || []).filter(f => f.status === 'verified'); };
+    function hold(why) { gate = why; status = why; changed(); }
+    function enter() { gate = null; if (app.claim) app.claim(user.id); changed(); sync(); }
+    // The apps set up, oldest first: the first is the main one, which stays; the others are spares.
+    const verified = async () => {
+      const { data, error } = await client.auth.mfa.listFactors(); if (error) throw error;
+      return (data.totp || []).filter(f => f.status === 'verified').sort((a, b) => (a.created_at < b.created_at ? -1 : a.created_at > b.created_at ? 1 : 0));
+    };
     if (root.addEventListener) root.addEventListener('online', () => { if (user) sync(); });
 
     return {
@@ -86,19 +92,23 @@
         const held = gate; // held at the door: nothing of this browser's went to the account, so nothing to save
         if (user && !held && !(await this.flush())) return { ok: false };
         await client.auth.signOut();
-        user = null; gate = false; status = 'out'; changed();
+        user = null; gate = null; status = 'out'; changed();
         return held ? { ok: true, held } : { ok: true };
       },
       email() { return (user && user.email) || ''; },
-      get needsCode() { return gate; },
-      // The code from the authenticator app, at sign-in. Resolves true when it was right.
+      get needsCode() { return gate === 'code'; },
+      get needsSetup() { return gate === 'setup'; },
+      // The code from an authenticator app, at sign-in: the main one or any spare. Resolves true when it was right.
       async enterCode(code) {
-        const f = (await verified())[0]; if (!f) { enter(); return true; }
-        const { error } = await client.auth.mfa.challengeAndVerify({ factorId: f.id, code });
-        if (error) return false;
-        enter(); return true;
+        const all = await verified();
+        if (!all.length) { hold('setup'); return true; } // its apps were removed elsewhere: set one up instead
+        for (const f of all) {
+          const { error } = await client.auth.mfa.challengeAndVerify({ factorId: f.id, code });
+          if (!error) { enter(); return true; }
+        }
+        return false;
       },
-      // Two-step sign-in settings: the apps set up, adding one (a QR code, then its first code), removing one.
+      // Two-step sign-in settings: the apps set up, adding one (a QR code, then its first code), removing a spare.
       factors: verified,
       async enroll() {
         const { data: all } = await client.auth.mfa.listFactors();
@@ -107,11 +117,19 @@
         if (error) throw error;
         return { id: data.id, qr: data.totp.qr_code, secret: data.totp.secret };
       },
+      // The first code from a new app. Held at the door for want of an app, that also lets the account in.
       async confirm(factorId, code) {
         const { error } = await client.auth.mfa.challengeAndVerify({ factorId, code });
-        return !error;
+        if (error) return false;
+        if (gate === 'setup') enter();
+        return true;
       },
-      async unenroll(factorId) { const { error } = await client.auth.mfa.unenroll({ factorId }); if (error) throw error; },
+      // Removes a spare, or a set-up left half done. The main app, the oldest, is never removed.
+      async unenroll(factorId) {
+        const main = (await verified())[0];
+        if (main && main.id === factorId) throw new Error('The main app stays.');
+        const { error } = await client.auth.mfa.unenroll({ factorId }); if (error) throw error;
+      },
       async signOutOthers() { const { error } = await client.auth.signOut({ scope: 'others' }); if (error) throw error; }
     };
   }
