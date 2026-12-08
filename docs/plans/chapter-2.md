@@ -1,0 +1,193 @@
+# Chapter 2, Linear spaces: the plan
+
+Approved by the user on 2026-12-08, with the defaults below for what the book still has to confirm. Unit 1 is built from this plan.
+
+## The chapter, from the book
+
+| § | Title | Pages | Confirmed by |
+|---|---|---|---|
+| 2.1 | Definitions | 31–36 | title: two sources; page: one |
+| 2.2 | Linear Dependence | 36–38 | title: two sources; page: one |
+| 2.3 | Bases, Components, Dimension | 38–42 | title: two sources; page: one |
+| 2.4 | Subspaces | 42–49 | title: two sources; page: one |
+| 2.5 | Linear Manifolds | 49–51 | title: two sources; page: one |
+| 2.6 | Hyperplanes | 51–53 | title: two sources; page: one |
+| 2.7 | Morphisms of Linear Spaces | 53–56 | title: two sources; page: one |
+| | Problems | 56–57 | page: one source |
+
+Chapter 2 runs over pages 31–57, since Chapter 3's §3.1 starts on p. 58.
+
+- **Titles:** the same in the [UTB library catalogue](https://vufind.katalog.k.utb.cz/Record/kn-ocn644278940/TOC) and on [theportal.wiki](https://theportal.wiki/wiki/Linear_Algebra_(Book)).
+- **Start pages:** only theportal.wiki gives them. That page has known errors in other chapters (all of Chapter 7 is listed at p. 183), but Chapter 2's pages fit Chapter 1 ending at p. 30, which the game already uses.
+- **Each § ends where the next begins**, which is a guess: a section may end a page earlier.
+- **Unconfirmed: all page numbers.** Correct them here and in `js/content.js` once checked against the book.
+- **Axioms:** no reliable source gives how Shilov numbers the linear-space axioms. The §2.1 card numbers eight in a standard order (four for +, then 1·**x** = **x**, α(β**x**) = (αβ)**x** and the two distributive laws), and every puzzle cites that card's numbering, so the game agrees with itself.
+- **Bosses:** the end-of-chapter problems weren't found online. Each Boss is a classic problem for its section, or one of the section's own examples, and none is labelled "Problem n".
+
+## Units
+
+| Unit | Name | Lessons | Review id |
+|---|---|---|---|
+| 1 | Vectors and their spaces | §2.1, §2.2, §2.3 | `R2.1` |
+| 2 | Spaces inside spaces | §2.4, §2.5, §2.6 | `R2.2` |
+| 3 | Maps between spaces | §2.7 | `R2.3` |
+| | Chapter review | §2.1–§2.7 | `R2.C` |
+
+- **Review ids:** they use the chapter's number, so none can collide with Chapter 1's (`R4`, `R6`–`R9`) or with the retired ids `R1`, `R2`, `R3`, `R5`.
+- **§2.7 stands alone,** as §1.9 does. It is the bridge to the maps in Chapter 4.
+
+Only Unit 1 is built next. Units 2 and 3 are sketched at the end, to be planned in full later.
+
+## Lessons from Chapter 1, and how this plan handles each
+
+1. **Terms first.** Each Lesson below lists the words and symbols its puzzles use, and the card that introduces each one (see *Terms* under each Lesson). Each list is checked against the puzzles by hand before the Lesson's PR.
+2. **Every idea has a card.** Every idea a puzzle relies on has its own card. Where one idea leads to the next, a *Why it works* card links them: components are unique *because* the basis is independent.
+3. **Short cards.** Each card is one sentence, then a formula, a `cases` table or a board, then a `rule` that adds something new. Every number on a card is checked by hand and in a test.
+4. **Ideas, not § numbers.** An earlier idea is cited by what it says ("a nonzero determinant means independent columns"), never by § alone.
+5. **Proof reasons say why.** A reason names the axiom, the idea or the object ("the zero of the space", "add −(0·x) to both sides"), never "line 2".
+6. **Short proofs.** Each proof has 4–6 lines, with one small step per line, and its hint names the strategy ("split 0 as 0 + 0").
+7. **Deeper levels, not bigger ones.** Every Generated kind has a level that runs backwards (find k, find the components) and a top level with a structure worth spotting. Most Boss patterns also come back as Generated kinds.
+8. **Fair answers.** Answers are whole numbers, and 0 or other give-aways are rejected unless they are the point. The spread of answers over 400 seeds is checked before commit.
+9. **Two answers, kind replies.** Two answers are accepted in either order, and a repeated root gets its own message. A wrong value is told what it gives ("With k = 2 the determinant is 6, not 0").
+10. **Working before results.** A walkthrough shows each product or sum before the value it gives, with no empty lines like "k = −1 = −1".
+11. **Tests.** Every answer is checked by an independent method in `test/oracle.js`. A find-the-value puzzle is checked so that no other value from −30 to 30 works. A built-in structure, such as a triangular basis, is tested to really be there.
+12. **Browser check.** Each new kind is played at `#/try/<kind>`, at every level, with one right and one wrong answer, and its walkthrough is read.
+13. **Star count.** The total stars go up by Chapter 2's count. The comment above `LADDER` and `ui.js?v=` are updated with them.
+14. **One PR per change.** This plan, then Unit 1. Each is merged only on the user's yes.
+
+---
+
+## Unit 1: Vectors and their spaces
+
+Vectors here are rows of whole numbers in *K*<sub>n</sub>, and polynomials of small degree. Fractions never appear in an answer.
+
+### §2.1 Definitions (pp. 31–36)
+
+**Cards (4)**
+
+1. **What a linear space is.** Vectors are things you can add and multiply by numbers from a field *K*. Both results stay in the space. A `cases` table shows *K*<sub>3</sub> rows, polynomials of degree ≤ 2 and functions on [0, 1].
+2. **The eight axioms.** The rules for + and for multiplying by a number, in the same twin layout as the field axioms in Chapter 1, numbered 1–8 in the standard order above.
+3. **Rows of numbers.** In *K*<sub>n</sub> you add and scale entry by entry. A board shows (1, 2, −1) + 2·(0, 1, 3) = (1, 4, 5).
+4. **Facts the axioms force.** 0·**x** = **0** and (−1)·**x** = −**x**, each as a highlighted line. The Proof puzzles derive them.
+
+**Terms and where they are introduced:** linear space, vector, the field *K* (already in §1.1), *K*<sub>n</sub>, zero vector **0**, −**x**, polynomial of degree ≤ n. The game shows only these.
+
+**Generated (3 kinds, 3 levels each)**
+
+| Kind | Level 1 | Level 2 | Level 3 (deeper) |
+|---|---|---|---|
+| `vec-combo`: Combine the vectors | α**x** + β**y** in *K*<sub>3</sub>, all entries | three vectors in *K*<sub>4</sub> | backwards: find α, β with α**x** + β**y** = **z** (one integer solution) |
+| `poly-combo`: Polynomials as vectors | the coefficients of 2*p* − 3*q*, degree ≤ 2 | three polynomials, degree ≤ 3 | backwards: find k so that *p* + k*q* has no *x*² term (unique k) |
+| `space-or-not`: Which are linear spaces? | tap every set that is a linear space, from 4 sets of rows with random constants, such as *x*<sub>1</sub> + *x*<sub>2</sub> = 0 against = 3 | polynomials and functions mixed in | for which c is {*x*<sub>1</sub> + c·*x*<sub>2</sub> = c − 2} a space? (answer: c = 2) |
+
+**Concept (3)**
+
+- `c21-one-zero`: Why can a space have only one zero vector?
+- `c21-not-closed`: The rows with *x*<sub>1</sub> + *x*<sub>2</sub> = 1 aren't a space. Which rule breaks first?
+- `c21-functions`: Are functions vectors? What plays the role of **0**?
+
+**Proof (2)**
+
+- `p21-zero-times` (`proofOrder`, 5 lines): 0·**x** = (0 + 0)·**x** = 0·**x** + 0·**x**, then add −(0·**x**) to both sides, so **0** = 0·**x**. Hint: "Split 0 as 0 + 0."
+- `p21-minus-one` (`proofLine`): **x** + (−1)·**x** = (1 + (−1))·**x** = 0·**x** = **0**, so (−1)·**x** = −**x**. One line has the wrong reason.
+
+**Boss (1):** `b21-space`, a set with a twist: are the rows (*x*<sub>1</sub>, *x*<sub>2</sub>) with the usual + and a strange scaling a linear space? Find the axiom that fails.
+
+### §2.2 Linear Dependence (pp. 36–38)
+
+**Cards (4)**
+
+1. **Linear combination.** α<sub>1</sub>**x**<sub>1</sub> + … + α<sub>k</sub>**x**<sub>k</sub>, shown with numbers.
+2. **Dependent and independent.** Dependent means some combination that is not all zeros gives **0**. A pair of rows shows each case.
+3. **Why it works: one is a combination of the others.** Dependent means you can solve for a vector whose coefficient isn't 0. This links the definition to the picture.
+4. **The determinant test.** n vectors in *K*<sub>n</sub> are independent exactly when the determinant of their columns is not 0. This is the Chapter 1 idea "rows dependent ⇔ *D* = 0", now said for vectors.
+
+**Terms and where they are introduced:** linear combination, coefficients, the trivial combination, dependent, independent. The determinant was introduced in Chapter 1.
+
+**Generated (3 kinds, 3 levels each)**
+
+| Kind | Level 1 | Level 2 | Level 3 (deeper) |
+|---|---|---|---|
+| `dep-k`: Find k so they're dependent | two vectors in *K*<sub>2</sub>, one entry k | three in *K*<sub>3</sub>, the determinant linear in k | k twice, so two answers in either order, plus a repeated-root message |
+| `find-relation`: Find the relation | **z** = α**x** + β**y** in *K*<sub>3</sub> | in *K*<sub>4</sub> | four vectors, one relation: give its coefficients with the last set to 1 |
+| `dep-or-not-2`: Dependent or not | three vectors in *K*<sub>3</sub> | four in *K*<sub>4</sub> | structure to spot: one vector is the sum of two others, or a zero vector is hidden, so no determinant is needed |
+
+**Concept (3)**
+
+- `c22-has-zero`: A set containing **0** is always dependent. Why?
+- `c22-part`: Part of an independent set is independent. Why?
+- `c22-too-many`: Four vectors in *K*<sub>3</sub> are always dependent. What forces it?
+
+**Proof (1):** `p22-solve-for-one` (`proofNext`, 4–5 lines): if α<sub>1</sub>**x**<sub>1</sub> + … + α<sub>k</sub>**x**<sub>k</sub> = **0** with α<sub>1</sub> ≠ 0, divide by α<sub>1</sub> to get **x**<sub>1</sub> as a combination of the others. Hint: "Pick a coefficient that isn't 0."
+
+**Boss (1):** `b22-poly-dep`: for which k are 1 + *x*, *x* + *x*², k + *x*² dependent? The answer is k = −1. A Generated `dep-k` level uses the same pattern.
+
+### §2.3 Bases, Components, Dimension (pp. 38–42)
+
+**Cards (4)**
+
+1. **A basis.** An independent set from which every vector is a combination. A board shows **e**<sub>1</sub>, **e**<sub>2</sub>, **e**<sub>3</sub> in *K*<sub>3</sub>.
+2. **Components.** **x** = ξ<sub>1</sub>**e**<sub>1</sub> + … + ξ<sub>n</sub>**e**<sub>n</sub>, worked out in a basis that isn't **e**<sub>1</sub>, **e**<sub>2</sub>, **e**<sub>3</sub>.
+3. **Why it works: components are unique.** Subtract two ways of writing **x** and you get a combination giving **0**. Independence makes every coefficient 0.
+4. **Dimension.** Every basis has the same number of vectors, n. A `cases` table: *K*<sub>n</sub> has dimension n, and polynomials of degree ≤ n have n + 1.
+
+**Terms and where they are introduced:** basis, components ξ<sub>i</sub>, dimension, the standard basis **e**<sub>i</sub>.
+
+**Generated (3 kinds, 3 levels each)**
+
+| Kind | Level 1 | Level 2 | Level 3 (deeper) |
+|---|---|---|---|
+| `components`: Find the components | forward: the vector from its components in a basis of *K*<sub>3</sub> | backwards: the components of **x** in a basis of *K*<sub>3</sub> with determinant ±1 | structure: a triangular basis of *K*<sub>4</sub> (solve from the bottom up), or 1, *x* − a, (*x* − a)² for polynomials |
+| `basis-k`: When is it a basis? | find k so the vectors are *not* a basis of *K*<sub>3</sub> | the same in *K*<sub>4</sub> | backwards twice: find k for which **x** has component ξ<sub>2</sub> = given value |
+| `dim-span`: Dimension of the span | three vectors in *K*<sub>3</sub>, answer 1–3 | four in *K*<sub>4</sub> | for which k is the dimension 2? (unique integer k) |
+
+**Concept (3)**
+
+- `c23-unique`: Why can't **x** have two sets of components in one basis?
+- `c23-poly-dim`: The polynomials of degree ≤ 3 have dimension 4, not 3. Why?
+- `c23-enough`: Three independent vectors in a 3-dimensional space are a basis. Why?
+
+**Proof (2):**
+
+- `p23-unique` (`proofOrder`, 5 lines): the *Why it works* card turned into steps.
+- `p23-extend` (`proofNext`, 4 lines): an independent set plus a vector outside its span stays independent.
+
+**Boss (1):** `b23-basis`: show that given vectors are a basis of *K*<sub>3</sub>, then find the components of **x** in it. A Generated `components` level uses the same pattern.
+
+### Unit 1 review, `R2.1`
+
+Named *Vectors and their spaces*. It mixes §2.1–§2.3 like the other Unit reviews.
+
+**Unit 1 adds** 27 Generated stars (9 kinds × 3 levels), 9 Concept, 5 Proof and 3 Boss: **44 stars**. The comment above `LADDER` goes from 198 to 242.
+
+---
+
+## Units 2 and 3 (sketch, planned in full later)
+
+**§2.4 Subspaces.**
+
+- Cards: subspace; the span of vectors; intersection and sum; dim(*L*<sub>1</sub> + *L*<sub>2</sub>) + dim(*L*<sub>1</sub> ∩ *L*<sub>2</sub>) = dim *L*<sub>1</sub> + dim *L*<sub>2</sub>; direct sums.
+- Generated: is **x** in the span (find k); the dimension of a sum and of an intersection; subspace or not.
+- Proofs: an intersection is a subspace; the dimension formula in short steps.
+
+**§2.5 Linear Manifolds.**
+
+- Cards: **x**<sub>0</sub> + *L*; the solutions of a system as a manifold.
+- Generated: find k so a point lies on a manifold; are two manifolds the same?
+
+**§2.6 Hyperplanes.**
+
+- Cards: a manifold of dimension n − 1, given by one equation.
+- Generated: the hyperplane through 3 points of *K*<sub>3</sub>, with whole-number coefficients; find b.
+
+**§2.7 Morphisms of Linear Spaces.**
+
+- Cards: linear map; isomorphism; isomorphic ⇔ same dimension.
+- Generated: the image of a vector from the images of a basis; find k so the map sends some nonzero vector to **0**.
+- Proof: equal dimension ⇒ isomorphic.
+
+## Still to check against the book
+
+1. **Pages:** the page ranges above.
+2. **Axioms:** Shilov's own numbering of the axioms. If it differs, renumber the card and the puzzles that cite it together.
+3. **Problems:** the end-of-chapter problems, which could replace or join the Bosses.
