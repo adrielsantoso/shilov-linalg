@@ -469,6 +469,11 @@ body:has(.stage) #fx{opacity:.3}
 .idm .d{animation:idm 1.8s ease-in-out infinite}.idm .d2{animation-delay:.3s}.idm .d3{animation-delay:.6s}
 @keyframes idm{0%,8%{background:var(--line)}25%,65%{background:var(--pen2)}90%,100%{background:var(--line)}}
 @media (prefers-reduced-motion:reduce){.idm .d{animation:none;background:var(--pen2)}}
+/* the game's own tooltip, quicker than the browser's (js/ui.js) */
+.tip{position:fixed;z-index:20;max-width:280px;padding:6px 11px;border-radius:8px;background:#e8edf5;color:var(--desk);font:600 14px/1.35 var(--ui);box-shadow:0 6px 18px #0009;pointer-events:none;animation:tipin .12s ease-out}
+.tip[hidden]{display:none}
+@keyframes tipin{from{opacity:0;transform:translateY(-3px)}}
+@media (prefers-reduced-motion:reduce){.tip{animation:none}}
 .top{background:color-mix(in srgb,#09101d 82%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 @media (prefers-reduced-motion:reduce){#fx{transition:none}}
 </style>
