@@ -413,8 +413,9 @@ button.cell:hover{background:#0000000d}
 
 /* thumb dock */
 .dock{padding-top:10px;padding-bottom:max(14px,env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--desk)}
-.fields{display:flex;gap:8px;margin-bottom:8px}
-.fld{flex:1;display:flex;align-items:baseline;gap:8px;padding:8px 14px;border-radius:10px;border:2px solid var(--line);min-height:50px;background:var(--desk2)}
+/* Answer boxes wrap onto more rows rather than shrink: each keeps room for its label and a number like −12. */
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-bottom:8px}
+.fld{min-width:0;display:flex;align-items:baseline;gap:8px;padding:8px 14px;border-radius:10px;border:2px solid var(--line);min-height:50px;background:var(--desk2)}
 .fld.act{border-color:var(--pen)}
 .fld .lab{font:400 19px var(--math);color:var(--mute)}
 .fld .val{font:600 24px var(--math);flex:1;text-align:right;white-space:nowrap;overflow:hidden}
