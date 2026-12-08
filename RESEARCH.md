@@ -18,7 +18,7 @@ Researched 2026-12-08 for the Shilov game. Each claim has its source. **Unconfir
 |---|---|---|
 | Stars | A player's Bed Wars level is shown as stars, earned through Bed Wars experience from wins, kills, beds broken and time played. [wiki](https://hypixel.fandom.com/wiki/Bed_Wars#Leveling) | Use it: stars are the one measure of progress, earned only by clean solves |
 | Prestiges | Every 100 levels the player reaches a new prestige, a new colour theme for the level counter that gives no in-game advantage. Each 1,000 stars, up to 4,000, also brings a new star symbol. [wiki](https://hypixel.fandom.com/wiki/Bed_Wars#Prestiges) | Use it: prestiges run from Stone to Rainbow, each a gem colour for the star count and nothing more. They never unlock or change a Puzzle |
-| A quick start to each prestige | The first four levels of each prestige need 500, 1,000, 2,000 and 3,500 experience; every other level needs 5,000. [wiki](https://hypixel.fandom.com/wiki/Bed_Wars#Leveling) | Use the idea: the first prestiges come sooner (50, 100 and 200 stars), and the gaps widen after that |
+| A quick start to each prestige | The first four levels of each prestige need 500, 1,000, 2,000 and 3,500 experience; every other level needs 5,000. [wiki](https://hypixel.fandom.com/wiki/Bed_Wars#Leveling) | Use the idea: the first prestiges come sooner (100 and 200 stars), and the gaps widen after that, up to Rainbow at 2,500 |
 | Earlier prestiges | A player can show any prestige already earned. [wiki](https://hypixel.fandom.com/wiki/Bed_Wars#Prestiges) | Optional |
 
 ## Learning science

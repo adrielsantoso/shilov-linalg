@@ -299,22 +299,13 @@
     'Quadratic forms in Euclidean and unitary spaces', 'Finite-dimensional algebras and their representations'];
     const coverKinds = r => S.KINDS.filter(k => r.covers.includes(k.sec));
     const span = r => r.covers.length > 1 ? `§${r.covers[0]}–§${r.covers[r.covers.length - 1]}` : `§${r.covers[0]}`; // a one-Lesson unit shows one section
-  /* Prestige: the colour of all your stars, set by how many you have in the whole book. Stone at 0, gems at 50,
-     100, 200 and 400, then a step every 300 stars, the last of them Obsidian. Rainbow comes at the highest multiple
-     of 500 the whole book can reach (estimated from the chapters built so far, so the ladder grows as chapters are
-     added), at least 300 above Obsidian. The gems go once round the colour wheel: deep red, coral red, yellow,
-     green, ice blue, deep blue, violet; then the dark Obsidian, and Rainbow, every colour at once. */
-  const GEMS = ['Ruby', 'Topaz', 'Citrine', 'Jade', 'Diamond', 'Sapphire', 'Amethyst'];
-  function prestiges() {
-    const chapters = new Set(builtKinds().map(k => k.sec.split('.')[0])).size || 1;
-    const book = S.mastery(store.state, builtKinds()).of / chapters * CHAPTERS.length;
-    const top = Math.max(1000, Math.floor(book / 500) * 500), at = [0, 50, 100, 200, 400];
-    for (let n = 700; n <= top - 300; n += 300) at.push(n);
-    at.push(top);
-    const last = at.length - 1;
-    const name = i => i === 0 ? 'Stone' : i === last ? 'Rainbow' : i === last - 1 ? 'Obsidian' : GEMS[i - 1] || 'Gem ' + i;
-    return at.map((n, i) => ({ name: name(i), at: n, id: name(i).toLowerCase().replace(/\s/g, '') }));
-  }
+  /* Prestige: the colour of all your stars, set by how many you have in the whole book. A fixed ladder whose steps
+     widen as it climbs. The gems go once round the colour wheel: deep red, coral red, yellow, green, ice blue, deep
+     blue, violet; then the dark Obsidian, and Rainbow, every colour at once. Rainbow at 2,500 is above the roughly
+     2,000 stars Chapter 1 suggests the whole book holds, so it may stay out of reach: a choice, not a slip. */
+  const LADDER = [['Stone', 0], ['Ruby', 100], ['Topaz', 200], ['Citrine', 400], ['Jade', 700], ['Diamond', 1000],
+    ['Sapphire', 1300], ['Amethyst', 1600], ['Obsidian', 2000], ['Rainbow', 2500]];
+  const prestiges = () => LADDER.map(([name, at]) => ({ name, at, id: name.toLowerCase() }));
   function prestige() {
     const list = prestiges(), got = S.mastery(store.state, builtKinds()).got;
     let i = 0; while (i + 1 < list.length && got >= list[i + 1].at) i++;
