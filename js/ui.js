@@ -264,15 +264,15 @@
     'The canonical form of the matrix of a linear operator', 'Bilinear and quadratic forms', 'Euclidean spaces', 'Unitary spaces',
     'Quadratic forms in Euclidean and unitary spaces', 'Finite-dimensional algebras and their representations'];
     const coverKinds = r => S.KINDS.filter(k => r.covers.includes(k.sec));
-  /* Prestige: the colour of all your stars, set by how many you have in the whole book. Stone, Bronze at 50,
-     Silver at 100, Gold at 200, then a new one every 200 stars, up to Rainbow at the last multiple of 200 the
+  /* Prestige: the colour of all your stars, set by how many you have in the whole book. Stone, Bronze at 100,
+     Silver at 200, Gold at 400, then a new one every 200 stars, up to Rainbow at the last multiple of 200 the
      whole book can reach (estimated from the chapters built so far, so it grows as chapters are added). */
-  const GEMS = ['Diamond', 'Emerald', 'Ruby', 'Sapphire', 'Amethyst', 'Topaz', 'Crystal', 'Obsidian', 'Jade', 'Onyx', 'Pearl'];
+  const GEMS = ['Diamond', 'Emerald', 'Lapis', 'Amethyst', 'Topaz', 'Crystal', 'Obsidian', 'Jade', 'Onyx', 'Pearl'];
   function prestiges() {
     const chapters = new Set(builtKinds().map(k => k.sec.split('.')[0])).size || 1;
     const cap = Math.max(400, Math.floor(S.mastery(state, builtKinds()).of / chapters * CHAPTERS.length / 200) * 200);
-    const list = [['Stone', 0], ['Bronze', 50], ['Silver', 100], ['Gold', 200]];
-    for (let n = 400, i = 0; n < cap; n += 200, i++) list.push([GEMS[i] || 'Gem ' + (i + 1), n]);
+    const list = [['Stone', 0], ['Bronze', 100], ['Silver', 200], ['Gold', 400]];
+    for (let n = 600, i = 0; n < cap; n += 200, i++) list.push([GEMS[i] || 'Gem ' + (i + 1), n]);
     list.push(['Rainbow', cap]);
     return list.map(([name, at]) => ({ name, at, id: name.toLowerCase().replace(/\s/g, '') }));
   }
