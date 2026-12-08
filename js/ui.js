@@ -147,11 +147,11 @@
   }
   function topHTML() {
     const crumb = { chapter: 'Chapter 1', backup: 'Backup', account: 'Account' }[view], p = prestige();
-    return `<header class="top"><div class="topin">
+    return `<header class="top"><div class="topin"><div class="tside">
       <button class="brand" data-act="home" aria-label="Home" title="Home"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.6" class="on"/><rect x="12.5" y="4" width="7" height="7" rx="1.6"/><rect x="21" y="4" width="7" height="7" rx="1.6"/><rect x="4" y="12.5" width="7" height="7" rx="1.6"/><rect x="12.5" y="12.5" width="7" height="7" rx="1.6" class="on"/><rect x="21" y="12.5" width="7" height="7" rx="1.6"/><rect x="4" y="21" width="7" height="7" rx="1.6"/><rect x="12.5" y="21" width="7" height="7" rx="1.6"/><rect x="21" y="21" width="7" height="7" rx="1.6" class="on"/></svg></button>
-      ${crumb ? `<span class="crumb" aria-hidden="true">›</span><span class="crumb">${crumb}</span>` : ''}<span class="grow"></span>
+      ${crumb ? `<span class="crumb" aria-hidden="true">›</span><span class="crumb">${crumb}</span>` : ''}</div><span class="name">Shilov Puzzles</span><div class="tside end">
       <button class="pill" data-act="stars" aria-haspopup="dialog" aria-label="${p.got} stars, ${p.now.name} prestige. How stars work" title="Stars"><b data-tier="${p.now.id}"><i>★</i>${p.got}</b><span>${p.now.name}</span>${CARET}</button>
-      <div class="me" id="me">${meHTML()}</div></div></header>${warnHTML()}`;
+      <div class="me" id="me">${meHTML()}</div></div></div></header>${warnHTML()}`;
   }
   // Two-step sign-in, at the door: Google said yes; now the code from the authenticator app.
   function codeHTML() {
@@ -323,7 +323,7 @@
     const rest = [...CHAPTERS.slice(1).map((t, i) => [String(i + 2), t]), ['A', 'Appendix: categories of finite-dimensional spaces']]
       .map(([n, t]) => `<li class="node later"><div><span class="ring">${n}</span><span><span class="t">${t}</span></span><span class="st">Not built yet</span></div></li>`).join('');
     return `<div class="scroll"><div class="wrap"><div class="cols">
-      <header class="ph"><h1>Shilov Puzzles</h1><p class="sub">Learning Linear Algebra as bite-size lessons.</p></header>
+      <header class="ph"><h1>Learning Linear Algebra as bite-size lessons.</h1></header>
       <section class="mainc"><ol class="path chapters">${ch1}${rest}</ol></section>
       <aside class="side">
         <div class="panel today"><span class="ptl">Today</span><span><b>${Math.round(d.ms / 60000)} min</b> · <b>${d.solved}</b> solved</span>
