@@ -173,12 +173,12 @@ h2{font:600 26px/1.15 var(--math);margin:0 0 8px}
 /* Prestige colours. Every gem is one hue cut the same way, at shared brightness steps (oklch), so the set reads
    as one family. --h is the hue, --c the strength, --l the mid tone; --t1, --t2 and --t3 are its light, body and
    shadow tones, --t4 a slightly deeper tone for the shade, and --rim a slightly lighter one for the outline.
-   Two are drawn in the site's own colour scales: Lapis in the azure navy (--az1 to --az6, body #3283be) and Topaz
+   Two are drawn in the site's own colour scales: Sapphire in the azure navy (--az1 to --az6, body #3283be) and Topaz
    in the coral red (--or1 to --or6, body #fd614b). Stone (unpolished), Obsidian (dark, with a light rim) and
    Rainbow (the whole spectrum) break the pattern. */
 [data-tier],[data-bg]{--l:.74;--t1:oklch(min(calc(var(--l) + .17),.97) calc(var(--c) * .4) var(--h));--t2:oklch(var(--l) var(--c) var(--h));--t3:oklch(max(calc(var(--l) - .17),.3) var(--c) var(--h));--t4:oklch(max(calc(var(--l) - .09),.3) var(--c) var(--h));--rim:oklch(min(calc(var(--l) + .09),.95) calc(var(--c) * .75) var(--h))}
 /* Gems are flat, like the logo and the rest of the site: one solid body colour (--t2), the site's own coral for
-   Topaz and azure navy for Lapis, with only a soft shade to a slightly deeper tone (--t4) along the lower edge. */
+   Topaz and azure navy for Sapphire, with only a soft shade to a slightly deeper tone (--t4) along the lower edge. */
 [data-tier],[data-bg]{--gem:linear-gradient(180deg,var(--t2) 55%,var(--t4))}
 [data-tier]{background-color:transparent;background-image:var(--gem);-webkit-background-clip:text;background-clip:text;color:transparent!important;width:fit-content;max-width:100%}
 [data-bg]{background-image:var(--gem)!important}
@@ -195,7 +195,8 @@ h2{font:600 26px/1.15 var(--math);margin:0 0 8px}
 [data-tier=stone],[data-bg=stone]{--h:70;--c:.012;--l:.64}[data-tier=citrine],[data-bg=citrine]{--h:88;--c:.14;--l:.84}
 [data-tier=jade],[data-bg=jade]{--h:160;--c:.1}[data-tier=diamond],[data-bg=diamond]{--h:215;--c:.1}
 [data-tier=amethyst],[data-bg=amethyst]{--h:292;--c:.15}
-[data-tier=lapis],[data-bg=lapis]{--t1:var(--az1);--rim:var(--az3);--t2:var(--az4);--t4:var(--az5);--t3:var(--az6)}
+[data-tier=ruby],[data-bg=ruby]{--h:8;--c:.2;--l:.56}
+[data-tier=sapphire],[data-bg=sapphire]{--t1:var(--az1);--rim:var(--az3);--t2:var(--az4);--t4:var(--az5);--t3:var(--az6)}
 [data-tier=topaz],[data-bg=topaz]{--t1:var(--or1);--rim:var(--or2);--t2:var(--or3);--t4:var(--or4);--t3:var(--or5)}
 /* Obsidian's star is dark glass with a pale violet rim. Its text (the name, a star count) is a light violet with
    the plain black outline, so it reads as easily as the gems' names. */
@@ -509,7 +510,7 @@ body:has(#app[data-view]:not([data-view=home])) #fx{opacity:0}
 <script src="js/cloud.js?v=107"></script>
 <script src="js/store.js?v=105"></script>
 <script src="js/route.js?v=109"></script>
-<script src="js/ui.js?v=111"></script>
+<script src="js/ui.js?v=112"></script>
 <script src="js/fx.js?v=106"></script>
 </body>
 </html>
