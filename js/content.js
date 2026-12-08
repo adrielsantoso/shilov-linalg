@@ -1,4 +1,4 @@
-/* Shilov game content: Lessons §1.1–§1.5 and every kind of Puzzle in them.
+/* Shilov game content: every Lesson (Chapter 1, and Chapter 2 from §2.1) and every kind of Puzzle in them.
    Each kind makes an instance from (level, seed), so the same seed always gives the same Puzzle. */
 (function (root) {
   'use strict';
@@ -2291,6 +2291,667 @@
   });
 
   // =====================================================================
+  // Chapter 2, Linear spaces. Vectors are rows of whole numbers, or polynomials with whole coefficients.
+  // =====================================================================
+  const bv = n => `<b>${n}</b>`, ZV = bv('0'), KK = '<i>k</i>';                  // a vector's name, the zero vector, the letter k
+  const xv = j => `${bv('x')}<sub>${j + 1}</sub>`;                                // 0-based: x₁, x₂, …
+  const vecH = v => '(' + v.map(cell).join(', ') + ')';
+  const lcV = (cs, vs) => vs[0].map((_, i) => cs.reduce((s, c, j) => s + c * vs[j][i], 0));
+  // α·u + β·v written out: a coefficient 1 or −1 shows as a sign, 0 drops out.
+  function lcH(cs, names) {
+    let s = '';
+    cs.forEach((c, j) => {
+      if (c === 0) return;
+      const k = Math.abs(c) === 1 ? '' : Math.abs(c);
+      s += s ? (c < 0 ? ' − ' : ' + ') + k + names[j] : (c < 0 ? '−' : '') + k + names[j];
+    });
+    return s || ZV;
+  }
+  // A polynomial c₀ + c₁x + c₂x² + …, from its coefficients.
+  function polyH(c, v = '<i>x</i>') {
+    let s = '';
+    c.forEach((a, i) => {
+      if (a === 0) return;
+      const mon = i === 0 ? '' : i === 1 ? v : `${v}<sup>${i}</sup>`;
+      const k = i === 0 || Math.abs(a) !== 1 ? String(Math.abs(a)) : '';
+      s += s ? (a < 0 ? ' − ' : ' + ') + k + mon : (a < 0 ? '−' : '') + k + mon;
+    });
+    return s || '0';
+  }
+  const kPoly = c => polyH(c, KK);
+  // One equation per entry: the i-th entries of the vectors, as coefficients of the unknowns.
+  const entryEqs = (vs, unknowns, rhs) => `<div class="sys">${rhs.map((v, i) => `<div>${lcH(vs.map(u => u[i]), unknowns)} = ${neg(v)}</div>`).join('')}</div>`;
+  // The six terms of a 3 × 3 determinant whose entries may hold k, each with its sign.
+  const sixTerms = M => S.permutations(3).map((p, i) => { const sg = S.sign(p); return `${i ? (sg < 0 ? ' − ' : ' + ') : sg < 0 ? '−' : ''}${p.map((r, c) => (typeof M[r][c] === 'number' ? par(M[r][c]) : M[r][c])).join('·')}`; }).join('');
+  const kFactor = r => `(${KK} ${r < 0 ? '+' : '−'} ${Math.abs(r)})`;
+  // One entry of a combination, worked out: 2·1 + (−3)·4 = −10.
+  const entryH = (cs, vs, i) => `${cs.map((c, j) => `${par(c)}·${par(vs[j][i])}`).join(' + ')} = ${neg(lcV(cs, vs)[i])}`;
+  // The first entry of a typed vector that is wrong, and how that entry is worked out.
+  function vecWrong(ans, want, how) {
+    const i = want.findIndex((v, k) => ans[k] !== v);
+    return i < 0 ? '' : `Entry ${i + 1}: ${how(i)}, not ${neg(ans[i])}.`;
+  }
+  // A square matrix of determinant ±1 with small entries: whole-number components in it come out whole.
+  function unimod(t, n, lim = 5) {
+    for (;;) {
+      const L = [...Array(n)].map((_, i) => [...Array(n)].map((_, j) => (i === j ? 1 : j < i ? t.int(-2, 2) : 0)));
+      const U = [...Array(n)].map((_, i) => [...Array(n)].map((_, j) => (i === j ? 1 : j > i ? t.int(-2, 2) : 0)));
+      const M = L.map(r => U[0].map((_, j) => r.reduce((s, v, k) => s + v * U[k][j], 0)));
+      if (M.flat().every(v => Math.abs(v) <= lim) && M.flat().filter(v => v !== 0).length >= 2 * n) return t.shuffle(M);
+    }
+  }
+  // Two answers in either order. A value typed twice, or one that doesn't work, gets its own message.
+  const twoRoots = (roots, what) => ans => {
+    const [p, q] = ans;
+    if (roots.includes(p) && roots.includes(q) && p !== q) return { ok: true, why: '' };
+    if (p === q && roots.includes(p)) return { ok: false, why: 'That is one of the values. There is a second.' };
+    return { ok: false, why: what([p, q].find(v => !roots.includes(v))) };
+  };
+  const nzRow = (t, n, lo, hi) => { let v; do v = [...Array(n)].map(() => t.int(lo, hi)); while (v.every(x => x === 0)); return v; };
+  // r independent rows of length n, and the others combinations of them: rows of a given rank.
+  function rankRows(t, n, m, r, lo = -3, hi = 4) {
+    for (;;) {
+      const base = [...Array(r)].map(() => [...Array(n)].map(() => t.int(lo, hi)));
+      if (S.rank(base) < r) continue;
+      const rows = base.map((v, src) => ({ v, how: null, src }));
+      while (rows.length < m) {
+        const co = base.map(() => t.int(-2, 2));
+        if (co.every(c => c === 0)) continue;
+        rows.push({ v: lcV(co, base), how: co });
+      }
+      if (rows.some(x => x.v.every(v => v === 0)) || rows.some(x => x.v.some(v => Math.abs(v) > 12))) continue;
+      const order = t.shuffle([...Array(m).keys()]);
+      return { base, rows: order.map(i => rows[i]), order };
+    }
+  }
+  // Where base row j landed after the shuffle, so a combination of base rows can name the rows on screen.
+  const baseAt = rows => rows.map(r => r.src).reduce((out, src, pos) => (src === undefined ? out : (out[src] = pos, out)), []);
+
+  // =====================================================================
+  // §2.1 Definitions
+  // =====================================================================
+  kind({
+    id: 'vec-combo', sec: '2.1', type: 'gen', name: 'Combine the vectors', levels: 3,
+    make(level, seed) {
+      const t = tools(seed), names = [bv('x'), bv('y'), bv('z')];
+      if (level === 2) { // backwards: solve α·x + y = z for x
+        const al = t.pick([2, 3, -2, -3, 4]);
+        let x, y, z;
+        do { x = nzRow(t, 3, -3, 4); y = nzRow(t, 3, -4, 4); z = lcV([al, 1], [x, y]); } while (z.some(v => Math.abs(v) > 25) || z.every(v => v === 0));
+        const d = z.map((v, i) => v - y[i]);
+        return keypad({
+          data: { al, y, z }, prompt: `Find the vector ${bv('x')} in <i>K</i><sub>3</sub> with<div class="big">${lcH([al, 1], [bv('x'), bv('y')])} = ${bv('z')}</div>${bv('y')} = ${vecH(y)}, &nbsp; ${bv('z')} = ${vecH(z)}`,
+          fields: ['x1', 'x2', 'x3'], answer: x, answerHTML: `${bv('x')} = ${vecH(x)}`,
+          hint: `Undo the steps: first take ${bv('y')} away from both sides, then divide by ${neg(al)}.`,
+          diagnose: ans => ans.every((v, i) => v === d[i]) ? `That is ${neg(al)}${bv('x')} = ${bv('z')} − ${bv('y')}. Now divide by ${neg(al)}.`
+            : ans.every((v, i) => al * v === z[i] + y[i]) ? `Take ${bv('y')} away from ${bv('z')}: adding it gives ${neg(al)}${bv('x')} + 2${bv('y')}.`
+            : `With ${bv('x')} = ${vecH(ans)}, ${neg(al)}${bv('x')} + ${bv('y')} = ${vecH(lcV([al, 1], [ans, y]))}, not ${vecH(z)}.`,
+          walk: () => [
+            { html: `Add −${bv('y')} to both sides (axiom 4): ${neg(al)}${bv('x')} = ${bv('z')} − ${bv('y')}, entry by entry:<div class="sys">${z.map((v, i) => `<div>${neg(v)} − ${par(y[i])} = ${neg(d[i])}</div>`).join('')}</div>` },
+            { html: `Divide each entry by ${neg(al)}: ${bv('x')} = ${vecH(x)}. Check: ${neg(al)}·${vecH(x)} + ${vecH(y)} = ${vecH(z)}.` }
+          ]
+        });
+      }
+      const n = level ? 4 : 3, m = level ? 3 : 2;
+      let vs, cs, w;
+      do { vs = [...Array(m)].map(() => nzRow(t, n, -3, 4)); cs = vs.map(() => t.nz(-3, 3)); w = lcV(cs, vs); }
+      while (w.every(v => v === 0) || w.some(v => Math.abs(v) > 30));
+      return keypad({
+        data: { vs, cs }, prompt: `Find ${bv('w')} = ${lcH(cs, names.slice(0, m))}.<div class="sys">${vs.map((v, j) => `<div>${names[j]} = ${vecH(v)}</div>`).join('')}</div>`,
+        fields: w.map((_, i) => 'w' + (i + 1)), answer: w, answerHTML: `${bv('w')} = ${vecH(w)}`,
+        hint: 'Scale each vector entry by entry, then add the first entries, the second entries, and so on.',
+        diagnose: ans => vecWrong(ans, w, i => entryH(cs, vs, i)),
+        walk: () => [
+          { html: `Entry by entry:<div class="sys">${w.map((_, i) => `<div>${entryH(cs, vs, i)}</div>`).join('')}</div>` },
+          { html: `So ${bv('w')} = ${vecH(w)}.` }
+        ]
+      });
+    }
+  });
+
+  kind({
+    id: 'poly-combo', sec: '2.1', type: 'gen', name: 'Polynomials as vectors', levels: 3,
+    make(level, seed) {
+      const t = tools(seed), P = ['<i>p</i>', '<i>q</i>', '<i>r</i>'];
+      if (level === 2) { // backwards: the k that removes one power of x
+        const deg = 3, j = t.int(1, 3), k = t.nz(-4, 4), qj = t.nz(-3, 3);
+        let p, q;
+        do { p = [...Array(deg + 1)].map(() => t.int(-4, 4)); q = [...Array(deg + 1)].map(() => t.int(-3, 3)); q[j] = qj; p[j] = -k * qj; }
+        while (p.filter(v => v !== 0).length < 3 || q.filter(v => v !== 0).length < 2 || Math.abs(p[j]) > 12);
+        const mon = j === 1 ? '<i>x</i>' : `<i>x</i><sup>${j}</sup>`, r = p.map((v, i) => v + k * q[i]);
+        return keypad({
+          data: { p, q, j }, prompt: `For which ${KK} does <i>p</i> + ${KK}<i>q</i> have no ${mon} term?<div class="sys"><div><i>p</i> = ${polyH(p)}</div><div><i>q</i> = ${polyH(q)}</div></div>`,
+          fields: ['k'], answer: [k],
+          test: ans => ans[0] === k ? { ok: true, why: '' } : { ok: false, why: `With ${KK} = ${neg(ans[0])}, the ${mon} coefficient is ${neg(p[j])} + ${par(ans[0])}·${par(qj)} = ${neg(p[j] + ans[0] * qj)}, not 0.` },
+          hint: `Only the ${mon} coefficients matter: the one in <i>p</i>, plus ${KK} times the one in <i>q</i>, must be 0.`,
+          walk: () => [
+            { html: `The ${mon} coefficient of <i>p</i> + ${KK}<i>q</i> is ${neg(p[j])} + ${KK}·${par(qj)}.` },
+            { html: `${neg(p[j])} + ${par(qj)}${KK} = 0 gives ${par(qj)}${KK} = ${neg(-p[j])}, so ${KK} = ${neg(-p[j])} ÷ ${par(qj)} = ${neg(k)}.` },
+            { html: `Then <i>p</i> + ${par(k)}<i>q</i> = ${polyH(r)}.` }
+          ]
+        });
+      }
+      const deg = level ? 3 : 2, m = level ? 3 : 2;
+      let ps, cs, w;
+      do { ps = [...Array(m)].map(() => [...Array(deg + 1)].map(() => t.int(-3, 4))); cs = ps.map(() => t.nz(-3, 3)); w = lcV(cs, ps); }
+      while (ps.some(p => p.filter(v => v !== 0).length < 2) || w.filter(v => v !== 0).length < 2 || w.some(v => Math.abs(v) > 30));
+      const shape = [...Array(deg + 1)].map((_, i) => `<i>a</i><sub>${i}</sub>${i === 0 ? '' : i === 1 ? '<i>x</i>' : `<i>x</i><sup>${i}</sup>`}`).join(' + ');
+      const pow = i => (i === 0 ? 'number' : i === 1 ? '<i>x</i>' : `<i>x</i><sup>${i}</sup>`);
+      return keypad({
+        data: { ps, cs }, prompt: `Write ${lcH(cs, P.slice(0, m))} as ${shape}.<div class="sys">${ps.map((p, j) => `<div>${P[j]} = ${polyH(p)}</div>`).join('')}</div>`,
+        fields: w.map((_, i) => 'a' + i), answer: w, answerHTML: polyH(w),
+        hint: 'Polynomials add and scale like rows of numbers: work on the coefficients of each power of x separately.',
+        diagnose: ans => vecWrong(ans, w, i => `the ${pow(i)} coefficients give ${entryH(cs, ps, i)}`),
+        walk: () => [
+          { html: `Power by power:<div class="sys">${w.map((_, i) => `<div>${pow(i)}: ${entryH(cs, ps, i)}</div>`).join('')}</div>` },
+          { html: `So ${lcH(cs, P.slice(0, m))} = ${polyH(w)}.` }
+        ]
+      });
+    }
+  });
+
+  // Sets with the usual + and multiplying by real numbers: which are linear spaces? Each says why.
+  const SPACE_SETS = [
+    [ // level 0: rows of R3
+      t => { const a = t.nz(-4, 4), b = t.int(-3, 3); return { s: `rows with ${eq([1, a, b], 0)}`, f: 1, why: 'sums and multiples of solutions are solutions, and (0, 0, 0) is one' }; },
+      t => { const a = t.nz(-4, 4), c = t.nz(-5, 5); return { s: `rows with ${eq([1, a, 0], c)}`, f: 0, why: `(0, 0, 0) fails it: 0 ≠ ${neg(c)}` }; },
+      () => ({ s: `rows with ${X(0)} = ${X(1)} = ${X(2)}`, f: 1, why: 'these are the multiples of (1, 1, 1), and sums and multiples of those are multiples too' }),
+      () => ({ s: `rows with ${X(0)} ≥ 0`, f: 0, why: '(1, 0, 0) is in it, but (−1)·(1, 0, 0) = (−1, 0, 0) is not' }),
+      () => ({ s: `rows with ${X(0)}${X(1)} = 0`, f: 0, why: '(1, 0, 0) and (0, 1, 0) are in it, but their sum (1, 1, 0) is not' }),
+      () => ({ s: 'rows of whole numbers', f: 0, why: '(1, 0, 0) is in it, but ½·(1, 0, 0) is not' }),
+      () => ({ s: `rows with ${X(2)} = 0`, f: 1, why: 'sums and multiples of rows that end in 0 end in 0' }),
+      t => { const c = t.nz(-5, 5); return { s: `rows with ${X(0)} = ${neg(c)}`, f: 0, why: `(0, 0, 0) is missing, and the sum of two such rows has ${X(0)} = ${neg(2 * c)}` }; }
+    ],
+    [ // level 1: polynomials and functions
+      () => ({ s: 'polynomials of degree at most 3', f: 1, why: 'sums and multiples have degree at most 3, and 0 is one' }),
+      () => ({ s: 'polynomials of degree exactly 3', f: 0, why: '<i>x</i>³ + <i>x</i> and −<i>x</i>³ are in it, but their sum <i>x</i> has degree 1; the zero polynomial is missing too' }),
+      t => { const a = t.nz(-3, 3); return { s: `polynomials <i>p</i> with <i>p</i>(${neg(a)}) = 0`, f: 1, why: `if <i>p</i>(${neg(a)}) = 0 and <i>q</i>(${neg(a)}) = 0, then (<i>p</i> + <i>q</i>)(${neg(a)}) = 0 and (α<i>p</i>)(${neg(a)}) = 0` }; },
+      t => { const a = t.nz(-4, 4); return { s: `polynomials <i>p</i> with <i>p</i>(0) = ${neg(a)}`, f: 0, why: `the zero polynomial is missing: its value at 0 is 0, not ${neg(a)}` }; },
+      () => ({ s: 'polynomials with whole-number coefficients', f: 0, why: '1 is in it, but ½·1 is not' }),
+      () => ({ s: 'functions <i>f</i> on [0, 1] with <i>f</i>(0) = 0', f: 1, why: 'sums and multiples still have the value 0 at 0, and the zero function is one' }),
+      () => ({ s: 'functions <i>f</i> on [0, 1] with <i>f</i>(<i>t</i>) ≥ 0 everywhere', f: 0, why: 'the function 1 is in it, but (−1)·1 is not' }),
+      () => ({ s: 'functions <i>f</i> on [0, 1] with <i>f</i>(1) = 2<i>f</i>(0)', f: 1, why: 'the condition survives sums and multiples, and the zero function meets it' }),
+      t => { const a = t.nz(-3, 3); return { s: `functions <i>f</i> on [0, 1] with <i>f</i>(1) = ${neg(a)}`, f: 0, why: `the zero function is missing: its value at 1 is 0, not ${neg(a)}` }; }
+    ]
+  ];
+  kind({
+    id: 'space-or-not', sec: '2.1', type: 'gen', name: 'Which are linear spaces?', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      if (level === 2) { // backwards: the set has to hold the zero vector
+        let r1, r2;
+        do { r1 = t.nz(-6, 6); r2 = t.nz(-6, 6); } while (r1 === r2 || Math.abs(r1 * r2) > 30);
+        const right = [r1 * r2, -(r1 + r2), 1], at = k => k * k - (r1 + r2) * k + r1 * r2;
+        return keypad({
+          data: { roots: [r1, r2], right }, prompt: `For which two values of ${KK} are these rows of R<sub>3</sub> a linear space?<div class="big">${X(0)} + ${KK}${X(1)} = ${kPoly(right)}</div>`,
+          fields: ['k1', 'k2'], answer: [Math.min(r1, r2), Math.max(r1, r2)],
+          test: twoRoots([r1, r2], v => `With ${KK} = ${neg(v)}, the right side is ${neg(at(v))}, not 0, so (0, 0, 0) is missing.`),
+          hint: 'A linear space always holds the zero vector. Put (0, 0, 0) into the equation.',
+          walk: () => [
+            { html: `A linear space holds ${ZV} = (0, 0, 0), so 0 = ${kPoly(right)}.` },
+            { html: `${kPoly(right)} = ${kFactor(r1)}${kFactor(r2)}, which is 0 for ${KK} = ${neg(Math.min(r1, r2))} and ${KK} = ${neg(Math.max(r1, r2))}.` },
+            { html: `For those, the rows with ${X(0)} + ${KK}${X(1)} = 0 do form a space: sums and multiples of solutions are solutions.` }
+          ]
+        });
+      }
+      const make = list => list.map(f => f(t));
+      let sets;
+      do {
+        const top = make(t.shuffle(SPACE_SETS[level]).slice(0, level ? 3 : 4));
+        sets = t.shuffle(level ? top.concat(make(t.shuffle(SPACE_SETS[0]).slice(0, 1))) : top);
+      } while (!sets.some(x => x.f) || sets.every(x => x.f));
+      return choice({
+        prompt: 'Numbers are real, and + and multiplying by a number are the usual ones. Which sets are linear spaces? Pick every one.', multi: true, fixed: true,
+        options: sets.map(x => upper(x.s)), correct: sets.map((x, i) => (x.f ? i : -1)).filter(i => i >= 0), data: { sets },
+        diagnose: p => { const bad = sets.find((x, i) => !x.f && p.includes(i)), miss = sets.find((x, i) => x.f && !p.includes(i)); return bad ? `${upper(bad.s)}: not a space, since ${bad.why}.` : miss ? `${upper(miss.s)}: a space, since ${miss.why}.` : ''; },
+        hint: 'Try to step outside each set: add two of its vectors, or multiply one by −1 or ½. Check that the zero vector is in it.',
+        walk: () => sets.map(x => ({ html: `<b>${upper(x.s)}</b>: ${x.f ? 'a linear space' : 'not a linear space'}, since ${x.why}.` }))
+      }, seed);
+    }
+  });
+
+  concept({
+    id: 'c21-one-zero', sec: '2.1', name: 'Only one zero vector',
+    prompt: 'Why can a linear space have only one zero vector?',
+    options: [`If ${ZV} and ${ZV}′ are both zeros, then ${ZV}′ = ${ZV}′ + ${ZV} = ${ZV} + ${ZV}′ = ${ZV} (axioms 3 and 1)`, 'Axiom 3 says there is exactly one', `Because 0·${bv('x')} = ${ZV} for every ${bv('x')}`, 'It can have two: one for each direction'],
+    correct: 0, explain: `Use each zero on the other. Axiom 3 only says a zero exists; that there is just one has to be proved.`
+  });
+  concept({
+    id: 'c21-not-closed', sec: '2.1', name: 'A set that isn’t a space',
+    prompt: `Why are the rows of R<sub>3</sub> with ${X(0)} + ${X(1)} = 1 not a linear space?`,
+    options: ['The zero vector (0, 0, 0) is not in the set', 'Adding rows is not commutative there', 'A row has three entries but the condition uses two', 'Axiom 5 fails: 1·x ≠ x'],
+    correct: 0, explain: `0 + 0 = 0, not 1, so ${ZV} is missing. Sums leave the set too: (1, 0, 0) + (0, 1, 0) = (1, 1, 0) has ${X(0)} + ${X(1)} = 2.`
+  });
+  concept({
+    id: 'c21-functions', sec: '2.1', name: 'Functions as vectors',
+    prompt: 'The real functions on [0, 1] form a linear space, added and scaled point by point. What is its zero vector?',
+    options: ['The function that is 0 at every point', 'The number 0', 'The function <i>f</i>(<i>t</i>) = <i>t</i>', 'There is none: functions are not vectors'],
+    correct: 0, explain: 'The zero vector must leave every <i>f</i> unchanged when added: (<i>f</i> + <i>z</i>)(<i>t</i>) = <i>f</i>(<i>t</i>) at every <i>t</i>, so <i>z</i>(<i>t</i>) = 0 at every <i>t</i>.'
+  });
+  proofOrder({
+    id: 'p21-zero-times', sec: '2.1', name: '0·x = 0',
+    prompt: `Put the lines in order to prove that 0·${bv('x')} = ${ZV} for every vector ${bv('x')}.`,
+    steps: [
+      ['0 + 0 = 0', 'adding the number 0 changes nothing'],
+      [`0·${bv('x')} = (0 + 0)·${bv('x')}`, 'write the number 0 as 0 + 0'],
+      [`= 0·${bv('x')} + 0·${bv('x')}`, 'axiom 7'],
+      [`${ZV} = 0·${bv('x')}`, `add −(0·${bv('x')}) to both sides (axiom 4)`]
+    ],
+    hint: 'Split the number 0 as 0 + 0, then let axiom 7 split the product.',
+    explain: `0·${bv('x')} equals itself added to itself. The only vector with that property is ${ZV}: take it away from both sides.`
+  });
+  proofLine({
+    id: 'p21-minus-one', sec: '2.1', name: '(−1)·x = −x',
+    prompt: `This proof that (−1)·${bv('x')} = −${bv('x')} has one wrong line. Tap it.`,
+    lines: [
+      [`${bv('x')} + (−1)·${bv('x')} = 1·${bv('x')} + (−1)·${bv('x')}`, 'axiom 5'],
+      [`= (1 + (−1))·${bv('x')}`, 'axiom 8'],
+      [`= 0·${bv('x')} = ${ZV}`, `1 + (−1) = 0, and 0·${bv('x')} = ${ZV}`],
+      [`(−1)·${bv('x')} = −${bv('x')}`, `it adds to ${bv('x')} to give ${ZV}, and a vector has only one negative`]
+    ],
+    wrong: 1, hint: 'Check which axiom each line quotes, and whether it says what that axiom says.',
+    explain: `Axiom 8 splits α(${bv('x')} + ${bv('y')}), one number times a sum of vectors. Here a sum of numbers multiplies one vector: that is axiom 7.`
+  });
+  // A Boss: a strange way to multiply by numbers. Which axiom breaks, if any?
+  const STRANGE = [
+    { s: `pairs (${X(0)}, ${X(1)}) of real numbers, the usual +, and α·(${X(0)}, ${X(1)}) = (α${X(0)}, 0)`, c: 0, why: '1·(1, 1) = (1, 0), not (1, 1). The other axioms hold: both sides of each come out as (something, 0).' },
+    { s: `pairs (${X(0)}, ${X(1)}) of real numbers, the usual +, and α·(${X(0)}, ${X(1)}) = (α${X(0)}, ${X(1)})`, c: 2, why: '(1 + 1)·(0, 1) = (0, 1), but 1·(0, 1) + 1·(0, 1) = (0, 2).' },
+    { s: `pairs (${X(0)}, ${X(1)}) of real numbers, the usual +, and α·(${X(0)}, ${X(1)}) = (α²${X(0)}, α²${X(1)})`, c: 2, why: '(1 + 1)·(1, 0) = (4, 0), but 1·(1, 0) + 1·(1, 0) = (2, 0).' },
+    { s: `positive real numbers, with “sum” <i>x</i> ⊕ <i>y</i> = <i>xy</i> and α⊙<i>x</i> = <i>x</i><sup>α</sup>`, c: 4, why: 'Every axiom holds. Its zero vector is the number 1, the negative of <i>x</i> is 1/<i>x</i>, and the rules of powers give the rest: <i>x</i><sup>α+β</sup> = <i>x</i><sup>α</sup><i>x</i><sup>β</sup> is axiom 7, (<i>xy</i>)<sup>α</sup> = <i>x</i><sup>α</sup><i>y</i><sup>α</sup> is axiom 8.' }
+  ];
+  kind({
+    id: 'b21-strange', sec: '2.1', type: 'boss', name: 'A strange multiplication', levels: 1,
+    make(level, seed) {
+      const v = tools(seed).pick(STRANGE);
+      return choice({
+        prompt: `Take ${v.s}. Which axiom fails?`, fixed: true,
+        options: [`Axiom 5: 1·${bv('x')} = ${bv('x')}`, `Axiom 6: α(β${bv('x')}) = (αβ)${bv('x')}`, `Axiom 7: (α + β)${bv('x')} = α${bv('x')} + β${bv('x')}`, `Axiom 8: α(${bv('x')} + ${bv('y')}) = α${bv('x')} + α${bv('y')}`, 'None: it is a linear space'],
+        correct: v.c, data: { v },
+        hint: 'Try each axiom on a simple vector, such as (1, 0) or (0, 1), with α = β = 1.',
+        walk: () => [{ html: v.why }]
+      }, seed);
+    }
+  });
+
+  // =====================================================================
+  // §2.2 Linear dependence
+  // =====================================================================
+  kind({
+    id: 'dep-k', sec: '2.2', type: 'gen', name: 'Find k so they’re dependent', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      if (level === 0) { // two vectors: one a multiple of the other
+        let x, m, j;
+        do { x = nzRow(t, 3, -4, 4); m = t.pick([2, 3, -1, -2, -3]); j = t.int(0, 2); } while (x[j] === 0 || x.filter(v => v !== 0).length < 2);
+        const y = x.map((v, i) => (i === j ? KK : m * v)), k = m * x[j], ref = [0, 1, 2].find(i => i !== j && x[i] !== 0);
+        return keypad({
+          data: { x, m, j }, prompt: `For which ${KK} are these two vectors linearly dependent?<div class="sys"><div>${bv('x')} = ${vecH(x)}</div><div>${bv('y')} = ${vecH(y)}</div></div>`,
+          fields: ['k'], answer: [k],
+          test: ans => ans[0] === k ? { ok: true, why: '' } : { ok: false, why: `With ${KK} = ${neg(ans[0])}, ${bv('y')} = ${vecH(x.map((v, i) => (i === j ? ans[0] : m * v)))} is not a multiple of ${bv('x')}: entry ${ref + 1} is ${neg(m)} times that of ${bv('x')}, but entry ${j + 1} isn’t.` },
+          hint: 'Two vectors are dependent exactly when one is a multiple of the other. Find the multiple from an entry without k.',
+          walk: () => [
+            { html: `Entry ${ref + 1}: ${neg(m * x[ref])} = ${neg(m)}·${par(x[ref])}, so ${bv('y')} must be ${neg(m)}·${bv('x')}.` },
+            { html: `Entry ${j + 1} then gives ${KK} = ${neg(m)}·${par(x[j])} = ${neg(k)}.` }
+          ]
+        });
+      }
+      let M, cellsK, roots, Dk;
+      if (level === 1) { // three vectors, k once: D is linear in k
+        for (;;) {
+          const { rows } = rankRows(t, 3, 3, 2, -3, 4);
+          M = rows.map(r => r.v.slice());
+          const i = rows.findIndex(r => r.how), j = t.int(0, 2), k = M[i][j];
+          cellsK = [[i, j]];
+          Dk = v => det(M.map((r, a) => r.map((x, b) => (a === i && b === j ? v : x))));
+          if (k !== 0 && Math.abs(k) <= 15 && Dk(k + 1) !== Dk(k)) { roots = [k]; break; }
+        }
+      } else { // k twice: D is a quadratic in k with two whole roots
+        for (;;) {
+          M = [...Array(3)].map(() => [...Array(3)].map(() => t.int(-3, 3)));
+          const [r1, r2] = two(t, 3), [c1, c2] = two(t, 3);
+          cellsK = [[r1, c1], [r2, c2]];
+          Dk = v => det(M.map((r, a) => r.map((x, b) => (cellsK.some(([p, q]) => p === a && q === b) ? v : x))));
+          const c = Dk(0), s = Dk(1), d = Dk(-1), A = (s + d) / 2 - c, B = (s - d) / 2;
+          if (A === 0) continue;
+          const disc = B * B - 4 * A * c, sq = Math.round(Math.sqrt(disc));
+          if (disc <= 0 || sq * sq !== disc || (-B + sq) % (2 * A) !== 0 || (-B - sq) % (2 * A) !== 0) continue;
+          roots = [(-B - sq) / (2 * A), (-B + sq) / (2 * A)].sort((p, q) => p - q);
+          if (roots.every(r => r !== 0 && Math.abs(r) <= 9)) break;
+        }
+      }
+      const shown = M.map((r, a) => r.map((x, b) => (cellsK.some(([p, q]) => p === a && q === b) ? KK : x)));
+      const c0 = Dk(0), c1 = (Dk(1) - Dk(-1)) / 2, c2 = (Dk(1) + Dk(-1)) / 2 - c0, D = [c0, c1, c2];
+      const names = [0, 1, 2].map(xv);
+      const why = v => `With ${KK} = ${neg(v)}, the determinant is ${neg(Dk(v))}, not 0, so the vectors are independent.`;
+      return keypad({
+        data: { M, cellsK }, prompt: `For which ${level === 2 ? 'two values of ' : ''}${KK} are these vectors linearly dependent?<div class="sys">${shown.map((r, a) => `<div>${names[a]} = ${vecH(r)}</div>`).join('')}</div>`,
+        fields: level === 2 ? ['k1', 'k2'] : ['k'], answer: roots,
+        test: level === 2 ? twoRoots(roots, why) : ans => (ans[0] === roots[0] ? { ok: true, why: '' } : { ok: false, why: why(ans[0]) }),
+        hint: 'Three vectors of K<sub>3</sub> are dependent exactly when the determinant with them as rows is 0. Write it out in k.',
+        walk: () => [
+          { html: 'Put the vectors as the rows of a determinant. They are dependent exactly when it is 0.', board: { n: 3, cells: shown.map(r => r.map(cell)), bars: 'det' } },
+          { html: `Its six terms: <i>D</i> = ${sixTerms(shown)} = ${kPoly(D)}.` },
+          { html: level === 2 ? `${kPoly(D)} = ${c2 === 1 ? '' : c2 === -1 ? '−' : neg(c2)}${kFactor(roots[0])}${kFactor(roots[1])}, which is 0 for ${KK} = ${neg(roots[0])} and ${KK} = ${neg(roots[1])}.`
+            : `${kPoly(D)} = 0 gives ${par(c1)}${KK} = ${neg(-c0)}, so ${KK} = ${neg(roots[0])}.` }
+        ]
+      });
+    }
+  });
+
+  kind({
+    id: 'find-relation', sec: '2.2', type: 'gen', name: 'Find the relation', levels: 3,
+    make(level, seed) {
+      const t = tools(seed), m = level === 0 ? 2 : 3, n = level === 1 ? 4 : 3;
+      let vs, cs, z;
+      for (;;) {
+        vs = level === 2 ? unimod(t, 3) : [...Array(m)].map(() => [...Array(n)].map(() => t.int(-3, 4)));
+        if (S.rank(vs) < m) continue;
+        cs = vs.map(() => t.nz(-3, 3)); z = lcV(cs, vs);
+        if (!z.some(v => Math.abs(v) > 20) && !z.every(v => v === 0)) break;
+      }
+      const names = level === 2 ? [0, 1, 2].map(xv) : [bv('x'), bv('y'), bv('w')].slice(0, m), last = level === 2 ? xv(3) : bv('z');
+      const greek = ['α', 'β', 'γ'].slice(0, m);
+      return keypad({
+        data: { vs, z }, prompt: (level === 2 ? `Four vectors in <i>K</i><sub>3</sub> are always dependent. Find ${greek.join(', ')} with` : `These vectors are dependent. Find ${greek.join(', ')} with`)
+          + `<div class="big">${last} = ${greek.map((g, j) => g + names[j]).join(' + ')}</div><div class="sys">${vs.map((v, j) => `<div>${names[j]} = ${vecH(v)}</div>`).join('')}<div>${last} = ${vecH(z)}</div></div>`,
+        fields: ['al', 'be', 'ga'].slice(0, m), answer: cs, answerHTML: `${last} = ${lcH(cs, names)}`,
+        hint: 'Each entry gives one equation in the coefficients. Start with an entry that has a 0 or a 1 in it.',
+        diagnose: ans => `With these, ${lcH(ans, names)} = ${vecH(lcV(ans, vs))}, not ${vecH(z)}.`,
+        walk: () => [
+          { html: `Entry by entry:${entryEqs(vs, greek, z)}` },
+          { html: `So ${cs.map((c, j) => `${greek[j]} = ${neg(c)}`).join(', ')}. Check: ${z.map((_, i) => entryH(cs, vs, i)).join(', ')}.` }
+        ]
+      });
+    }
+  });
+
+  // Sets of vectors whose dependence can be seen without a determinant.
+  const QUICK_SETS = [
+    t => { const u = nzRow(t, 3, -3, 3), w = nzRow(t, 3, -3, 3); return { vs: t.shuffle([u, [0, 0, 0], w]), dep: 1, why: `it holds ${ZV}: 1·${ZV} is a combination giving ${ZV} with a coefficient that isn’t 0` }; },
+    t => { const u = nzRow(t, 3, -3, 3), m = t.pick([2, -2, 3, -1]), w = nzRow(t, 3, -3, 3); return { vs: t.shuffle([u, u.map(v => m * v), w]), dep: 1, why: `one vector is ${neg(m)} times another` }; },
+    t => ({ vs: [nzRow(t, 2, -4, 4), nzRow(t, 2, -4, 4), nzRow(t, 2, -4, 4)], dep: 1, why: `three vectors in <i>K</i><sub>2</sub> are too many: the rank of their rows is at most 2` }),
+    t => { const u = nzRow(t, 3, -3, 3), w = nzRow(t, 3, -3, 3); return { vs: t.shuffle([u, w, u.map((v, i) => v + w[i])]), dep: 1, why: 'one vector is the sum of the other two' }; },
+    t => { const a = t.nz(-3, 3), b = t.int(-3, 3), c = t.int(-3, 3), d = t.nz(-3, 3), e = t.int(-3, 3), f = t.nz(-3, 3); return { vs: [[a, b, c], [0, d, e], [0, 0, f]], dep: 0, why: `the determinant with them as rows is the product down the diagonal, ${par(a)}·${par(d)}·${par(f)} = ${neg(a * d * f)}, not 0` }; },
+    t => { let u, w; do { u = nzRow(t, 3, -3, 3); w = nzRow(t, 3, -3, 3); } while (S.rank([u, w]) < 2); return { vs: [u, w], dep: 0, why: 'two vectors are dependent only when one is a multiple of the other, and these aren’t' }; }
+  ];
+  kind({
+    id: 'dep-or-not-2', sec: '2.2', type: 'gen', name: 'Dependent or not', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      if (level === 2) {
+        let sets;
+        do sets = t.shuffle(QUICK_SETS).slice(0, 4).map(f => f(t)); while (sets.every(s => s.dep) || !sets.some(s => s.dep));
+        const show = s => s.vs.map(vecH).join(', ');
+        return choice({
+          prompt: 'Which of these sets of vectors are linearly dependent? Pick every one. Each can be seen without computing.', multi: true, fixed: true,
+          options: sets.map(show), correct: sets.map((s, i) => (s.dep ? i : -1)).filter(i => i >= 0), data: { sets },
+          diagnose: p => { const bad = sets.find((s, i) => !s.dep && p.includes(i)), miss = sets.find((s, i) => s.dep && !p.includes(i)); return bad ? `${show(bad)} is independent: ${bad.why}.` : miss ? `${show(miss)} is dependent: ${miss.why}.` : ''; },
+          hint: 'Look for the zero vector, a multiple, a sum, or more vectors than entries.',
+          walk: () => sets.map(s => ({ html: `${show(s)}: ${s.dep ? 'dependent' : 'independent'}, since ${s.why}.` }))
+        }, seed);
+      }
+      const n = level ? 4 : 3, dep = t.r() < 0.5;
+      let M, how = '';
+      for (;;) {
+        if (dep) {
+          const { rows } = rankRows(t, n, n, n - 1, -3, 4);
+          M = rows.map(r => r.v);
+          const i = rows.findIndex(r => r.how);
+          how = `${xv(i)} = ${lcH(rows[i].how, baseAt(rows).map(xv))}`;
+        } else M = [...Array(n)].map(() => nzRow(t, n, -3, 4));
+        if ((det(M) === 0) === dep && !M.some(r => r.every(v => v === 0))) break;
+      }
+      return choice({
+        prompt: `Are these vectors linearly dependent?<div class="sys">${M.map((r, i) => `<div>${xv(i)} = ${vecH(r)}</div>`).join('')}</div>`,
+        options: ['Yes: they are linearly dependent', 'No: they are linearly independent'], correct: dep ? 0 : 1, fixed: true, data: { M },
+        hint: `${n} vectors of <i>K</i><sub>${n}</sub> are dependent exactly when the determinant with them as rows is 0. Look for a combination first.`,
+        walk: () => [{ html: dep ? `Yes: ${how}. So the determinant with them as rows is 0.` : `No: the determinant with them as rows is ${neg(det(M))}, not 0.`, board: numBoard(M, { bars: 'det' }) }]
+      }, seed);
+    }
+  });
+
+  concept({
+    id: 'c22-has-zero', sec: '2.2', name: 'A set with 0 in it',
+    prompt: `A set of vectors includes the zero vector ${ZV}. Is the set linearly dependent?`,
+    options: ['Yes, always', 'No, never', 'Only if another vector is a multiple of it', 'Only in <i>K</i><sub>1</sub>'], correct: 0,
+    explain: `Give ${ZV} the coefficient 1 and every other vector 0. The combination is ${ZV}, and not every coefficient is 0.`
+  });
+  concept({
+    id: 'c22-part', sec: '2.2', name: 'Part of an independent set',
+    prompt: `${bv('x')}, ${bv('y')}, ${bv('z')} are linearly independent. Are ${bv('x')} and ${bv('y')}?`,
+    options: [`Yes: if α${bv('x')} + β${bv('y')} = ${ZV}, then α${bv('x')} + β${bv('y')} + 0·${bv('z')} = ${ZV}, so α = β = 0`, 'Not always: it depends on the vectors', `Only if ${bv('z')} ≠ ${ZV}`, 'Only in <i>K</i><sub>3</sub>'], correct: 0,
+    explain: 'A relation among some of the vectors is a relation among all of them, with 0 for the rest. Independence of all rules it out.'
+  });
+  concept({
+    id: 'c22-too-many', sec: '2.2', name: 'Too many vectors',
+    prompt: 'Four vectors in <i>K</i><sub>3</sub> are always linearly dependent. What forces it?',
+    options: ['The matrix with them as rows is 4 × 3, so its rank is at most 3, and some row is a combination of the rows through a basis minor', 'One of them must be the zero vector', 'Two of them must be equal', 'Nothing: four vectors can be independent'], correct: 0,
+    explain: 'A minor can’t be bigger than 3 × 3 here, so the rank is at most 3. A row outside the basis minor is a combination of the rows through it.'
+  });
+  proofNext({
+    id: 'p22-solve', sec: '2.2', name: 'One is a combination',
+    prompt: `Claim: if ${xv(0)}, …, ${bv('x')}<sub><i>k</i></sub> are linearly dependent, one of them is a combination of the others. So far:${sofar([
+      [`α<sub>1</sub>${xv(0)} + ⋯ + α<sub><i>k</i></sub>${bv('x')}<sub><i>k</i></sub> = ${ZV}, with some α ≠ 0`, 'dependent'],
+      ['Say α<sub>1</sub> ≠ 0', 'renumber the vectors if needed']])}Which line comes next?`,
+    options: [
+      [`${xv(0)} = −(α<sub>2</sub>/α<sub>1</sub>)${xv(1)} − ⋯ − (α<sub><i>k</i></sub>/α<sub>1</sub>)${bv('x')}<sub><i>k</i></sub>`, 'move the other terms across, then divide by α<sub>1</sub>, which isn’t 0'],
+      [`${xv(0)} = ${ZV}`, 'α<sub>1</sub> ≠ 0'],
+      ['Each of the vectors is a combination of the others', 'the same division for each']
+    ], correct: 0, hint: 'Pick a coefficient that isn’t 0, and solve for its vector.',
+    explain: 'Only a vector whose coefficient isn’t 0 can be solved for. In 2' + xv(0) + ' − ' + xv(1) + ' + 0·' + xv(2) + ' = ' + ZV + ', the vector ' + xv(2) + ' may be no combination of the others.'
+  });
+  kind({
+    id: 'b22-poly-dep', sec: '2.2', type: 'boss', name: 'Dependent polynomials', levels: 1,
+    make(level, seed) {
+      const t = tools(seed), a = t.nz(-5, 5), b = t.pick([1, -1]), k = -a * b; // dependent exactly when a + bk = 0
+      const ps = [[a, 1, 0], [0, 1, b]];
+      const D = v => det([[a, 1, 0], [0, 1, b], [v, 0, 1]]);
+      const p3 = `${KK} + <i>x</i><sup>2</sup>`;
+      return keypad({
+        data: { a, b }, prompt: `For which ${KK} are these polynomials linearly dependent?<div class="sys"><div><i>p</i><sub>1</sub> = ${polyH(ps[0])}</div><div><i>p</i><sub>2</sub> = ${polyH(ps[1])}</div><div><i>p</i><sub>3</sub> = ${p3}</div></div>`,
+        fields: ['k'], answer: [k],
+        test: ans => ans[0] === k ? { ok: true, why: '' } : { ok: false, why: `With ${KK} = ${neg(ans[0])}, the determinant of the coefficients is ${neg(D(ans[0]))}, not 0, so they are independent.` },
+        hint: 'A polynomial a + bx + cx² is the row (a, b, c) of its coefficients. Then it is three vectors of K<sub>3</sub>.',
+        walk: () => [
+          { html: 'Write each polynomial as the row of its coefficients of 1, <i>x</i>, <i>x</i>²:', board: { n: 3, cells: [[a, 1, 0], [0, 1, b], [KK, 0, 1]].map(r => r.map(cell)), bars: 'det' } },
+          { html: `Expanding along the first column: <i>D</i> = ${neg(a)}·(1·1 − ${par(b)}·0) + ${KK}·(1·${par(b)} − 0·1) = ${kPoly([a, b])}.` },
+          { html: `<i>D</i> = ${kPoly([a, b])} = 0 gives ${KK} = ${neg(k)}. Then <i>p</i><sub>3</sub> = ${polyH([k, 0, 1])} = ${b === 1 ? '<i>p</i><sub>2</sub> − <i>p</i><sub>1</sub>' : '<i>p</i><sub>1</sub> − <i>p</i><sub>2</sub>'}, a combination of the others.` }
+        ]
+      });
+    }
+  });
+
+  // =====================================================================
+  // §2.3 Bases, components, dimension
+  // =====================================================================
+  const fv = j => `${bv('f')}<sub>${j + 1}</sub>`, ev = j => `${bv('e')}<sub>${j + 1}</sub>`;
+  const xi = j => `ξ<sub>${j + 1}</sub>`, eta = j => `η<sub>${j + 1}</sub>`;
+  kind({
+    id: 'components', sec: '2.3', type: 'gen', name: 'Find the components', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      if (level === 2 && t.r() < 0.5) { // polynomials in the basis 1, x − a, (x − a)²
+        const a = t.nz(-3, 3), c = [t.nz(-4, 4), t.nz(-4, 4), t.nz(-3, 3)];
+        const p = [c[0] - a * c[1] + a * a * c[2], c[1] - 2 * a * c[2], c[2]];
+        const xa = `(<i>x</i> ${a < 0 ? '+' : '−'} ${Math.abs(a)})`, basis = ['1', xa, `${xa}<sup>2</sup>`];
+        return keypad({
+          data: { a, p, kind: 'poly' }, prompt: `Find the components of <i>p</i> = ${polyH(p)} in the basis 1, ${xa}, ${xa}²:<div class="big"><i>p</i> = ${xi(0)} + ${xi(1)}${xa} + ${xi(2)}${xa}²</div>`,
+          fields: ['c1', 'c2', 'c3'], answer: c, answerHTML: `<i>p</i> = ${lcH(c, basis)}`,
+          hint: 'Only the last basis vector has an x². Start there, then work down to the plain number.',
+          diagnose: ans => { const q = [ans[0] - a * ans[1] + a * a * ans[2], ans[1] - 2 * a * ans[2], ans[2]]; return `With these, the sum is ${polyH(q)}, not ${polyH(p)}.`; },
+          walk: () => [
+            { html: `The <i>x</i>² coefficient comes only from ${xi(2)}${xa}²: ${xi(2)} = ${neg(c[2])}.` },
+            { html: `The <i>x</i> coefficient: ${xi(1)} + ${xi(2)}·${par(-2 * a)} = ${neg(p[1])}, so ${xi(1)} = ${neg(p[1])} − ${par(c[2])}·${par(-2 * a)} = ${neg(c[1])}.` },
+            { html: `At <i>x</i> = ${neg(a)} the other terms vanish: ${xi(0)} = <i>p</i>(${neg(a)}) = ${neg(c[0])}.` }
+          ]
+        });
+      }
+      const n = level === 2 ? 4 : 3;
+      let B;
+      if (level === 2) { // triangular: each f starts one place later with a 1
+        B = [...Array(n)].map((_, i) => [...Array(n)].map((_, j) => (j < i ? 0 : j === i ? 1 : t.int(-2, 2))));
+        while (B.flat().filter(v => v !== 0).length < n + 3) B[t.int(0, n - 2)][n - 1] = t.nz(-2, 2);
+      } else B = unimod(t, n);
+      let c, x;
+      do { c = [...Array(n)].map(() => t.nz(-3, 3)); x = lcV(c, B); } while (x.some(v => Math.abs(v) > 20) || x.every(v => v === 0));
+      const names = B.map((_, j) => fv(j)), list = `<div class="sys">${B.map((v, j) => `<div>${names[j]} = ${vecH(v)}</div>`).join('')}</div>`;
+      if (level === 0) return keypad({
+        data: { B, c }, prompt: `In the basis ${names.join(', ')}, the vector ${bv('x')} has components ${vecH(c)}. Find ${bv('x')}.${list}`,
+        fields: ['x1', 'x2', 'x3'], answer: x, answerHTML: `${bv('x')} = ${vecH(x)}`,
+        hint: `The components are the coefficients: ${bv('x')} = ${lcH(c, names)}.`,
+        diagnose: ans => vecWrong(ans, x, i => entryH(c, B, i)),
+        walk: () => [
+          { html: `${bv('x')} = ${lcH(c, names)}, entry by entry:<div class="sys">${x.map((_, i) => `<div>${entryH(c, B, i)}</div>`).join('')}</div>` },
+          { html: `So ${bv('x')} = ${vecH(x)}.` }
+        ]
+      });
+      return keypad({
+        data: { B, x }, prompt: `Find the components of ${bv('x')} = ${vecH(x)} in the basis below: ${bv('x')} = ${B.map((_, j) => xi(j) + names[j]).join(' + ')}.${list}`,
+        fields: B.map((_, j) => 'c' + (j + 1)), answer: c, answerHTML: `${bv('x')} = ${lcH(c, names)}`,
+        hint: level === 2 ? `Only ${names[0]} has a first entry. Read ${xi(0)} from it, then move one entry along.` : 'Each entry gives one equation in the components. Start with an entry that has a 0 or a 1 in it.',
+        diagnose: ans => `With these, ${lcH(ans, names)} = ${vecH(lcV(ans, B))}, not ${vecH(x)}.`,
+        walk: () => [
+          { html: (level === 2 ? `The basis is triangular: entry 1 involves only ${xi(0)}, entry 2 only ${xi(0)} and ${xi(1)}, and so on. Solve from the top:` : 'Entry by entry:')
+            + entryEqs(B, B.map((_, j) => xi(j)), x) },
+          { html: `So ${c.map((v, j) => `${xi(j)} = ${neg(v)}`).join(', ')}. Check: ${x.map((_, i) => entryH(c, B, i)).join(', ')}.` }
+        ]
+      });
+    }
+  });
+
+  kind({
+    id: 'new-basis', sec: '2.3', type: 'gen', name: 'Components in a new basis', levels: 3,
+    make(level, seed) {
+      const t = tools(seed), n = 3, I = () => [...Array(n)].map((_, i) => [...Array(n)].map((_, j) => (i === j ? 1 : 0)));
+      // U: column j holds f_j in terms of e₁, e₂, e₃. New components η satisfy U·η = ξ.
+      let U, h, x;
+      for (;;) {
+        U = I();
+        if (level === 0) { const i = t.int(0, 2); U[i][i] = t.pick([2, 3, -1, -2, -3]); }
+        else if (level === 1) { const [i, j] = two(t, n); U[j][i] = t.nz(-3, 3); }
+        else { for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) U[i][j] = t.int(-2, 2); if (U.flat().filter(v => v !== 0).length < n + 2) continue; }
+        h = [...Array(n)].map(() => t.nz(-4, 4));
+        x = U.map(r => r.reduce((s, v, j) => s + v * h[j], 0));
+        if (x.every(v => v !== 0) && x.every(v => Math.abs(v) <= 20)) break;
+      }
+      const es = [0, 1, 2].map(ev), fdef = j => `${fv(j)} = ${lcH(U.map(r => r[j]), es)}`;
+      const inE = ans => U.map(r => r.reduce((s, v, j) => s + v * ans[j], 0));
+      return keypad({
+        data: { U, x, h }, prompt: `${bv('x')} = ${lcH(x, es)}. Find its components in the new basis:<div class="sys">${[0, 1, 2].map(j => `<div>${fdef(j)}</div>`).join('')}</div><div class="big">${bv('x')} = ${eta(0)}${fv(0)} + ${eta(1)}${fv(1)} + ${eta(2)}${fv(2)}</div>`,
+        fields: ['h1', 'h2', 'h3'], answer: h, answerHTML: `${bv('x')} = ${lcH(h, [0, 1, 2].map(fv))}`,
+        hint: `Put each ${bv('f')} in terms of the ${bv('e')}’s, then match the coefficients of ${es.join(', ')}.`,
+        diagnose: ans => `With these, ${lcH(ans, [0, 1, 2].map(fv))} = ${lcH(inE(ans), es)}, not ${lcH(x, es)}.`,
+        walk: () => [
+          { html: `${eta(0)}${fv(0)} + ${eta(1)}${fv(1)} + ${eta(2)}${fv(2)}, written with the ${bv('e')}’s, must match ${lcH(x, es)}. Coefficient by coefficient:<div class="sys">${x.map((v, i) => `<div>${es[i]}: ${lcH(U[i], [0, 1, 2].map(eta))} = ${neg(v)}</div>`).join('')}</div>` },
+          { html: `So ${h.map((v, j) => `${eta(j)} = ${neg(v)}`).join(', ')}: ${bv('x')} = ${lcH(h, [0, 1, 2].map(fv))}.` }
+        ]
+      });
+    }
+  });
+
+  kind({
+    id: 'dim-span', sec: '2.3', type: 'gen', name: 'Dimension of the span', levels: 3,
+    make(level, seed) {
+      const t = tools(seed), n = level ? 4 : 3;
+      if (level === 2) { // backwards: the k that drops the dimension to 2
+        for (;;) {
+          const { base, rows } = rankRows(t, n, n, 2, -3, 4);
+          const i = rows.findIndex(r => r.how), j = t.int(0, n - 1), k = rows[i].v[j], e = [...Array(n)].map((_, c) => (c === j ? 1 : 0));
+          if (k === 0 || Math.abs(k) > 15 || S.rank([...base, e]) < 3) continue;
+          const M = rows.map(r => r.v), at = v => S.rank(M.map((r, a) => r.map((x, b) => (a === i && b === j ? v : x))));
+          const shown = M.map((r, a) => r.map((x, b) => (a === i && b === j ? KK : x)));
+          const others = baseAt(rows);
+          return keypad({
+            data: { M, i, j }, prompt: `For which ${KK} do these vectors span a space of dimension 2?<div class="sys">${shown.map((r, a) => `<div>${xv(a)} = ${vecH(r)}</div>`).join('')}</div>`,
+            fields: ['k'], answer: [k],
+            test: ans => ans[0] === k ? { ok: true, why: '' } : { ok: false, why: `With ${KK} = ${neg(ans[0])}, the rank of the rows is ${at(ans[0])}, so the dimension is ${at(ans[0])}, not 2.` },
+            hint: `Two of the vectors are independent. For dimension 2, the vector with ${KK} must be a combination of them: find it from the entries without ${KK}.`,
+            walk: () => [
+              { html: `${xv(others[0])} and ${xv(others[1])} are independent, so the dimension is at least 2.` },
+              { html: `For exactly 2, ${xv(i)} must be ${lcH(rows[i].how, others.map(xv))}: the entries without ${KK} match. Entry ${j + 1} gives ${KK} = ${entryH(rows[i].how, base, j)}.` }
+            ]
+          });
+        }
+      }
+      const r = t.pick(level ? [1, 2, 3, 4] : [1, 2, 3]);
+      const { base, rows } = rankRows(t, n, n, r, -3, 4), M = rows.map(x => x.v);
+      const free = baseAt(rows), dep = rows.map((x, a) => a).filter(a => rows[a].how), sorted = free.slice().sort((p, q) => p - q);
+      return keypad({
+        data: { M }, prompt: `What is the dimension of the space spanned by these vectors?<div class="sys">${M.map((v, a) => `<div>${xv(a)} = ${vecH(v)}</div>`).join('')}</div>`,
+        fields: ['d'], answer: [r],
+        diagnose: ans => ans[0] > r ? (dep.length ? `${xv(dep[0])} is a combination of the others, so it adds nothing new.` : `There are only ${n} vectors, so the dimension is at most ${n}.`) : `${sorted.map(xv).join(', ')} ${free.length === 1 ? 'is not 0' : 'are independent'}, so the dimension is at least ${r}.`,
+        hint: 'The dimension of the span is the rank of the matrix with these rows. Look for rows that are combinations of others.',
+        walk: () => [
+          { html: dep.length ? `${dep.map(a => `${xv(a)} = ${lcH(rows[a].how, free.map(xv))}`).join(', ')}, so ${dep.length === 1 ? 'it adds' : 'they add'} nothing new.` : 'No vector is a combination of the others.' },
+          { html: `${sorted.map(xv).join(', ')} ${free.length === 1 ? 'is not 0' : 'are independent'}: the rank of the rows is ${r}, so the dimension is ${r}.`, board: numBoard(M) }
+        ]
+      });
+    }
+  });
+
+  concept({
+    id: 'c23-unique', sec: '2.3', name: 'One set of components',
+    prompt: `Why can’t a vector ${bv('x')} have two different sets of components in one basis?`,
+    options: ['Subtracting the two would give a combination of the basis equal to 0 with a coefficient that isn’t 0, but a basis is independent', 'Because the basis spans the space', `Because ${bv('x')} ≠ ${ZV}`, 'It can: components depend on the order of adding'],
+    correct: 0, explain: `If ${bv('x')} = Σξ<sub><i>i</i></sub>${bv('e')}<sub><i>i</i></sub> = Ση<sub><i>i</i></sub>${bv('e')}<sub><i>i</i></sub>, then Σ(ξ<sub><i>i</i></sub> − η<sub><i>i</i></sub>)${bv('e')}<sub><i>i</i></sub> = ${ZV}. Independence makes every ξ<sub><i>i</i></sub> − η<sub><i>i</i></sub> = 0.`
+  });
+  concept({
+    id: 'c23-poly-dim', sec: '2.3', name: 'Dimension of polynomials',
+    prompt: 'What is the dimension of the space of polynomials of degree at most 3?',
+    options: ['4: the basis 1, <i>x</i>, <i>x</i>², <i>x</i>³ has four vectors', '3: the highest power is 3', '1: it is one set of polynomials', 'Infinite: there are infinitely many polynomials'],
+    correct: 0, explain: 'Every such polynomial is <i>a</i><sub>0</sub> + <i>a</i><sub>1</sub><i>x</i> + <i>a</i><sub>2</sub><i>x</i>² + <i>a</i><sub>3</sub><i>x</i>³ in exactly one way, so 1, <i>x</i>, <i>x</i>², <i>x</i>³ is a basis. The constant 1 counts too.'
+  });
+  concept({
+    id: 'c23-enough', sec: '2.3', name: 'Enough vectors',
+    prompt: 'In a space of dimension 3, three linearly independent vectors are given. Are they a basis?',
+    options: ['Yes: adding any fourth vector would make four independent vectors, more than the dimension allows, so every vector is a combination of the three', 'Only if they are the standard vectors', 'Not always: they might not span the space', 'Only in <i>K</i><sub>3</sub>'],
+    correct: 0, explain: 'In dimension 3 any four vectors are dependent. With the three independent, the fourth must be a combination of them, so they span, and they are a basis.'
+  });
+  proofOrder({
+    id: 'p23-unique', sec: '2.3', name: 'Components are unique',
+    prompt: 'Put the lines in order to prove that a vector has only one set of components in a basis.',
+    steps: [
+      [`${bv('x')} = ξ<sub>1</sub>${ev(0)} + ⋯ + ξ<sub><i>n</i></sub>${bv('e')}<sub><i>n</i></sub> and ${bv('x')} = η<sub>1</sub>${ev(0)} + ⋯ + η<sub><i>n</i></sub>${bv('e')}<sub><i>n</i></sub>`, 'two ways of writing the same vector'],
+      [`${ZV} = (ξ<sub>1</sub> − η<sub>1</sub>)${ev(0)} + ⋯ + (ξ<sub><i>n</i></sub> − η<sub><i>n</i></sub>)${bv('e')}<sub><i>n</i></sub>`, 'take the second from the first, and group each basis vector (axiom 7)'],
+      ['ξ<sub>1</sub> − η<sub>1</sub> = 0, …, ξ<sub><i>n</i></sub> − η<sub><i>n</i></sub> = 0', `the basis is independent, so only the combination with all coefficients 0 gives ${ZV}`],
+      ['ξ<sub>1</sub> = η<sub>1</sub>, …, ξ<sub><i>n</i></sub> = η<sub><i>n</i></sub>', 'add each η to both sides']
+    ],
+    hint: 'Suppose there are two, and take one from the other.',
+    explain: 'Two sets of components differ by a combination giving the zero vector, and independence of the basis makes that difference 0.'
+  });
+  proofNext({
+    id: 'p23-extend', sec: '2.3', name: 'Adding a new vector',
+    prompt: `Claim: if ${xv(0)}, …, ${bv('x')}<sub><i>k</i></sub> are independent and ${bv('y')} is not a combination of them, then ${xv(0)}, …, ${bv('x')}<sub><i>k</i></sub>, ${bv('y')} are independent. So far:${sofar([
+      [`α<sub>1</sub>${xv(0)} + ⋯ + α<sub><i>k</i></sub>${bv('x')}<sub><i>k</i></sub> + β${bv('y')} = ${ZV}`, 'suppose a combination gives the zero vector']])}Which line comes next?`,
+    options: [
+      ['β = 0', `otherwise ${bv('y')} = −(α<sub>1</sub>/β)${xv(0)} − ⋯ − (α<sub><i>k</i></sub>/β)${bv('x')}<sub><i>k</i></sub>, a combination, which ${bv('y')} is not`],
+      ['α<sub>1</sub> = ⋯ = α<sub><i>k</i></sub> = 0', `${xv(0)}, …, ${bv('x')}<sub><i>k</i></sub> are independent`],
+      [`${bv('y')} = ${ZV}`, `${bv('y')} is not a combination of the others`]
+    ], correct: 0, hint: 'Deal with the new vector’s coefficient first.',
+    explain: `First β = 0, or ${bv('y')} would be a combination. Then the rest is a relation among the independent ${bv('x')}’s, so every α is 0. The second choice skips β: the α’s can only be shown 0 once β${bv('y')} has gone.`
+  });
+  const CLASSIC_BASES = [[[1, 1, 1], [1, 1, 0], [1, 0, 0]], [[1, 2, 3], [0, 1, 2], [0, 0, 1]], [[2, 1, 0], [1, 2, 1], [0, 1, 2]], [[1, 1, 0], [0, 1, 1], [1, 0, 1]], [[1, -1, 0], [0, 1, -1], [1, 1, 1]]];
+  kind({
+    id: 'b23-basis', sec: '2.3', type: 'boss', name: 'A basis and its components', levels: 1,
+    make(level, seed) {
+      const t = tools(seed), B = t.pick(CLASSIC_BASES), D = det(B);
+      let c, x;
+      do { c = [t.nz(-3, 3), t.nz(-3, 3), t.nz(-3, 3)]; x = lcV(c, B); } while (x.every(v => v === 0));
+      const names = [0, 1, 2].map(fv);
+      return keypad({
+        data: { B, x }, prompt: `Show that ${names.join(', ')} are a basis of <i>K</i><sub>3</sub>: find the determinant with them as rows. Then find the components of ${bv('x')} = ${vecH(x)} in this basis.<div class="sys">${B.map((v, j) => `<div>${names[j]} = ${vecH(v)}</div>`).join('')}</div>`,
+        fields: ['det', 'c1', 'c2', 'c3'], answer: [D, ...c], answerHTML: `det = ${neg(D)}; ${bv('x')} = ${lcH(c, names)}`,
+        hint: 'A nonzero determinant means three independent vectors, and three independent vectors in K<sub>3</sub> are a basis. Then solve entry by entry.',
+        diagnose: ans => ans[0] !== D ? `The determinant is ${neg(D)}.` : `With these, ${lcH(ans.slice(1), names)} = ${vecH(lcV(ans.slice(1), B))}, not ${vecH(x)}.`,
+        walk: () => [
+          { html: `The determinant is ${neg(D)}, not 0, so the vectors are independent, and three independent vectors in <i>K</i><sub>3</sub> are a basis.`, board: numBoard(B, { bars: 'det' }) },
+          { html: `Entry by entry:${entryEqs(B, [0, 1, 2].map(xi), x)}So ${c.map((v, j) => `${xi(j)} = ${neg(v)}`).join(', ')}.` }
+        ]
+      });
+    }
+  });
+
+  // =====================================================================
   // Lessons and their worked examples
   // =====================================================================
   const LESSONS = [
@@ -2384,7 +3045,54 @@
       { title: 'Dependent columns', html: `Columns are <b>linearly dependent</b> if some combination of them, with coefficients not all 0, is the zero column:<div class="pair"><span>2 ·</span>${colv([1, 2])}<span>− 1 ·</span>${colv([2, 4])}<span>=</span>${colv([0, 0])}</div>${rule('Then one of them is a combination of the others.')}` },
       { title: 'The theorem', html: `${rule('A determinant is 0 exactly when its columns are linearly dependent.')}Transposing keeps the value, so the same holds for rows.` },
       { title: 'Rank', html: `The <b>rank</b> of a matrix is the largest order of a minor that isn’t 0.<div class="pair">${mini([[1, 2], [2, 4]])}<span>= 0, but the entry 1 ≠ 0: rank 1</span></div>${rule('A nonzero minor of that order is a <b>basis minor</b>. Every column is a combination of the columns through it.')}` }
-    ] }
+    ] },
+    { sec: '2.1', title: 'Definitions', pages: '31–36', cards: [
+      { title: 'What a linear space is', html: `A <b>linear space</b> is a set of <b>vectors</b> you can add, and multiply by numbers from a field <i>K</i>. Both results stay in the set.${cases([
+        ['<i>K</i><sub>3</sub>', 'rows of three numbers, such as (1, −2, 5)'],
+        ['Polynomials', 'of degree at most 2: <i>a</i> + <i>bx</i> + <i>cx</i>², such as 3 − <i>x</i> + 2<i>x</i>²'],
+        ['Functions', 'on [0, 1], such as sin <i>t</i> or <i>t</i>²']])}${rule(`Vectors are written in bold: ${bv('x')}, ${bv('y')}. The <b>zero vector</b> ${ZV} changes nothing when added.`)}` },
+      { title: 'The eight axioms', html: `For any vectors ${bv('x')}, ${bv('y')}, ${bv('z')} and numbers α, β in <i>K</i>:${cases([
+        ['1', `${bv('x')} + ${bv('y')} = ${bv('y')} + ${bv('x')}`],
+        ['2', `(${bv('x')} + ${bv('y')}) + ${bv('z')} = ${bv('x')} + (${bv('y')} + ${bv('z')})`],
+        ['3', `${bv('x')} + ${ZV} = ${bv('x')}`],
+        ['4', `${bv('x')} + (−${bv('x')}) = ${ZV}: each vector has a <b>negative</b>`],
+        ['5', `1·${bv('x')} = ${bv('x')}`],
+        ['6', `α(β${bv('x')}) = (αβ)${bv('x')}`],
+        ['7', `(α + β)${bv('x')} = α${bv('x')} + β${bv('x')}`],
+        ['8', `α(${bv('x')} + ${bv('y')}) = α${bv('x')} + α${bv('y')}`]])}Puzzles quote them by number, as in “axiom 7”.` },
+      { title: 'Adding and scaling', html: `In <i>K</i><sub><i>n</i></sub>, add and scale entry by entry:${show('(1, 2, −1) + 2·(0, 1, 3) = (1, 4, 5)')}Polynomials work coefficient by coefficient:${show('2(1 + <i>x</i>²) − (3 − <i>x</i>) = −1 + <i>x</i> + 2<i>x</i>²')}${rule(`In <i>K</i><sub>3</sub>, ${ZV} = (0, 0, 0) and −(1, 2, −1) = (−1, −2, 1).`)}` },
+      { title: 'Testing a set', html: `A set is a linear space only if sums and multiples stay in it. Try to step outside.${cases([
+        [`${X(0)} + ${X(1)} = 0 ✓`, `(1, −1, 5) + (2, −2, 0) = (3, −3, 5): still ${X(0)} + ${X(1)} = 0`],
+        [`${X(0)} + ${X(1)} = 1 ✗`, '(0, 0, 0) is missing, since 0 + 0 ≠ 1']])}${rule('A linear space always holds the zero vector. A set without it fails at once.')}` },
+      { title: 'What the axioms force', html: `Two facts that no axiom states, but every space obeys:${show(`0·${bv('x')} = ${ZV}`)}${show(`(−1)·${bv('x')} = −${bv('x')}`)}${rule('A space has only one zero vector, and each vector has only one negative.')}` }
+    ] },
+    { sec: '2.2', title: 'Linear dependence', pages: '36–38', cards: [
+      { title: 'Linear combination', html: `A <b>linear combination</b> of ${bv('x')} and ${bv('y')} is α${bv('x')} + β${bv('y')}. The numbers α, β are its <b>coefficients</b>.${show('2·(1, 0, 3) − (0, 1, 1) = (2, −1, 5)')}${rule(`With every coefficient 0, it is the <b>trivial</b> combination. It always gives ${ZV}.`)}` },
+      { title: 'Dependent and independent', html: `Vectors are <b>linearly dependent</b> when a non-trivial combination gives ${ZV}, and <b>independent</b> when only the trivial one does.${cases([
+        ['Dependent', `(1, 2) and (2, 4): 2·(1, 2) − (2, 4) = ${ZV}`],
+        ['Independent', `(1, 0) and (0, 1): α(1, 0) + β(0, 1) = (α, β), which is ${ZV} only when α = β = 0`]])}` },
+      { title: 'Why it works: one is a combination', html: `In a dependent set, some vector is a combination of the others.${show(`2${bv('x')} − ${bv('y')} + 0·${bv('z')} = ${ZV} &nbsp;⇒&nbsp; ${bv('y')} = 2${bv('x')}`)}${rule(`Solve for a vector whose coefficient isn’t 0. Here ${bv('z')} can’t be solved for.`)}` },
+      { title: 'The determinant test', html: `<i>n</i> vectors of <i>K</i><sub><i>n</i></sub> are dependent exactly when the determinant with them as rows is 0. Here row 3 = row 1 + row 2, and the determinant is 0.${rule('It is the old fact “rows dependent ⇔ <i>D</i> = 0”, said for vectors.')}`, board: numBoard([[1, 2, 3], [0, 1, 1], [1, 3, 4]], { bars: 'det' }) },
+      { title: 'Quick signs', html: `Some sets are dependent at a glance:${cases([
+        [`Holds ${ZV}`, `1·${ZV} is a non-trivial combination giving ${ZV}`],
+        ['A multiple', '(2, −1, 3) and (−4, 2, −6): the second is −2 times the first'],
+        ['A sum', `${bv('z')} = ${bv('x')} + ${bv('y')}`],
+        ['Too many', 'four vectors in <i>K</i><sub>3</sub>: the rank of their rows is at most 3, so one row is a combination of the others']])}` }
+    ] },
+    { sec: '2.3', title: 'Bases, components, dimension', pages: '38–42', cards: [
+      { title: 'A basis', html: `A <b>basis</b> is a set of independent vectors whose combinations give every vector of the space.${show(`${ev(0)} = (1, 0, 0), ${ev(1)} = (0, 1, 0), ${ev(2)} = (0, 0, 1)`)}${rule(`This is the <b>standard basis</b> of <i>K</i><sub>3</sub>: (4, −1, 2) = 4${ev(0)} − ${ev(1)} + 2${ev(2)}.`)}` },
+      { title: 'Components', html: `If ${bv('x')} = ${xi(0)}${fv(0)} + ⋯ + ξ<sub><i>n</i></sub>${bv('f')}<sub><i>n</i></sub>, the numbers ξ are the <b>components</b> of ${bv('x')} in the basis ${fv(0)}, …, ${bv('f')}<sub><i>n</i></sub>.${show(`${fv(0)} = (1, 1), ${fv(1)} = (1, −1): &nbsp;(5, 1) = 3${fv(0)} + 2${fv(1)}`)}${rule(`Each entry gives one equation: ${xi(0)} + ${xi(1)} = 5 and ${xi(0)} − ${xi(1)} = 1.`)}` },
+      { title: 'Why it works: one set of components', html: `Two sets of components for one vector would differ by a combination giving ${ZV}:${show(`Σξ<sub><i>i</i></sub>${bv('f')}<sub><i>i</i></sub> = Ση<sub><i>i</i></sub>${bv('f')}<sub><i>i</i></sub> &nbsp;⇒&nbsp; Σ(ξ<sub><i>i</i></sub> − η<sub><i>i</i></sub>)${bv('f')}<sub><i>i</i></sub> = ${ZV}`)}${rule('A basis is independent, so every ξ<sub><i>i</i></sub> − η<sub><i>i</i></sub> is 0.')}` },
+      { title: 'Dimension', html: `Every basis of a space has the same number of vectors: its <b>dimension</b>.${cases([
+        ['<i>K</i><sub><i>n</i></sub>', `<i>n</i>: ${ev(0)}, …, ${bv('e')}<sub><i>n</i></sub>`],
+        ['Degree ≤ 2', '3: 1, <i>x</i>, <i>x</i>²']])}In dimension <i>n</i>, any <i>n</i> + 1 vectors are dependent, so <i>n</i> independent vectors are a basis.${rule(`The combinations of ${xv(0)}, …, ${bv('x')}<sub><i>k</i></sub> are the space they <b>span</b>. Its dimension is the rank of the matrix with those rows.`)}` },
+      { title: 'Changing the basis', html: `Write each new basis vector through the old ones, then match coefficients. With ${bv('x')} = 3${ev(0)} + 5${ev(1)}, ${fv(0)} = ${ev(0)} and ${fv(1)} = ${ev(0)} + ${ev(1)}:${show(`${eta(0)}${fv(0)} + ${eta(1)}${fv(1)} = (${eta(0)} + ${eta(1)})${ev(0)} + ${eta(1)}${ev(1)}`)}${show(`${eta(1)} = 5, &nbsp;${eta(0)} + 5 = 3 &nbsp;⇒&nbsp; ${eta(0)} = −2`)}${rule(`So ${bv('x')} = −2${fv(0)} + 5${fv(1)}.`)}` }
+    ] },
+    { sec: '2.4', title: 'Subspaces', pages: '42–49', later: true, cards: [] },
+    { sec: '2.5', title: 'Linear manifolds', pages: '49–51', later: true, cards: [] },
+    { sec: '2.6', title: 'Hyperplanes', pages: '51–53', later: true, cards: [] },
+    { sec: '2.7', title: 'Morphisms of linear spaces', pages: '53–56', later: true, cards: [] }
+
   ];
 
   // =====================================================================
@@ -2658,7 +3366,86 @@
       about: 'The basis minor theorem makes every column a combination of the basis columns; with <i>r</i> &lt; <i>n</i> there is a column outside them.' },
     'p19-every': { claim: 'if λ<sub>1</sub><i>A</i><sub>1</sub> + ⋯ + λ<sub><i>m</i></sub><i>A<sub>m</sub></i> = 0 with λ<sub><i>m</i></sub> ≠ 0, then <i>A<sub>m</sub></i> is a combination of the others',
       fix: ['<i>A<sub>m</sub></i>, a column whose coefficient is not 0, is a combination of the others', 'divide by its coefficient, allowed since it is not 0'],
-      about: 'Solve for a column whose coefficient is not 0: only that division is allowed.' }
+      about: 'Solve for a column whose coefficient is not 0: only that division is allowed.' },
+    // ---------- §2.1–§2.3 ----------
+    'c21-one-zero': { more: [
+      { prompt: `Why does each vector ${bv('x')} have only one negative?`, options: [`If ${bv('x')} + ${bv('y')} = ${ZV} and ${bv('x')} + ${bv('z')} = ${ZV}, then ${bv('y')} = ${bv('y')} + (${bv('x')} + ${bv('z')}) = (${bv('y')} + ${bv('x')}) + ${bv('z')} = ${bv('z')} (axioms 3, 2 and 1)`, 'Axiom 4 says there is exactly one', `Because (−1)·${bv('x')} is the only vector with a minus sign`, 'It can have two in a space of functions'], correct: 0,
+        explain: 'Add the two candidates to each other through ' + bv('x') + '. Axiom 4 only says a negative exists; that there is one has to be proved.' },
+      { prompt: `${bv('x')} + ${bv('z')} = ${bv('x')} for one vector ${bv('x')}. Must ${bv('z')} be the zero vector?`, options: [`Yes: add −${bv('x')} to both sides (axiom 4), and ${bv('z')} = ${ZV}`, `Only if ${bv('x')} = ${ZV}`, `No: ${bv('z')} only acts as zero for that one ${bv('x')}`, `Only in <i>K</i><sub><i>n</i></sub>`], correct: 0,
+        explain: `(−${bv('x')}) + (${bv('x')} + ${bv('z')}) = (−${bv('x')}) + ${bv('x')}, and grouping (axiom 2) turns the left side into ${ZV} + ${bv('z')} = ${bv('z')}, the right into ${ZV}.` }
+    ] },
+    'c21-not-closed': { more: [
+      { prompt: 'Why are the polynomials of degree exactly 2 not a linear space?', options: ['<i>x</i>² + <i>x</i> and −<i>x</i>² are in it, but their sum <i>x</i> has degree 1', 'Polynomials can’t be added', 'Multiplying by 2 doubles the degree', 'Axiom 1 fails'], correct: 0,
+        explain: 'Sums can lose the top power, so they leave the set. The zero polynomial is missing too.' },
+      { prompt: `Why are the rows of R<sub>2</sub> with ${X(0)} ≥ 0 and ${X(1)} ≥ 0 not a linear space?`, options: ['(1, 1) is in it, but (−1)·(1, 1) = (−1, −1) is not', 'The zero vector is missing', 'A sum of two such rows can have a negative entry', 'Axiom 6 fails'], correct: 0,
+        explain: 'Sums stay in, and (0, 0) is there, but multiplying by a negative number leaves the set, so no row but (0, 0) has a negative in it (axiom 4).' }
+    ] },
+    'c21-functions': { more: [
+      { prompt: 'In the space of real functions on [0, 1], what is the negative of the function <i>f</i>(<i>t</i>) = <i>t</i>²?', options: ['The function −<i>t</i>²', 'The function 1/<i>t</i>²', 'The number −1', 'The function <i>t</i>² − 1'], correct: 0,
+        explain: '<i>t</i>² + (−<i>t</i>²) = 0 at every point, the zero function. A negative is about adding, not dividing.' },
+      { prompt: 'The polynomials of degree at most 2 form a linear space. Which vector is 2·(1 + <i>x</i>) − (<i>x</i> + <i>x</i>²)?', options: ['2 + <i>x</i> − <i>x</i>²', '2 + 3<i>x</i> + <i>x</i>²', '2 − <i>x</i>²', '1 + <i>x</i> − <i>x</i>²'], correct: 0,
+        explain: '2 + 2<i>x</i> − <i>x</i> − <i>x</i>² = 2 + <i>x</i> − <i>x</i>²: polynomials add coefficient by coefficient, like rows.' }
+    ] },
+    'c22-has-zero': { more: [
+      { prompt: `${bv('x')} and ${bv('y')} are linearly dependent, and ${bv('x')} ≠ ${ZV}. What follows?`, options: [`${bv('y')} is a multiple of ${bv('x')}`, `${bv('x')} = ${bv('y')}`, `${bv('y')} = ${ZV}`, `${bv('x')} is a multiple of ${bv('y')}`], correct: 0,
+        explain: `α${bv('x')} + β${bv('y')} = ${ZV} with α, β not both 0. If β were 0, α${bv('x')} = ${ZV} would force α = 0. So β ≠ 0 and ${bv('y')} = −(α/β)${bv('x')}. The last choice fails when ${bv('y')} = ${ZV}.` },
+      { prompt: 'Is a single vector <b>x</b> ≠ <b>0</b> linearly independent?', options: ['Yes: α<b>x</b> = <b>0</b> forces α = 0, since α ≠ 0 could be divided away', 'No: one vector is always dependent', 'Only in <i>K</i><sub>1</sub>', 'Only if its entries are all nonzero'], correct: 0,
+        explain: 'If α ≠ 0, multiplying α<b>x</b> = <b>0</b> by 1/α gives <b>x</b> = <b>0</b>. So only α = 0 works.' }
+    ] },
+    'c22-part': { more: [
+      { prompt: `${bv('x')} and ${bv('y')} are linearly dependent. Are ${bv('x')}, ${bv('y')}, ${bv('z')} dependent, whatever ${bv('z')} is?`, options: [`Yes: the relation for ${bv('x')}, ${bv('y')}, with 0·${bv('z')} added, still gives ${ZV}`, `Only if ${bv('z')} is a combination of ${bv('x')} and ${bv('y')}`, `Only if ${bv('z')} = ${ZV}`, `No: ${bv('z')} could make them independent`], correct: 0,
+        explain: 'A dependent part makes the whole set dependent: adding vectors with coefficient 0 keeps the relation.' },
+      { prompt: `${bv('x')}, ${bv('y')} are independent, and so are ${bv('y')}, ${bv('z')}, and ${bv('x')}, ${bv('z')}. Are ${bv('x')}, ${bv('y')}, ${bv('z')} independent?`, options: ['Not necessarily: (1, 0), (0, 1), (1, 1) are independent in pairs but dependent together', 'Yes, always', 'Only in <i>K</i><sub>2</sub>', 'Yes, if none of them is 0'], correct: 0,
+        explain: '(1, 1) = (1, 0) + (0, 1), though no two of the three are multiples. Independence of every pair is weaker than independence of the set.' }
+    ] },
+    'c22-too-many': { more: [
+      { prompt: 'Can three vectors in <i>K</i><sub>2</sub> be linearly independent?', options: ['No: the rank of their rows is at most 2, so one is a combination of the others', 'Yes, if no two are multiples', 'Yes, if none of them is 0', 'Only over the complex numbers'], correct: 0,
+        explain: 'A 3 × 2 matrix has no minor bigger than 2 × 2, so its rank is at most 2, and a row outside a basis minor is a combination of the rows through it.' },
+      { prompt: 'Three vectors in <i>K</i><sub>4</sub>: what can you say for sure?', options: ['Nothing yet: they may be dependent or independent', 'They are always dependent', 'They are always independent', 'They are a basis of <i>K</i><sub>4</sub>'], correct: 0,
+        explain: 'Fewer vectors than entries can go either way: (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0) are independent, and (1, 0, 0, 0), (2, 0, 0, 0), (0, 1, 0, 0) are not.' }
+    ] },
+    'c23-unique': { more: [
+      { prompt: `In the basis ${fv(0)} = (1, 1), ${fv(1)} = (1, −1), what are the components of (5, 1)?`, options: ['3 and 2', '5 and 1', '2 and 3', '6 and 4'], correct: 0,
+        explain: `3·(1, 1) + 2·(1, −1) = (5, 1). Components depend on the basis: only in the standard basis are they the entries themselves.` },
+      { prompt: `Why must a basis span the space, not only be independent?`, options: ['So that every vector has components: every vector must be some combination of the basis', 'So that the components are unique', 'So that the basis has no zero vector', 'It need not: independence is enough'], correct: 0,
+        explain: 'Spanning makes components exist; independence makes them unique. A basis needs both.' }
+    ] },
+    'c23-poly-dim': { more: [
+      { prompt: 'What is the dimension of <i>K</i><sub>5</sub>, the rows of five numbers?', options: ['5', '1', '25', 'It has no dimension: rows are not polynomials'], correct: 0,
+        explain: `The standard basis ${ev(0)}, …, ${bv('e')}<sub>5</sub> has five vectors.` },
+      { prompt: 'What is the dimension of the space of polynomials of degree at most <i>n</i>?', options: ['<i>n</i> + 1', '<i>n</i>', '<i>n</i>²', '2<i>n</i>'], correct: 0,
+        explain: 'Its basis 1, <i>x</i>, …, <i>x</i><sup><i>n</i></sup> has <i>n</i> + 1 vectors, counting the constant 1.' }
+    ] },
+    'c23-enough': { more: [
+      { prompt: 'In a space of dimension 3, can two vectors be a basis?', options: ['No: every basis has 3 vectors', 'Yes, if they are independent', 'Yes, if neither is 0', 'Only in <i>K</i><sub>2</sub>'], correct: 0,
+        explain: 'All bases of a space have the same number of vectors, its dimension. Two vectors span at most a space of dimension 2.' },
+      { prompt: 'Four vectors span a space of dimension 3. What follows?', options: ['They are dependent', 'They are independent', 'One of them is the zero vector', 'They are a basis'], correct: 0,
+        explain: 'In dimension 3 any four vectors are dependent, so these four are. Some three of them are a basis of the space they span.' }
+    ] },
+    'p21-zero-times': { claim: `0·${bv('x')} = ${ZV} for every vector ${bv('x')}`,
+      slip: [2, [`= 0·${bv('x')} + 0·${bv('x')}`, 'axiom 8'], `Axiom 8 splits α(${bv('x')} + ${bv('y')}), a number times a sum of vectors. Here a sum of numbers multiplies one vector: that is axiom 7.`] },
+    'p21-minus-one': { claim: `(−1)·${bv('x')} = −${bv('x')}`,
+      fix: [`= (1 + (−1))·${bv('x')}`, 'axiom 7'],
+      about: `${bv('x')} + (−1)·${bv('x')} comes to ${ZV}, so (−1)·${bv('x')} is the one negative of ${bv('x')}.` },
+    'p22-solve': { claim: 'if some vectors are linearly dependent, one of them is a combination of the others',
+      steps: [
+        [`α<sub>1</sub>${xv(0)} + ⋯ + α<sub><i>k</i></sub>${bv('x')}<sub><i>k</i></sub> = ${ZV}, with some α ≠ 0`, 'dependent'],
+        ['Say α<sub>1</sub> ≠ 0', 'renumber the vectors if needed'],
+        [`α<sub>1</sub>${xv(0)} = −α<sub>2</sub>${xv(1)} − ⋯ − α<sub><i>k</i></sub>${bv('x')}<sub><i>k</i></sub>`, 'move the other terms across'],
+        [`${xv(0)} = −(α<sub>2</sub>/α<sub>1</sub>)${xv(1)} − ⋯ − (α<sub><i>k</i></sub>/α<sub>1</sub>)${bv('x')}<sub><i>k</i></sub>`, 'divide by α<sub>1</sub>, which isn’t 0']],
+      slip: [3, ['Each of the vectors is a combination of the others', 'divide by each α in turn'], 'Only a vector whose coefficient isn’t 0 can be solved for. A vector with coefficient 0 may be no combination of the others.'],
+      about: 'Pick a coefficient that isn’t 0 and solve for its vector.' },
+    'p23-extend': { claim: `independent vectors stay independent when a vector that is not their combination is added`,
+      steps: [
+        [`α<sub>1</sub>${xv(0)} + ⋯ + α<sub><i>k</i></sub>${bv('x')}<sub><i>k</i></sub> + β${bv('y')} = ${ZV}`, 'suppose a combination gives the zero vector'],
+        ['β = 0', `otherwise ${bv('y')} = −(α<sub>1</sub>/β)${xv(0)} − ⋯ − (α<sub><i>k</i></sub>/β)${bv('x')}<sub><i>k</i></sub>, a combination, which ${bv('y')} is not`],
+        [`α<sub>1</sub>${xv(0)} + ⋯ + α<sub><i>k</i></sub>${bv('x')}<sub><i>k</i></sub> = ${ZV}`, `β${bv('y')} = 0·${bv('y')} = ${ZV} drops out`],
+        ['α<sub>1</sub> = ⋯ = α<sub><i>k</i></sub> = 0', `${xv(0)}, …, ${bv('x')}<sub><i>k</i></sub> are independent`],
+        ['Every coefficient is 0, so the vectors are independent', 'only the trivial combination gives the zero vector']],
+      slip: [1, [`${bv('y')} = ${ZV}`, `otherwise ${bv('y')} would be a combination`], `Nothing says ${bv('y')} = ${ZV}; what the assumption rules out is β ≠ 0. And ${ZV} is a combination of anything, so ${bv('y')} can’t be ${ZV} at all.`],
+      about: 'First the new vector’s coefficient must be 0, then the old vectors’ independence does the rest.' },
+    'p23-unique': { claim: 'a vector has only one set of components in a basis',
+      slip: [2, ['ξ<sub>1</sub> − η<sub>1</sub> = 0, …, ξ<sub><i>n</i></sub> − η<sub><i>n</i></sub> = 0', 'the basis spans the space'], 'Spanning says every vector is some combination. That the only combination giving the zero vector is the trivial one is independence.'] }
   });
 
   /* Unit and Chapter reviews on the path. A chapter is cut into units; each ends with a Unit review, which opens
@@ -2675,14 +3462,16 @@
     { id: 'R7', ch: 1, type: 'unit', unit: 2, name: 'Building a determinant', after: '1.5', title: 'Unit review: §1.3–§1.5', covers: ['1.3', '1.4', '1.5'] },
     { id: 'R8', ch: 1, type: 'unit', unit: 3, name: 'Solving systems', after: '1.8', title: 'Unit review: §1.6–§1.8', covers: ['1.6', '1.7', '1.8'] },
     { id: 'R9', ch: 1, type: 'unit', unit: 4, name: 'Reading the rank', after: '1.9', title: 'Unit review: §1.9', covers: ['1.9'] },
+    { id: 'R2.1', ch: 2, type: 'unit', unit: 1, name: 'Vectors and their spaces', after: '2.3', title: 'Unit review: §2.1–§2.3', covers: ['2.1', '2.2', '2.3'] },
     { id: 'R4', ch: 1, type: 'chapter', after: '1.9', needs: 'R9', title: 'Chapter review', covers: ['1.1', '1.2', '1.3', '1.4', '1.5', '1.6', '1.7', '1.8', '1.9'] }
   ];
 
   /* The book's chapters, in order, as the Book home lists them. A chapter opens when it has a Lesson that is not
-     marked later: its sections are the ones numbered N.x. Pages are given only once taken from the book. */
+     marked later: its sections are the ones numbered N.x. Chapter 2's pages come from a table of contents found
+     online and are still to be checked against the book (docs/plans/chapter-2.md). */
   const CHAPTERS = [
     { ch: 1, title: 'Determinants', pages: '1–30' },
-    { ch: 2, title: 'Linear spaces' },
+    { ch: 2, title: 'Linear spaces', pages: '31–57' },
     { ch: 3, title: 'Systems of linear equations' },
     { ch: 4, title: 'Linear functions of a vector argument' },
     { ch: 5, title: 'Coordinate transformations' },
