@@ -29,22 +29,12 @@ revoke all on public.progress from anon;
 revoke all on public.progress from authenticated;
 grant select, insert, update on public.progress to authenticated;
 
--- Two-step sign-in: a player who has set up an authenticator app reaches their row only in a session where they
--- entered its code (aal2). Everyone else is unaffected. Restrictive, so it narrows the rules above, never widens them.
--- Signed-in players may not read auth.mfa_factors themselves, so a function that runs as its owner answers the one
--- question the rule needs, for the player asking and no one else. It lives in a schema the API does not serve.
-create schema if not exists private;
-revoke all on schema private from public;
-grant usage on schema private to authenticated;
-create or replace function private.has_two_step() returns boolean
-  language sql stable security definer set search_path = ''
-as $$
-  select exists (select 1 from auth.mfa_factors where user_id = (select auth.uid()) and status = 'verified')
-$$;
-revoke all on function private.has_two_step() from public;
-grant execute on function private.has_two_step() to authenticated;
-
+-- Two-step sign-in is required: every player reaches their row only in a session where they entered a code from an
+-- authenticator app (aal2). A player with no app yet sets one up first; confirming it raises the session to aal2.
+-- Restrictive, so it narrows the rules above, never widens them.
 drop policy if exists "code when two-step is on" on public.progress;
-create policy "code when two-step is on" on public.progress as restrictive to authenticated
-  using ((select auth.jwt() ->> 'aal') = 'aal2' or not (select private.has_two_step()))
-  with check ((select auth.jwt() ->> 'aal') = 'aal2' or not (select private.has_two_step()));
+drop function if exists private.has_two_step();
+drop policy if exists "code for every account" on public.progress;
+create policy "code for every account" on public.progress as restrictive to authenticated
+  using ((select auth.jwt() ->> 'aal') = 'aal2')
+  with check ((select auth.jwt() ->> 'aal') = 'aal2');

@@ -14,7 +14,7 @@
      for a different account must be set aside there, so it is never merged into someone else's account.
      Two-step sign-in is required. An account with an authenticator app is held at the door (needsCode) until
      its code is entered; one without an app yet is held (needsSetup) until it sets one up. Until then nothing is
-     claimed, read or written, and the database refuses an account with an app that skipped its code anyway. */
+     claimed, read or written, and the database refuses any session that hasn't entered a code anyway. */
   function cloudSync(client, app) {
     let user = null, gate = null, status = 'out', busy = false, again = false, againReplace = false, timer = null, retry = null;
     const changed = () => { try { app.changed(); } catch (e) { /* the page is not ready yet */ } };
@@ -68,7 +68,7 @@
       try {
         const { data } = await client.auth.mfa.getAuthenticatorAssuranceLevel();
         if (data && data.currentLevel !== 'aal2') { hold(data.nextLevel === 'aal2' ? 'code' : 'setup'); return; }
-      } catch (e) { /* can't tell: carry on; the database still refuses a session that needs a code */ }
+      } catch (e) { /* can't tell: carry on; the database still refuses a session without a code */ }
       enter();
     }
     function hold(why) { gate = why; status = why; changed(); }
