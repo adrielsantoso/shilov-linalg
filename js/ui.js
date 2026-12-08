@@ -635,13 +635,12 @@
     const ok = '<i class="t ok">✓</i>', miss = '<i class="t no">✗</i>', star = '<i class="t st" data-tier="topaz">★</i>', to = '<i class="to">→</i>';
     const clean = ok.repeat(S.NEED), all = S.mastery(state, builtKinds());
     const frame = (pic, text) => `<div class="fr"><div class="pic" aria-hidden="true">${pic}</div><p>${text}</p></div>`;
-    return `<div class="sheet help"><div class="in"><h3>How stars work</h3>${prestigeHTML()}${mine}
+    return `<div class="sheet help"><div class="in" role="dialog" aria-modal="true" aria-labelledby="sht"><h3 id="sht">How stars work</h3>${prestigeHTML()}${mine}
       ${frame(clean + to + star, `Solve a puzzle <b>right first time, without the Hint</b>, ${S.NEED === 2 ? 'twice' : S.NEED + ' times'} in a row: that’s a star.`)}
       ${frame(`<span class="g">${ok + miss + to}</span><span class="g">${clean + to + star}</span>`, 'A miss only restarts the count. <b>You never lose a star.</b>')}
       ${frame('<span class="lad"><b><i data-tier="topaz">★</i></b><b><i data-tier="topaz">★</i></b><span>☆</span><span>☆</span></span>', 'Each star opens a harder level of that puzzle, up to four.')}
       ${frame(`<span class="meter"><span style="width:${Math.max(all.pct, 3)}%"></span></span><b class="pct">${all.pct}%</b>`, `<b>Mastered</b> is the stars you have out of all there are: ${all.got} of ${all.of} so far.`)}
-      <p class="foot">Concept, Proof and Boss puzzles take one clean solve. Earlier skills drop back in now and then, so they stick.</p>
-      <div class="row"><button class="btn pri" data-act="closestars">Got it</button></div></div></div>`;
+      <p class="foot">Concept, Proof and Boss puzzles take one clean solve. Earlier skills drop back in now and then, so they stick.</p></div></div>`;
   }
   /* How the path opens up: the rules for moving on, what to do next, and which stars belong to what. Stars live
      on puzzles, puzzles in Lessons, Lessons in units, units in the chapter; reviews only draw on them. */
@@ -679,8 +678,7 @@
       <h4>Where your stars come from <span class="sc">★ ${all.got}<small>/${all.of}</small></span></h4>
       <p class="note">Every star belongs to one puzzle, and every puzzle to one Lesson. Open a Lesson to see its puzzles. Reviews have no stars of their own: what you earn in one counts toward the Lessons it draws from.</p>
       ${units.map(unitHTML).join('')}
-      <section class="unit"><div class="uh"><b>Whole chapter</b>${starTag(all)}</div>${reviewRow(chap)}</section>
-      <div class="row"><button class="btn pri" data-act="closepath">Got it</button></div></div></div>`;
+      <section class="unit"><div class="uh"><b>Whole chapter</b>${starTag(all)}</div>${reviewRow(chap)}</section></div></div>`;
   }
   function finishRun() {
     const id = run.mode === 'lesson' ? run.sec : run.mode === 'review' ? run.review : null;
@@ -721,6 +719,8 @@
     else if (v.replace('−', '').length < 9) a.vals[a.act] = (v === '0' ? '' : v === '−0' ? '−' : v) + k;
   }
   app.addEventListener('click', e => {
+    // A help pop-up closes on any tap outside it, the button that opened it included, and that tap does nothing else.
+    if ((starHelp || pathHelp) && !e.target.closest('.sheet.help .in')) { starHelp = pathHelp = false; return render(); }
     if (menu && !e.target.closest('.menu') && !e.target.closest('[data-act="menu"]')) { menu = false; paintWhere(); }
     const b = e.target.closest('[data-act]'); if (!b || b.disabled) return;
     const act = b.dataset.act, i = +b.dataset.i;
@@ -759,9 +759,7 @@
       return;
     }
     if (act === 'stars') { starHelp = true; return render(); }
-    if (act === 'closestars') { starHelp = false; return render(); }
     if (act === 'path') { pathHelp = true; return render(); }
-    if (act === 'closepath') { pathHelp = false; return render(); }
     if (act === 'up' && view === 'puzzle' && run && (run.results.length || (cur && cur.tries)) && !leaving) { leaving = true; return render(); }
     if (act === 'stay') { leaving = false; return render(); }
     if (act === 'home' || act === 'chapter' || act === 'up' || act === 'leave') {
