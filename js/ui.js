@@ -135,10 +135,10 @@
   function meHTML() {
     if (!cloud) return inClaude ? '' : notice ? `<span class="note">${esc(notice)}</span>` : '';
     // One button: Google makes the account on the first sign-in, so there is no separate sign-up.
-    if (!cloud.user) return `<button class="gbtn" data-act="signin">${G}<span class="long">Continue with Google</span><span class="short">Sign in</span></button>`;
+    if (!cloud.user) return `<button class="gbtn" data-act="signin" title="Sign in">${G}<span class="long">Continue with Google</span><span class="short">Sign in</span></button>`;
     const nm = cloud.name(), st = notice ? 'note' : cloud.status === 'saving' ? 'saving' : cloud.status === 'error' ? 'err' : cloud.status === 'newer' ? 'newer' : 'ok';
     const sync = notice || { saving: 'Saving…', err: 'Offline. Progress is safe in this browser and saves when you’re back.', newer: 'A newer version saved to your account. Reload the page to update.', ok: 'Progress saved to your account', note: '' }[st];
-    return `<button class="avbtn" data-act="menu" aria-haspopup="menu" aria-expanded="${menu}" aria-label="Account: ${esc(nm)}"><span class="av" data-bg="${tier()}">${esc(initials(nm))}</span><span class="nm">${esc(nm.split(' ')[0])}</span>${CARET}</button>
+    return `<button class="avbtn" data-act="menu" aria-haspopup="menu" aria-expanded="${menu}" aria-label="Profile, ${esc(nm)}" title="Profile"><span class="av" data-bg="${tier()}">${esc(initials(nm))}</span><span class="nm">${esc(nm.split(' ')[0])}</span>${CARET}</button>
       ${menu ? `<div class="menu" role="menu"><div class="who"><span class="av" data-bg="${tier()}">${esc(initials(nm))}</span><span><b>${esc(nm)}</b><small>${esc(cloud.email())}</small></span></div>
         <p class="sync ${st === 'newer' ? 'err' : st}">${esc(sync)}</p><hr>
         <button role="menuitem" data-act="account">Account and security</button>
@@ -146,11 +146,11 @@
         <button role="menuitem" data-act="signout">Sign out</button></div>` : ''}`;
   }
   function topHTML() {
-    const crumb = { chapter: 'Chapter 1', backup: 'Backup', account: 'Account' }[view], p = prestige();
+    const p = prestige();
     return `<header class="top"><div class="topin">
-      <button class="brand" data-act="home" aria-label="Shilov Puzzles: the book" title="Home: the book"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.6" class="on"/><rect x="12.5" y="4" width="7" height="7" rx="1.6"/><rect x="21" y="4" width="7" height="7" rx="1.6"/><rect x="4" y="12.5" width="7" height="7" rx="1.6"/><rect x="12.5" y="12.5" width="7" height="7" rx="1.6" class="on"/><rect x="21" y="12.5" width="7" height="7" rx="1.6"/><rect x="4" y="21" width="7" height="7" rx="1.6"/><rect x="12.5" y="21" width="7" height="7" rx="1.6"/><rect x="21" y="21" width="7" height="7" rx="1.6" class="on"/></svg></button>
-      ${crumb ? `<span class="crumb" aria-hidden="true">›</span><span class="crumb">${crumb}</span>` : ''}<span class="grow"></span>
-      <button class="pill" data-act="stars" aria-haspopup="dialog" aria-label="${p.got} stars, ${p.now.name} prestige. How stars work"><b data-tier="${p.now.id}"><i>★</i>${p.got}</b><span>${p.now.name}</span>${CARET}</button>
+      <button class="brand" data-act="home" aria-label="Home" title="Home"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.6" class="on"/><rect x="12.5" y="4" width="7" height="7" rx="1.6"/><rect x="21" y="4" width="7" height="7" rx="1.6"/><rect x="4" y="12.5" width="7" height="7" rx="1.6"/><rect x="12.5" y="12.5" width="7" height="7" rx="1.6" class="on"/><rect x="21" y="12.5" width="7" height="7" rx="1.6"/><rect x="4" y="21" width="7" height="7" rx="1.6"/><rect x="12.5" y="21" width="7" height="7" rx="1.6"/><rect x="21" y="21" width="7" height="7" rx="1.6" class="on"/></svg></button>
+      <span class="grow"></span>
+      <button class="pill" data-act="stars" aria-haspopup="dialog" aria-label="${p.got} stars, ${p.now.name} prestige. How stars work" title="Stars"><b data-tier="${p.now.id}"><i>★</i>${p.got}</b><span>${p.now.name}</span>${CARET}</button>
       <div class="me" id="me">${meHTML()}</div></div></header>${warnHTML()}`;
   }
   // Two-step sign-in, at the door: Google said yes; now the code from the authenticator app.
@@ -213,7 +213,7 @@
     else two = `<p class="state">Off.</p>
       <p class="note">Every account needs an authenticator app. Set one up to finish.</p>
       <button class="btn pri" data-act="enroll">Set it up</button>`;
-    return `<div class="scroll"><div class="wrap narrow acct">
+    return `<div class="scroll"><div class="wrap narrow acct"><p class="kicker"><button data-act="home">The book</button> › Account</p>
       <div class="card who"><span class="av xl" data-bg="${tier()}">${esc(initials(nm))}</span><div><h2>${esc(nm)}</h2>
         <p class="note">${esc(cloud.email())} · signed in with Google</p></div></div>
       <div class="card"><h2>Two-step sign-in</h2>${two}<p class="err" role="alert">${esc(acct.err)}</p></div>
@@ -408,7 +408,7 @@
       : where === 'account' ? 'Your progress saves to your Claude account. You only need a file to carry it somewhere else, such as the game’s website, or to keep a copy of your own.'
       : cloud ? 'Your progress is only in <b>this browser</b>. Sign in on the home screen to keep it on every device. A file carries it to another browser or phone without signing in.'
       : 'Your progress is only on <b>this device</b>. A file carries it to another one.';
-    return `<div class="scroll"><div class="wrap narrow bk"><h1 class="pt">Backup</h1>
+    return `<div class="scroll"><div class="wrap narrow bk"><p class="kicker"><button data-act="home">The book</button> › Backup</p><h1 class="pt">Backup</h1>
       <p class="lead">${why}</p>
       <p class="now">You have ${esc(describe(store.state))}.</p>${lostHTML()}
       <div class="two">
