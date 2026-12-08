@@ -8,6 +8,5 @@
    goes only in Supabase, never here. */
 window.SHILOV_SUPABASE = {
   url: 'https://jvdmlejfzxtfsmjewnya.supabase.co',
-  anonKey: 'sb_publishable_1spTnU2ugtk4BN9I_9axHw_9-3YgxL4',
-  googleClientId: '23112746765-d7taf90oigogpkfs24hcth2qq5l4t27e.apps.googleusercontent.com'
+  anonKey: 'sb_publishable_1spTnU2ugtk4BN9I_9axHw_9-3YgxL4'
 };
