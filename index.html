@@ -146,25 +146,22 @@ h2{font:600 26px/1.15 var(--math);margin:0 0 8px}
 .bk .msg:empty{display:none}.bk .msg{margin:12px 2px}
 /* Prestige colours. Every gem is one hue cut the same way, at shared brightness steps (oklch), so the set reads
    as one family. --h is the hue, --c the strength, --l the mid tone; --t1, --t2 and --t3 are its light, body and
-   shadow tones, --t4 a shallower shadow, and --rim a lighter tone between --t1 and --t2.
+   shadow tones, --t4 a slightly deeper tone for the shade, and --rim a slightly lighter one for the outline.
    Two are drawn in the site's own colour scales: Lapis in the azure navy (--az1 to --az6, body #3283be) and Topaz
    in the coral red (--or1 to --or6, body #fd614b). Stone (unpolished), Obsidian (dark, with a light rim) and
    Rainbow (the whole spectrum) break the pattern. */
 [data-tier],[data-bg]{--l:.74;--t1:oklch(min(calc(var(--l) + .17),.97) calc(var(--c) * .4) var(--h));--t2:oklch(var(--l) var(--c) var(--h));--t3:oklch(max(calc(var(--l) - .17),.3) var(--c) var(--h));--t4:oklch(max(calc(var(--l) - .09),.3) var(--c) var(--h));--rim:oklch(min(calc(var(--l) + .09),.95) calc(var(--c) * .75) var(--h))}
-/* Gems are satin rather than glossy, close to the flat colours of the logo and the rest of the site: mostly the body
-   colour (--t2), lifting a little to a lighter tone (--rim) where the light falls at the top left and settling to a
-   shallow shadow (--t4) at the lower edge. No white highlight; only a faint rim light, a soft glow of the light tone
-   at the lower right, as if light bounced back inside the stone. The profile icon gets an even flatter version. */
-[data-tier],[data-bg]{--gem:radial-gradient(circle at 74% 82%,color-mix(in srgb,var(--t1) 40%,transparent) 0 6%,transparent 30%),radial-gradient(130% 120% at 38% 22%,var(--rim) 0%,var(--t2) 40%,var(--t4) 100%)}
-[data-bg]{--gem:radial-gradient(circle at 74% 82%,color-mix(in srgb,var(--t1) 25%,transparent) 0 6%,transparent 30%),radial-gradient(130% 120% at 38% 22%,var(--rim) 0%,var(--t2) 50%,var(--t4) 100%)}
+/* Gems are flat, like the logo and the rest of the site: one solid body colour (--t2), the site's own coral for
+   Topaz and azure navy for Lapis, with only a soft shade to a slightly deeper tone (--t4) along the lower edge. */
+[data-tier],[data-bg]{--gem:linear-gradient(180deg,var(--t2) 55%,var(--t4))}
 [data-tier]{background-color:transparent;background-image:var(--gem);-webkit-background-clip:text;background-clip:text;color:transparent!important;width:fit-content;max-width:100%}
 [data-bg]{background-image:var(--gem)!important}
-/* Outlines. A gem's star wears an outline in its own light tone, built like Rainbow's rim: two tight drop-shadows
-   inside a faint glow of its body colour. Gem text (a name, a star count) keeps a plain black outline instead. On
-   the profile icon the outline is only a fine ring of the light tone. */
+/* Outlines. A gem's star wears a thin outline (two tight drop-shadows) in a slightly lighter shade of its own
+   colour (--rim). Gem text (a name, a star count) keeps a plain black outline instead. On the profile icon the
+   outline is a fine ring of that same lighter shade. */
 [data-tier]:not([data-tier=stone],[data-tier=obsidian]){filter:drop-shadow(0 0 .5px #000) drop-shadow(0 0 .5px #000)}
-:is(.pres .ladder,.sheet.help .pic,.stars) [data-tier]:not([data-tier=stone],[data-tier=obsidian],[data-tier=rainbow]){filter:drop-shadow(0 0 .5px var(--t1)) drop-shadow(0 0 .5px var(--t1)) drop-shadow(0 0 3px color-mix(in srgb,var(--t2) 35%,transparent))}
-[data-bg]:not([data-bg=stone],[data-bg=obsidian],[data-bg=rainbow]){box-shadow:0 0 0 1.5px color-mix(in srgb,var(--t1) 70%,transparent)}
+:is(.pres .ladder,.sheet.help .pic,.stars) [data-tier]:not([data-tier=stone],[data-tier=obsidian],[data-tier=rainbow]){filter:drop-shadow(0 0 .5px var(--rim)) drop-shadow(0 0 .5px var(--rim))}
+[data-bg]:not([data-bg=stone],[data-bg=obsidian],[data-bg=rainbow]){box-shadow:0 0 0 1.5px color-mix(in srgb,var(--rim) 70%,transparent)}
 /* Stone is unpolished: flat and matt, no highlight, with fine layers running across it like slate. */
 [data-tier=stone],[data-bg=stone]{--gem:repeating-linear-gradient(172deg,#0c142400 0 2.4px,#0c142438 2.4px 3.2px,#0c142400 3.2px 5.1px,#fefdfe1c 5.1px 5.7px),linear-gradient(180deg,var(--t1),var(--t2) 70%)}
 /* On the round profile icon the layers are finer, closer and nearly level, so the initials stay easy to read. */
@@ -174,7 +171,10 @@ h2{font:600 26px/1.15 var(--math);margin:0 0 8px}
 [data-tier=tanzanite],[data-bg=tanzanite]{--h:292;--c:.15}
 [data-tier=lapis],[data-bg=lapis]{--t1:var(--az1);--rim:var(--az3);--t2:var(--az4);--t4:var(--az5);--t3:var(--az6)}
 [data-tier=topaz],[data-bg=topaz]{--t1:var(--or1);--rim:var(--or2);--t2:var(--or3);--t4:var(--or4);--t3:var(--or5)}
-[data-tier=obsidian]{background:none;color:#3b2f5c!important;-webkit-text-stroke:.6px #e4dcff;text-shadow:0 0 2px #d9ceff,0 0 6px #b9a9ffaa,0 0 14px #9d86ff66}
+/* Obsidian's star is dark glass with a pale violet rim. Its text (the name, a star count) is a light violet with
+   the plain black outline, so it reads as easily as the gems' names. */
+[data-tier=obsidian]{background:none;color:#c4b8ec!important;filter:drop-shadow(0 0 .5px #000) drop-shadow(0 0 .5px #000)}
+:is(.pres .ladder,.sheet.help .pic,.stars) [data-tier=obsidian]{color:#3b2f5c!important;-webkit-text-stroke:.6px #e4dcff;text-shadow:0 0 2px #d9ceff,0 0 6px #b9a9ffaa,0 0 14px #9d86ff66;filter:none}
 [data-bg=obsidian]{background:linear-gradient(150deg,#6b5a99,#3b2f5c 50%,#1d1630)!important}.av[data-bg=obsidian]{color:#e6e1f5}
 [data-tier=rainbow]{background-image:linear-gradient(90deg,#ff5f5f,var(--or2),#ffe75c,var(--az3),#5cc8ff,#9d7bff,#ff7ad9)}
 /* Rainbow, the top tier: its star wears a rim, a thin snowy white outline (two tight drop-shadows) inside a soft glow of pink and
@@ -441,11 +441,11 @@ body:has(.stage) #fx{opacity:.3}
 <body>
 <canvas id="fx" aria-hidden="true"></canvas>
 <div id="app"><p style="padding:40px 0;color:#a6b0c3">Loading the puzzles…</p></div>
-<script src="js/core.js?v=77"></script>
-<script src="js/content.js?v=77"></script>
-<script src="js/config.js?v=77"></script>
-<script src="js/cloud.js?v=77"></script>
-<script src="js/ui.js?v=77"></script>
-<script src="js/fx.js?v=77"></script>
+<script src="js/core.js?v=79"></script>
+<script src="js/content.js?v=79"></script>
+<script src="js/config.js?v=79"></script>
+<script src="js/cloud.js?v=79"></script>
+<script src="js/ui.js?v=79"></script>
+<script src="js/fx.js?v=79"></script>
 </body>
 </html>
