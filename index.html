@@ -278,6 +278,12 @@ h2{font:600 26px/1.15 var(--math);margin:0 0 8px}
 .uh .sc{font:600 15px/1.2 var(--math);letter-spacing:0;color:var(--mute);white-space:nowrap}.uh .sc small{font-size:13px;font-weight:400}
 .ugroup .path{margin-top:10px}.ugroup.dim .uh{opacity:.6}
 .path:before{content:"";position:absolute;left:23px;top:24px;bottom:24px;border-left:2px dashed var(--line)}
+/* Progress along the Path: the dashed line turns solid azure from each done stop to the one after it, so the line is
+   filled up to the current stop. Two halves (a done stop's lower half and the gap below it, then the next stop's upper
+   half) meet at any heights; the rings sit above and hide the line inside them. */
+.node.done:not(:last-child):before,.node.done+.node:after{content:"";position:absolute;left:23px;border-left:2px solid var(--ok)}
+.node.done:not(:last-child):before{top:50%;bottom:-10px}
+.node.done+.node:after{top:0;bottom:50%}
 .node{position:relative;margin:0 0 10px}
 .node>button,.node>div{display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:14px;align-items:center;width:100%;text-align:left;padding:8px 0;min-height:64px}
 .ring{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;font:600 15px var(--math);background:var(--desk);border:2px solid var(--line);color:var(--mute);position:relative;z-index:1}
