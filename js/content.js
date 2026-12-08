@@ -1412,6 +1412,86 @@
     explain: `The cofactor of a corner element has sign (−1)<sup>1+1</sup> = +1, so no sign ever appears.`
   });
 
+  // ---------- a letter in the matrix: find the value that makes D = 0 ----------
+  // A cell is a number, or { c } for the letter plus c. D is then a polynomial in the letter of degree at most 2.
+  const pent = (c, L) => c === 0 ? L : `${L} ${c < 0 ? '−' : '+'} ${Math.abs(c)}`;
+  const atP = (T, v) => T.map(r => r.map(e => typeof e === 'object' ? v + e.c : e));
+  const polyOf = T => { const d0 = det(atP(T, 0)), d1 = det(atP(T, 1)), dm = det(atP(T, -1)); return [(d1 + dm) / 2 - d0, (d1 - dm) / 2, d0]; };
+  function polyText([A, B, C], L) {
+    const parts = [];
+    if (A) parts.push([A, L + '²']);
+    if (B) parts.push([B, L]);
+    if (C || !parts.length) parts.push([C, '']);
+    return parts.map(([k, u], i) => (i ? (k < 0 ? ' − ' : ' + ') : k < 0 ? '−' : '') + (Math.abs(k) === 1 && u ? '' : Math.abs(k)) + u).join('');
+  }
+  const factorText = (A, rs, L) => (A === 1 ? '' : A === -1 ? '−' : neg(A)) + rs.map(r => r === 0 ? L : `(${pent(-r, L)})`).join('');
+  function intRoots([A, B, C]) {
+    if (A === 0) return B !== 0 && C % B === 0 ? [-C / B || 0] : [];
+    const disc = B * B - 4 * A * C, s = Math.round(Math.sqrt(Math.max(disc, 0)));
+    if (disc <= 0 || s * s !== disc || (-B - s) % (2 * A) || (-B + s) % (2 * A)) return [];
+    return [(-B - s) / (2 * A), (-B + s) / (2 * A)].sort((x, y) => x - y);
+  }
+  const letterCells = (T, L) => T.map(r => r.map(e => typeof e === 'object' ? pent(e.c, L) : neg(e)));
+  // Check typed values against the roots: one value, or two different ones in either order.
+  function rootTest(roots, D, L, what) {
+    return ans => {
+      const bad = ans.find(v => !roots.includes(v));
+      if (bad !== undefined) return { ok: false, why: `With ${L} = ${neg(bad)}, ${what} = ${neg(D(bad))}, not 0.` };
+      if (roots.length === 2 && ans[0] === ans[1]) return { ok: false, why: `That is one of the values. There is a second.` };
+      return { ok: true, why: '' };
+    };
+  }
+  // Place the letter: in one line (a linear D) or in two cells off each other's row and column (a quadratic D).
+  function placeLetter(t, n, level) {
+    if (level < 2) {
+      const byRow = t.r() < 0.5, l = t.int(0, n - 1), k = level === 0 ? 1 : t.int(2, Math.min(3, n));
+      return { line: { byRow, l }, at: t.shuffle([...Array(n).keys()]).slice(0, k).map(p => byRow ? [l, p] : [p, l]) };
+    }
+    const [r1, r2] = two(t, n), c1 = t.int(0, n - 1), c2 = t.pick(others(n, [c1]));
+    return { line: null, at: [[r1, c1], [r2, c2]] };
+  }
+  function letterPuzzle(t, n, level, lo, hi) {
+    for (;;) {
+      const { line, at } = placeLetter(t, n, level), T = randM(t, n, lo, hi);
+      at.forEach(([r, c]) => { T[r][c] = { c: level === 0 ? 0 : t.int(-3, 3) }; });
+      const P = polyOf(T), roots = intRoots(P);
+      const ok = level < 2 ? P[0] === 0 && roots.length === 1 : P[0] !== 0 && roots.length === 2;
+      if (ok && roots.every(v => v !== 0 && Math.abs(v) <= 8)) return { T, at, line, P, roots };
+    }
+  }
+  // "D = (x + 2)·(−3) + 4·5 + …": the expansion along the line that holds the letter.
+  function lineExpansion(T, line, L) {
+    const n = T.length;
+    return [...Array(n).keys()].map(p => {
+      const [r, c] = line.byRow ? [line.l, p] : [p, line.l], e = T[r][c];
+      const A = cofSign(r, c) * det(minorOf(atP(T, 0), r, c));
+      return `${typeof e === 'object' ? (e.c ? `(${pent(e.c, L)})` : L) : par(e)} · ${par(A)}`;
+    }).join(' + ');
+  }
+
+  kind({
+    id: 'det-param', sec: '1.5', type: 'gen', name: 'Find x', levels: 3,
+    make(level, seed) {
+      const t = tools(seed), L = '<i>x</i>', { T, at, line, P, roots } = letterPuzzle(t, 3, level, -3, 4);
+      const D = v => det(atP(T, v)), board = { n: 3, cells: letterCells(T, L), bars: 'det', circles: at };
+      return keypad({
+        prompt: level < 2 ? `For which ${L} is this determinant 0?` : `For which two values of ${L} is this determinant 0?`,
+        board, fields: roots.map(() => 'x'), answer: roots,
+        answerHTML: roots.map(r => `${L} = ${neg(r)}`).join(' or '),
+        test: rootTest(roots, D, L, '<i>D</i>'),
+        hint: level < 2 ? `Expand along the ${line.byRow ? 'row' : 'column'} that holds ${L}. Its cofactors are plain numbers.` : `Expand along a row and keep ${L} as a letter. You get a quadratic: factor it.`,
+        walk: () => level < 2 ? [
+          { html: `Expand along ${line.byRow ? 'row' : 'column'} ${line.l + 1}:${show(`<i>D</i> = ${lineExpansion(T, line, L)} = ${polyText(P, L)}`)}`, board },
+          { html: `<i>D</i> = 0 when ${L} = ${neg(roots[0])}.` }
+        ] : [
+          { html: `With ${L} kept as a letter:${show(`<i>D</i> = ${polyText(P, L)} = ${factorText(P[0], roots, L)}`)}`, board },
+          { html: `<i>D</i> = 0 when ${L} = ${neg(roots[0])} or ${L} = ${neg(roots[1])}.` }
+        ],
+        data: { T }
+      });
+    }
+  });
+
   kind({
     id: 'b15-vander', sec: '1.5', type: 'boss', name: 'The Vandermonde determinant', levels: 1,
     make(level, seed) {
@@ -1653,6 +1733,42 @@
       });
     }
   });
+  // A system whose coefficients may hold the letter a: "(a + 2)x₁ − 3x₂ = 5".
+  function eqLetter(row, b, L) {
+    let s = '';
+    row.forEach((e, j) => {
+      if (typeof e === 'object') { s += (s ? ' + ' : '') + (e.c ? `(${pent(e.c, L)})` : L) + X(j); return; }
+      if (e === 0) return;
+      const k = Math.abs(e) === 1 ? '' : Math.abs(e);
+      s += s ? (e < 0 ? ' − ' : ' + ') + k + X(j) : (e < 0 ? '−' : '') + k + X(j);
+    });
+    return (s || '0') + ' = ' + neg(b);
+  }
+  const sysLetter = (T, b, L) => `<div class="sys">${T.map((r, i) => `<div>${eqLetter(r, b[i], L)}</div>`).join('')}</div>`;
+
+  kind({
+    id: 'cramer-param', sec: '1.7', type: 'gen', name: 'When Cramer’s rule fails', levels: 3,
+    make(level, seed) {
+      const t = tools(seed), L = '<i>a</i>', n = level === 1 ? 3 : 2;
+      let p;
+      do p = letterPuzzle(t, n, level === 1 ? 0 : level, -3, 4); while (p.T.some(r => r.every(e => e === 0)));
+      const { T, at, P, roots } = p, b = [...Array(n)].map(() => t.int(-6, 6));
+      const D = v => det(atP(T, v)), board = { n, cells: letterCells(T, L), bars: 'det', circles: at };
+      return keypad({
+        prompt: `${roots.length === 1 ? `For which ${L} does Cramer’s rule fail for this system?` : `For which two values of ${L} does Cramer’s rule fail for this system?`}${sysLetter(T, b, L)}`,
+        fields: roots.map(() => 'a'), answer: roots,
+        answerHTML: roots.map(r => `${L} = ${neg(r)}`).join(' or '),
+        test: rootTest(roots, D, L, '<i>D</i>'),
+        hint: `The rule fails exactly when <i>D</i> = 0. Work out <i>D</i> with ${L} kept as a letter; the right-hand sides don’t matter.`,
+        walk: () => [
+          { html: `The determinant of the coefficients, with ${L} as a letter:${show(`<i>D</i> = ${polyText(P, L)}${roots.length === 2 ? ' = ' + factorText(P[0], roots, L) : ''}`)}`, board },
+          { html: `Cramer’s rule needs <i>D</i> ≠ 0, so it fails at ${roots.map(r => `${L} = ${neg(r)}`).join(' and ')}.` }
+        ],
+        data: { T, b }
+      });
+    }
+  });
+
   kind({
     id: 'cramer-when', sec: '1.7', type: 'gen', name: 'Does Cramer’s rule apply?', levels: 2,
     make(level, seed) {
@@ -1961,6 +2077,40 @@
       });
     }
   });
+  kind({
+    id: 'rank-param', sec: '1.9', type: 'gen', name: 'Find k for the rank', levels: 3,
+    make(level, seed) {
+      const t = tools(seed), n = level === 2 ? 4 : 3, r = n - 1, L = '<i>k</i>';
+      let base, co, row, kc;
+      for (;;) {
+        base = [...Array(r)].map(() => [...Array(n)].map(() => t.int(-3, 4)));
+        if (level === 0) { co = base.map(() => 0); co[t.int(0, r - 1)] = t.pick([2, 3, -1, -2]); }
+        else co = base.map(() => level === 1 ? t.nz(-2, 2) : t.int(-2, 2));
+        if (co.filter(c => c !== 0).length < (level === 0 ? 1 : 2)) continue;
+        row = base[0].map((_, c) => base.reduce((s, bRow, k) => s + co[k] * bRow[c], 0));
+        kc = t.int(0, n - 1);
+        if (row[kc] === 0 || [...base.flat(), ...row].some(v => Math.abs(v) > 12)) continue;
+        if (det(subM(base, [...Array(r).keys()], others(n, [kc]))) !== 0) break;
+      }
+      const order = t.shuffle([...Array(n).keys()]), M = order.map(i => (i < r ? base[i] : row).slice());
+      const kr = order.indexOf(r), baseRows = order.map((_, p) => p).filter(p => p !== kr), v = row[kc];
+      const T = copyM(M); T[kr][kc] = { c: 0 };
+      const keep = others(n, [kc]), board = { n, cells: letterCells(T, L), circles: [[kr, kc]] };
+      const parts = baseRows.map(p => [co[order[p]], p]).filter(([c]) => c !== 0);
+      const sum = parts.map(([c, p]) => `${par(c)} · ${par(M[p][kc])}`).join(' + ');
+      return keypad({
+        prompt: `For which ${L} is the rank of this matrix ${r}?`, board, fields: ['k'], answer: [v],
+        test: ans => ans[0] === v ? { ok: true, why: '' } : { ok: false, why: `With ${L} = ${neg(ans[0])}, the determinant is ${neg(det(atP(T, ans[0])))}, not 0, so the rank is ${n}.` },
+        hint: `For rank ${r}, the row with ${L} must be a combination of the other rows. Find its coefficients from the columns without ${L}.`,
+        walk: () => [
+          { html: `The other rows are independent: their minor in columns ${setText(keep)} is ${neg(det(subM(M, baseRows, keep)))}, not 0.`, board: Object.assign({}, board, { circles: crossCells(baseRows, keep) }) },
+          { html: `So for rank ${r}, row ${kr + 1} must be ${combo(parts)}. The columns without ${L} match that. Column ${kc + 1} then gives ${L} = ${sum} = ${neg(v)}.`, board }
+        ],
+        data: { T }
+      });
+    }
+  });
+
   kind({
     id: 'dep-or-not', sec: '1.9', type: 'gen', name: 'Dependent or not', levels: 3,
     make(level, seed) {

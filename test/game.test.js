@@ -457,6 +457,22 @@ test('§1.9: coefficients rebuild the column, ranks and dependence match elimina
   }
 });
 
+test('a letter in the matrix: the answers make D = 0 and the rank drop, and nothing else does', () => {
+  const at = (T, v) => T.map(r => r.map(e => typeof e === 'object' ? v + e.c : e));
+  for (let s = 1; s <= 200; s++) for (let l = 0; l < 3; l++) {
+    for (const id of ['det-param', 'cramer-param']) {
+      const p = S.make(id, l, s * 131 + l), T = p.data.T;
+      for (const v of p.solution) assert.equal(O.bareissDet(at(T, v)), 0, `${id} ${l} ${s}: D(${v}) is not 0`);
+      const zeros = [];
+      for (let v = -30; v <= 30; v++) if (O.bareissDet(at(T, v)) === 0) zeros.push(v);
+      assert.deepEqual(zeros, p.solution, `${id} ${l} ${s}: other values also make D = 0`);
+      assert.equal(p.solution.length, l === 2 ? 2 : 1, `${id} ${l} ${s}`);
+    }
+    const r = S.make('rank-param', l, s * 137 + l), n = r.data.T.length;
+    for (let v = -30; v <= 30; v++) assert.equal(O.bigRank(at(r.data.T, v)), v === r.solution[0] ? n - 1 : n, `rank-param ${l} ${s} at k = ${v}`);
+  }
+});
+
 test('a Review run draws from every section it covers, only those, and ends on a Boss', () => {
   const st = S.freshState();
   for (const r of S.REVIEWS) for (let s = 0; s < 100; s++) {
