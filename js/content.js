@@ -1666,6 +1666,45 @@
 
   const E162 = [[-2, 5, 0, -1, 3], [1, 0, 3, 7, -2], [3, -1, 0, 5, -5], [2, 6, -4, 1, 2], [0, -3, -1, 2, 3]];
   kind({
+    id: 'diag-const', sec: '1.6', type: 'gen', name: 'x on the diagonal', levels: 3,
+    make(level, seed) {
+      // x on the diagonal and a everywhere else: D = (x + (n − 1)a)(x − a)^(n − 1).
+      const t = tools(seed), n = level === 0 ? 3 : level === 1 ? t.pick([4, 5]) : t.pick([3, 4, 5]), L = '<i>x</i>';
+      let x, a;
+      do { a = level === 2 ? t.nz(-3, 3) : t.pick([1, 2, -1, 3, -2]); x = level === 2 ? 0 : a + t.pick(level === 0 ? [1, 2, 3, -1, -2] : [1, 2, -1, -2]); } while (level < 2 && x + (n - 1) * a === 0);
+      const sum = `${L} + ${n - 1}·${par(a)} = ${pent((n - 1) * a, L)}`, clear = `${a < 0 ? 'Add' : 'Subtract'} ${Math.abs(a)} times row 1 ${a < 0 ? 'to' : 'from'} each other row`, form = `(${L} + ${n - 1}<i>a</i>)(${L} − <i>a</i>)<sup>${n - 1}</sup>`;
+      if (level === 2) {
+        const roots = [a, -(n - 1) * a].sort((u, v) => u - v);
+        const T = [...Array(n)].map((_, r) => [...Array(n)].map((_, c) => r === c ? { c: 0 } : a)), D = v => det(atP(T, v));
+        const board = { n, cells: letterCells(T, L), bars: 'det' };
+        return keypad({
+          prompt: `For which two values of ${L} is this determinant 0?`, board, fields: ['x', 'x'], answer: roots,
+          answerHTML: roots.map(r => `${L} = ${neg(r)}`).join(' or '),
+          test: rootTest(roots, D, L, '<i>D</i>'),
+          hint: 'Every row has the same sum. Add every row to row 1 and take that sum out in front.',
+          walk: () => [
+            { html: `Every row adds up to ${sum}. Add every row to row 1, then take ${pent((n - 1) * a, L)} out in front, leaving a row of 1s.`, board },
+            { html: `${clear}: they become 0 off the diagonal and ${pent(-a, L)} on it. So <i>D</i> = (${pent((n - 1) * a, L)})(${pent(-a, L)})<sup>${n - 1}</sup>.` },
+            { html: `<i>D</i> = 0 when ${L} = ${neg(-(n - 1) * a)} or ${L} = ${neg(a)}.` }
+          ],
+          data: { T }
+        });
+      }
+      const M = [...Array(n)].map((_, r) => [...Array(n)].map((_, c) => r === c ? x : a)), top = x + (n - 1) * a, D = top * (x - a) ** (n - 1);
+      return keypad({
+        prompt: 'Find the determinant.', board: numBoard(M, { bars: 'det' }), fields: ['det'], answer: [D],
+        hint: 'Every row has the same sum. Add every row to row 1 and take that sum out in front.',
+        diagnose: v => v[0] === top * (x - a) ** n || v[0] === (x - a) ** (n - 1) ? 'Check the power of the diagonal difference, and the factor taken out in front.' : '',
+        walk: () => [
+          { html: `Every row adds up to ${neg(x)} + ${n - 1}·${par(a)} = ${neg(top)}. Add every row to row 1, then take ${neg(top)} out in front, leaving a row of 1s.` },
+          { html: `${clear}: they become 0 off the diagonal and ${neg(x)} − ${par(a)} = ${neg(x - a)} on it. The rest is triangular.` },
+          { html: `<i>D</i> = ${par(top)}·${par(x - a)}<sup>${n - 1}</sup> = ${neg(D)}. In general ${form}.` }
+        ]
+      });
+    }
+  });
+
+  kind({
     id: 'b16-example', sec: '1.6', type: 'boss', name: 'An order-five determinant', levels: 1,
     make() {
       const sol = [{ type: 'add', from: 4, to: 1, k: 3 }, { type: 'add', from: 4, to: 3, k: -4 }];
@@ -2313,6 +2352,7 @@
     { sec: '1.6', title: 'Practical evaluation', pages: '16–18', cards: [
       { title: 'Clear, then expand', html: `If a column has just one element that isn’t 0, expanding along it leaves a single term.${rule('So make zeros in one column with Moves, then expand along it.')}` },
       { title: 'Pick a ±1', html: `Clear with a 1 or a −1 and no fractions appear. Here R2 − 2·R1 and R3 − 3·R1:<div class="pair">${mini([[1, 2, 3], [2, 5, 1], [3, 4, 2]])}<span>→</span>${mini([[1, 2, 3], [0, 1, -5], [0, -2, -7]])}</div>${show('<i>D</i> = 1 · (−7 − 10) = −17')}` },
+      { title: 'Equal row sums', html: `If every row adds up to the same number, add every row to row 1 and take that number out in front.<div class="pair">${mini([[3, 1, 1], [1, 3, 1], [1, 1, 3]])}<span>= 5 ·</span>${mini([[1, 1, 1], [1, 3, 1], [1, 1, 3]])}<span>= 5 · 4 = 20</span></div>${rule('Subtracting row 1 from the others then leaves a triangle. With <i>x</i> on the diagonal and <i>a</i> elsewhere, <i>D</i> = (<i>x</i> + (<i>n</i> − 1)<i>a</i>)(<i>x</i> − <i>a</i>)<sup><i>n</i>−1</sup>.')}` },
       { title: 'A big one', html: `Order five means 120 terms, but you need only a few. Column 3 already has two zeros and a −1:${cases([
         ['Clear', 'two Moves leave the −1 alone in column 3'],
         ['Expand', 'order 4 is left: 24 terms'],

@@ -488,6 +488,16 @@ test('a letter in the matrix: the answers make D = 0 and the rank drop, and noth
   }
 });
 
+test('§1.6 x on the diagonal: numbers match elimination, and the two values of x make D = 0', () => {
+  for (let s = 1; s <= SEEDS; s++) for (let l = 0; l < 3; l++) {
+    const p = S.make('diag-const', l, s * 151 + l);
+    if (l < 2) { assert.equal(p.solution[0], O.bareissDet(num(p.board)), `diag-const ${l} ${s}`); continue; }
+    const at = v => p.data.T.map(r => r.map(e => typeof e === 'object' ? v + e.c : e));
+    for (const v of p.solution) assert.equal(O.bareissDet(at(v)), 0, `diag-const 2 ${s}: D(${v})`);
+    for (let v = -30; v <= 30; v++) if (!p.solution.includes(v)) assert.notEqual(O.bareissDet(at(v)), 0, `diag-const 2 ${s}: D(${v}) = 0 too`);
+  }
+});
+
 test('a Review run draws from every section it covers, only those, and ends on a Boss', () => {
   const st = S.freshState();
   for (const r of S.REVIEWS) for (let s = 0; s < 100; s++) {
