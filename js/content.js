@@ -2081,9 +2081,7 @@
         ['A number that changes nothing', [3, 'α + 0 = α'], [7, 'α · 1 = α']],
         ['A way back (for ×, when α ≠ 0)', [4, 'α + (−α) = 0'], [8, 'α · α<sup>−1</sup> = 1']],
         ['Joining + and ×', [9, 'α(β + γ) = αβ + αγ']]
-      ])}<div class="axx"><p><b>One more rule.</b> Shilov also asks that 1, 1 + 1, 1 + 1 + 1, … are never 0: counting up from 1 never lands back on 0.</p>
-        <p><b>Why the nine aren’t enough: bits.</b> Take just 0 and 1, the bits a computer uses. Let + be “exclusive or” and × be “and”: 0 + 1 = 1, 1 · 1 = 1, and 1 + 1 = 0. All nine axioms hold, since 1 is its own negative and its own reciprocal. But 1 + 1 = 0, so the rule fails, and bits are not a number field in Shilov’s sense.</p>
-        <p><b>Why it matters.</b> The rule makes 2 = 1 + 1 nonzero, so you can divide by 2. In §1.43, a determinant with two equal columns turns out to equal its own negative, <i>D</i> = −<i>D</i>, so 2<i>D</i> = 0 and <i>D</i> = 0. With bits, 2 = 0, and that last step would fail.</p></div>Puzzles quote the axioms by number, as in “axiom 8”.` },
+      ])}<div class="axx"><b>One more rule:</b> 1, 1 + 1, 1 + 1 + 1, … are never 0. Without it, the computer bits 0 and 1, where 1 + 1 = 0, would count as a field.</div>Puzzles quote the axioms by number, as in “axiom 8”.` },
       { title: 'Testing a set', html: 'The rationals pass: 1/2 + 1/3 = 5/6, and 2/3 has the reciprocal 3/2. The integers fail axiom 8: no integer γ has 2γ = 1.' },
       { title: 'Complex numbers', html: `(2 + 3${II})(1 − ${II}) = 2 − 2${II} + 3${II} − 3${II}² = 2 + ${II} + 3 = 5 + ${II}.<br>The only new rule is ${II}² = −1.` },
       { title: 'Why it matters', html: 'From now on Shilov writes <i>K</i> for any number field. Whatever is proved for <i>K</i> holds for the reals R and the complex numbers C at once.' }

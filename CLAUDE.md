@@ -27,6 +27,9 @@ CI runs the same targets on every push to `main`, on pull requests and weekly.
 
 All content lives in `js/content.js`. Every Lesson, puzzle kind and review is declared there; `js/ui.js` only draws them.
 
+- **The Lessons stand alone.** A player should learn enough from the cards and puzzles without opening the book. Never refer to something the game hasn't shown: a puzzle may cite "axiom 8" only because a card lists the axioms, and a section number (§1.43) is no substitute for saying the idea.
+- **No walls of text.** A worked card says one idea in one or two short sentences, then shows it: a formula, a board, a small table. Split a card rather than lengthen it, and prefer layout (pairs, rows, a highlighted line) to paragraphs.
+
 - **Final answers are whole numbers.** The keypad takes only integers (`/^−?\d+$/`), and the dock tells the player so. A Generated puzzle must pick its numbers so every answer is an integer; where many answers are right (another solution of a system), the prompt asks for one in whole numbers and `test` accepts any of them. A puzzle whose answer is a fraction needs a new input first.
 - **Scratch circles are optional.** A board with `scratch: true` lets the player circle entries as a memory aid; the page adds a note saying they are optional and never checked. Don't repeat that in the prompt.
 - **Axioms are quoted by number.** The nine field axioms, numbered as in Shilov, are listed on the §1.1 card "The nine axioms". Concept and Proof puzzles cite them as "axiom 8"; keep that numbering.
