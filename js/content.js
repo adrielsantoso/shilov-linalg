@@ -2111,6 +2111,7 @@
       { title: 'Solving one', html: `${sys([[1, 1], [1, -1]], [5, 1])}Add the equations and ${X(1)} drops out:${show(`2${X(0)} = 6, so ${X(0)} = 3 and ${X(1)} = 2`)}${rule('Put the answer back into every equation to check it.')}` }
     ] },
     { sec: '1.3', title: 'Determinants of order n', pages: '5–8', cards: [
+      { title: 'Order', html: `A square <b>matrix</b> has as many rows as columns. That number is its <b>order</b>: this one has order 3, with 3 · 3 = 9 elements.${rule('A determinant of order <i>n</i> belongs to a matrix of order <i>n</i>.')}`, board: symBoard(3) },
       { title: 'A term', html: `Pick one element from each row and each column, like rooks that can’t attack each other. Their product is a <b>term</b>.${rule('A matrix of order <i>n</i> has <i>n</i>! terms.')}`, board: symBoard(3, { circles: [[1, 0], [0, 1], [2, 2]] }) },
       { title: 'Inversions', html: `An <b>inversion</b> is a larger number before a smaller one.${cases([
         ['2, 1, 4, 3', '2 inversions: 2 before 1, and 4 before 3'],
