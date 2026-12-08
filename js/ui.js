@@ -299,16 +299,16 @@
     'Quadratic forms in Euclidean and unitary spaces', 'Finite-dimensional algebras and their representations'];
     const coverKinds = r => S.KINDS.filter(k => r.covers.includes(k.sec));
     const span = r => r.covers.length > 1 ? `§${r.covers[0]}–§${r.covers[r.covers.length - 1]}` : `§${r.covers[0]}`; // a one-Lesson unit shows one section
-  /* Prestige: the colour of all your stars, set by how many you have in the whole book. Stone at 0, gems at 100,
-     200 and 400, then a step every 300 stars, the last of them Obsidian. Rainbow comes at the highest multiple of
-     500 the whole book can reach (estimated from the chapters built so far, so the ladder grows as chapters are
-     added), at least 300 above Obsidian. The gems go once round the colour wheel: coral red, yellow, green, ice
-     blue, deep blue, violet; then the dark Obsidian, and Rainbow, every colour at once. */
-  const GEMS = ['Topaz', 'Citrine', 'Jade', 'Diamond', 'Lapis', 'Amethyst'];
+  /* Prestige: the colour of all your stars, set by how many you have in the whole book. Stone at 0, gems at 50,
+     100, 200 and 400, then a step every 300 stars, the last of them Obsidian. Rainbow comes at the highest multiple
+     of 500 the whole book can reach (estimated from the chapters built so far, so the ladder grows as chapters are
+     added), at least 300 above Obsidian. The gems go once round the colour wheel: deep red, coral red, yellow,
+     green, ice blue, deep blue, violet; then the dark Obsidian, and Rainbow, every colour at once. */
+  const GEMS = ['Ruby', 'Topaz', 'Citrine', 'Jade', 'Diamond', 'Sapphire', 'Amethyst'];
   function prestiges() {
     const chapters = new Set(builtKinds().map(k => k.sec.split('.')[0])).size || 1;
     const book = S.mastery(store.state, builtKinds()).of / chapters * CHAPTERS.length;
-    const top = Math.max(1000, Math.floor(book / 500) * 500), at = [0, 100, 200, 400];
+    const top = Math.max(1000, Math.floor(book / 500) * 500), at = [0, 50, 100, 200, 400];
     for (let n = 700; n <= top - 300; n += 300) at.push(n);
     at.push(top);
     const last = at.length - 1;
