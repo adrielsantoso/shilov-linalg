@@ -145,7 +145,7 @@
   // Two-step sign-in, at the door: Google said yes; now the code from the authenticator app.
   function codeHTML() {
     return `<div class="modal" data-door="code"><div class="in" role="dialog" aria-modal="true" aria-labelledby="c2t"><h3 id="c2t">Enter your code</h3>
-      <p class="note">Two-step sign-in is on for ${esc(cloud.email())}. Open your authenticator app, the main one or a spare, and type the 6-digit code for Shilov Puzzles.</p>
+      <p class="note">Signed in as ${esc(cloud.email())}. Type the 6-digit code for Shilov Puzzles from your authenticator app, main or spare.</p>
       <input id="code2" class="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" aria-label="6-digit code">
       <p class="err" role="alert">${esc(codeErr)}</p>
       <div class="row"><button class="btn ghost" data-act="signout">Sign out</button><button class="btn pri" data-act="code2">Continue</button></div></div></div>`;
@@ -157,7 +157,7 @@
     return `<ol class="steps">
         <li><b>Scan this</b> with an authenticator app, such as Google Authenticator, Microsoft Authenticator or 1Password.
           <span class="qr"><img id="${ids.qr}" alt="QR code for your authenticator app" width="176" height="176"></span>
-          <span class="note">Can’t scan? Type this key into the app instead: <code>${esc(en.secret.replace(/(.{4})/g, '$1 ').trim())}</code></span></li>
+          <span class="note">Can’t scan? Type this key instead: <code>${esc(en.secret.replace(/(.{4})/g, '$1 ').trim())}</code></span></li>
         <li><b>Type the 6-digit code</b> the app now shows for Shilov Puzzles.
           <span class="codein"><input id="${ids.code}" class="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" aria-label="6-digit code"><button class="btn pri" data-act="${ids.act}">${label}</button></span></li></ol>`;
   }
@@ -166,7 +166,7 @@
     const body = setup.enroll ? stepsHTML(setup.enroll, { qr: 'qr2', code: 'setup-code', act: 'setup-ok' }, 'Turn on')
       : setup.failed ? '<div class="row"><button class="btn" data-act="setup-retry">Try again</button></div>' : '<p class="note">Getting your QR code…</p>';
     return `<div class="modal" data-door="setup"><div class="in" role="dialog" aria-modal="true" aria-labelledby="s2t"><h3 id="s2t">Set up two-step sign-in</h3>
-      <p class="note">Every account signs in with two steps: Google, then a 6-digit code from an app on your phone. Set it up once for ${esc(cloud.email())}, and someone who gets into your Google account still can’t open your progress here.</p>
+      <p class="note">Every account signs in with Google, then a 6-digit code from an app on your phone. Set it up once for ${esc(cloud.email())}: your Google account alone won’t open your progress.</p>
       ${body}<p class="err" role="alert">${esc(setup.err)}</p>
       <div class="row"><button class="btn ghost" data-act="signout">Sign out</button></div></div></div>`;
   }
@@ -194,21 +194,21 @@
     else if (acct.enroll) two = stepsHTML(acct.enroll, { qr: 'qr', code: 'enroll-code', act: 'enroll-ok' }, on ? 'Add it' : 'Turn on') + `
       <button class="btn ghost" data-act="enroll-cancel">Cancel</button>`;
     // The first app set up is the main one and stays; spares can be removed. Two-step sign-in can't be turned off.
-    else if (on) two = `<p class="state on">On for every account. After Google, signing in asks for a code from one of these apps.</p>
+    else if (on) two = `<p class="state on">On. Signing in asks for a code from one of these apps.</p>
       <ul class="devs">${f.map((x, i) => `<li><span><b>${i === 0 ? 'Main app' : 'Spare app' + (f.length > 2 ? ' ' + i : '')}</b><small>Added ${date(x.created_at)}${i === 0 ? ' · can’t be removed' : ''}</small></span>
         ${i === 0 ? '' : `<button class="btn ghost sm" data-act="unenroll" data-id="${esc(x.id)}">${acct.removing === x.id ? 'Press again to remove' : 'Remove'}</button>`}</li>`).join('')}</ul>
-      ${f.length === 1 ? '<p class="note"><b>Add a spare.</b> If you lose the only device with the app, you can’t sign in. A second one, such as a password manager on your computer, keeps you in. Spares can be removed later; the main app stays.</p>' : ''}
+      ${f.length === 1 ? '<p class="note"><b>Add a spare.</b> Lose your only device with the app and you can’t sign in. A second one, such as a password manager, keeps you in.</p>' : ''}
       <button class="btn" data-act="enroll">Add a spare device</button>`;
-    else two = `<p class="state">Not set up yet.</p>
-      <p class="note">Every account signs in with two steps: Google, then a 6-digit code from an app on your phone. Set one up to finish.</p>
+    else two = `<p class="state">Off.</p>
+      <p class="note">Every account needs an authenticator app. Set one up to finish.</p>
       <button class="btn pri" data-act="enroll">Set it up</button>`;
     return `<div class="scroll"><div class="wrap narrow acct">
       <div class="card who"><span class="av xl" data-bg="${tier()}">${esc(initials(nm))}</span><div><h2>${esc(nm)}</h2>
-        <p class="note">${esc(cloud.email())} · signed in with Google. There’s no separate sign-up: your first sign-in made this account.</p></div></div>
+        <p class="note">${esc(cloud.email())} · signed in with Google</p></div></div>
       <div class="card"><h2>Two-step sign-in</h2>${two}<p class="err" role="alert">${esc(acct.err)}</p></div>
-      <div class="card"><h2>Other devices</h2><p class="note">Signed in on a computer you no longer use? This ends every other session. This one stays signed in.</p>
+      <div class="card"><h2>Other devices</h2><p class="note">Signs you out everywhere except here.</p>
         <button class="btn" data-act="others">Sign out on other devices</button><p class="note msg" role="status">${esc(acct.msg)}</p></div>
-      <div class="card"><h2>Sign out</h2><p class="note">Your progress is saved to your account first. Then this browser starts fresh for whoever plays next.</p>
+      <div class="card"><h2>Sign out</h2><p class="note">Saves your progress to your account, then clears this browser for the next player.</p>
         <button class="btn ghost" data-act="signout">Sign out</button></div>
     </div></div>`;
   }
@@ -317,7 +317,7 @@
     const due = S.dueMistakes(store.state).length;
     const all = S.mastery(store.state, builtKinds());
     const started = OPEN_SECS.some(done);
-    const ch1 = `<li class="node ${started ? 'open go' : 'next'}"><button data-act="chapter"><span class="ring">1</span><span><span class="tl"><span class="t">${CHAPTERS[0]}</span>${starTag(all)}</span><span class="pp">Pages 1–30 · ${OPEN_SECS.filter(done).length} of ${OPEN_SECS.length} Lessons done</span><span class="mbar" title="${all.got} of ${all.of} stars"><i style="width:${all.pct}%"></i></span></span><span class="st">${started ? 'Continue' : 'Start'}</span></button></li>`;
+    const ch1 = `<li class="node ${started ? 'open go' : 'next'}"><button data-act="chapter"><span class="ring">1</span><span><span class="tl"><span class="t">${CHAPTERS[0]}</span>${starTag(all)}</span><span class="pp">Pages 1–30 · ${OPEN_SECS.filter(done).length} of ${OPEN_SECS.length} Lessons</span><span class="mbar" title="${all.got} of ${all.of} stars"><i style="width:${all.pct}%"></i></span></span><span class="st">${started ? 'Continue' : 'Start'}</span></button></li>`;
     const rest = [...CHAPTERS.slice(1).map((t, i) => [String(i + 2), t]), ['A', 'Appendix: categories of finite-dimensional spaces']]
       .map(([n, t]) => `<li class="node later"><div><span class="ring">${n}</span><span><span class="t">${t}</span></span><span class="st">Not built yet</span></div></li>`).join('');
     return `<div class="scroll"><div class="wrap"><div class="cols">
@@ -397,7 +397,7 @@
   function lostHTML() {
     const lost = store.recovered(); if (!lost.length) return '';
     const when = lost.map(x => new Date(x.at).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })).join(', ');
-    return `<p class="note lost">This browser also kept ${lost.length === 1 ? 'a save' : lost.length + ' saves'} it couldn’t read (found ${esc(when)}), in case a later version of the game can. They aren’t part of your progress.</p>`;
+    return `<p class="note lost">This browser kept ${lost.length === 1 ? 'a save' : lost.length + ' saves'} it couldn’t read (found ${esc(when)}) for a later version to try. ${lost.length === 1 ? 'It isn’t' : 'They aren’t'} part of your progress.</p>`;
   }
   function backupHTML() {
     const canFile = downloads || !inClaude, canShare = shareable();
@@ -412,7 +412,7 @@
       <div class="two">
         <div class="card"><h2>Save a file</h2><p class="note">${canFile ? 'A small file of your progress, saved to Downloads.' : 'Files can’t be saved here. Open the game at shilovpuzzles.vercel.app to save one.'}</p>
           <div class="btns">${canFile ? '<button class="btn pri" data-act="savefile">Save backup file</button>' : ''}${canShare ? '<button class="btn" data-act="share">Share…</button>' : ''}</div></div>
-        <div class="card"><h2>Load a file</h2><p class="note">Adds the file’s progress to yours. Nothing is lost: you keep the most stars of each puzzle and every Lesson done in either.</p>
+        <div class="card"><h2>Load a file</h2><p class="note">Adds the file’s progress to yours. Nothing is lost: you keep the best of both.</p>
           <div class="btns"><label class="btn" for="file">Choose backup file</label><input type="file" id="file" accept=".json,.txt,application/json,text/plain" hidden></div></div>
       </div>
       <p class="note msg" id="bkmsg" role="status">${bkmsg}</p>
@@ -571,10 +571,10 @@
       const keys = inp.type !== 'rows' || a.typing;
       const frac = !!inp.fraction, ks = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '−', '0', '⌫'].concat(frac ? ['/'] : []);
       const keyName = k => (k === '⌫' ? 'delete' : k === '−' ? 'minus' : k === '/' ? 'over: a fraction bar' : k);
-      pad = `<p class="dk whole">${frac ? 'Answer with a whole number or a fraction, such as 7, −2 or 3/4: never a decimal.' : 'Every answer is a whole number, such as 7 or −2: never a fraction or decimal.'}</p><div class="fields">${inp.fields.map((f, i) => `<button class="fld${a.act === i ? ' act' : ''}" data-act="field" data-i="${i}"><span class="lab">${fieldLabel(f)} =</span><span class="val">${esc(a.vals[i] || '')}</span></button>`).join('')}</div>
+      pad = `<p class="dk whole">${frac ? 'Whole numbers or fractions, such as 7, −2 or 3/4. No decimals.' : 'Whole numbers only, such as 7 or −2. No fractions or decimals.'}</p><div class="fields">${inp.fields.map((f, i) => `<button class="fld${a.act === i ? ' act' : ''}" data-act="field" data-i="${i}"><span class="lab">${fieldLabel(f)} =</span><span class="val">${esc(a.vals[i] || '')}</span></button>`).join('')}</div>
         ${keys ? `<div class="keys">${ks.map(k => `<button class="key${k === '/' ? ' over' : ''}" data-act="key" data-k="${k}" aria-label="${keyName(k)}">${k}</button>`).join('')}</div>` : '<p class="note keyhint">Tap det = when you are ready to answer.</p>'}`;
     }
-    const kb = inp.fields && wide() ? `<p class="dk">Type with your keyboard: digits, minus${inp.fraction ? ', / for a fraction' : ''}, Backspace, Tab for the next box, Enter to check.</p>` : '';
+    const kb = inp.fields && wide() ? `<p class="dk">Keyboard: digits, minus${inp.fraction ? ', / for a fraction' : ''}, Backspace, Tab for the next box, Enter to check.</p>` : '';
     return `<div class="dock">${pad}${kb}<div class="acts"><button class="btn" data-act="hint" ${cur.hinted ? 'disabled' : ''}>Hint</button><button class="btn pri" data-act="check" ${ready() ? '' : 'disabled'}>Check</button></div></div>`;
   }
   function puzzleHTML() {
@@ -583,7 +583,7 @@
     const board = inst.input.type === 'rooks' ? '' : boardHTML(inst.board, { tap: scratch, marks });
     return `<div class="bar"><button class="x" data-act="up" aria-label="Leave" title="Leave">✕</button><div class="prog">${prog}</div><button class="r stars" data-act="stars" aria-haspopup="dialog" aria-label="${S.stars(store.state, cur.kind)} of ${cur.kind.levels} stars. How stars work"><span data-tier="${tier()}">${starRow(cur.kind)}</span>${CARET}</button></div>
       <div class="stage"><div class="scroll"><div class="q"><div class="tag">${tagHTML()}</div><div class="prompt">${inst.prompt}</div>
-      ${cur.hinted ? `<div class="hintbox">${inst.hint}</div>` : ''}${board}${scratch ? '<p class="note scratch">Optional: tap entries to circle them while you work it out. The circles are only to help you keep track; nothing about them is checked.</p>' : ''}${widgetHTML()}</div></div>
+      ${cur.hinted ? `<div class="hintbox">${inst.hint}</div>` : ''}${board}${scratch ? '<p class="note scratch">Optional: tap entries to circle them as you work. Circles are never checked.</p>' : ''}${widgetHTML()}</div></div>
       ${dockHTML()}</div>${leaving ? leaveHTML() : sheet ? sheetHTML() : ''}`;
   }
 
@@ -627,7 +627,7 @@
       const st = s.steps[s.step];
       body = (s.step === 0 ? `${s.why ? `<p>${s.why}</p>` : ''}<p><b>Answer:</b> ${inst.answerHTML}</p>` : '') +
         `<div class="walk"><div class="n">Walkthrough, step ${s.step + 1} of ${s.steps.length}</div><div class="prompt">${st.html}</div>${boardHTML(st.board)}</div>` +
-        `<p class="note">This puzzle goes into your Mistakes queue and comes back tomorrow.</p>`;
+        `<p class="note">This puzzle comes back tomorrow in your Mistakes queue.</p>`;
     } else if (s.seeWalk) {
       const steps = cur.inst.walk(answer()), st = steps[s.step];
       body = `<div class="walk"><div class="n">Walkthrough, step ${s.step + 1} of ${steps.length}</div><div class="prompt">${st.html}</div>${boardHTML(st.board)}</div>`;
@@ -707,7 +707,7 @@
       ${frame(step('d', '§1.2 ✓') + to + step('r', '↻') + to + step('', '§1.3'), 'Each unit ends with a <b>Unit review</b>. Finish it to open the next unit.')}
       ${frame(step('r', '↻ ✓') + to + step('r', '★'), 'After the last unit, the <b>Chapter review</b> mixes the whole chapter. Finish it to finish the chapter.')}
       <h4>Where your stars come from <span class="sc">★ ${all.got}<small>/${all.of}</small></span></h4>
-      <p class="note">Every star belongs to one puzzle, and every puzzle to one Lesson. Open a Lesson to see its puzzles. Reviews have no stars of their own: what you earn in one counts toward the Lessons it draws from.</p>
+      <p class="note">Each star belongs to a puzzle, each puzzle to a Lesson: open one to see its puzzles. Stars earned in a review count toward the Lessons it draws from.</p>
       ${units.map(unitHTML).join('')}
       <section class="unit"><div class="uh"><b>Whole chapter</b>${starTag(all)}</div>${reviewRow(chap)}</section></div></div>`;
   }
@@ -727,7 +727,7 @@
       <div class="stat"><b>+${d} ★</b><span>${sec ? `${run.sec ? '§' + run.sec : 'These sections'} now ${sec.pct}% mastered` : `${all.pct}% mastered`}</span></div>
       <div class="stat"><b>${Math.max(1, Math.round(run.ms / 60000))} min</b><span>this run</span></div>
       <div class="stat"><b>${S.dueMistakes(store.state).length + store.state.mistakes.filter(m => m.due > today()).length}</b><span>in the Mistakes queue</span></div></div>
-      ${run.mode === 'lesson' ? `<p class="sub">To read this part of the book: Shilov §${run.sec}, pages ${lessonOf(run.sec).pages}.</p>` : ''}
+      ${run.mode === 'lesson' ? `<p class="sub">In the book: §${run.sec}, pages ${lessonOf(run.sec).pages}.</p>` : ''}
       <div style="margin-top:20px"><button class="btn pri wide" data-act="up">${base === 'chapter' ? 'Back to the path' : 'Back to the book'}</button></div></div></div>`;
   }
 
