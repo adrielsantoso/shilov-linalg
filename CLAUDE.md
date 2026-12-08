@@ -39,3 +39,17 @@ All content lives in `js/content.js`. Every Lesson, puzzle kind and review is de
 ## Commits
 
 Conventional Commits: `type(scope): summary`, lower case, imperative, no full stop. For example `feat(1.4): add the split-a-column puzzle` or `fix(sync): keep cleared mistakes cleared`.
+
+## Agent skills
+
+### Issue tracker
+
+Issues live in this repo's GitHub Issues, through the `gh` CLI. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+The five default labels: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
