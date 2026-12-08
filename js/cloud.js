@@ -130,7 +130,8 @@
       async enroll() {
         const { data: all } = await client.auth.mfa.listFactors();
         for (const f of ((all && all.all) || []).filter(f => f.status !== 'verified')) await client.auth.mfa.unenroll({ factorId: f.id }); // a set-up left half done
-        const { data, error } = await client.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'Authenticator ' + new Date().toISOString().slice(0, 16) });
+        // issuer: the name the authenticator app shows beside the email. Left out, Supabase uses the site's web address.
+        const { data, error } = await client.auth.mfa.enroll({ factorType: 'totp', issuer: 'Shilov Puzzles', friendlyName: 'Authenticator ' + new Date().toISOString().slice(0, 16) });
         if (error) throw error;
         return { id: data.id, qr: data.totp.qr_code, secret: data.totp.secret };
       },

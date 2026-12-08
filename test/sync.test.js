@@ -183,7 +183,8 @@ function fakeMfa(apps) {
     all,
     async getAuthenticatorAssuranceLevel() { return { data: { currentLevel: aal, nextLevel: all.some(f => f.status === 'verified') ? 'aal2' : 'aal1' }, error: null }; },
     async listFactors() { return { data: { all, totp: all }, error: null }; },
-    async enroll() {
+    async enroll(params) {
+      this.lastEnroll = params;
       const f = { id: 'app' + all.length, created_at: '2026-12-08T0' + all.length + ':00:00Z', status: 'unverified' }; all.push(f);
       return { data: { id: f.id, totp: { qr_code: 'data:,', secret: 'ABCDEFGH' } }, error: null };
     },
@@ -268,4 +269,11 @@ test('when the last account’s progress can’t be set aside, the next account 
   assert.equal(d.cloud.status, 'refused');
   assert.equal(acct.rows.bob, undefined, 'nothing is written to bob’s account');
   assert.equal(stars(d.state), 2, 'alice’s progress stays in the browser');
+});
+
+test('the authenticator app lists the game as Shilov Puzzles, not the site’s web address', async () => {
+  const acct = fakeAccount(), mfa = fakeMfa([]);
+  const d = device(acct, S.freshState(), mfa); d.signIn('u'); await settle();
+  await d.cloud.enroll();
+  assert.equal(mfa.lastEnroll.issuer, 'Shilov Puzzles');
 });
