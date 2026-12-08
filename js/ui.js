@@ -301,11 +301,13 @@
     const span = r => r.covers.length > 1 ? `§${r.covers[0]}–§${r.covers[r.covers.length - 1]}` : `§${r.covers[0]}`; // a one-Lesson unit shows one section
   /* Prestige: the colour of all your stars, set by how many you have in the whole book. A fixed ladder whose steps
      widen as it climbs. The gems go once round the colour wheel: deep red, coral red, yellow, green, ice blue, deep
-     blue, violet; then the dark Obsidian, and Rainbow, every colour at once. Rainbow at 2,500 is above the roughly
-     2,000 stars Chapter 1 suggests the whole book holds, so it may stay out of reach: a choice, not a slip. */
+     blue, violet. The top step, at 2,000 (about all the stars the whole book holds, from Chapter 1's 183 × 11
+     chapters), is the player's pick: Rainbow, every colour at once, or the dark Obsidian. The pick is a look, not
+     progress, so it stays in this browser and out of the save. */
   const LADDER = [['Stone', 0], ['Ruby', 100], ['Topaz', 200], ['Citrine', 400], ['Jade', 700], ['Diamond', 1000],
-    ['Sapphire', 1300], ['Amethyst', 1600], ['Obsidian', 2000], ['Rainbow', 2500]];
-  const prestiges = () => LADDER.map(([name, at]) => ({ name, at, id: name.toLowerCase() }));
+    ['Sapphire', 1300], ['Amethyst', 1600]], TOP_AT = 2000, TOP_KEY = 'shilov-top', TOPS = ['Rainbow', 'Obsidian'];
+  let topPick = 'Rainbow'; try { if (localStore.getItem(TOP_KEY) === 'obsidian') topPick = 'Obsidian'; } catch (e) { /* the default */ }
+  const prestiges = () => LADDER.concat([[topPick, TOP_AT]]).map(([name, at]) => ({ name, at, id: name.toLowerCase() }));
   function prestige() {
     const list = prestiges(), got = S.mastery(store.state, builtKinds()).got;
     let i = 0; while (i + 1 < list.length && got >= list[i + 1].at) i++;
@@ -664,8 +666,9 @@
     const pct = n ? Math.round((p.got - p.now.at) / (n.at - p.now.at) * 100) : 100;
     const ladder = p.list.map((x, i) => `<span class="${i === p.i ? 'on' : i < p.i ? 'past' : ''}" title="${x.name}, ${x.at} stars"><b data-tier="${x.id}">★</b><small><i class="long">${x.at}</i><i class="short">${x.at >= 1000 ? x.at / 1000 + 'k' : x.at}</i></small></span>`).join('');
     return `<div class="pres"><div class="pnow"><b class="big" data-tier="${p.now.id}">★ ${p.got}</b><span><b>${p.now.name}</b> prestige</span></div>
-      ${n ? `<p>Next prestige: <b data-tier="${n.id}">${n.name}</b> at ${n.at} ★, ${n.at - p.got} to go.</p><span class="meter"><span style="width:${Math.max(pct, 3)}%"></span></span>` : '<p>The top prestige. Every star in the book is yours.</p>'}
-      <div class="ladder" aria-hidden="true">${ladder}</div></div>`;
+      ${n ? `<p>Next prestige: <b data-tier="${n.id}">${n.name}</b> at ${n.at} ★, ${n.at - p.got} to go.</p><span class="meter"><span style="width:${Math.max(pct, 3)}%"></span></span>` : '<p>The top prestige.</p>'}
+      <div class="ladder" aria-hidden="true">${ladder}</div>
+      <div class="toppick"><span>Top prestige, at ${TOP_AT} ★</span><div class="seg" role="group" aria-label="Top prestige">${TOPS.map(t => `<button data-act="toppick" data-id="${t}" class="${t === topPick ? 'on' : ''}" aria-pressed="${t === topPick}">${t}</button>`).join('')}</div></div></div>`;
   }
   // How stars work: four small pictures, each with one sentence, instead of paragraphs of rules.
   function starHelpHTML() {
@@ -914,6 +917,7 @@
     const b = e.target.closest('[data-act]'); if (!b || b.disabled) return;
     const act = b.dataset.act, i = +b.dataset.i;
     if (act === 'menu') { menu = !menu; paintWhere(); return menu ? popOpened() : popClosed(); }
+    if (act === 'toppick') { topPick = TOPS.includes(b.dataset.id) ? b.dataset.id : 'Rainbow'; try { localStore.setItem(TOP_KEY, topPick.toLowerCase()); } catch (err) { /* kept for this visit only */ } return render(); }
     if (act === 'account') { openAccount(); return moved('push'); }
     if (act === 'code2') {
       const v = document.getElementById('code2').value.replace(/\D/g, '');
