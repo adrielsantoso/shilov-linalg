@@ -60,6 +60,7 @@ make check
 It runs every test:
 - every generated puzzle's answer against independent calculations in `test/oracle.js`
 - merging and account sync
+- every page's address, and which ones open after a reload
 - the site's security headers
 - the database's row rules, on a scratch PostgreSQL
 - the pinned GitHub Actions and the Supabase script's hash
@@ -72,6 +73,7 @@ CI runs the same checks on every push.
 - `js/core.js`: randomness, determinants, Mastery, the Mistakes queue, run planning
 - `js/content.js`: the Lessons, Unit and Chapter reviews and every kind of puzzle
 - `js/ui.js`: screens, input and saving
+- `js/route.js`: each page's address, so Back, Forward, reload and shared links work
 - `js/cloud.js`, `js/config.js`: Google sign-in and saving to the account, through Supabase
 - `supabase/`: the progress table, its row rules, and their CI test
 - `vercel.json`: the site's security headers

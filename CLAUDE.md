@@ -8,7 +8,7 @@ Run `make check` before every commit. It must pass.
 
 | Check | What it covers |
 |---|---|
-| `make test` | syntax of every script; every generated puzzle against `test/oracle.js`; merging and account sync (`test/sync.test.js`); the site's headers and keys (`test/site.test.js`) |
+| `make test` | syntax of every script; every generated puzzle against `test/oracle.js`; merging and account sync (`test/sync.test.js`); every page's address (`test/route.test.js`); the site's headers and keys (`test/site.test.js`) |
 | `make db-check` | `supabase/schema.sql` applies twice to a scratch PostgreSQL, and its row rules survive the attacks in `supabase/ci/rls-test.sql` (needs a local PostgreSQL) |
 | `make pins` | every GitHub Action pinned to a commit SHA |
 | `make sri-check` | the CDN still serves the Supabase file whose hash `js/cloud.js` expects |

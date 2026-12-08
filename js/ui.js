@@ -8,6 +8,7 @@
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const neg = S.html.neg;
 
+  // leaving: false, or the question "Leave this run?" asked by its ✕ ('x') or by Back or Forward ('moved').
   let view = 'home', base = 'home', run = null, cur = null, intro = null, sheet = null, wipe = false, bkmsg = '', starHelp = false, pathHelp = false, leaving = false;
   let downloads = null; // the artifact's file-saving permission, when the page runs on claude.ai
   let db = null, uid = null, where = 'device', writing = false, again = false, timer = null;
@@ -16,6 +17,13 @@
   const freshSetup = () => ({ enroll: null, busy: false, failed: false, err: '' });
   let setup = freshSetup(); // setting up the first app, at the door
   const inClaude = !!(window.claude && window.claude.use);
+  /* The address (js/route.js, and "addresses" below). routed: this page keeps the browser's history. starting:
+     sign-in is still starting, so a sign-in reply in the address may not be read yet. lagging: a page opened while
+     the address had to wait for that. accountWait: the Account page's address waits to know who is signed in.
+     seen: the last move handled. runs: counts runs, to tell their history steps apart. */
+  const routed = !inClaude && !!(window.history && history.pushState);
+  const cfg0 = window.SHILOV_SUPABASE;
+  let starting = !inClaude && !!(cfg0 && cfg0.url && cfg0.anonKey), lagging = false, accountWait = false, seen = '', runs = 0;
   // Progress in this browser, and every way it is replaced (js/store.js). Each save also goes to the account.
   let localStore; try { localStore = window.localStorage; } catch (e) { localStore = { getItem() { return null; }, setItem() { throw e; }, removeItem() {} }; }
   const store = S.deviceStore({ storage: localStore, key: LS, oldKey: OLD_LS, onSave: () => { if (db && uid) { clearTimeout(timer); timer = setTimeout(push, 1200); } if (cloud) cloud.queue(); paintWarn(); } });
@@ -58,6 +66,7 @@
   function connectCloud() {
     const cfg = window.SHILOV_SUPABASE;
     if (!cfg || !cfg.url || !cfg.anonKey) return;
+    setTimeout(started, 10000); // in case Supabase never says: the address can't wait on it for ever
     // Back from Google with its reply in the #fragment: take it, and clear it from the address before anything
     // else can read it or it lands in the history.
     let tab = null;
@@ -88,9 +97,9 @@
         });
         paintWhere();
         cloud.finish(reply);
-      } catch (e) { cloud = null; }
+      } catch (e) { cloud = null; started(); }
     };
-    js.onerror = () => { notice = 'Sign-in is unavailable right now. Progress still saves in this browser.'; paintWhere(); };
+    js.onerror = () => { notice = 'Sign-in is unavailable right now. Progress still saves in this browser.'; started(); paintWhere(); };
     document.head.appendChild(js);
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && cloud && cloud.user) cloud.flush(); });
   }
@@ -114,9 +123,11 @@
     const me = document.getElementById('me');
     if (me) me.innerHTML = meHTML();
     paintWarn();
+    if (starting && cloud && cloud.ready) started();
     const shown = document.querySelector('[data-door]');
-    if (doorNow() !== (shown ? shown.dataset.door : '')) return render();
-    if (view === 'account' && !(cloud && cloud.user)) { view = 'home'; return render(); }
+    if (doorNow() !== (shown ? shown.dataset.door : '')) { render(); return awaitAccount(); }
+    if (view === 'account' && !(cloud && cloud.user)) { view = 'home'; render(); return moved('replace'); }
+    awaitAccount();
   }
   const CARET = '<svg class="caret" viewBox="0 0 10 6" aria-hidden="true"><path d="M0 0h10L5 6z" fill="currentColor"/></svg>'; // marks every button that opens a popup or menu
   const initials = n => (n || '?').split(/[\s@._-]+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('');
@@ -472,11 +483,21 @@
   }
 
   // ---------- a run ----------
-  function startRun(mode, sec, review) {
+  // how: 'push' adds the run as a step in the history; 'replace' puts it in the cards' place, from the Lesson's cards.
+  // where: what its address names (js/route.js); id tells its history steps from another run's.
+  const runId = () => Date.now().toString(36) + '.' + ++runs;
+  function startRun(mode, sec, review, how) {
     run = S.planRun(store.state, mode, sec);
     if (!run.slots.length) { run = null; return; }
     if (review) Object.assign(run, { review: review.id, covers: review.covers.filter(x => OPEN_SECS.includes(x)) });
-    Object.assign(run, { i: 0, used: [], results: [], stars0: S.mastery(store.state, builtKinds()).got, ms: 0, queued0: store.state.mistakes.length });
+    const where = review ? { mode: 'review', id: review.id } : mode === 'lesson' ? { mode, sec } : { mode };
+    Object.assign(run, { id: runId(), where, i: 0, used: [], results: [], stars0: S.mastery(store.state, builtKinds()).got, ms: 0, queued0: store.state.mistakes.length });
+    next();
+    moved(how);
+  }
+  // The developer's link, #/try/<kind id>: one puzzle of that kind.
+  function tryRun(kind) {
+    run = { mode: 'practice', sec: null, slots: [{ only: kind }], id: runId(), where: { mode: 'try', kind }, i: 0, used: [], results: [], stars0: S.mastery(store.state, builtKinds()).got, ms: 0 };
     next();
   }
   function next() {
@@ -715,6 +736,7 @@
     const id = run.mode === 'lesson' ? run.sec : run.mode === 'review' ? run.review : null;
     if (id) { const l = store.state.lessons[id] || (store.state.lessons[id] = { done: false, runs: 0 }); l.done = true; l.runs++; save(); }
     view = 'summary'; cur = null; sheet = null; render();
+    moved('replace'); // the summary takes the run's place, so Back goes to the page before the run
   }
   function summaryHTML() {
     const solved = run.results.filter(x => x > 0).length, all = S.mastery(store.state, builtKinds()), d = all.got - run.stars0;
@@ -731,6 +753,145 @@
       <div style="margin-top:20px"><button class="btn pri wide" data-act="up">${base === 'chapter' ? 'Back to the path' : 'Back to the book'}</button></div></div></div>`;
   }
 
+  // ---------- addresses: Back, Forward, reload and shared links ----------
+  /* Every page has its own address (js/route.js), and each move to another page is a step in the browser's
+     history. Back and Forward walk the pages. A reload or a shared link opens the page its address names, or the
+     book when that can't open: an Account link while signed out, a locked Lesson, a run that's gone.
+     - A Lesson is one step, from its first card to its last puzzle. The address follows the card, so a reload
+       opens the same one, and the puzzles take the cards' place. Back leaves for the path; the cards' own Back
+       button steps through the cards.
+     - A run is one step, whichever puzzle it is on, and its summary takes its place. Its ✕ and the summary's
+       button go to the page the run came from as a step back, so the run isn't left ahead to go Forward into.
+     - Back in the middle of a run does what its ✕ does. With a puzzle answered or tried, the run asks before
+       leaving, and the address waits on the page Back went to: Leave opens that page, Keep going puts the run's
+       address back, and Back again leaves. Nothing is lost: each puzzle was saved when it was answered.
+     - The star and path help sheets and the account menu are steps over the page's own, so Back closes them and
+       Forward opens them again. Closing one any other way steps back over it; a tap in it that opens another
+       page puts that page in its place.
+     - The sign-in doors (the two-step code, and setting up a first app) are never steps. They cover whatever page
+       the address names until they are passed or signed out of, so Back and Forward can't get round them.
+     - A sign-in reply in the address (Supabase's tokens in the #fragment, Google's ID token, a code in the
+       query) is left as it is until sign-in has started and read it. Pages opened meanwhile change the page, and
+       the address catches up after. Once read, a reply met again by Back is replaced with the page's address.
+     - Inside Claude the game has no address bar, and its steps would take over claude.ai's Back button, so there
+       pages change without touching the history. */
+  const entry = () => { const s = routed && history.state; return s && typeof s === 'object' ? s : {}; };
+  const held = () => starting && S.signInReply(location.hash, location.search);
+  const spent = () => !starting && S.signInReply(location.hash, '');
+  const moveKey = () => location.href + ' ' + JSON.stringify(entry());
+  const asks = () => !!(run && (run.results.length || (cur && cur.tries))); // leaving now would leave something answered or tried
+  const accountNow = () => (cloud && cloud.user ? (doorNow() ? 'wait' : 'in') : starting ? 'wait' : 'out');
+  const lessonCards = sec => { const l = lessonOf(sec); return l && !l.later && OPEN_SECS.includes(sec) && (done(sec) || unlocked(sec)) ? l.cards.length : 0; };
+  // The page on screen, as js/route.js names it.
+  function here() {
+    if (view === 'intro') return { page: 'cards', sec: intro.sec, card: intro.i + 1 };
+    if (view === 'puzzle' || view === 'summary') return Object.assign({ page: view === 'puzzle' ? 'run' : 'done' }, run.where);
+    return view === 'chapter' ? { page: 'chapter', ch: 1 } : { page: view };
+  }
+  const addressNow = () => { const p = S.readAddress(location.hash); return p ? S.address(p) : null; };
+  const runNow = () => (run && (view === 'puzzle' || view === 'summary') ? run.id : undefined);
+  /* After the page moved: 'push' adds a step, 'replace' changes this one. A step remembers the address under it
+     (from), so going up to that page can be a step back, and the run it shows (run). Moving to the page already
+     shown adds no step, and over a pop-up's step the new page takes its place. */
+  function moved(how) {
+    accountWait = false;
+    if (!routed) return;
+    if (held()) { lagging = true; return; }
+    lagging = false;
+    const st = entry(), over = !!st.pop, url = S.address(here()) || location.pathname + location.search;
+    if (how === 'push' && !over && location.hash === S.address(here()) && st.run === runNow()) return;
+    const next = { from: how === 'push' || over ? addressNow() : st.from };
+    if (runNow()) next.run = runNow();
+    try { history[how === 'push' && !over ? 'pushState' : 'replaceState'](next, '', url); } catch (e) { /* refused: the page has moved all the same */ }
+    seen = moveKey();
+  }
+  // Make the address name the page on screen: the book for a dead address, the last card for one past it.
+  function syncEntry() {
+    if (!routed || held() || leaving === 'moved') return;
+    if (!S.readAddress(location.hash) && !spent()) return; // someone else's #fragment isn't the game's to change
+    if (location.hash === S.address(here()) && !/#$/.test(location.href) && entry().run === runNow()) return;
+    moved('replace');
+  }
+  // Show the page the address names, or the book. A #fragment that isn't the game's shows the book.
+  function openAddress() {
+    const st = entry(), live = run ? { address: S.address(Object.assign({ page: 'run' }, run.where)), id: run.id, over: view === 'summary' } : null;
+    const to = S.resolveAddress(S.readAddress(location.hash) || { page: 'home' }, { cards: lessonCards, account: accountNow(), live, entry: st.run, kind: id => !!S.byId[id] });
+    leaving = false; wipe = false; bkmsg = ''; accountWait = !!to.wait; popsFrom(st);
+    if ((to.page !== 'run' && to.page !== 'done') || to.fresh) { run = null; cur = null; sheet = null; }
+    if (to.fresh) tryRun(to.kind);
+    else if (to.page === 'account' && !to.wait) openAccount();
+    else {
+      if (to.page === 'cards') { intro = { sec: to.sec, i: to.card - 1 }; base = 'chapter'; }
+      view = to.wait ? 'home' : { cards: 'intro', run: 'puzzle', done: 'summary' }[to.page] || to.page;
+      if (view === 'home' || view === 'chapter') base = view;
+      render();
+    }
+    if (!to.wait) syncEntry();
+  }
+  // Back, Forward, or an address typed in. popstate and hashchange can both report the same move.
+  function onMove() {
+    const key = moveKey();
+    if (key === seen) return;
+    seen = key;
+    if (lagging && !held()) { lagging = false; return syncEntry(); } // sign-in has read its reply: the address catches up
+    const st = entry(), p = S.readAddress(location.hash) || { page: 'home' };
+    const same = S.address(p) === S.address(here()) && (p.page !== 'run' && p.page !== 'done' || st.run === runNow());
+    if (same) { // a pop-up opened or closed, or Forward came back to a run that asked
+      if (leaving === 'moved') leaving = false;
+      popsFrom(st); render(); return syncEntry();
+    }
+    if (view === 'puzzle' && !leaving && asks()) { leaving = 'moved'; starHelp = pathHelp = menu = false; return render(); }
+    openAddress();
+  }
+  // ✕, Leave, and the summary's button: up to the page the run or the Lesson came from.
+  function leave() {
+    const away = leaving === 'moved'; // Back already went somewhere: open that
+    leaving = false; run = null; cur = null; sheet = null; wipe = false; bkmsg = '';
+    if (away) return openAddress();
+    view = base; render();
+    if (routed && !held() && entry().from === S.address(here())) history.back(); else moved('push');
+  }
+  // Keep going, after the run asked whether to leave.
+  function stay() {
+    const away = leaving === 'moved';
+    leaving = false; render();
+    if (away) moved('push'); // the run's address again, over the page Back went to
+  }
+  // Pop-ups follow the history step: Back closes one, Forward opens it again.
+  function popsFrom(st) { starHelp = st.pop === 'stars'; pathHelp = st.pop === 'path'; menu = st.pop === 'menu'; }
+  const popOpen = () => (starHelp ? 'stars' : pathHelp ? 'path' : menu ? 'menu' : null);
+  function popOpened() {
+    if (!routed || held() || leaving === 'moved') return;
+    const st = entry(), next = Object.assign({}, st, { pop: popOpen() });
+    try { history[st.pop ? 'replaceState' : 'pushState'](next, '', location.href); } catch (e) { return; }
+    seen = moveKey();
+  }
+  // Closed by its ✕, a tap outside or a key: step back over its step, once this tap has done anything else it does.
+  function popClosed() {
+    if (routed) queueMicrotask(() => { if (entry().pop && !popOpen()) history.back(); });
+  }
+  // Sign-in has started and read any reply in the address, or never will: the address can change again.
+  function started() {
+    if (!starting) return;
+    starting = false;
+    if (accountWait) awaitAccount(); else syncEntry();
+  }
+  // The Account page's address opens once sign-in has started and the account is through the door; otherwise the book.
+  function awaitAccount() {
+    if (!accountWait || accountNow() === 'wait') return;
+    accountWait = false;
+    const p = S.readAddress(location.hash);
+    if (p && p.page === 'account') openAddress();
+  }
+  // The tab's title names the page, as the history's list of pages shows it.
+  function pageTitle() {
+    const rv = run && run.review && S.REVIEWS.find(r => r.id === run.review), l = intro && lessonOf(intro.sec);
+    const t = view === 'chapter' ? 'Chapter 1: Determinants' : view === 'backup' ? 'Backup' : view === 'account' ? 'Account'
+      : view === 'intro' && l ? `§${l.sec} ${l.title}` : !run || (view !== 'puzzle' && view !== 'summary') ? ''
+        : run.mode === 'lesson' ? `§${run.sec} ${lessonOf(run.sec).title}` : rv ? rv.title : run.mode === 'mistakes' ? 'Mistakes' : 'Practice';
+    return (t ? t.replace(/<[^>]*>/g, '') + ' · ' : '') + 'Shilov Puzzles';
+  }
+
   // ---------- render and events ----------
   function render() {
     if (view === 'account' && !(cloud && cloud.user)) view = 'home';
@@ -738,6 +899,7 @@
     const body = { home: homeHTML, chapter: chapterHTML, backup: backupHTML, account: accountHTML, intro: introHTML, puzzle: puzzleHTML }[view] || summaryHTML;
     app.className = inRun ? 'inrun' : 'page';
     app.innerHTML = (inRun ? '' : topHTML()) + body();
+    document.title = pageTitle();
     if (starHelp) app.insertAdjacentHTML('beforeend', starHelpHTML());
     else if (pathHelp) app.insertAdjacentHTML('beforeend', pathHelpHTML());
     const qr = document.getElementById('qr'); if (qr && acct && acct.enroll) qr.src = acct.enroll.qr; // a data: URL, set directly rather than quoted into HTML
@@ -756,12 +918,12 @@
   }
   app.addEventListener('click', e => {
     // A help pop-up closes on its ✕ or on any tap outside it, the button that opened it included; that tap does nothing else.
-    if ((starHelp || pathHelp) && (!e.target.closest('.sheet.help .in') || e.target.closest('[data-act="closehelp"]'))) { starHelp = pathHelp = false; return render(); }
-    if (menu && !e.target.closest('.menu') && !e.target.closest('[data-act="menu"]')) { menu = false; paintWhere(); }
+    if ((starHelp || pathHelp) && (!e.target.closest('.sheet.help .in') || e.target.closest('[data-act="closehelp"]'))) { starHelp = pathHelp = false; render(); return popClosed(); }
+    if (menu && !e.target.closest('.menu') && !e.target.closest('[data-act="menu"]')) { menu = false; paintWhere(); popClosed(); }
     const b = e.target.closest('[data-act]'); if (!b || b.disabled) return;
     const act = b.dataset.act, i = +b.dataset.i;
-    if (act === 'menu') { menu = !menu; return paintWhere(); }
-    if (act === 'account') return openAccount();
+    if (act === 'menu') { menu = !menu; paintWhere(); return menu ? popOpened() : popClosed(); }
+    if (act === 'account') { openAccount(); return moved('push'); }
     if (act === 'code2') {
       const v = document.getElementById('code2').value.replace(/\D/g, '');
       if (v.length !== 6) { codeErr = 'The code has 6 digits.'; return render(); }
@@ -805,23 +967,24 @@
       cloud.signOutOthers().then(() => { acct.msg = 'Done: every other device is signed out.'; render(); }, () => { acct.msg = 'Couldn’t reach your account. Try again when you’re online.'; render(); });
       return;
     }
-    if (act === 'stars') { starHelp = true; return render(); }
-    if (act === 'path') { pathHelp = true; return render(); }
-    if (act === 'up' && view === 'puzzle' && run && (run.results.length || (cur && cur.tries)) && !leaving) { leaving = true; return render(); }
-    if (act === 'stay') { leaving = false; return render(); }
-    if (act === 'home' || act === 'chapter' || act === 'up' || act === 'leave') {
+    if (act === 'stars') { starHelp = true; render(); return popOpened(); }
+    if (act === 'path') { pathHelp = true; render(); return popOpened(); }
+    if (act === 'up' && view === 'puzzle' && asks() && !leaving) { leaving = 'x'; return render(); }
+    if (act === 'stay') return stay();
+    if (act === 'up' || act === 'leave') return leave();
+    if (act === 'home' || act === 'chapter') {
       leaving = false;
-      view = base = act === 'up' || act === 'leave' ? base : act; run = null; cur = null; sheet = null; wipe = false; bkmsg = '';
-      return render();
+      view = base = act; run = null; cur = null; sheet = null; wipe = false; bkmsg = '';
+      render(); return moved('push');
     }
-    if (act === 'review') return startRun('review', null, S.REVIEWS.find(r => r.id === b.dataset.id));
-    if (act === 'lesson') { intro = { sec: b.dataset.sec, i: 0 }; view = 'intro'; return render(); }
-    if (act === 'cardnext') { intro.i++; return render(); }
-    if (act === 'cardback') { intro.i--; return render(); }
-    if (act === 'skip' || act === 'go') return startRun('lesson', intro.sec);
-    if (act === 'practice') return startRun('practice', null);
-    if (act === 'mistakes') return startRun('mistakes', null);
-    if (act === 'backup') { view = 'backup'; menu = false; wipe = false; bkmsg = ''; return render(); }
+    if (act === 'review') return startRun('review', null, S.REVIEWS.find(r => r.id === b.dataset.id), 'push');
+    if (act === 'lesson') { intro = { sec: b.dataset.sec, i: 0 }; view = 'intro'; render(); return moved('push'); }
+    if (act === 'cardnext') { intro.i++; render(); return moved('replace'); }
+    if (act === 'cardback') { intro.i--; render(); return moved('replace'); }
+    if (act === 'skip' || act === 'go') return startRun('lesson', intro.sec, null, 'replace');
+    if (act === 'practice') return startRun('practice', null, null, 'push');
+    if (act === 'mistakes') return startRun('mistakes', null, null, 'push');
+    if (act === 'backup') { view = 'backup'; menu = false; wipe = false; bkmsg = ''; render(); return moved('push'); }
     if (act === 'savefile') return saveFile();
     if (act === 'share') return shareFile();
     if (act === 'safety') {
@@ -831,12 +994,14 @@
     if (act === 'signin') { if (cloud) cloud.signIn(); return; }
     if (act === 'signout') {
       if (!cloud) return;
-      menu = false; notice = 'Saving to your account before signing out…'; paintWhere();
+      menu = false; notice = 'Saving to your account before signing out…'; paintWhere(); popClosed();
       cloud.signOut().then(r => {
         if (r.ok && r.held) { notice = ''; codeErr = ''; setup = freshSetup(); return render(); } // stopped at the door: this browser's progress was never touched
         if (!r.ok) { notice = 'Couldn’t reach your account, so you are still signed in and nothing was lost. Try again when you’re online.'; return paintWhere(); }
         store.signOut(); // the account has it: keep a copy, and start fresh for whoever plays next
+        const away = view !== 'home'; // from the Account page, signing out has already moved to the book in its place
         notice = ''; view = 'home'; render();
+        if (away) moved('push');
       });
       return;
     }
@@ -910,11 +1075,11 @@
       if (e.key === 'Enter') { const go = app.querySelector(e.target.id === 'code2' ? '[data-act="code2"]' : '[data-act="enroll-ok"]'); if (go) go.click(); }
       return;
     }
-    if (e.key === 'Escape' && menu) { menu = false; return paintWhere(); }
-    if (starHelp) { if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); starHelp = false; render(); } return; }
-    if (pathHelp) { if (e.key === 'Escape') { e.preventDefault(); pathHelp = false; render(); } return; }
+    if (e.key === 'Escape' && menu) { menu = false; paintWhere(); return popClosed(); }
+    if (starHelp) { if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); starHelp = false; render(); popClosed(); } return; }
+    if (pathHelp) { if (e.key === 'Escape') { e.preventDefault(); pathHelp = false; render(); popClosed(); } return; }
     if (view !== 'puzzle' || !cur || e.target.tagName === 'TEXTAREA') return;
-    if (leaving) { if (e.key === 'Escape' || e.key === 'Enter') { e.preventDefault(); leaving = false; render(); } return; }
+    if (leaving) { if (e.key === 'Escape' || e.key === 'Enter') { e.preventDefault(); stay(); } return; }
     if (e.key === 'Escape') { e.preventDefault(); const x = app.querySelector('.bar .x'); if (x) x.click(); return; }
     if (e.key === 'Enter') {
       e.preventDefault();
@@ -966,10 +1131,10 @@
   // ---------- start ----------
   function start(hot) {
     store.load(hot);
-    render();
+    seen = moveKey();
+    openAddress(); // the page the address names; a sign-in reply there is left for connect() to read
     connect();
-    const m = /^#try-(.+)$/.exec(location.hash); // developer link: #try-<kind id> opens one puzzle of that kind
-    if (m && S.byId[m[1]]) { run = { mode: 'practice', sec: null, slots: [{ only: m[1] }], i: 0, used: [], results: [], stars0: S.mastery(store.state, builtKinds()).got, ms: 0 }; next(); }
+    if (routed) { window.addEventListener('popstate', onMove); window.addEventListener('hashchange', onMove); }
   }
   if (window.claude && window.claude.hot && window.claude.hot.snapshot) window.claude.hot.snapshot(() => store.state);
   if (window.claude && window.claude.hot && window.claude.hot.ready) window.claude.hot.ready(start); else start(window.claude && window.claude.hot ? window.claude.hot.data : null);

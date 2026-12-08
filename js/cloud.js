@@ -18,6 +18,7 @@
      claimed, read or written, and the database refuses any session that hasn't entered a code anyway. */
   function cloudSync(client, app) {
     let user = null, gate = null, status = 'out', busy = false, again = false, againReplace = false, timer = null, retry = null;
+    let ready = false; // Supabase has started: it has read any sign-in reply in the address, and said who is signed in
     const changed = () => { try { app.changed(); } catch (e) { /* the page is not ready yet */ } };
 
     // The account's copy: null when there is none or it is broken, NEWER when a later version of the game wrote it.
@@ -64,14 +65,17 @@
       return ok;
     }
 
+    // Supabase's first call here comes once it has started, signed in or not (INITIAL_SESSION).
     client.auth.onAuthStateChange((event, session) => {
-      const u = session && session.user;
+      const u = session && session.user, first = !ready;
+      ready = true;
       if (u && (!user || user.id !== u.id)) {
         user = u; status = 'saving'; gate = null;
         changed();
         setTimeout(begin, 0); // supabase-js asks that this callback not wait on its own calls
       } else if (u) user = u;
       else if (user) { user = null; gate = null; status = 'out'; changed(); }
+      else if (first) changed();
     });
     // After sign-in: ask for the code (or, with no app yet, for setting one up) first, then claim and merge.
     async function begin() {
@@ -99,6 +103,7 @@
     return {
       get user() { return user; },
       get status() { return status; },
+      get ready() { return ready; },
       name() { const m = (user && user.user_metadata) || {}; return m.full_name || m.name || (user && user.email) || ''; },
       queue() { if (!user) return; clearTimeout(timer); timer = setTimeout(() => sync(), DEBOUNCE); if (timer.unref) timer.unref(); },
       flush(replace = false) { clearTimeout(timer); return sync(replace); },
