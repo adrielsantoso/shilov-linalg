@@ -103,7 +103,15 @@ input.code:focus{border-color:var(--glow);outline:none}
 .acct .devs li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
 .acct .devs small{display:block;color:var(--mute);font-size:13px}
 .dk{font-size:13px;color:var(--mute);margin:0 0 10px}
-.card .axioms{margin:8px 0 10px;padding-left:24px}.card .axioms li{margin:2px 0}
+.ax{display:grid;grid-template-columns:1fr 1fr;column-gap:12px;margin:14px 0 16px}
+.ax .axc{font:600 13px var(--ui);letter-spacing:.06em;text-transform:uppercase;color:var(--mute);padding:0 0 2px}
+.ax .axl{grid-column:1/-1;margin:12px 0 6px;font-size:14px;color:var(--mute)}
+.ax .axf{display:flex;align-items:center;gap:10px;background:var(--desk);border:1px solid var(--line);border-radius:10px;padding:9px 12px;font:18px var(--math);color:var(--ink)}
+.ax .axf.both{grid-column:1/-1;justify-self:center;min-width:50%;justify-content:center}
+.ax .nw{white-space:nowrap}
+.axx{background:var(--desk);border-left:3px solid var(--pen2);border-radius:0 10px 10px 0;padding:12px 16px;margin:0 0 14px;font-size:15px;line-height:1.55}.axx b{color:var(--ink)}.axx p{margin:0 0 8px}.axx p:last-child{margin:0}
+.ax .n{flex:none;display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--line);font:600 12px var(--ui);color:var(--ink)}
+@media (max-width:620px){.ax{column-gap:8px}.ax .axf{font-size:15px;padding:8px 9px;gap:7px}.ax .axf.both{min-width:0;justify-self:stretch}}
 .note.scratch{font-size:13px;margin:8px 0 0;text-align:center}
 
 /* wide screens: a web app, not a phone column */
@@ -452,11 +460,11 @@ body:has(.stage) #fx{opacity:.3}
 <body>
 <canvas id="fx" aria-hidden="true"></canvas>
 <div id="app"><div class="boot" role="status"><div class="idm" aria-hidden="true"><b class="d"></b><b></b><b></b><b></b><b class="d d2"></b><b></b><b></b><b></b><b class="d d3"></b></div><p>Loading the puzzles…</p></div></div>
-<script src="js/core.js?v=86"></script>
-<script src="js/content.js?v=86"></script>
-<script src="js/config.js?v=86"></script>
-<script src="js/cloud.js?v=86"></script>
-<script src="js/ui.js?v=86"></script>
-<script src="js/fx.js?v=86"></script>
+<script src="js/core.js?v=87"></script>
+<script src="js/content.js?v=87"></script>
+<script src="js/config.js?v=87"></script>
+<script src="js/cloud.js?v=87"></script>
+<script src="js/ui.js?v=87"></script>
+<script src="js/fx.js?v=87"></script>
 </body>
 </html>

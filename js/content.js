@@ -32,6 +32,9 @@
   const dot = (r, x) => r.reduce((s, v, j) => s + v * x[j], 0);
   const symBoard = (n, extra = {}) => Object.assign({ n, sym: true, cells: [...Array(n)].map((_, r) => [...Array(n)].map((_, c) => a(r + 1, c + 1))) }, extra);
   const numBoard = (M, extra = {}) => Object.assign({ n: M.length, cells: M.map(r => r.map(neg)) }, extra);
+  // The field axioms in two columns, + and ×: rows are [words, [number, formula], [number, formula]?].
+  // A narrow screen may break a formula only before its = sign.
+  const axioms = rows => `<div class="ax"><b class="axc">Addition +</b><b class="axc">Multiplication ×</b>${rows.map(([words, ...fs]) => `<p class="axl">${words}</p>${fs.map(([n, f]) => `<span class="axf${fs.length === 1 ? ' both' : ''}"><span class="n">${n}</span><span>${f.split(' = ').map((x, i) => `<span class="nw">${i ? '= ' : ''}${x}</span>`).join(' ')}</span></span>`).join('')}`).join('')}</div>`;
   const cellsOf = p => p.map((r, c) => [r, c]);                        // rows by column -> cells
   const negSegs = p => inversionPairs(p).map(([i, j]) => [[p[i], i], [p[j], j]]);
   const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
@@ -2070,8 +2073,17 @@
   // =====================================================================
   const LESSONS = [
     { sec: '1.1', title: 'Number fields', pages: '1–3', cards: [
-      { title: 'What a field is', html: 'A <b>number field</b> is a set <i>K</i> where you can add, subtract, multiply and divide (never by 0) and always land back in <i>K</i>. Shilov fixes this with nine axioms: 1–4 for addition (order and grouping don’t matter, there is a 0, everything has a negative), 5–8 the same for multiplication (with 1 and reciprocals), and 9, distributivity, joining them.' },
-      { title: 'The nine axioms', html: 'For all α, β, γ in <i>K</i>:<ol class="axioms"><li>α + β = β + α</li><li>(α + β) + γ = α + (β + γ)</li><li>there is a 0 with α + 0 = α</li><li>every α has a negative −α with α + (−α) = 0</li><li>αβ = βα</li><li>(αβ)γ = α(βγ)</li><li>there is a 1 with α·1 = α</li><li>every α ≠ 0 has a reciprocal α<sup>−1</sup> with αα<sup>−1</sup> = 1</li><li>α(β + γ) = αβ + αγ</li></ol>Shilov adds one rule: 1, 1 + 1, 1 + 1 + 1, … are never 0. Puzzles quote these by number, as in “axiom 8”.' },
+      { title: 'What a field is', html: 'A <b>number field</b> is a set <i>K</i> where you can add, subtract, multiply and divide (never by 0) and always land back in <i>K</i>. Shilov pins this down with nine rules, the <b>axioms</b>: four for +, four matching ones for ×, and one joining the two. <b>The next card lists them.</b>' },
+      // The axioms as twins: each rule for + sits beside the matching rule for ×, under what it says in words.
+      { title: 'The nine axioms', html: `For any numbers α, β, γ in <i>K</i>. Each rule for + has a twin for ×.${axioms([
+        ['Order doesn’t matter', [1, 'α + β = β + α'], [5, 'αβ = βα']],
+        ['Grouping doesn’t matter', [2, '(α + β) + γ = α + (β + γ)'], [6, '(αβ)γ = α(βγ)']],
+        ['A number that changes nothing', [3, 'α + 0 = α'], [7, 'α · 1 = α']],
+        ['A way back (for ×, when α ≠ 0)', [4, 'α + (−α) = 0'], [8, 'α · α<sup>−1</sup> = 1']],
+        ['Joining + and ×', [9, 'α(β + γ) = αβ + αγ']]
+      ])}<div class="axx"><p><b>One more rule.</b> Shilov also asks that 1, 1 + 1, 1 + 1 + 1, … are never 0: counting up from 1 never lands back on 0.</p>
+        <p><b>Why the nine aren’t enough: bits.</b> Take just 0 and 1, the bits a computer uses. Let + be “exclusive or” and × be “and”: 0 + 1 = 1, 1 · 1 = 1, and 1 + 1 = 0. All nine axioms hold, since 1 is its own negative and its own reciprocal. But 1 + 1 = 0, so the rule fails, and bits are not a number field in Shilov’s sense.</p>
+        <p><b>Why it matters.</b> The rule makes 2 = 1 + 1 nonzero, so you can divide by 2. In §1.43, a determinant with two equal columns turns out to equal its own negative, <i>D</i> = −<i>D</i>, so 2<i>D</i> = 0 and <i>D</i> = 0. With bits, 2 = 0, and that last step would fail.</p></div>Puzzles quote the axioms by number, as in “axiom 8”.` },
       { title: 'Testing a set', html: 'The rationals pass: 1/2 + 1/3 = 5/6, and 2/3 has the reciprocal 3/2. The integers fail axiom 8: no integer γ has 2γ = 1.' },
       { title: 'Complex numbers', html: `(2 + 3${II})(1 − ${II}) = 2 − 2${II} + 3${II} − 3${II}² = 2 + ${II} + 3 = 5 + ${II}.<br>The only new rule is ${II}² = −1.` },
       { title: 'Why it matters', html: 'From now on Shilov writes <i>K</i> for any number field. Whatever is proved for <i>K</i> holds for the reals R and the complex numbers C at once.' }
