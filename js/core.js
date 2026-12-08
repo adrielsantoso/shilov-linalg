@@ -225,6 +225,12 @@
     for (const t of (mode === 'lesson' ? LESSON_SLOTS : PRACTICE_SLOTS)) slots.push({ type: t });
     return { mode, sec, slots };
   }
+  // §a comes before §b in the book: compared part by part as numbers, so 1.9 < 1.10 < 2.1.
+  function secBefore(a, b) {
+    const p = String(a).split('.').map(Number), q = String(b).split('.').map(Number);
+    for (let i = 0; i < Math.max(p.length, q.length); i++) if ((p[i] || 0) !== (q[i] || 0)) return (p[i] || 0) < (q[i] || 0);
+    return false;
+  }
   // kinds: every kind object; open: sections the player has reached; last: the kind ids already used in this run.
   function fillSlot(state, slot, kinds, sec, open, last, seed, now = Date.now()) {
     const t = tools(seed);
@@ -245,7 +251,8 @@
       if (secs.length) return fillSlot(state, { type: slot.type }, kinds, secs[0], [secs[0]], last, seed, now);
       slot = { type: 'G' };
     }
-    const inSec = k => k.sec === sec, earlier = k => k.sec !== sec && open.includes(k.sec);
+    // Earlier means before this section in the book (§1.2 before §1.10), so a Lesson played again never reaches ahead.
+    const inSec = k => k.sec === sec, earlier = k => !!sec && open.includes(k.sec) && secBefore(k.sec, sec);
     const fresh = k => !last.includes(k.id);
     const pickLeastPlayed = list => list.slice().sort((a, b) => (state.solved[a.id] || 0) - (state.solved[b.id] || 0) || (state.seen[a.id] || 0) - (state.seen[b.id] || 0))[0];
     if (slot.type === 'B') {
