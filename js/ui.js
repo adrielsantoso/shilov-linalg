@@ -304,7 +304,7 @@
      500 the whole book can reach (estimated from the chapters built so far, so the ladder grows as chapters are
      added), at least 300 above Obsidian. The gems go once round the colour wheel: coral red, yellow, green, ice
      blue, deep blue, violet; then the dark Obsidian, and Rainbow, every colour at once. */
-  const GEMS = ['Topaz', 'Citrine', 'Jade', 'Diamond', 'Lapis', 'Tanzanite'];
+  const GEMS = ['Topaz', 'Citrine', 'Jade', 'Diamond', 'Lapis', 'Amethyst'];
   function prestiges() {
     const chapters = new Set(builtKinds().map(k => k.sec.split('.')[0])).size || 1;
     const book = S.mastery(store.state, builtKinds()).of / chapters * CHAPTERS.length;
