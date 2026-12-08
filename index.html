@@ -49,7 +49,8 @@ h1.pt{font-size:clamp(32px,6vw,42px);margin:0 0 16px}
 .pill{display:flex;align-items:center;gap:10px;height:42px;padding:0 8px;border:0;border-radius:21px;font:600 15px var(--ui);color:var(--mute);white-space:nowrap}
 .pill b{font:600 15px/1 var(--ui);display:flex;align-items:center;gap:5px}.pill b i{font:normal 17px/1 var(--math)}.pill span{color:var(--ink)}
 .me{position:relative;display:flex;align-items:center}
-.snd{display:flex;align-items:center;justify-content:center;width:42px;height:42px;padding:0;border:0;border-radius:21px;background:none;color:var(--mute);cursor:pointer;transition:color .15s}.snd:hover,.snd[aria-pressed=true]{color:var(--ink)}
+.snd{display:flex;align-items:center;justify-content:center;width:42px;height:42px;padding:0;border:0;border-radius:21px;background:none;color:oklch(.64 .012 70);cursor:pointer;transition:color .15s}.snd[aria-pressed=true]{color:var(--ink)}
+/* Sound off wears Stone's grey (its --t2); sound on is snowy white, like the text beside it. */
 /* the lasting warning under the top bar: progress made here isn't being kept */
 .warnbar{background:color-mix(in srgb,var(--or6) 55%,var(--desk));color:var(--or1);border-bottom:1px solid var(--or5);padding:10px max(16px,env(safe-area-inset-left));font-size:15px;line-height:1.4;text-align:center}
 .warnbar[hidden]{display:none}
@@ -474,8 +475,11 @@ button.cell:hover{background:#0000000d}
 .btn,.opt,.key,.x,.seg,.kstep,.lines button,.pool button{border:2px solid var(--line)}
 .placed button{border-width:2px}
 .btn.pri{border-color:var(--pen)}.btn{transition:background-color .15s,border-color .15s,box-shadow .15s,text-shadow .15s}
-/* The logo is a mark, not a button: the game's name in the centre of the bar goes home. */
-.brand{display:flex}.brand .logo{width:40px;height:40px}
+/* The logo goes home too, as on most sites, and so does the game's name in the centre of the bar.
+   No frame: under the pointer or keyboard focus its coral diagonal brightens and glows. */
+.brand{display:flex;padding:2px;border:0;border-radius:8px;background:none;cursor:pointer}.brand .logo{width:40px;height:40px;overflow:visible}.brand .logo rect{transition:fill .15s,filter .15s}
+.brand:hover .logo .on,.brand:focus-visible .logo .on{fill:var(--or2);filter:drop-shadow(0 0 2px var(--or3)) drop-shadow(0 0 5px color-mix(in srgb,var(--or3) 70%,transparent))}
+.brand:focus-visible{outline:none}
 .node>button .st{color:var(--mute)}.node.next>button .st,.node.go>button .st{color:var(--pen2);font-weight:600}
 .node.later .ring,.node.locked .ring{border-color:transparent;background:var(--desk2)}
 .ring,.gbtn,.opt,.key,.x,.seg,.kstep,.lines button,.pool button{transition:border-color .15s,box-shadow .15s,text-shadow .15s}.placed button{transition:border-color .15s,box-shadow .15s,text-shadow .15s,transform .15s}
@@ -492,7 +496,7 @@ button.cell:hover{background:#0000000d}
   .node.done>button:hover .ring:after{background:var(--hc)}
   .node>button:hover .t{text-shadow:0 0 10px color-mix(in srgb,var(--hc) 60%,transparent)}
   .node>button:hover .st{color:var(--hs);text-shadow:0 0 8px color-mix(in srgb,var(--hc) 65%,transparent)}
-  .pill:hover,.avbtn:hover{filter:drop-shadow(0 0 8px color-mix(in srgb,var(--ink) 55%,transparent))}
+  .pill:hover,.avbtn:hover,.snd:hover{filter:drop-shadow(0 0 8px color-mix(in srgb,var(--ink) 55%,transparent))}
   /* Puzzle pieces glow softly white on hover, like the buttons; a chosen one keeps its coral, and a placed line glows blue. */
   .gbtn:hover,.opt:not(.sel):hover,.key:hover,.x:hover,.seg:hover,.kstep:hover,
   .lines button:not(.sel):hover,.pool button:hover{border-color:color-mix(in srgb,var(--ink) 30%,var(--line));box-shadow:0 0 12px color-mix(in srgb,var(--ink) 18%,transparent);text-shadow:0 0 8px color-mix(in srgb,var(--ink) 45%,transparent)}
@@ -538,7 +542,7 @@ body:has(#app[data-view]:not([data-view=home])) #fx{opacity:0}
 <script src="js/store.js?v=105"></script>
 <script src="js/route.js?v=110"></script>
 <script src="js/sound.js?v=101"></script>
-<script src="js/ui.js?v=129"></script>
+<script src="js/ui.js?v=130"></script>
 <script src="js/fx.js?v=106"></script>
 </body>
 </html>
