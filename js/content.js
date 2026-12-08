@@ -352,9 +352,9 @@
     prompt: 'Put the lines in order to prove that α·0 = 0 for every α in a field <i>K</i>.',
     steps: [
       ['0 + 0 = 0', 'axiom 3, with α = 0'],
-      ['α·0 = α·(0 + 0)', 'multiply both sides of line 1 by α'],
+      ['α·0 = α·(0 + 0)', 'multiply both sides of 0 + 0 = 0 by α'],
       ['= α·0 + α·0', 'axiom 9'],
-      ['α·0 + (−(α·0)) = (α·0 + α·0) + (−(α·0))', 'add −(α·0) to both sides of lines 2–3 (axiom 4)'],
+      ['α·0 + (−(α·0)) = (α·0 + α·0) + (−(α·0))', 'add −(α·0) to both sides of α·0 = α·0 + α·0 (axiom 4)'],
       ['0 = α·0 + (α·0 + (−(α·0)))', 'axiom 4 on the left, axiom 2 on the right'],
       ['= α·0 + 0 = α·0', 'axioms 4 and 3']
     ],
@@ -368,9 +368,9 @@
       ['αβ = 0 and α ≠ 0', 'assumed; we show β = 0'],
       ['α + γ = 1 for some γ', 'axiom 8, since α ≠ 0'],
       ['β = 1·β', 'axiom 7'],
-      ['= (γα)β', 'γα = αγ = 1, by axiom 5 and line 2'],
+      ['= (γα)β', 'γα = αγ = 1, by axiom 5 and the choice of γ'],
       ['= γ(αβ)', 'axiom 6'],
-      ['= γ·0 = 0', 'line 1, then γ·0 = 0 (proved before)']
+      ['= γ·0 = 0', 'αβ = 0 was assumed, and γ·0 = 0 (proved before)']
     ],
     wrong: 1, hint: 'Check which axiom each line quotes, and whether it says what that axiom says.',
     explain: 'Axiom 8 gives a reciprocal: a γ with αγ = 1. A sum α + γ is about axiom 4, the negative, and that gives 0, not 1.'
@@ -534,7 +534,7 @@
     steps: [
       ['c⁽¹⁾ and c⁽²⁾ are different solutions, and <i>t</i> is any number in <i>K</i>', 'assumed'],
       ['<i>x<sub>j</sub></i> = <i>c<sub>j</sub></i>⁽¹⁾ + <i>t</i>(<i>c<sub>j</sub></i>⁽²⁾ − <i>c<sub>j</sub></i>⁽¹⁾) for every <i>j</i>', 'a candidate solution for each <i>t</i>'],
-      ['Σ<sub><i>j</i></sub> <i>a<sub>ij</sub>x<sub>j</sub></i> = Σ<sub><i>j</i></sub> <i>a<sub>ij</sub>c<sub>j</sub></i>⁽¹⁾ + <i>t</i>(Σ<sub><i>j</i></sub> <i>a<sub>ij</sub>c<sub>j</sub></i>⁽²⁾ − Σ<sub><i>j</i></sub> <i>a<sub>ij</sub>c<sub>j</sub></i>⁽¹⁾)', 'put line 2 into the left side of equation <i>i</i>, and expand'],
+      ['Σ<sub><i>j</i></sub> <i>a<sub>ij</sub>x<sub>j</sub></i> = Σ<sub><i>j</i></sub> <i>a<sub>ij</sub>c<sub>j</sub></i>⁽¹⁾ + <i>t</i>(Σ<sub><i>j</i></sub> <i>a<sub>ij</sub>c<sub>j</sub></i>⁽²⁾ − Σ<sub><i>j</i></sub> <i>a<sub>ij</sub>c<sub>j</sub></i>⁽¹⁾)', 'put these <i>x<sub>j</sub></i> into the left side of equation <i>i</i>, and expand'],
       ['= <i>b<sub>i</sub></i> + <i>t</i>(<i>b<sub>i</sub></i> − <i>b<sub>i</sub></i>) = <i>b<sub>i</sub></i>', 'c⁽¹⁾ and c⁽²⁾ both solve equation <i>i</i>'],
       ['Different <i>t</i> give different solutions, so there are infinitely many', 'c⁽²⁾ − c⁽¹⁾ is not all zeros, and <i>K</i> is infinite']
     ],
@@ -831,7 +831,7 @@
       ['Two of its factors sit in columns <i>i</i> &lt; <i>j</i>, the second to the right', 'take any pair of factors'],
       ['Their segment has negative slope ⇔ α<sub><i>j</i></sub> &lt; α<sub><i>i</i></sub>', 'negative slope: the right end is higher, in a row with a smaller number'],
       ['⇔ (α<sub><i>i</i></sub>, α<sub><i>j</i></sub>) is an inversion in α₁, …, αₙ', 'an inversion is a larger number before a smaller one, and <i>i</i> &lt; <i>j</i>'],
-      ['Negative-slope segments = <i>N</i>(α₁, …, αₙ), so the two signs agree', 'lines 3–4 hold for every pair']
+      ['Negative-slope segments = <i>N</i>(α₁, …, αₙ), so the two signs agree', 'for every pair, negative slope means an inversion and back']
     ],
     hint: 'Look at one pair of circled elements at a time.',
     explain: 'The picture and the count are the same thing, pair by pair.'
@@ -1141,7 +1141,7 @@
       ['Each term, and so the determinant, changes sign', 'one more or one fewer negative-slope segment'],
       ['For columns <i>j</i> &lt; <i>k</i> with <i>m</i> columns between, column <i>j</i> reaches place <i>k</i> in <i>m</i> + 1 neighbour swaps', 'move it right one place at a time'],
       ['The old column <i>k</i>, now in place <i>k</i> − 1, reaches place <i>j</i> in <i>m</i> neighbour swaps', 'move it left one place at a time'],
-      ['2<i>m</i> + 1 neighbour swaps in all, an odd number of sign changes, so the determinant changes sign', 'lines 2, 3 and 4']
+      ['2<i>m</i> + 1 neighbour swaps in all, an odd number of sign changes, so the determinant changes sign', 'each neighbour swap flips the sign: <i>m</i> + 1 of them, then <i>m</i> more']
     ],
     hint: 'Do neighbours first, then build any swap out of neighbour swaps.',
     explain: 'Every swap is made of an odd number of neighbour swaps, and each neighbour swap flips one segment in every term.'
@@ -1160,7 +1160,7 @@
       ['The new determinant = <i>D<sub>j</sub></i>(<i>a<sub>ij</sub></i>) + λ<i>D<sub>j</sub></i>(<i>a<sub>ik</sub></i>)', 'the linear property in column <i>j</i>'],
       ['<i>D<sub>j</sub></i>(<i>a<sub>ij</sub></i>) = <i>D</i>', 'it is the original determinant'],
       ['<i>D<sub>j</sub></i>(<i>a<sub>ik</sub></i>) = 0', 'its column <i>j</i> is all zeros'],
-      ['The new determinant = <i>D</i>', 'lines 2, 3 and 4']
+      ['The new determinant = <i>D</i>', 'the sum is <i>D</i> + λ · 0']
     ],
     wrong: 3, hint: 'What does column j of D_j(a_ik) actually hold?',
     explain: 'In <i>D<sub>j</sub></i>(<i>a<sub>ik</sub></i>) column <i>j</i> is a copy of column <i>k</i>, not zeros. It is 0 because two of its columns are equal.'
@@ -1387,15 +1387,15 @@
       [`${Aij(1, 1)} = ${Mij(1, 1)}`, `${a(1, 1)} makes no negative-slope segment with the other factors, so no term changes sign`],
       [`${a('<i>i</i>', '<i>j</i>')} reaches the top-left corner in <i>i</i> − 1 neighbour row swaps and <i>j</i> − 1 neighbour column swaps`, 'move it up, then left'],
       ['The determinant is multiplied by (−1)<sup><i>i</i>+<i>j</i>−2</sup> = (−1)<sup><i>i</i>+<i>j</i></sup>, and the other rows and columns keep their order', 'each neighbour swap changes the sign'],
-      [`${Aij('<i>i</i>', '<i>j</i>')} = (−1)<sup><i>i</i>+<i>j</i></sup>${Mij('<i>i</i>', '<i>j</i>')}`, `the corner minor is now ${Mij('<i>i</i>', '<i>j</i>')}; apply line 2`]
+      [`${Aij('<i>i</i>', '<i>j</i>')} = (−1)<sup><i>i</i>+<i>j</i></sup>${Mij('<i>i</i>', '<i>j</i>')}`, `the corner minor is now ${Mij('<i>i</i>', '<i>j</i>')}, and a corner cofactor equals its minor`]
     ],
     hint: 'Prove the corner case first, then bring any element to the corner.',
     explain: 'The corner is easy because nothing slopes down to it; every other place costs one sign change per neighbour swap.'
   });
   proofNext({
     id: 'p15-alien', sec: '1.5', name: 'Why the alien sum is 0',
-    prompt: `Claim: <i>a</i><sub>1<i>k</i></sub>${Aij(1, '<i>j</i>')} + ⋯ + <i>a</i><sub><i>nk</i></sub>${Aij('<i>n</i>', '<i>j</i>')} = 0 for <i>k</i> ≠ <i>j</i>. So far:${sofar([[`<i>D</i> = <i>a</i><sub>1<i>j</i></sub>${Aij(1, '<i>j</i>')} + ⋯ + <i>a<sub>nj</sub></i>${Aij('<i>n</i>', '<i>j</i>')}`, 'expand along column <i>j</i>'], ['No cofactor in line 1 uses column <i>j</i>', 'a cofactor is ± the minor without its own row and column'], ['Line 1 stays true whatever numbers stand in column <i>j</i>', 'they appear only as the <i>a</i>’s on the right']])}Which line comes next?`,
-    options: [['With column <i>k</i> copied into column <i>j</i>, the left side of line 1 is 0 and the right side is the sum in the claim', 'two equal columns'], ['With zeros in column <i>j</i>, both sides of line 1 are 0', 'a column of zeros'], ['Swapping columns <i>j</i> and <i>k</i> changes the sign of the sum, so it is 0', 'a column swap changes the sign']],
+    prompt: `Claim: <i>a</i><sub>1<i>k</i></sub>${Aij(1, '<i>j</i>')} + ⋯ + <i>a</i><sub><i>nk</i></sub>${Aij('<i>n</i>', '<i>j</i>')} = 0 for <i>k</i> ≠ <i>j</i>. So far:${sofar([[`<i>D</i> = <i>a</i><sub>1<i>j</i></sub>${Aij(1, '<i>j</i>')} + ⋯ + <i>a<sub>nj</sub></i>${Aij('<i>n</i>', '<i>j</i>')}`, 'expand along column <i>j</i>'], ['No cofactor in this expansion uses column <i>j</i>', 'a cofactor is ± the minor without its own row and column'], ['The expansion stays true whatever numbers stand in column <i>j</i>', 'they appear only as the <i>a</i>’s on the right']])}Which line comes next?`,
+    options: [['With column <i>k</i> copied into column <i>j</i>, the left side of the expansion is 0 and the right side is the sum in the claim', 'two equal columns'], ['With zeros in column <i>j</i>, both sides of the expansion are 0', 'a column of zeros'], ['Swapping columns <i>j</i> and <i>k</i> changes the sign of the sum, so it is 0', 'a column swap changes the sign']],
     correct: 0, explain: 'The identity holds whatever sits in column <i>j</i>; choosing a copy of column <i>k</i> makes the determinant vanish.'
   });
   proofLine({
@@ -1406,7 +1406,7 @@
       [`<i>D<sub>n</sub></i> = ${a(1, 1)}${Aij(1, 1)}`, 'expand along row 1; its other elements are 0'],
       [`${Mij(1, 1)} = <i>D</i><sub><i>n</i>−1</sub>, a triangular determinant of order <i>n</i> − 1`, 'crossing out row 1 and column 1 keeps the zeros above the diagonal'],
       [`<i>D<sub>n</sub></i> = −${a(1, 1)}<i>D</i><sub><i>n</i>−1</sub>`, `${Aij(1, 1)} = −${Mij(1, 1)}, from the sign of the cofactor`],
-      [`<i>D<sub>n</sub></i> = ${a(1, 1)}${a(2, 2)}⋯<i>a<sub>nn</sub></i>`, 'lines 2–4 again, down to order 1']
+      [`<i>D<sub>n</sub></i> = ${a(1, 1)}${a(2, 2)}⋯<i>a<sub>nn</sub></i>`, 'expand <i>D</i><sub><i>n</i>−1</sub> the same way, down to order 1']
     ],
     wrong: 3, hint: 'What is (−1)^(1+1)?',
     explain: `The cofactor of a corner element has sign (−1)<sup>1+1</sup> = +1, so no sign ever appears.`
@@ -1544,7 +1544,7 @@
       [`${a('<i>i</i>', '<i>k</i>')} ≠ 0`, 'pick a nonzero element in row <i>i</i>'],
       [`Column <i>j</i> becomes column <i>j</i> − λ·column <i>k</i>, with λ = ${a('<i>i</i>', '<i>j</i>')}/${a('<i>i</i>', '<i>k</i>')}`, `for another nonzero ${a('<i>i</i>', '<i>j</i>')} in row <i>i</i>`],
       ['<i>D</i> is unchanged, and row <i>i</i> has 0 in column <i>j</i>', `a Move, and ${a('<i>i</i>', '<i>j</i>')} − λ${a('<i>i</i>', '<i>k</i>')} = 0`],
-      [`${a('<i>i</i>', '<i>k</i>')} is the only nonzero element of row <i>i</i>`, 'lines 2–3 again for each other nonzero element'],
+      [`${a('<i>i</i>', '<i>k</i>')} is the only nonzero element of row <i>i</i>`, 'clear each other nonzero element the same way'],
       [`<i>D</i> = ${a('<i>i</i>', '<i>k</i>')}${Aij('<i>i</i>', '<i>k</i>')}, and ${Aij('<i>i</i>', '<i>k</i>')} has order <i>n</i> − 1`, 'expand along row <i>i</i>']
     ],
     hint: 'Choose the element first; expand last.',
@@ -1555,7 +1555,7 @@
     prompt: 'This working for an order-five determinant has one wrong line. Tap it.',
     lines: [
       ['After R2 + 3·R5 and R4 − 4·R5, <i>D</i> is unchanged', 'adding multiples of one row to another'],
-      ['Column 3 has one nonzero element, −1, in row 5', 'the Moves in line 1'],
+      ['Column 3 has one nonzero element, −1, in row 5', 'the two Moves cleared the rest of it'],
       [`<i>D</i> = (−1)<sup>5+3</sup>·(−1)·<i>M</i><sub>53</sub> = −<i>M</i><sub>53</sub>`, 'expand along column 3'],
       ['After R1 + 2·R2, <i>M</i><sub>53</sub> is doubled', 'twice a row was added'],
       ['The common factor 2 of one row comes out in front of <i>M</i><sub>53</sub>', 'a common factor comes out in front']
@@ -1704,7 +1704,7 @@
       [`(Σ<sub><i>k</i></sub> <i>a</i><sub><i>k</i>1</sub>${Aij('<i>k</i>', 1)})<i>c</i><sub>1</sub> + ⋯ + (Σ<sub><i>k</i></sub> <i>a<sub>kn</sub></i>${Aij('<i>k</i>', 1)})<i>c<sub>n</sub></i> = Σ<sub><i>k</i></sub> <i>b<sub>k</sub></i>${Aij('<i>k</i>', 1)}`, `multiply equation <i>k</i> by ${Aij('<i>k</i>', 1)}, and add them all`],
       ['The coefficient of <i>c</i><sub>1</sub> is <i>D</i>', 'its own cofactors: the expansion along column 1'],
       ['The coefficient of every other <i>c<sub>j</sub></i> is 0', 'column <i>j</i> with column 1’s cofactors'],
-      [`<i>D</i><i>c</i><sub>1</sub> = ${Dj(1)}`, `the right side of line 2 is ${Dj(1)} expanded along column 1`]
+      [`<i>D</i><i>c</i><sub>1</sub> = ${Dj(1)}`, `the right side, Σ<sub><i>k</i></sub> <i>b<sub>k</sub></i>${Aij('<i>k</i>', 1)}, is ${Dj(1)} expanded along column 1`]
     ],
     hint: 'Start from a solution; the cofactors are the multipliers.',
     explain: 'Theorems 1.51 and 1.52 do the work: own cofactors give <i>D</i>, someone else’s give 0.'
@@ -1864,8 +1864,8 @@
     steps: [
       ['<i>M</i><sub>1</sub> is the minor in the first <i>k</i> rows and columns, and <i>M</i><sub>2</sub> its complementary minor', 'start in the corner'],
       ['A term’s sign = its sign in <i>M</i><sub>1</sub> × its sign in <i>M</i><sub>2</sub>', 'no negative-slope segment joins <i>M</i><sub>1</sub> to <i>M</i><sub>2</sub>'],
-      ['The terms of <i>D</i> made of a term of <i>M</i><sub>1</sub> and one of <i>M</i><sub>2</sub> add up to <i>M</i><sub>1</sub><i>M</i><sub>2</sub>', 'multiply out, using line 2'],
-      ['For any other minor <i>M</i> in the fixed rows, its terms in <i>D</i> add up to <i>MA</i>', 'move <i>M</i> to the corner by (<i>i</i><sub>1</sub> − 1) + ⋯ + (<i>j<sub>k</sub></i> − <i>k</i>) neighbour swaps, a sign (−1)<sup><i>i</i>+<i>j</i></sup>, then line 3'],
+      ['The terms of <i>D</i> made of a term of <i>M</i><sub>1</sub> and one of <i>M</i><sub>2</sub> add up to <i>M</i><sub>1</sub><i>M</i><sub>2</sub>', 'multiply out; the signs multiply too'],
+      ['For any other minor <i>M</i> in the fixed rows, its terms in <i>D</i> add up to <i>MA</i>', 'move <i>M</i> to the corner by (<i>i</i><sub>1</sub> − 1) + ⋯ + (<i>j<sub>k</sub></i> − <i>k</i>) neighbour swaps, a sign (−1)<sup><i>i</i>+<i>j</i></sup>, then multiply out as in the corner'],
       ['<i>D</i> = Σ <i>M A</i>', 'each term of <i>D</i> belongs to exactly one minor in the fixed rows']
     ],
     hint: 'The corner case first, then move any minor to the corner, then add up.',
@@ -1877,9 +1877,9 @@
     lines: [
       ['<i>D</i> = Σ <i>M A</i> over the minors in the first <i>k</i> rows', 'Laplace’s theorem along the first <i>k</i> rows'],
       ['Every such minor that uses one of the last <i>n</i> − <i>k</i> columns is 0', 'it has a column of zeros'],
-      ['<i>D</i> = <i>M A</i> for the minor <i>M</i> in the first <i>k</i> columns', 'lines 1 and 2'],
+      ['<i>D</i> = <i>M A</i> for the minor <i>M</i> in the first <i>k</i> columns', 'it is the only minor left in the sum'],
       ['<i>A</i> = −(the bottom-right determinant) when <i>k</i> is odd', 'its sign is (−1)<sup>(1 + ⋯ + <i>k</i>) + (1 + ⋯ + <i>k</i>)</sup>'],
-      ['<i>D</i> = (the top-left determinant)·(the bottom-right determinant)', 'lines 3 and 4']
+      ['<i>D</i> = (the top-left determinant)·(the bottom-right determinant)', '<i>M</i> is the top-left determinant; put in its cofactor <i>A</i>']
     ],
     wrong: 3, hint: 'What is any number added to itself?',
     explain: 'The exponent is twice 1 + ⋯ + <i>k</i>, always even, so the sign is always +.'
@@ -2012,7 +2012,7 @@
       ['Column <i>q</i> = λ<sub><i>j</i></sub>·column <i>j</i> + λ<sub><i>k</i></sub>·column <i>k</i> + ⋯', 'assumed'],
       ['After column <i>q</i> − λ<sub><i>j</i></sub>·column <i>j</i>, <i>D</i> is unchanged', 'subtracting a multiple of another column'],
       ['After the same with column <i>k</i> and each of the rest, <i>D</i> is still unchanged', 'adding a multiple again'],
-      ['Column <i>q</i> is now all zeros', 'the whole combination in line 1 has been subtracted'],
+      ['Column <i>q</i> is now all zeros', 'the whole combination has been subtracted'],
       ['<i>D</i> = 0', 'a column of zeros, and <i>D</i> never changed']
     ],
     hint: 'Undo the combination one column at a time.',
@@ -2035,7 +2035,7 @@
       ['λ<sub>1</sub><i>A</i><sub>1</sub> + ⋯ + λ<sub><i>m</i></sub><i>A<sub>m</sub></i> = 0, with λ<sub><i>m</i></sub> ≠ 0', 'assumed'],
       ['λ<sub><i>m</i></sub><i>A<sub>m</sub></i> = −λ<sub>1</sub><i>A</i><sub>1</sub> − ⋯ − λ<sub><i>m</i>−1</sub><i>A</i><sub><i>m</i>−1</sub>', 'move the other terms across'],
       ['<i>A<sub>m</sub></i> = −(λ<sub>1</sub>/λ<sub><i>m</i></sub>)<i>A</i><sub>1</sub> − ⋯ − (λ<sub><i>m</i>−1</sub>/λ<sub><i>m</i></sub>)<i>A</i><sub><i>m</i>−1</sub>', 'divide by λ<sub><i>m</i></sub>, allowed since λ<sub><i>m</i></sub> ≠ 0'],
-      ['Every one of the columns is a combination of the others', 'line 3, done for each column']
+      ['Every one of the columns is a combination of the others', 'the same division, done for each column']
     ],
     wrong: 3, hint: 'Which coefficients do you know are not 0?',
     explain: 'Only a column whose coefficient is not 0 can be solved for. In 2<i>A</i><sub>1</sub> − <i>A</i><sub>2</sub> + 0·<i>A</i><sub>3</sub> = 0, the column <i>A</i><sub>3</sub> is not a combination of the others.'
@@ -2075,7 +2075,7 @@
       ['<i>D</i>′, the transpose of <i>D</i>, equals <i>D</i>, and its columns are the rows of <i>D</i>', 'transposing does not change a determinant'],
       ['<i>D</i>′ = 0, so <i>D</i> = 0', 'the columns of <i>D</i>′ are dependent'],
       ['A column of <i>D</i> is a combination of the others', 'a determinant equal to 0 makes one column a combination of the others'],
-      ['The columns of <i>D</i> are linearly dependent', 'line 4']
+      ['The columns of <i>D</i> are linearly dependent', 'that column minus its combination is the zero column, and its coefficient 1 is not 0']
     ],
     hint: 'Go through the value of the determinant: dependent rows make it 0, and 0 makes the columns dependent.',
     explain: 'The determinant is the bridge: rows dependent ⇔ <i>D</i> = 0 ⇔ columns dependent.'
@@ -2221,11 +2221,11 @@
         explain: `<i>z</i>² + 2<i>z</i> + 2 = (<i>z</i> + 1)² + 1, which is at least 1 for every real <i>z</i>. In C, <i>z</i> = −1 ± ${II} works.` }
     ] },
     'p11-zero': { claim: 'α·0 = 0 for every α in a field <i>K</i>',
-      slip: [3, ['1 = (α·0 + α·0)/(α·0)', 'divide both sides of lines 2–3 by α·0 (axiom 8)'], 'Axiom 8 gives a reciprocal only to a nonzero number, and α·0 is the number we expect to be 0. Adding its negative (axiom 4) works for every number.'] },
+      slip: [3, ['1 = (α·0 + α·0)/(α·0)', 'divide both sides of α·0 = α·0 + α·0 by α·0 (axiom 8)'], 'Axiom 8 gives a reciprocal only to a nonzero number, and α·0 is the number we expect to be 0. Adding its negative (axiom 4) works for every number.'] },
     'p11-nodiv': { claim: 'if αβ = 0, then α = 0 or β = 0', fix: ['αγ = 1 for some γ', 'axiom 8, since α ≠ 0'],
       about: 'Multiply by a reciprocal of α and regroup: β = (γα)β = γ(αβ) = γ·0 = 0. The last step uses α·0 = 0, proved before.' },
     'p11-unique': { claim: 'a field has only one zero',
-      steps: [['0 + α = α and 0′ + α = α for every α', 'assumed: 0 and 0′ both satisfy axiom 3'], ['0′ = 0 + 0′', 'axiom 3 for 0, with α = 0′'], ['= 0′ + 0', 'axiom 1'], ['= 0', 'axiom 3 for 0′, with α = 0'], ['0′ = 0', 'the chain in lines 2–4']],
+      steps: [['0 + α = α and 0′ + α = α for every α', 'assumed: 0 and 0′ both satisfy axiom 3'], ['0′ = 0 + 0′', 'axiom 3 for 0, with α = 0′'], ['= 0′ + 0', 'axiom 1'], ['= 0', 'axiom 3 for 0′, with α = 0'], ['0′ = 0', 'the chain 0′ = 0 + 0′ = 0′ + 0 = 0']],
       slip: [2, ['= 0′ + 0', 'axiom 2'], 'Axiom 2 is associativity, (α + β) + γ = α + (β + γ). Changing the order of a sum is commutativity, axiom 1.'],
       about: 'Each zero is used once on the other: 0′ = 0 + 0′ = 0′ + 0 = 0.' },
 
@@ -2312,7 +2312,7 @@
     'p14-swap': { claim: 'swapping any two columns changes the sign of a determinant',
       slip: [3, ['The old column <i>k</i>, now in place <i>k</i> − 1, reaches place <i>j</i> in <i>m</i> + 1 neighbour swaps', 'move it left one place at a time'], 'After column <i>j</i> has passed it, the old column <i>k</i> has only the <i>m</i> middle columns between it and place <i>j</i>: <i>m</i> swaps. With <i>m</i> + 1 the total would be even, and the next line could not follow.'] },
     'p14-equal': { claim: 'a determinant <i>D</i> with two equal columns is 0',
-      steps: [['Columns <i>j</i> and <i>k</i> of <i>D</i> are equal', 'assumed'], ['Swapping them gives <i>D</i> again', 'every element stays where it was'], ['Swapping them gives −<i>D</i>', 'a column swap changes the sign'], ['<i>D</i> = −<i>D</i>, so 2<i>D</i> = 0', 'lines 2 and 3'], ['<i>D</i> = 0', '2 ≠ 0 in a number field']],
+      steps: [['Columns <i>j</i> and <i>k</i> of <i>D</i> are equal', 'assumed'], ['Swapping them gives <i>D</i> again', 'every element stays where it was'], ['Swapping them gives −<i>D</i>', 'a column swap changes the sign'], ['<i>D</i> = −<i>D</i>, so 2<i>D</i> = 0', 'one swap gives both, so they are equal'], ['<i>D</i> = 0', '2 ≠ 0 in a number field']],
       slip: [4, ['<i>D</i> = 0', 'in every system of numbers, even one where 1 + 1 = 0'], 'Going from 2<i>D</i> = 0 to <i>D</i> = 0 needs 2 ≠ 0, which is exactly what the extra rule, 1 + 1 ≠ 0, gives. Where 1 + 1 = 0, every number equals its own negative.'],
       about: 'The same determinant is both <i>D</i> and −<i>D</i>, and only 0 is its own negative.' },
     'p14-add': { alts: [[0, 1, 2, 3, 4], [0, 1, 3, 2, 4]], claim: 'adding λ times column <i>k</i> to column <i>j</i> leaves the determinant unchanged',
@@ -2343,8 +2343,8 @@
     'p15-sign': { claim: `${Aij('<i>i</i>', '<i>j</i>')} = (−1)<sup><i>i</i>+<i>j</i></sup>${Mij('<i>i</i>', '<i>j</i>')}`,
       slip: [1, [`${Aij(1, 1)} = −${Mij(1, 1)}`, `${a(1, 1)} makes a negative-slope segment with every other factor`], `${a(1, 1)} sits in the top-left corner: every other factor is lower and to the right, so no segment from it has negative slope. No sign changes, and ${Aij(1, 1)} = ${Mij(1, 1)}.`] },
     'p15-alien': { claim: `<i>a</i><sub>1<i>k</i></sub>${Aij(1, '<i>j</i>')} + ⋯ + <i>a</i><sub><i>nk</i></sub>${Aij('<i>n</i>', '<i>j</i>')} = 0 for <i>k</i> ≠ <i>j</i>`,
-      steps: [[`<i>D</i> = <i>a</i><sub>1<i>j</i></sub>${Aij(1, '<i>j</i>')} + ⋯ + <i>a<sub>nj</sub></i>${Aij('<i>n</i>', '<i>j</i>')}`, 'expand along column <i>j</i>'], ['No cofactor in line 1 uses column <i>j</i>', `${Aij('<i>i</i>', '<i>j</i>')} is ± the minor without row <i>i</i> and column <i>j</i>`], ['Line 1 stays true whatever numbers stand in column <i>j</i>', 'they appear only as the <i>a</i>’s on the right'], ['With column <i>k</i> copied into column <i>j</i>, the left side of line 1 is 0', 'two equal columns'], [`<i>a</i><sub>1<i>k</i></sub>${Aij(1, '<i>j</i>')} + ⋯ + <i>a</i><sub><i>nk</i></sub>${Aij('<i>n</i>', '<i>j</i>')} = 0`, 'the right side of line 1 after the copy']],
-      slip: [1, ['Every cofactor in line 1 uses every column, column <i>j</i> included', 'cofactors come from the whole determinant'], `A cofactor ${Aij('<i>i</i>', '<i>j</i>')} is ± the minor left after crossing out row <i>i</i> and column <i>j</i>, so it never sees column <i>j</i>. The whole proof rests on that.`],
+      steps: [[`<i>D</i> = <i>a</i><sub>1<i>j</i></sub>${Aij(1, '<i>j</i>')} + ⋯ + <i>a<sub>nj</sub></i>${Aij('<i>n</i>', '<i>j</i>')}`, 'expand along column <i>j</i>'], ['No cofactor in this expansion uses column <i>j</i>', `${Aij('<i>i</i>', '<i>j</i>')} is ± the minor without row <i>i</i> and column <i>j</i>`], ['The expansion stays true whatever numbers stand in column <i>j</i>', 'they appear only as the <i>a</i>’s on the right'], ['With column <i>k</i> copied into column <i>j</i>, the left side of the expansion is 0', 'two equal columns'], [`<i>a</i><sub>1<i>k</i></sub>${Aij(1, '<i>j</i>')} + ⋯ + <i>a</i><sub><i>nk</i></sub>${Aij('<i>n</i>', '<i>j</i>')} = 0`, 'the right side of the expansion after the copy']],
+      slip: [1, ['Every cofactor in the expansion uses every column, column <i>j</i> included', 'cofactors come from the whole determinant'], `A cofactor ${Aij('<i>i</i>', '<i>j</i>')} is ± the minor left after crossing out row <i>i</i> and column <i>j</i>, so it never sees column <i>j</i>. The whole proof rests on that.`],
       about: 'The identity holds whatever sits in column <i>j</i>; choosing a copy of column <i>k</i> makes the determinant vanish.' },
     'p15-tri': { claim: 'a triangular determinant, with zeros above the diagonal, is the product of its diagonal',
       fix: [`<i>D<sub>n</sub></i> = ${a(1, 1)}<i>D</i><sub><i>n</i>−1</sub>`, `${Aij(1, 1)} = ${Mij(1, 1)}: its sign is (−1)<sup>1+1</sup> = +1`],
@@ -2365,9 +2365,9 @@
     'p16-method': { claim: 'clearing a column, then expanding, turns a determinant of order <i>n</i> into one of order <i>n</i> − 1',
       slip: [1, [`Column <i>j</i> becomes column <i>j</i> − λ·column <i>k</i>, with λ = ${a('<i>i</i>', '<i>k</i>')}/${a('<i>i</i>', '<i>j</i>')}`, `for another nonzero ${a('<i>i</i>', '<i>j</i>')} in row <i>i</i>`], `The new element in row <i>i</i>, column <i>j</i> is ${a('<i>i</i>', '<i>j</i>')} − λ${a('<i>i</i>', '<i>k</i>')}, which is 0 only for λ = ${a('<i>i</i>', '<i>j</i>')}/${a('<i>i</i>', '<i>k</i>')}. Upside down, it stays nonzero.`] },
     'p16-slip': { also: [
-      { lines: [['After R2 + 3·R5 and R4 − 4·R5, <i>D</i> is unchanged', 'adding multiples of one row to another'], ['Column 3 has one nonzero element, −1, in row 5', 'the Moves in line 1'], [`<i>D</i> = (−1)<sup>5+3</sup>·(−1)·<i>M</i><sub>53</sub> = <i>M</i><sub>53</sub>`, 'expand along column 3'], ['After R1 + 2·R2, <i>M</i><sub>53</sub> is unchanged', 'adding a multiple of one row to another'], ['The common factor 2 of one row comes out in front of <i>M</i><sub>53</sub>', 'a common factor comes out in front']], wrong: 2,
+      { lines: [['After R2 + 3·R5 and R4 − 4·R5, <i>D</i> is unchanged', 'adding multiples of one row to another'], ['Column 3 has one nonzero element, −1, in row 5', 'the two Moves cleared the rest of it'], [`<i>D</i> = (−1)<sup>5+3</sup>·(−1)·<i>M</i><sub>53</sub> = <i>M</i><sub>53</sub>`, 'expand along column 3'], ['After R1 + 2·R2, <i>M</i><sub>53</sub> is unchanged', 'adding a multiple of one row to another'], ['The common factor 2 of one row comes out in front of <i>M</i><sub>53</sub>', 'a common factor comes out in front']], wrong: 2,
         explain: '(−1)<sup>5+3</sup> = +1, and the element itself is −1, so <i>D</i> = −<i>M</i><sub>53</sub>.' },
-      { lines: [['After R2 + 3·R5 and R4 − 4·R5, <i>D</i> is multiplied by 3·4 = 12', 'each Move multiplies by its factor'], ['Column 3 has one nonzero element, −1, in row 5', 'the Moves in line 1'], [`<i>D</i> = (−1)<sup>5+3</sup>·(−1)·<i>M</i><sub>53</sub> = −<i>M</i><sub>53</sub>`, 'expand along column 3'], ['After R1 + 2·R2, <i>M</i><sub>53</sub> is unchanged', 'adding a multiple of one row to another'], ['The common factor 2 of one row comes out in front of <i>M</i><sub>53</sub>', 'a common factor comes out in front']], wrong: 0,
+      { lines: [['After R2 + 3·R5 and R4 − 4·R5, <i>D</i> is multiplied by 3·4 = 12', 'each Move multiplies by its factor'], ['Column 3 has one nonzero element, −1, in row 5', 'the two Moves cleared the rest of it'], [`<i>D</i> = (−1)<sup>5+3</sup>·(−1)·<i>M</i><sub>53</sub> = −<i>M</i><sub>53</sub>`, 'expand along column 3'], ['After R1 + 2·R2, <i>M</i><sub>53</sub> is unchanged', 'adding a multiple of one row to another'], ['The common factor 2 of one row comes out in front of <i>M</i><sub>53</sub>', 'a common factor comes out in front']], wrong: 0,
         explain: 'Adding a multiple of one row to another never changes the determinant, whatever the multiple. Only multiplying a row by a number does.' }
     ] },
 
@@ -2393,7 +2393,7 @@
     'p17-unique': { alts: [[0, 1, 2, 3, 4], [0, 1, 3, 2, 4]], claim: `a solution must have <i>c</i><sub>1</sub> = ${Dj(1)}/<i>D</i>`,
       slip: [3, ['The coefficient of every other <i>c<sub>j</sub></i> is <i>D</i> as well', 'the same expansion'], `For <i>j</i> ≠ 1 the coefficient is ${a(1, '<i>j</i>')}${Aij(1, 1)} + ⋯ + ${a('<i>n</i>', '<i>j</i>')}${Aij('<i>n</i>', 1)}: column <i>j</i> with the cofactors of column 1. Someone else’s cofactors give 0, not <i>D</i>.`] },
     'p17-exists': { claim: 'the numbers <i>c<sub>j</sub></i> = <i>D<sub>j</sub></i>/<i>D</i> really solve the system',
-      steps: [['The left side of equation <i>i</i> = Σ<sub><i>j</i></sub> <i>a<sub>ij</sub></i><i>D<sub>j</sub></i>/<i>D</i>', 'put in <i>c<sub>j</sub></i> = <i>D<sub>j</sub></i>/<i>D</i>'], [`= (1/<i>D</i>) Σ<sub><i>j</i></sub> <i>a<sub>ij</sub></i>(<i>b</i><sub>1</sub>${Aij(1, '<i>j</i>')} + ⋯ + <i>b<sub>n</sub></i>${Aij('<i>n</i>', '<i>j</i>')})`, 'expand each <i>D<sub>j</sub></i> along its column <i>j</i>, the column of <i>b</i>’s'], [`= (1/<i>D</i>) Σ<sub><i>m</i></sub> <i>b<sub>m</sub></i>(${a('<i>i</i>', 1)}${Aij('<i>m</i>', 1)} + ⋯ + ${a('<i>i</i>', '<i>n</i>')}${Aij('<i>m</i>', '<i>n</i>')})`, 'group by the <i>b</i>’s'], ['The bracket is <i>D</i> for <i>m</i> = <i>i</i>, and 0 for <i>m</i> ≠ <i>i</i>', 'row <i>i</i> with its own cofactors, or with someone else’s'], ['The left side of equation <i>i</i> = <i>b<sub>i</sub></i>, so equation <i>i</i> holds', 'lines 3 and 4']],
+      steps: [['The left side of equation <i>i</i> = Σ<sub><i>j</i></sub> <i>a<sub>ij</sub></i><i>D<sub>j</sub></i>/<i>D</i>', 'put in <i>c<sub>j</sub></i> = <i>D<sub>j</sub></i>/<i>D</i>'], [`= (1/<i>D</i>) Σ<sub><i>j</i></sub> <i>a<sub>ij</sub></i>(<i>b</i><sub>1</sub>${Aij(1, '<i>j</i>')} + ⋯ + <i>b<sub>n</sub></i>${Aij('<i>n</i>', '<i>j</i>')})`, 'expand each <i>D<sub>j</sub></i> along its column <i>j</i>, the column of <i>b</i>’s'], [`= (1/<i>D</i>) Σ<sub><i>m</i></sub> <i>b<sub>m</sub></i>(${a('<i>i</i>', 1)}${Aij('<i>m</i>', 1)} + ⋯ + ${a('<i>i</i>', '<i>n</i>')}${Aij('<i>m</i>', '<i>n</i>')})`, 'group by the <i>b</i>’s'], ['The bracket is <i>D</i> for <i>m</i> = <i>i</i>, and 0 for <i>m</i> ≠ <i>i</i>', 'row <i>i</i> with its own cofactors, or with someone else’s'], ['The left side of equation <i>i</i> = <i>b<sub>i</sub></i>, so equation <i>i</i> holds', 'only <i>m</i> = <i>i</i> is left: (1/<i>D</i>)·<i>b<sub>i</sub></i>·<i>D</i>']],
       slip: [3, ['The bracket is <i>D</i> for every <i>m</i>', 'each bracket is an expansion of <i>D</i>'], 'Only for <i>m</i> = <i>i</i> do the elements and the cofactors come from the same row. For <i>m</i> ≠ <i>i</i> the bracket is a sum with someone else’s cofactors, which is 0.'],
       about: 'Uniqueness alone doesn’t give existence: the substitution does. The same cofactor sums appear, and they give <i>D</i> or 0.' },
 
@@ -2443,11 +2443,11 @@
     'p19-combo': { claim: 'if one column of <i>D</i> is a linear combination of the others, then <i>D</i> = 0',
       slip: [1, ['After column <i>q</i> − λ<sub><i>j</i></sub>·column <i>j</i>, <i>D</i> is multiplied by λ<sub><i>j</i></sub>', 'subtracting a multiple of another column'], 'Adding or subtracting a multiple of another column never changes a determinant. Only multiplying a column itself by a number does.'] },
     'p19-converse': { claim: 'if <i>D</i> = 0, one of its columns is a linear combination of the others',
-      steps: [['<i>D</i> = 0 has order <i>n</i>, and a basis minor of its matrix has order <i>r</i>', 'assumed'], ['<i>r</i> &lt; <i>n</i>', 'the only minor of order <i>n</i> is <i>D</i> itself, and it is 0'], ['Some column lies outside the basis minor', 'line 2'], ['That column is a linear combination of the basis columns', 'the basis minor theorem'], ['That column is a combination of all the others', 'give every other column the coefficient 0']],
-      slip: [2, ['Some column is all zeros', 'line 2'], 'A determinant can be 0 with no zero column, for example with two equal columns. What <i>r</i> &lt; <i>n</i> gives is a column outside the basis minor.'],
+      steps: [['<i>D</i> = 0 has order <i>n</i>, and a basis minor of its matrix has order <i>r</i>', 'assumed'], ['<i>r</i> &lt; <i>n</i>', 'the only minor of order <i>n</i> is <i>D</i> itself, and it is 0'], ['Some column lies outside the basis minor', 'its <i>r</i> columns can’t cover all <i>n</i>'], ['That column is a linear combination of the basis columns', 'the basis minor theorem'], ['That column is a combination of all the others', 'give every other column the coefficient 0']],
+      slip: [2, ['Some column is all zeros', 'its <i>r</i> columns can’t cover all <i>n</i>'], 'A determinant can be 0 with no zero column, for example with two equal columns. What <i>r</i> &lt; <i>n</i> gives is a column outside the basis minor.'],
       about: 'The basis minor theorem makes every column a combination of the basis columns; with <i>r</i> &lt; <i>n</i> there is a column outside them.' },
     'p19-every': { claim: 'if λ<sub>1</sub><i>A</i><sub>1</sub> + ⋯ + λ<sub><i>m</i></sub><i>A<sub>m</sub></i> = 0 with λ<sub><i>m</i></sub> ≠ 0, then <i>A<sub>m</sub></i> is a combination of the others',
-      fix: ['<i>A<sub>m</sub></i>, a column whose coefficient is not 0, is a combination of the others', 'line 3'],
+      fix: ['<i>A<sub>m</sub></i>, a column whose coefficient is not 0, is a combination of the others', 'divide by its coefficient, allowed since it is not 0'],
       about: 'Solve for a column whose coefficient is not 0: only that division is allowed.' }
   });
 
