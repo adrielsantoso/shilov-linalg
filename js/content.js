@@ -477,7 +477,7 @@
       const x1 = x0.map((v, j) => v + dir[j]);
       const fmt = x => '(' + x.map(neg).join(', ') + ')';
       return keypad({
-        prompt: `This system has the solution ${x0.map((v, j) => X(j) + ' = ' + neg(v)).join(', ')}. Find a different one.` + sys(A, b),
+        prompt: `This system has the solution ${x0.map((v, j) => X(j) + ' = ' + neg(v)).join(', ')}. Find a different one, in whole numbers.` + sys(A, b),
         fields: x0.map((_, j) => 'x' + (j + 1)), answer: x1,
         answerHTML: 'For example ' + fmt(x1) + '. Any ' + fmt(x0) + ' + <i>t</i>·' + fmt(dir) + ' works.',
         test(ans) {
@@ -749,7 +749,7 @@
       else { const lim = level === 1 ? 3 : 5; M = [...Array(3)].map(() => [...Array(3)].map(() => t.int(-lim, lim))); }
       const D = det(M), allPlus = terms(M).reduce((s, x) => s + x.value, 0);
       return keypad({
-        prompt: 'Find the determinant. Tap entries to circle them as you go.', board: numBoard(M, { bars: 'det', scratch: true }),
+        prompt: 'Find the determinant.', board: numBoard(M, { bars: 'det', scratch: true }),
         fields: ['det'], answer: [D],
         hint: 'Six terms: one element from each row and column. Three get +, three get −. A zero entry kills every term it is in.',
         diagnose: ans => ans[0] === allPlus && allPlus !== D ? 'You gave every term a plus sign. Three of the six are subtracted.' : ans[0] === -D && D !== 0 ? 'The sign of every term is flipped.' : '',
@@ -771,7 +771,7 @@
       }
       const D = det(M), N = inversions(p), prod = terms(M).find(x => x.value !== 0).value;
       return keypad({
-        prompt: 'Only one term of this determinant is nonzero. Find it and give the determinant. Tap entries to circle them.', board: numBoard(M, { bars: 'det', scratch: true }),
+        prompt: 'Only one term of this determinant is nonzero. Find it, then give the determinant.', board: numBoard(M, { bars: 'det', scratch: true }),
         fields: ['det'], answer: [D],
         hint: 'Look for a row or column with only one nonzero entry: that element must be in the term. Cross out its row and column and repeat.',
         diagnose: ans => ans[0] === -D ? 'Right term, wrong sign. Count the inversions of its rows in column order.' : '',
@@ -1275,7 +1275,7 @@
       const parts = cells.map(([r, c]) => ({ r, c, v: M[r][c], s: cofSign(r, c), m: det(minorOf(M, r, c)) }));
       const lineName = (byRow ? 'row ' : 'column ') + (line + 1);
       return keypad({
-        prompt: 'Find the determinant by expanding along a row or column. Tap entries to circle them as you go.', board: numBoard(M, { bars: 'det', scratch: true }),
+        prompt: 'Find the determinant by expanding along a row or column.', board: numBoard(M, { bars: 'det', scratch: true }),
         fields: ['det'], answer: [D],
         hint: 'Expand along the row or column with the most zeros: a 0 wipes out its whole term of the expansion.',
         diagnose: x => x[0] === -D && D !== 0 ? 'A sign is off. Each cofactor carries (−1) to the power row + column: check the checkerboard.' : '',
@@ -2071,6 +2071,7 @@
   const LESSONS = [
     { sec: '1.1', title: 'Number fields', pages: '1–3', cards: [
       { title: 'What a field is', html: 'A <b>number field</b> is a set <i>K</i> where you can add, subtract, multiply and divide (never by 0) and always land back in <i>K</i>. Shilov fixes this with nine axioms: 1–4 for addition (order and grouping don’t matter, there is a 0, everything has a negative), 5–8 the same for multiplication (with 1 and reciprocals), and 9, distributivity, joining them.' },
+      { title: 'The nine axioms', html: 'For all α, β, γ in <i>K</i>:<ol class="axioms"><li>α + β = β + α</li><li>(α + β) + γ = α + (β + γ)</li><li>there is a 0 with α + 0 = α</li><li>every α has a negative −α with α + (−α) = 0</li><li>αβ = βα</li><li>(αβ)γ = α(βγ)</li><li>there is a 1 with α·1 = α</li><li>every α ≠ 0 has a reciprocal α<sup>−1</sup> with αα<sup>−1</sup> = 1</li><li>α(β + γ) = αβ + αγ</li></ol>Shilov adds one rule: 1, 1 + 1, 1 + 1 + 1, … are never 0. Puzzles quote these by number, as in “axiom 8”.' },
       { title: 'Testing a set', html: 'The rationals pass: 1/2 + 1/3 = 5/6, and 2/3 has the reciprocal 3/2. The integers fail axiom 8: no integer γ has 2γ = 1.' },
       { title: 'Complex numbers', html: `(2 + 3${II})(1 − ${II}) = 2 − 2${II} + 3${II} − 3${II}² = 2 + ${II} + 3 = 5 + ${II}.<br>The only new rule is ${II}² = −1.` },
       { title: 'Why it matters', html: 'From now on Shilov writes <i>K</i> for any number field. Whatever is proved for <i>K</i> holds for the reals R and the complex numbers C at once.' }
@@ -2405,10 +2406,10 @@
      The Chapter review opens after the last Unit review (needs) and mixes the whole chapter. Reviews have no stars
      of their own: what you earn in one counts toward the Lessons it draws from. R5 came after R4, hence the order. */
   const REVIEWS = [
-    { id: 'R1', type: 'unit', unit: 1, after: '1.3', title: 'Unit review: §1.1–§1.3', covers: ['1.1', '1.2', '1.3'] },
-    { id: 'R2', type: 'unit', unit: 2, after: '1.5', title: 'Unit review: §1.4–§1.5', covers: ['1.4', '1.5'] },
-    { id: 'R3', type: 'unit', unit: 3, after: '1.7', title: 'Unit review: §1.6–§1.7', covers: ['1.6', '1.7'] },
-    { id: 'R5', type: 'unit', unit: 4, after: '1.9', title: 'Unit review: §1.8–§1.9', covers: ['1.8', '1.9'] },
+    { id: 'R1', type: 'unit', unit: 1, name: 'Fields, systems and the determinant', after: '1.3', title: 'Unit review: §1.1–§1.3', covers: ['1.1', '1.2', '1.3'] },
+    { id: 'R2', type: 'unit', unit: 2, name: 'Properties and expansion', after: '1.5', title: 'Unit review: §1.4–§1.5', covers: ['1.4', '1.5'] },
+    { id: 'R3', type: 'unit', unit: 3, name: 'Computing and Cramer’s rule', after: '1.7', title: 'Unit review: §1.6–§1.7', covers: ['1.6', '1.7'] },
+    { id: 'R5', type: 'unit', unit: 4, name: 'Laplace and linear dependence', after: '1.9', title: 'Unit review: §1.8–§1.9', covers: ['1.8', '1.9'] },
     { id: 'R4', type: 'chapter', after: '1.9', needs: 'R5', title: 'Chapter review', covers: ['1.1', '1.2', '1.3', '1.4', '1.5', '1.6', '1.7', '1.8', '1.9'] }
   ];
 

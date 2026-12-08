@@ -23,6 +23,16 @@ CI runs the same targets on every push to `main`, on pull requests and weekly.
 - **A new external file or host** needs a matching change to `vercel.json`, a pinned version and a hash.
 - **Bump the `?v=` on the script tags** in `index.html` when a script changes.
 
+## Writing puzzles
+
+All content lives in `js/content.js`. Every Lesson, puzzle kind and review is declared there; `js/ui.js` only draws them.
+
+- **Final answers are whole numbers.** The keypad takes only integers (`/^−?\d+$/`), and the dock tells the player so. A Generated puzzle must pick its numbers so every answer is an integer; where many answers are right (another solution of a system), the prompt asks for one in whole numbers and `test` accepts any of them. A puzzle whose answer is a fraction needs a new input first.
+- **Scratch circles are optional.** A board with `scratch: true` lets the player circle entries as a memory aid; the page adds a note saying they are optional and never checked. Don't repeat that in the prompt.
+- **Axioms are quoted by number.** The nine field axioms, numbered as in Shilov, are listed on the §1.1 card "The nine axioms". Concept and Proof puzzles cite them as "axiom 8"; keep that numbering.
+- **Proof puzzles.** A proof step is `[statement, reason]`; a statement starting with `=` or `⇔` continues the line above. Declare one with `proofOrder` (put shuffled `steps` in order; `alts` lists other valid orders), `proofLine` (`lines` with one `wrong` index to tap) or `proofNext` (choose the next line: `prompt` built with `sofar([...])`, `options`, `correct`). Each needs `id`, `sec`, `name`, `hint` and `explain`. Other ways to ask the same proof go in `VERSIONS[id]`: `claim`, `steps`, `alts`, `fix` (the corrected line of a `proofLine`), `slip` (`[index, wrong line, why]`), `also` (more wrong-line versions). A seed picks one of the ways. Reasons should name the axiom, section (§1.44) or earlier line they rely on.
+- **Units have names.** Each Unit review in `REVIEWS` carries a `name` saying what joins its sections; the path and Mastery map show it. A new chapter's units need one too.
+
 ## Commits
 
 Conventional Commits: `type(scope): summary`, lower case, imperative, no full stop. For example `feat(1.4): add the split-a-column puzzle` or `fix(sync): keep cleared mistakes cleared`.

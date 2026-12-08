@@ -333,7 +333,7 @@
       <ol class="path">${lessons.map(lessonNode).join('')}${r ? reviewNode(r) : ''}</ol></section>`;
     const units = S.REVIEWS.filter(r => r.type === 'unit'), chap = S.REVIEWS.find(r => r.type === 'chapter');
     const inUnit = new Set(units.flatMap(r => r.covers)), loose = S.LESSONS.filter(l => !inUnit.has(l.sec));
-    const nodes = units.map(r => group(`Unit ${r.unit}<span class="rng">§${r.covers[0]}–§${r.covers[r.covers.length - 1]}</span>`, r.covers.map(lessonOf), r,
+    const nodes = units.map(r => group(`Unit ${r.unit}: ${r.name}<span class="rng">§${r.covers[0]}–§${r.covers[r.covers.length - 1]}</span>`, r.covers.map(lessonOf), r,
       S.mastery(state, coverKinds(r)), unlocked(r.covers[0]), done(r.id))).join('')
       + (loose.length ? group('Later', loose, null, null, false, false) : '')
       + (chap ? group('Whole chapter', [], chap, null, reviewOpen(chap) || done(chap.id), done(chap.id)) : '');
@@ -540,7 +540,7 @@
     if (inp.fields) {
       const a = cur.a;
       const keys = inp.type !== 'rows' || a.typing;
-      pad = `<div class="fields">${inp.fields.map((f, i) => `<button class="fld${a.act === i ? ' act' : ''}" data-act="field" data-i="${i}"><span class="lab">${fieldLabel(f)} =</span><span class="val">${esc(a.vals[i] || '')}</span></button>`).join('')}</div>
+      pad = `<p class="dk whole">Every answer is a whole number, such as 7 or −2: never a fraction or decimal.</p><div class="fields">${inp.fields.map((f, i) => `<button class="fld${a.act === i ? ' act' : ''}" data-act="field" data-i="${i}"><span class="lab">${fieldLabel(f)} =</span><span class="val">${esc(a.vals[i] || '')}</span></button>`).join('')}</div>
         ${keys ? `<div class="keys">${['1', '2', '3', '4', '5', '6', '7', '8', '9', '−', '0', '⌫'].map(k => `<button class="key" data-act="key" data-k="${k}" aria-label="${k === '⌫' ? 'delete' : k === '−' ? 'minus' : k}">${k}</button>`).join('')}</div>` : '<p class="note keyhint">Tap det = when you are ready to answer.</p>'}`;
     }
     const kb = inp.fields && wide() ? '<p class="dk">Type with your keyboard: digits, minus, Backspace, Tab for the next box, Enter to check.</p>' : '';
@@ -552,7 +552,7 @@
     const board = inst.input.type === 'rooks' ? '' : boardHTML(inst.board, { tap: scratch, marks });
     return `<div class="bar"><button class="x" data-act="up" aria-label="Leave" title="Leave">✕</button><div class="prog">${prog}</div><button class="r stars" data-act="stars" aria-haspopup="dialog" aria-label="${S.stars(state, cur.kind)} of ${cur.kind.levels} stars. How stars work"><span data-tier="${tier()}">${starRow(cur.kind)}</span>${CARET}</button></div>
       <div class="stage"><div class="scroll"><div class="q"><div class="tag">${tagHTML()}</div><div class="prompt">${inst.prompt}</div>
-      ${cur.hinted ? `<div class="hintbox">${inst.hint}</div>` : ''}${board}${widgetHTML()}</div></div>
+      ${cur.hinted ? `<div class="hintbox">${inst.hint}</div>` : ''}${board}${scratch ? '<p class="note scratch">Optional: tap entries to circle them while you work it out. The circles are only to help you keep track; nothing about them is checked.</p>' : ''}${widgetHTML()}</div></div>
       ${dockHTML()}</div>${leaving ? leaveHTML() : sheet ? sheetHTML() : ''}`;
   }
 
@@ -666,7 +666,7 @@
     const reviewRow = r => `<div class="rv"><span class="sn"><i aria-hidden="true">${r.type === 'chapter' ? '★' : '↻'}</i>${r.title}</span>${tag(reviewSt(r))}</div>`;
     const unitHTML = r => {
       const m = S.mastery(state, coverKinds(r));
-      return `<section class="unit"><div class="uh"><b>Unit ${r.unit}</b><span>§${r.covers[0]}–§${r.covers[r.covers.length - 1]}</span>${starTag(m)}</div>${r.covers.map(lessonRow).join('')}${reviewRow(r)}</section>`;
+      return `<section class="unit"><div class="uh"><b>Unit ${r.unit}: ${r.name}</b><span>§${r.covers[0]}–§${r.covers[r.covers.length - 1]}</span>${starTag(m)}</div>${r.covers.map(lessonRow).join('')}${reviewRow(r)}</section>`;
     };
     const all = S.mastery(state, builtKinds());
     const step = (a, b) => `<span class="chip ${a}">${b}</span>`, to = '<i class="to">→</i>';
