@@ -2,7 +2,7 @@
 
 A puzzle game for learning G. E. Shilov's *Linear Algebra*, the whole book, one chapter at a time: play first, read second. Each chapter is a Path of Lessons in Shilov's order. Each Lesson follows one section with a few worked-example cards, then generated, Concept, Proof and Boss puzzles. Clean solves earn stars of Mastery, and missed puzzles come back through the Mistakes queue.
 
-Play it at https://shilov-psi.vercel.app.
+Play it at https://shilovpuzzles.vercel.app.
 
 ## The book
 

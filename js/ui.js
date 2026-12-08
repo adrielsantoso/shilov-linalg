@@ -398,7 +398,7 @@
       <p class="lead">${why}</p>
       <p class="now">You have ${esc(describe(store.state))}.</p>${lostHTML()}
       <div class="two">
-        <div class="card"><h2>Save a file</h2><p class="note">${canFile ? 'A small file of your progress, saved to Downloads.' : 'Files can’t be saved here. Open the game at shilov-psi.vercel.app to save one.'}</p>
+        <div class="card"><h2>Save a file</h2><p class="note">${canFile ? 'A small file of your progress, saved to Downloads.' : 'Files can’t be saved here. Open the game at shilovpuzzles.vercel.app to save one.'}</p>
           <div class="btns">${canFile ? '<button class="btn pri" data-act="savefile">Save backup file</button>' : ''}${canShare ? '<button class="btn" data-act="share">Share…</button>' : ''}</div></div>
         <div class="card"><h2>Load a file</h2><p class="note">Adds the file’s progress to yours. Nothing is lost: you keep the most stars of each puzzle and every Lesson done in either.</p>
           <div class="btns"><label class="btn" for="file">Choose backup file</label><input type="file" id="file" accept=".json,.txt,application/json,text/plain" hidden></div></div>
@@ -415,7 +415,7 @@
     const ok = () => { store.state.lastBackup = Date.now(); save(); bkmsg = 'Saved <b>' + filename + '</b> to Downloads.'; render(); };
     if (downloads) {
       downloads.save({ filename, data }).then(ok, e => {
-        bkmsg = e && e.code === 'declined' ? 'Not saved.' : 'Saving didn’t work here. Open the game at shilov-psi.vercel.app to save a file.';
+        bkmsg = e && e.code === 'declined' ? 'Not saved.' : 'Saving didn’t work here. Open the game at shilovpuzzles.vercel.app to save a file.';
         render();
       });
       return;
