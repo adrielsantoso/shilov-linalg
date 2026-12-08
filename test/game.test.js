@@ -284,7 +284,7 @@ test('a row of zeros takes exactly the promised number of Moves', () => {
 });
 
 test('reducing with Moves ends triangular, with the right determinant', () => {
-  for (let s = 1; s <= SEEDS; s++) for (let l = 0; l < 3; l++) {
+  for (let s = 1; s <= SEEDS; s++) for (let l = 0; l < 4; l++) {
     const p = S.make('row-reduce', l, s * 43 + l), D = O.bareissDet(p.input.M);
     assert.equal(p.solution.vals[0], D, `row-reduce ${l} ${s}`);
     const { M, sgn } = apply(p.input.M, p.solution.moves);
@@ -404,6 +404,16 @@ test('§1.6: the multiplier makes the zero, and clearing then expanding gives th
     let C = c.input.M; for (const mv of c.solution.moves) C = S.rowMove(C, mv).M;
     assert.ok(C[0].some((_, j) => C.filter(r => r[j] !== 0).length === 1), `clear-expand ${l} ${s}: no column is cleared`);
   }
+  for (let s = 1; s <= SEEDS; s++) {
+    const c = S.make('clear-expand', 3, s * 71 + 3), n = c.input.M.length;
+    assert.equal(n, 5);
+    assert.equal(c.solution.vals[0], O.bareissDet(c.input.M), `clear-expand 3 ${s}`);
+    assert.ok(c.solution.moves.length >= 3, `clear-expand 3 ${s}: too few Moves to make`);
+    let C = c.input.M; for (const mv of c.solution.moves) C = S.rowMove(C, mv).M;
+    const j = C[0].findIndex((_, k) => C.filter(r => r[k] !== 0).length === 1), i = C.findIndex(r => r[j] !== 0);
+    const mn = C.filter((_, r) => r !== i).map(r => r.filter((_, k) => k !== j));
+    assert.ok(mn[0].some((_, k) => mn.filter(r => r[k] !== 0).length === 1), `clear-expand 3 ${s}: the minor left has no one-element column`);
+  }
   const ex = S.make('b16-example', 0, 1);
   assert.equal(O.bareissDet(ex.input.M), -1032);
   for (let s = 1; s <= 50; s++) { const p = S.make('b16-p9', 0, s); assert.equal(p.solution[0], O.bareissDet(num(p.board))); }
@@ -437,6 +447,11 @@ test('§1.8: Laplace signs, complementary minors and block determinants match el
     const sign = [...rs, ...cs].reduce((t, v) => t + v + 1, 0) % 2 ? -1 : 1;
     assert.equal(c.solution[0], [minor, comp, sign * comp][l], `comp-minor ${l} ${s}`);
     for (const id of ['quasi-tri', 'laplace-rows']) { const q = S.make(id, l, s * 101 + l); assert.equal(q.solution[0], O.bareissDet(num(q.board)), `${id} ${l} ${s}`); }
+  }
+  for (let s = 1; s <= SEEDS; s++) {
+    const q = S.make('laplace-rows', 3, s * 101 + 3);
+    assert.equal(q.board.n, 5);
+    assert.equal(q.solution[0], O.bareissDet(num(q.board)), `laplace-rows 3 ${s}`);
   }
   for (let s = 1; s <= 50; s++) { const b = S.make('b18-block', 0, s); assert.equal(b.solution[0], O.bareissDet(num(b.board))); }
 });
