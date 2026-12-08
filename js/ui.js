@@ -58,6 +58,15 @@
   function connectCloud() {
     const cfg = window.SHILOV_SUPABASE;
     if (!cfg || !cfg.url || !cfg.anonKey) return;
+    // Back from Google with its reply in the #fragment: take it, and clear it from the address before anything
+    // else can read it or it lands in the history.
+    let tab = null;
+    try { tab = window.sessionStorage; } catch (e) { tab = null; }
+    const reply = cfg.googleClientId && tab ? S.googleReturn(location.hash, tab) : null;
+    if (reply) history.replaceState(null, '', location.pathname + location.search);
+    const google = cfg.googleClientId && tab && window.crypto && window.crypto.subtle
+      ? { clientId: cfg.googleClientId, redirect: location.origin + location.pathname, storage: tab, crypto: window.crypto, go: url => location.assign(url) }
+      : null;
     const js = document.createElement('script');
     js.src = S.SUPABASE_JS; js.integrity = S.SUPABASE_SRI; js.crossOrigin = 'anonymous';
     js.onload = () => {
@@ -74,9 +83,11 @@
             else if (was && was !== id && view !== 'puzzle') render();
             return ok;
           },
-          changed: paintWhere
+          changed: paintWhere,
+          google
         });
         paintWhere();
+        cloud.finish(reply);
       } catch (e) { cloud = null; }
     };
     js.onerror = () => { notice = 'Sign-in is unavailable right now. Progress still saves in this browser.'; paintWhere(); };
@@ -88,6 +99,7 @@
      browser, or a browser that can't save while nothing else holds the progress. Empty when all is well. */
   function warnText() {
     const held = (cloud && cloud.user && cloud.status === 'saved') || (inClaude && where === 'account');
+    if (cloud && !cloud.user && cloud.status === 'failed') return 'Signing in with Google didn’t work. Try again; your progress is safe in this browser.';
     if (cloud && cloud.user && cloud.status === 'newer') return 'A newer version of the game saved to your account, so this page won’t change it. Reload the page to update; what you play here stays in this browser.';
     if (store.problem === 'newer') return 'A newer version of the game saved your progress in this browser. Reload the page to update' + (held ? '.' : ': until then, what you play here isn’t saved.');
     if ((store.problem === 'unsafe' || store.saveFailed) && !held) return 'This browser can’t save right now, so what you play will be lost when you close the page. ' + (cloud && !cloud.user ? 'Sign in, or save a backup file.' : 'Save a backup file to keep it.');

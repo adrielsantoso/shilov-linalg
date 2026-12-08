@@ -42,7 +42,9 @@ test('the Supabase script is pinned to one version and checked by its hash', () 
 test('js/config.js never holds a secret key', () => {
   const sandbox = {};
   new (require('node:vm').Script)(read('js/config.js')).runInNewContext({ window: sandbox });
-  const { url, anonKey } = sandbox.SHILOV_SUPABASE;
+  const { url, anonKey, googleClientId } = sandbox.SHILOV_SUPABASE;
+  assert.deepEqual(Object.keys(sandbox.SHILOV_SUPABASE).filter(k => !['url', 'anonKey', 'googleClientId'].includes(k)), [], 'nothing else belongs here');
+  if (googleClientId) assert.match(googleClientId, /^\d+-[a-z0-9]+\.apps\.googleusercontent\.com$/, 'a Google client ID, never its secret');
   if (url) assert.match(url, /^https:\/\/[a-z0-9]+\.supabase\.co$/, 'the project URL, with no path');
   if (!anonKey) return;
   assert.ok(!/^sb_secret_/.test(anonKey), 'a secret key must never be in the page');

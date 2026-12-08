@@ -18,7 +18,7 @@ CI runs the same targets on every push to `main`, on pull requests and weekly.
 ## Rules
 
 - **Never lose progress.** Saves merge (`Shilov.mergeStates`); only Start over overwrites, and it keeps a safety copy first. A change to the save format needs a migration in `migrate` and a test that an old save still loads and merges.
-- **The page is public.** `js/config.js` may hold only the Supabase URL and its publishable or anon key, never a secret or service_role key.
+- **The page is public.** `js/config.js` may hold only the Supabase URL, its publishable or anon key and the Google OAuth client ID, never a secret, client secret or service_role key.
 - **No inline script.** The Content Security Policy forbids it: no `on…=` attributes, `eval` or `javascript:` links.
 - **A new external file or host** needs a matching change to `vercel.json`, a pinned version and a hash.
 - **Bump the `?v=` on the script tags** in `index.html` when a script changes.

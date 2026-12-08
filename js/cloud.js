@@ -102,7 +102,26 @@
       name() { const m = (user && user.user_metadata) || {}; return m.full_name || m.name || (user && user.email) || ''; },
       queue() { if (!user) return; clearTimeout(timer); timer = setTimeout(() => sync(), DEBOUNCE); if (timer.unref) timer.unref(); },
       flush(replace = false) { clearTimeout(timer); return sync(replace); },
-      signIn() { return client.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: root.location.origin + root.location.pathname } }); },
+      /* With a Google client id (app.google), straight to Google and back to the game's own address, so Google's
+         screens name the game rather than Supabase; finish() then hands the reply to Supabase. Without one, through
+         Supabase's own redirect. */
+      async signIn() {
+        if (!user && status === 'failed') { status = 'out'; changed(); }
+        const g = app.google;
+        if (!g) return client.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: root.location.origin + root.location.pathname } });
+        g.go(await googleStart(g));
+      },
+      // Google's reply, from googleReturn: its ID token goes to Supabase, which checks it against the nonce.
+      // Resolves true when signed in or there was nothing to do; a cancel at Google is quiet, anything else says so.
+      async finish(reply) {
+        if (!reply) return true;
+        let ok = false;
+        if (!reply.error) {
+          try { ok = !(await client.auth.signInWithIdToken({ provider: 'google', token: reply.token, nonce: reply.nonce })).error; } catch (e) { ok = false; }
+        }
+        if (!ok && reply.error !== 'access_denied' && !user) { status = 'failed'; changed(); }
+        return ok;
+      },
       // Save to the account first; sign out only if that worked, so nothing is stranded on this device.
       async signOut() {
         const held = gate; // held at the door: nothing of this browser's went to the account, so nothing to save
@@ -152,7 +171,34 @@
     };
   }
 
+  /* Signing in with Google without Supabase's redirect (OpenID Connect, ID token in the address's #fragment).
+     googleStart: the address at Google to send the player to. A random state and nonce are kept in this tab
+     (storage: sessionStorage); Google gets the state and the nonce's SHA-256, and puts that hash inside the signed
+     token, which Supabase checks against the raw nonce. googleReturn: Google's reply, read from the page's
+     #fragment, which never reaches a server: null when it isn't one, { error } when it was refused or this tab
+     didn't ask for it, or { token, nonce }. The state and nonce are used up either way. */
+  const GOOGLE = 'shilov-google';
+  const hex = bytes => Array.from(new Uint8Array(bytes), b => b.toString(16).padStart(2, '0')).join('');
+  async function googleStart({ clientId, redirect, storage, crypto }) {
+    const state = hex(crypto.getRandomValues(new Uint8Array(16))), nonce = hex(crypto.getRandomValues(new Uint8Array(16)));
+    const hashed = hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(nonce)));
+    storage.setItem(GOOGLE, JSON.stringify({ state, nonce }));
+    const q = new URLSearchParams({ client_id: clientId, redirect_uri: redirect, response_type: 'id_token', scope: 'openid email profile', nonce: hashed, state, prompt: 'select_account' });
+    return 'https://accounts.google.com/o/oauth2/v2/auth?' + q;
+  }
+  function googleReturn(hash, storage) {
+    const p = new URLSearchParams(String(hash || '').replace(/^#/, ''));
+    if (!p.has('state') || !(p.has('id_token') || p.has('error'))) return null;
+    let saved = null;
+    try { saved = JSON.parse(storage.getItem(GOOGLE)); storage.removeItem(GOOGLE); } catch (e) { saved = null; }
+    if (!saved || typeof saved.state !== 'string' || saved.state !== p.get('state')) return { error: 'state' };
+    if (p.has('error')) return { error: p.get('error') };
+    return { token: p.get('id_token'), nonce: saved.nonce };
+  }
+
   S.cloudSync = cloudSync;
+  S.googleStart = googleStart;
+  S.googleReturn = googleReturn;
   // Pinned to one version, with its hash: the browser refuses the file if the CDN ever serves anything else.
   // To update: change the version, then run `make sri` and paste the new hash here.
   S.SUPABASE_JS = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js';
