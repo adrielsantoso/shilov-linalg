@@ -147,17 +147,17 @@ h2{font:600 26px/1.15 var(--math);margin:0 0 8px}
 /* Prestige colours. Every tier is one hue cut the same way, a light facet falling to a deep core, at shared
    brightness steps (oklch), so the set reads as one family. --h is the hue, --c the strength, --l the mid tone.
    Three share the site's own colours exactly: Lapis is the azure navy (#3283be), Topaz the coral red pen (#fd614b),
-   Pearl the snowy white (#fefdfe). Only Obsidian (dark, with a light rim) and Rainbow (the whole spectrum) break the pattern. */
+   Silver the snowy white (#fefdfe). Only Obsidian (dark, with a light rim) and Rainbow (the whole spectrum) break the pattern. */
 [data-tier],[data-bg]{--l:.74;--t1:oklch(min(calc(var(--l) + .17),.97) calc(var(--c) * .4) var(--h));--t2:oklch(var(--l) var(--c) var(--h))}
 [data-tier]{background:linear-gradient(180deg,var(--t1) 0%,var(--t2) 42%,var(--t2) 100%);-webkit-background-clip:text;background-clip:text;color:transparent!important;width:fit-content;max-width:100%}
 [data-bg]{background:linear-gradient(180deg,var(--t1) 0%,var(--t2) 42%,var(--t2) 100%)!important}
 [data-tier=stone],[data-bg=stone]{--h:70;--c:.012;--l:.64}[data-tier=bronze],[data-bg=bronze]{--h:58;--c:.08;--l:.66}
-[data-tier=silver],[data-bg=silver]{--h:250;--c:.012;--l:.86}[data-tier=gold],[data-bg=gold]{--h:88;--c:.14;--l:.84}
+[data-tier=silver],[data-bg=silver]{--t1:#fefdfe;--t2:#fefdfe}[data-tier=gold],[data-bg=gold]{--h:88;--c:.14;--l:.84}
 [data-tier=diamond],[data-bg=diamond]{--h:215;--c:.1}[data-tier=emerald],[data-bg=emerald]{--h:168;--c:.1}
 [data-tier=lapis],[data-bg=lapis]{--h:244.1;--c:.119;--l:.588;--t2:#3283be}
 [data-tier=amethyst],[data-bg=amethyst]{--h:312;--c:.15}[data-tier=topaz],[data-bg=topaz]{--h:30.7;--c:.194;--l:.691;--t2:#fd614b}
 [data-tier=crystal],[data-bg=crystal]{--h:225;--c:.05;--l:.86}[data-tier=jade],[data-bg=jade]{--h:160;--c:.06;--l:.66}
-[data-tier=onyx],[data-bg=onyx]{--h:250;--c:.025;--l:.6}[data-tier=pearl],[data-bg=pearl]{--t1:#fefdfe;--t2:#fefdfe}
+[data-tier=onyx],[data-bg=onyx]{--h:250;--c:.025;--l:.6}[data-tier=pearl],[data-bg=pearl]{--h:85;--c:.02;--l:.9}
 [data-tier=obsidian]{background:none;color:#3b2f5c!important;-webkit-text-stroke:.6px #e4dcff;text-shadow:0 0 2px #d9ceff,0 0 6px #b9a9ffaa,0 0 14px #9d86ff66}
 [data-bg=obsidian]{background:linear-gradient(150deg,#6b5a99,#3b2f5c 50%,#1d1630)!important}.av[data-bg=obsidian]{color:#e6e1f5}
 [data-tier=rainbow]{background-image:linear-gradient(90deg,#ff5f5f,var(--or2),#ffe75c,var(--az3),#5cc8ff,#9d7bff,#ff7ad9)}
@@ -418,11 +418,11 @@ body:has(.stage) #fx{opacity:.3}
 <body>
 <canvas id="fx" aria-hidden="true"></canvas>
 <div id="app"><p style="padding:40px 0;color:#a6b0c3">Loading the puzzles…</p></div>
-<script src="js/core.js?v=57"></script>
-<script src="js/content.js?v=57"></script>
-<script src="js/config.js?v=57"></script>
-<script src="js/cloud.js?v=57"></script>
-<script src="js/ui.js?v=57"></script>
-<script src="js/fx.js?v=57"></script>
+<script src="js/core.js?v=58"></script>
+<script src="js/content.js?v=58"></script>
+<script src="js/config.js?v=58"></script>
+<script src="js/cloud.js?v=58"></script>
+<script src="js/ui.js?v=58"></script>
+<script src="js/fx.js?v=58"></script>
 </body>
 </html>
