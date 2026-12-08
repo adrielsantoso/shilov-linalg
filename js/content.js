@@ -47,10 +47,12 @@
   // ---------- instance builders ----------
   function keypad(o) {
     return Object.assign({
-      input: { type: 'keypad', fields: o.fields },
+      // fraction: true adds a / key; the answers then arrive as typed and match any equal fraction.
+      input: { type: 'keypad', fields: o.fields, fraction: !!o.fraction },
       check(ans) {
         if (o.test) return o.test(ans);
-        const ok = ans.length === o.answer.length && ans.every((v, i) => v === o.answer[i]);
+        const same = o.fraction ? S.sameAnswer : (v, w) => v === w;
+        const ok = ans.length === o.answer.length && ans.every((v, i) => same(v, o.answer[i]));
         return { ok, why: ok ? '' : (o.diagnose && o.diagnose(ans)) || '' };
       },
       answerHTML: o.answerHTML || o.fields.map((f, i) => `${f} = ${neg(o.answer[i])}`).join(', '),

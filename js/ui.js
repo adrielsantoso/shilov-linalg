@@ -499,7 +499,7 @@
   }
   function answer() {
     const t = cur.inst.input.type, a = cur.a;
-    if (t === 'keypad') return a.vals.map(v => parseInt(v.replace('−', '-'), 10));
+    if (t === 'keypad') return cur.inst.input.fraction ? a.vals.slice() : a.vals.map(v => parseInt(v.replace('−', '-'), 10));
     if (t === 'choice') return a.sel;
     if (t === 'sort') return { moves: a.moves, final: a.perm };
     if (t === 'rooks') return a.rc;
@@ -509,7 +509,7 @@
   }
   function ready() {
     const t = cur.inst.input.type, a = cur.a;
-    if (t === 'keypad') return a.vals.every(v => /^−?\d+$/.test(v));
+    if (t === 'keypad') return a.vals.every(v => (cur.inst.input.fraction ? /^−?\d+(\/0*[1-9]\d*)?$/ : /^−?\d+$/).test(v)); // no x/0
     if (t === 'choice') return cur.inst.input.multi ? a.sel.length > 0 : a.sel !== null;
     if (t === 'sort') return a.perm.every((v, i) => v === i); // Check only once sorted: the moves are the answer
     if (t === 'rooks') return a.rc.every(c => c >= 0);
@@ -568,10 +568,12 @@
     if (inp.fields) {
       const a = cur.a;
       const keys = inp.type !== 'rows' || a.typing;
-      pad = `<p class="dk whole">Every answer is a whole number, such as 7 or −2: never a fraction or decimal.</p><div class="fields">${inp.fields.map((f, i) => `<button class="fld${a.act === i ? ' act' : ''}" data-act="field" data-i="${i}"><span class="lab">${fieldLabel(f)} =</span><span class="val">${esc(a.vals[i] || '')}</span></button>`).join('')}</div>
-        ${keys ? `<div class="keys">${['1', '2', '3', '4', '5', '6', '7', '8', '9', '−', '0', '⌫'].map(k => `<button class="key" data-act="key" data-k="${k}" aria-label="${k === '⌫' ? 'delete' : k === '−' ? 'minus' : k}">${k}</button>`).join('')}</div>` : '<p class="note keyhint">Tap det = when you are ready to answer.</p>'}`;
+      const frac = !!inp.fraction, ks = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '−', '0', '⌫'].concat(frac ? ['/'] : []);
+      const keyName = k => (k === '⌫' ? 'delete' : k === '−' ? 'minus' : k === '/' ? 'over: a fraction bar' : k);
+      pad = `<p class="dk whole">${frac ? 'Answer with a whole number or a fraction, such as 7, −2 or 3/4: never a decimal.' : 'Every answer is a whole number, such as 7 or −2: never a fraction or decimal.'}</p><div class="fields">${inp.fields.map((f, i) => `<button class="fld${a.act === i ? ' act' : ''}" data-act="field" data-i="${i}"><span class="lab">${fieldLabel(f)} =</span><span class="val">${esc(a.vals[i] || '')}</span></button>`).join('')}</div>
+        ${keys ? `<div class="keys">${ks.map(k => `<button class="key${k === '/' ? ' over' : ''}" data-act="key" data-k="${k}" aria-label="${keyName(k)}">${k}</button>`).join('')}</div>` : '<p class="note keyhint">Tap det = when you are ready to answer.</p>'}`;
     }
-    const kb = inp.fields && wide() ? '<p class="dk">Type with your keyboard: digits, minus, Backspace, Tab for the next box, Enter to check.</p>' : '';
+    const kb = inp.fields && wide() ? `<p class="dk">Type with your keyboard: digits, minus${inp.fraction ? ', / for a fraction' : ''}, Backspace, Tab for the next box, Enter to check.</p>` : '';
     return `<div class="dock">${pad}${kb}<div class="acts"><button class="btn" data-act="hint" ${cur.hinted ? 'disabled' : ''}>Hint</button><button class="btn pri" data-act="check" ${ready() ? '' : 'disabled'}>Check</button></div></div>`;
   }
   function puzzleHTML() {
@@ -748,7 +750,8 @@
     const a = cur.a, v = a.vals[a.act];
     if (k === '⌫') a.vals[a.act] = v.slice(0, -1);
     else if (k === '−') a.vals[a.act] = v.startsWith('−') ? v.slice(1) : '−' + v;
-    else if (v.replace('−', '').length < 9) a.vals[a.act] = (v === '0' ? '' : v === '−0' ? '−' : v) + k;
+    else if (k === '/') { if (cur.inst.input.fraction && /\d$/.test(v) && !v.includes('/')) a.vals[a.act] = v + '/'; } // one bar, after a digit
+    else if (v.replace('−', '').length < 9) a.vals[a.act] = v.replace(/(^−?|\/)0$/, '$1') + k; // no leading zero, on top or below
   }
   app.addEventListener('click', e => {
     // A help pop-up closes on its ✕ or on any tap outside it, the button that opened it included; that tap does nothing else.
@@ -924,6 +927,7 @@
     const a = cur.a;
     if (/^[0-9]$/.test(e.key)) keyIn(e.key);
     else if (e.key === '-') keyIn('−');
+    else if (e.key === '/') { e.preventDefault(); keyIn('/'); }
     else if (e.key === 'Backspace') keyIn('⌫');
     else if (e.key === 'Tab') { e.preventDefault(); a.act = (a.act + (e.shiftKey ? a.vals.length - 1 : 1)) % a.vals.length; }
     else return;

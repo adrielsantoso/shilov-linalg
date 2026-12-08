@@ -60,6 +60,16 @@
     div: (a, b) => fr(a.n * b.d, a.d * b.n),
     zero: a => a.n === 0
   };
+  // A Final answer as the keypad types it, checked against the expected value.
+  function sameAnswer(typed, expected) {
+    const t = typed.replace(/−/g, '-');
+    if (!/^-?\d+(\/-?\d+)?$/.test(t)) return false; // a whole number, or one over another
+    const [n, d = 1] = t.split('/').map(Number);
+    if (d === 0) return false;
+    const got = fr(n, d);
+    const want = typeof expected === 'number' ? fr(expected) : expected;
+    return got.n === want.n && got.d === want.d;
+  }
   function rank(M) {
     const R = M.map(row => row.map(v => fr(v)));
     const rows = R.length, cols = rows ? R[0].length : 0;
@@ -307,7 +317,7 @@
 
   Object.assign(S, {
     rng, tools, newSeed, inversionPairs, inversions, sign, permutations, terms, det,
-    fr, F, rank, classify, satisfies, gcd, rowMove,
+    fr, F, sameAnswer, rank, classify, satisfies, gcd, rowMove,
     dayKey, addDays, daysBetween, NEED,
     freshState, wakeUp, migrate, stars, mastered, mastery, chooseLevel, dueMistakes, record, COMEBACK,
     planRun, fillSlot, newer, validState, mergeStates, sameProgress

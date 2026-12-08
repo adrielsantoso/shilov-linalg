@@ -535,3 +535,32 @@ test('every review follows an open Lesson and covers only open sections', () => 
     for (const sec of r.covers) assert.ok(open.includes(sec), `${r.id} covers §${sec}`);
   }
 });
+
+test('a Final answer typed as a fraction matches that fraction', () => {
+  assert.equal(S.sameAnswer('3/4', S.fr(3, 4)), true);
+});
+
+test('a Final answer need not be in lowest terms: 6/8 matches 3/4', () => {
+  assert.equal(S.sameAnswer('6/8', S.fr(3, 4)), true);
+  assert.equal(S.sameAnswer('6/9', S.fr(3, 4)), false);
+});
+
+test('a negative Final answer matches with the keypad’s minus on either number', () => {
+  assert.equal(S.sameAnswer('−3/4', S.fr(-3, 4)), true);
+  assert.equal(S.sameAnswer('3/−4', S.fr(-3, 4)), true);
+  assert.equal(S.sameAnswer('−3/−4', S.fr(3, 4)), true);
+  assert.equal(S.sameAnswer('3/4', S.fr(-3, 4)), false);
+});
+
+test('whole-number Final answers still match, typed plainly or as a fraction', () => {
+  assert.equal(S.sameAnswer('7', 7), true);
+  assert.equal(S.sameAnswer('−2', -2), true);
+  assert.equal(S.sameAnswer('4/2', 2), true);
+  assert.equal(S.sameAnswer('2', S.fr(4, 2)), true);
+  assert.equal(S.sameAnswer('7', 8), false);
+});
+
+test('a Final answer that isn’t a whole number or fraction never matches', () => {
+  for (const [typed, expected] of [['', 0], ['/4', 0], ['3/', 3], ['1/2/3', S.fr(1, 2)], ['1/0', S.fr(1, 0)], ['0/0', 0], ['1.5', S.fr(3, 2)], ['abc', 0], ['−', 0]])
+    assert.equal(S.sameAnswer(typed, expected), false, `${typed} should not match`);
+});
