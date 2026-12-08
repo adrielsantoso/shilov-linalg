@@ -1,4 +1,4 @@
-/* The desk's texture: a transformed grid, drawn on #fx behind every page. The plane's own grid stays put across the
+/* The desk's texture: a transformed grid, drawn on #fx behind the home page (other pages hide it, and it stops drawing). The plane's own grid stays put across the
    page. In the empty lower-right corner, fading out before it reaches any text, the same grid after a matrix A acts
    on it, in azure, with A's columns Ae₁ (coral) and Ae₂ (azure) drawn from the origin. A eases slowly through a gentle
    shear, a small rotation with a stretch, two general maps and back to the identity, holding each. Below 960px wide,
@@ -86,7 +86,8 @@
     cx.fillStyle = ink(WHITE, 0.28); cx.fillText('det A = ' + (a * d - b * c).toFixed(2), W - 24, H - 22);
   }
 
-  function loop(ms) { raf = requestAnimationFrame(loop); if (ms - last < 33) return; last = ms; frame(ms / 1000); }
+  const app = document.getElementById('app'), shown = () => !app || !app.dataset.view || app.dataset.view === 'home';
+  function loop(ms) { raf = requestAnimationFrame(loop); if (ms - last < 33 || !shown()) return; last = ms; frame(ms / 1000); }
   function start() { if (!still && !raf && !document.hidden) raf = requestAnimationFrame(loop); }
   function stop() { cancelAnimationFrame(raf); raf = 0; }
   size(); frame(still ? 3 * (MOVE + HOLD) + MOVE : 0);
