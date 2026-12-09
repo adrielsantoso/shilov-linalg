@@ -2556,11 +2556,30 @@
     explain: `0·${bv('x')} is the zero vector, not ${bv('x')}: 0·${bv('x')} = ${ZV} was proved on its own. So the sum comes to ${ZV}, which is what makes (−1)·${bv('x')} the negative of ${bv('x')}.`
   });
   // A Boss: a strange way to multiply by numbers. Which axiom breaks, if any?
+  /* A strange multiplication: a pair, triple or set with + or · changed. s says what it is, c is the axiom that
+     fails (an index into the options: 0 = axiom 5 … 3 = axiom 8, 4 = none), and walk explains it in steps: what the
+     rule does, which axioms survive, then the failing one worked out, its left side against its right. */
   const STRANGE = [
-    { s: `pairs (${X(0)}, ${X(1)}) of real numbers, the usual +, and α·(${X(0)}, ${X(1)}) = (α${X(0)}, 0)`, c: 0, why: '1·(1, 1) = (1, 0), not (1, 1). The other axioms hold: both sides of each come out as (something, 0).' },
-    { s: `pairs (${X(0)}, ${X(1)}) of real numbers, the usual +, and α·(${X(0)}, ${X(1)}) = (α${X(0)}, ${X(1)})`, c: 2, why: '(1 + 1)·(0, 1) = (0, 1), but 1·(0, 1) + 1·(0, 1) = (0, 2).' },
-    { s: `pairs (${X(0)}, ${X(1)}) of real numbers, the usual +, and α·(${X(0)}, ${X(1)}) = (α²${X(0)}, α²${X(1)})`, c: 2, why: '(1 + 1)·(1, 0) = (4, 0), but 1·(1, 0) + 1·(1, 0) = (2, 0).' },
-    { s: `positive real numbers, with “sum” <i>x</i> ⊕ <i>y</i> = <i>xy</i> and α⊙<i>x</i> = <i>x</i><sup>α</sup>`, c: 4, why: 'Every axiom holds. Its zero vector is the number 1, the negative of <i>x</i> is 1/<i>x</i>, and the rules of powers give the rest: <i>x</i><sup>α+β</sup> = <i>x</i><sup>α</sup><i>x</i><sup>β</sup> is axiom 7, (<i>xy</i>)<sup>α</sup> = <i>x</i><sup>α</sup><i>y</i><sup>α</sup> is axiom 8.' }
+    { s: `pairs (${X(0)}, ${X(1)}) of real numbers, the usual +, and α·(${X(0)}, ${X(1)}) = (α${X(0)}, 0)`, c: 0, walk: [
+      `The rule scales ${X(0)} as usual, but throws ${X(1)} away: every product ends in 0.`,
+      `Axiom 5 asks that 1·${bv('x')} = ${bv('x')}. Take ${bv('x')} = (1,&nbsp;1): the rule gives 1·(1,&nbsp;1) = (1·1,&nbsp;0) = (1,&nbsp;0).`,
+      `(1,&nbsp;0) ≠ (1,&nbsp;1), so <b>axiom 5 fails</b>.`,
+      `Axioms 6, 7 and 8 still hold: on both sides of each, the first entries scale as usual and the second is 0.`] },
+    { s: `pairs (${X(0)}, ${X(1)}) of real numbers, the usual +, and α·(${X(0)}, ${X(1)}) = (α${X(0)}, ${X(1)})`, c: 2, walk: [
+      `The rule scales ${X(0)} as usual, but leaves ${X(1)} as it is.`,
+      `Axioms 5 and 6 hold: 1·(${X(0)},&nbsp;${X(1)}) = (${X(0)},&nbsp;${X(1)}), and α·(β·${bv('x')}) = (αβ${X(0)},&nbsp;${X(1)}) = (αβ)·${bv('x')}.`,
+      `Axiom 7 asks that (α + β)${bv('x')} = α${bv('x')} + β${bv('x')}. Take α = β = 1 and ${bv('x')} = (0,&nbsp;1). Left side: (1&nbsp;+&nbsp;1)·(0,&nbsp;1) = 2·(0,&nbsp;1) = (0,&nbsp;1), since ${X(1)} is left as it is.`,
+      `Right side: 1·(0,&nbsp;1) + 1·(0,&nbsp;1) = (0,&nbsp;1) + (0,&nbsp;1) = (0,&nbsp;2). The sides differ, so <b>axiom 7 fails</b>: scaling never touches ${X(1)}, but adding does.`] },
+    { s: `pairs (${X(0)}, ${X(1)}) of real numbers, the usual +, and α·(${X(0)}, ${X(1)}) = (α²${X(0)}, α²${X(1)})`, c: 2, walk: [
+      `The rule multiplies each entry by α² instead of α.`,
+      `Axioms 5, 6 and 8 hold: 1² = 1, α²β² = (αβ)², and α² spreads over a sum just as α does.`,
+      `Axiom 7 asks that (α + β)${bv('x')} = α${bv('x')} + β${bv('x')}. Take α = β = 1 and ${bv('x')} = (1,&nbsp;0). Left side: (1&nbsp;+&nbsp;1)·(1,&nbsp;0) = 2·(1,&nbsp;0) = (2²·1,&nbsp;0) = (4,&nbsp;0).`,
+      `Right side: 1·(1,&nbsp;0) + 1·(1,&nbsp;0) = (1,&nbsp;0) + (1,&nbsp;0) = (2,&nbsp;0). 4 ≠ 2, so <b>axiom 7 fails</b>, because (α + β)² ≠ α² + β².`] },
+    { s: `positive real numbers, with “sum” <i>x</i> ⊕ <i>y</i> = <i>xy</i> and α⊙<i>x</i> = <i>x</i><sup>α</sup>`, c: 4, walk: [
+      `Here “adding” means multiplying, and “scaling” by α means raising to the power α. Both give a positive number again.`,
+      `Axioms 1 to 4: <i>xy</i> = <i>yx</i>, and grouping doesn’t matter. The zero vector is the number 1, since <i>x</i> ⊕ 1 = <i>x</i>. The negative of <i>x</i> is 1/<i>x</i>, since <i>x</i> ⊕ 1/<i>x</i> = 1.`,
+      `Axioms 5 and 6: <i>x</i><sup>1</sup> = <i>x</i>, and (<i>x</i><sup>β</sup>)<sup>α</sup> = <i>x</i><sup>αβ</sup>.`,
+      `Axioms 7 and 8: <i>x</i><sup>α+β</sup> = <i>x</i><sup>α</sup><i>x</i><sup>β</sup>, and (<i>xy</i>)<sup>α</sup> = <i>x</i><sup>α</sup><i>y</i><sup>α</sup>. Every axiom holds, so <b>it is a linear space</b>.`] }
   ];
   kind({
     id: 'b21-strange', sec: '2.1', type: 'boss', name: 'A strange multiplication', levels: 1,
@@ -2571,7 +2590,7 @@
         options: [`Axiom 5: 1·${bv('x')} = ${bv('x')}`, `Axiom 6: α(β${bv('x')}) = (αβ)${bv('x')}`, `Axiom 7: (α + β)${bv('x')} = α${bv('x')} + β${bv('x')}`, `Axiom 8: α(${bv('x')} + ${bv('y')}) = α${bv('x')} + α${bv('y')}`, 'None: it is a linear space'],
         correct: v.c, data: { v },
         hint: 'Try each axiom on a simple vector, such as (1, 0) or (0, 1), with α = β = 1.',
-        walk: () => [{ html: v.why }]
+        walk: () => v.walk.map(html => ({ html }))
       }, seed);
     }
   });
