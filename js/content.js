@@ -2831,6 +2831,13 @@
   // =====================================================================
   const fv = j => `${bv('f')}<sub>${j + 1}</sub>`, ev = j => `${bv('e')}<sub>${j + 1}</sub>`;
   const xi = j => `ξ<sub>${j + 1}</sub>`, eta = j => `η<sub>${j + 1}</sub>`;
+  /* The basis vectors stood up as columns, each headed by its component, and x worked out row by row:
+     cols are the basis vectors, cs their components; row i adds up entry i of each. */
+  const colTable = (cols, cs) => {
+    const n = cols[0].length, x = lcV(cs, cols);
+    return `<div class="ct" style="--n:${cols.length}"><span></span>${cols.map((_, j) => `<span class="cth">${neg(cs[j])} × ${fv(j)}</span>`).join('')}<span class="cth ctxh">${bv('x')}</span>${
+      [...Array(n)].map((_, i) => `<span class="ctk">entry ${i + 1}</span>${cols.map(c => `<span class="ctc">${neg(c[i])}</span>`).join('')}<span class="ctx">${entryH(cs, cols, i)}</span>`).join('')}</div>`;
+  };
   kind({
     id: 'components', sec: '2.3', type: 'gen', name: 'Find the components', levels: 3,
     make(level, seed) {
@@ -3922,10 +3929,14 @@
     { sec: '2.3', title: 'Bases, components, dimension', pages: '38–42', cards: [
       { title: 'A basis', html: `A <b>basis</b> is a set of independent vectors whose combinations give every vector of the space.${show(`${ev(0)} = (1, 0, 0), ${ev(1)} = (0, 1, 0), ${ev(2)} = (0, 0, 1)`)}${rule(`This is the <b>standard basis</b> of <i>K</i><sub>3</sub>: (4, −1, 2) = 4${ev(0)} − ${ev(1)} + 2${ev(2)}.`)}` },
       { title: 'Components', html: `If ${bv('x')} = ${xi(0)}${fv(0)} + ⋯ + ξ<sub><i>n</i></sub>${bv('f')}<sub><i>n</i></sub>, the numbers ξ are the <b>components</b> of ${bv('x')} in the basis ${fv(0)}, …, ${bv('f')}<sub><i>n</i></sub>.${show(`${fv(0)} = (1, 1), ${fv(1)} = (1, −1): &nbsp;(5, 1) = 3${fv(0)} + 2${fv(1)}`)}${rule(`Each entry gives one equation: ${xi(0)} + ${xi(1)} = 5 and ${xi(0)} − ${xi(1)} = 1.`)}` },
+      { title: 'From components to the vector', html: `The components say how much of each basis vector to take. Stand the basis vectors up as columns: entry <i>i</i> of ${bv('x')} takes entry <i>i</i> from each.${colTable([[1, 1], [1, -1]], [3, 2])}${rule(`So ${bv('x')} = 3${fv(0)} + 2${fv(1)} = (5, 1). Finding components reads the same table backwards: each row is one equation in the ξ’s.`)}` },
       { title: 'Why it works: one set of components', html: `Two sets of components for one vector would differ by a combination giving ${ZV}:${show(`Σξ<sub><i>i</i></sub>${bv('f')}<sub><i>i</i></sub> = Ση<sub><i>i</i></sub>${bv('f')}<sub><i>i</i></sub> &nbsp;⇒&nbsp; Σ(ξ<sub><i>i</i></sub> − η<sub><i>i</i></sub>)${bv('f')}<sub><i>i</i></sub> = ${ZV}`)}${rule('A basis is independent, so every ξ<sub><i>i</i></sub> − η<sub><i>i</i></sub> is 0.')}` },
       { title: 'Dimension', html: `Every basis of a space has the same number of vectors: its <b>dimension</b>.${cases([
         ['<i>K</i><sub><i>n</i></sub>', `<i>n</i>: ${ev(0)}, …, ${bv('e')}<sub><i>n</i></sub>`],
         ['Degree ≤ 2', '3: 1, <i>x</i>, <i>x</i>²']])}In dimension <i>n</i>, any <i>n</i> + 1 vectors are dependent, so <i>n</i> independent vectors are a basis.${rule(`The combinations of ${xv(0)}, …, ${bv('x')}<sub><i>k</i></sub> are the space they <b>span</b>. Its dimension is the rank of the matrix with those rows.`)}` },
+      { title: 'Rows or columns?', html: `A vector is just its list of entries. Whether you write it across or down is only a layout, so pick the one that suits the question.${cases([
+        [`Find ${bv('x')}, or its components`, 'Basis vectors as <b>columns</b>: each row is one entry of the vector, one equation.'],
+        ['Dependent? Rank? Dimension of the span?', 'Vectors as <b>rows</b> of a matrix, as the puzzles here do. Columns work too: turning a matrix over its diagonal changes neither its determinant nor its rank.']])}` },
       { title: 'Changing the basis', html: `Write each new basis vector through the old ones, then match coefficients. With ${bv('x')} = 3${ev(0)} + 5${ev(1)}, ${fv(0)} = ${ev(0)} and ${fv(1)} = ${ev(0)} + ${ev(1)}:${show(`${eta(0)}${fv(0)} + ${eta(1)}${fv(1)} = (${eta(0)} + ${eta(1)})${ev(0)} + ${eta(1)}${ev(1)}`)}${show(`${eta(1)} = 5, &nbsp;${eta(0)} + 5 = 3 &nbsp;⇒&nbsp; ${eta(0)} = −2`)}${rule(`So ${bv('x')} = −2${fv(0)} + 5${fv(1)}.`)}` }
     ] },
     { sec: '2.4', title: 'Subspaces', pages: '42–49', cards: [

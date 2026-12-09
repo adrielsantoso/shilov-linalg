@@ -129,6 +129,12 @@ input.code:focus{border-color:var(--glow);outline:none}
 .ax .axf.both{grid-column:1/-1;justify-self:center;min-width:50%;justify-content:center}
 .ax .nw{white-space:nowrap}
 /* Testing a set (§2.1): one panel per rule, its rows and the rows made from them, each marked inside or outside. */
+.ct{display:grid;grid-template-columns:max-content repeat(var(--n),minmax(56px,max-content)) 1fr;gap:6px 10px;align-items:center;margin:14px 0}
+.ct .cth{font:600 13px var(--ui);color:var(--mute);text-align:center;white-space:nowrap}.ct .cth.ctxh{text-align:left;color:var(--ink)}
+.ct .ctk{font-size:13px;color:var(--mute)}
+.ct .ctc{font:18px var(--math);text-align:center;background:var(--desk);border:1px solid var(--line);border-radius:8px;padding:4px 0}
+.ct .ctx{font:17px var(--math);color:var(--ink);white-space:nowrap}
+@media (max-width:620px){.ct{gap:6px}.ct .ctk{font-size:12px}.ct .ctx{font-size:15px}}
 .st{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0 16px}
 .stp{display:grid;grid-template-columns:max-content 1fr max-content;align-items:center;gap:7px 12px;background:var(--desk);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
 .stp .sth{grid-column:1/-1;font:600 15px var(--ui);color:var(--ink);margin-bottom:2px}
@@ -609,7 +615,7 @@ body:has(#app[data-view]:not([data-view=home])) #fx{opacity:0}
 <canvas id="fx" aria-hidden="true"></canvas>
 <div id="app"><div class="boot" role="status" aria-label="Loading the puzzles"><div class="idm" aria-hidden="true"><b class="d"></b><b></b><b></b><b></b><b class="d d2"></b><b></b><b></b><b></b><b class="d d3"></b></div><p class="slow">Taking longer than usual. <a href="">Reload the page</a></p></div></div>
 <script src="js/core.js?v=108"></script>
-<script src="js/content.js?v=128"></script>
+<script src="js/content.js?v=129"></script>
 <script src="js/config.js?v=107"></script>
 <script src="js/cloud.js?v=109"></script>
 <script src="js/store.js?v=105"></script>
