@@ -455,36 +455,21 @@
   }
   /* ---------- Get the app: the game installed from the browser, in its own window, with music ----------
      The app is this website, kept by the browser as an app (manifest.webmanifest). Where the browser lets a page
-     ask (Chrome, Edge, Android), the button asks; elsewhere the page shows the steps for this device first. */
+     ask (Chrome, Edge, Android), the button asks; elsewhere one line says where browsers keep it. */
   let installAsk = null; // Chrome's beforeinstallprompt, kept for the Install button
   window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installAsk = e; if (view === 'app') render(); });
   window.addEventListener('appinstalled', () => { installAsk = null; if (view === 'app') render(); });
-  function device() {
-    const ua = navigator.userAgent || '';
-    if (/iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return 'ios';
-    if (/Android/.test(ua)) return 'android';
-    if (/Firefox\//.test(ua)) return 'firefox';
-    if (/Safari\//.test(ua) && !/Chrome|Chromium|Edg\//.test(ua)) return 'mac';
-    return 'desktop';
-  }
-  const STEPS = {
-    desktop: ['Chrome or Edge on a computer', ['Click the install icon at the right of the address bar.', 'Or open the <b>⋮</b> menu: <b>Cast, save and share › Install page as app</b>.']],
-    android: ['Android', ['Open Chrome’s <b>⋮</b> menu.', 'Tap <b>Add to Home screen</b>, then choose <b>Install</b>, the first option.']],
-    ios: ['iPhone and iPad', ['In Safari, tap <b>Share</b>.', 'Tap <b>Add to Home Screen</b>, then <b>Add</b>.']],
-    mac: ['Safari on a Mac', ['Open the <b>File</b> menu.', 'Choose <b>Add to Dock</b>.']],
-    firefox: ['Firefox', ['Firefox can’t install sites as apps on a computer.', 'Open this page in Chrome, Edge or Safari instead.']],
-  };
+  // Apple keeps an app added from Safari apart from Safari's own storage; Chrome and Edge share it with the app.
+  const apple = () => { const ua = navigator.userAgent || ''; return /iPhone|iPad|iPod/.test(ua) || (/Safari\//.test(ua) && !/Chrome|Chromium|Edg\/|Firefox\//.test(ua)); };
   function appHTML() {
     if (S.sound.app()) return `<div class="scroll"><div class="wrap narrow bk ga"><h1 class="pt">You’re in the app</h1>
       <p class="lead">Turn music on or off with the music notes in the top bar.</p></div></div>`;
-    const me = device(), steps = k => `<div class="card"><h2>${STEPS[k][0]}</h2><ol class="gast">${STEPS[k][1].map(t => `<li>${t}</li>`).join('')}</ol></div>`;
     return `<div class="scroll"><div class="wrap narrow bk ga"><h1 class="pt">Get the app</h1>
       <p class="lead">The game in its own window, with soft music between Lessons. It’s free.</p>
       <ul class="gawhy"><li><b>Music</b> plays only in the app</li><li><b>Opens</b> from your home screen or dock</li>${
-        // Apple keeps an app from Safari apart from Safari's own storage; Chrome and Edge share it.
-        me === 'ios' || me === 'mac' ? `<li><b>Progress</b>: ${cloud ? 'sign in inside the app to bring it along' : 'save a backup file here and load it in the app'}</li>` : '<li><b>Same progress</b> as in this browser</li>'}</ul>
-      ${installAsk ? `<div class="card"><h2>Install</h2><p class="note">This browser can install it in one step.</p><div class="btns"><button class="btn pri" data-act="install">Install the app</button></div></div>` : steps(me)}
-      <details class="gaall"><summary>Other devices</summary><div class="two">${Object.keys(STEPS).filter(k => k !== me).map(steps).join('')}</div></details>
+        apple() ? `<li><b>Progress</b>: ${cloud ? 'sign in inside the app to bring it along' : 'save a backup file here and load it in the app'}</li>` : '<li><b>Same progress</b> as in this browser</li>'}</ul>
+      ${installAsk ? `<div class="btns"><button class="btn pri" data-act="install">Install the app</button></div>`
+        : `<p class="gahow">Open your browser’s menu and choose <b>Install</b> or <b>Add to Home Screen</b>. <span>(Firefox on a computer can’t; use Chrome, Edge or Safari.)</span></p>`}
     </div></div>`;
   }
   function backupHTML() {
