@@ -332,7 +332,7 @@ h2{font:600 26px/1.15 var(--math);margin:0 0 8px}
 .prog .ok{background:var(--ok)}.prog .half{background:var(--warn)}.prog .no{background:var(--pen)}.prog .now{background:var(--ink)}
 .bar .r{font:600 17px var(--math);color:var(--pen2);min-width:44px;text-align:right}
 .stars{color:var(--ink);letter-spacing:1px;white-space:nowrap}
-button.r.stars{min-height:44px;padding:0 2px}
+button.r.stars{min-height:44px;padding:0 2px;transition:filter .15s}button.r.stars .caret{transition:color .15s}
 .sheet .skill{font-size:15px;color:var(--mute);margin:4px 0 8px}
 .sheet .skill b{color:var(--ink);font-weight:600}.sheet .skill .stars{color:var(--pen2);letter-spacing:1px;margin-left:4px}.sheet .skill .of{white-space:nowrap}
 .tag{font-size:14px;color:var(--mute);margin:6px 0 6px}
@@ -504,7 +504,8 @@ button.cell:hover{background:#0000000d}
   .lines button:not(.sel):hover,.pool button:hover{border-color:color-mix(in srgb,var(--ink) 30%,var(--line));box-shadow:0 0 12px color-mix(in srgb,var(--ink) 18%,transparent);text-shadow:0 0 8px color-mix(in srgb,var(--ink) 45%,transparent)}
   .opt.sel:hover,.lines button.sel:hover{box-shadow:0 0 18px color-mix(in srgb,var(--pen) 55%,transparent)}
   .placed button:hover{border-color:var(--ok);box-shadow:0 0 14px color-mix(in srgb,var(--ok) 40%,transparent)}
-  .bar .r:hover{text-decoration:underline}
+  /* The puzzle's stars and their arrow glow on hover, like the pill in the top bar, instead of an underline. */
+  button.r.stars:hover{filter:drop-shadow(0 0 8px color-mix(in srgb,var(--ink) 55%,transparent))}button.r.stars:hover .caret{color:var(--ink)}
 }
 @media (prefers-reduced-motion:reduce){.ring,.btn,.pill,.avbtn,.gbtn,.opt,.key,.x,.seg,.kstep,.lines button,.placed button,.pool button,.top .name,.node>button .ring,.node>button .ring:after,.node>button .t,.node>button .st{transition:none}}
 @media (max-width:380px){body{font-size:16px}.prompt .big,.big{font-size:23px}.key{height:42px}}
