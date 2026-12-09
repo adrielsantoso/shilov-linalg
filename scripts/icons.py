@@ -1,9 +1,9 @@
-# Draws the app icons in assets/icons/ from the logo in favicon.svg: a 3x3 board with its diagonal lit, the
-# diagonal a brighter coral than the page's so it reads at icon size. Needs Pillow. Run: python3 scripts/icons.py assets/icons
+# Draws the app icons in assets/icons/ from the logo in favicon.svg: a 3x3 board with its diagonal lit, in the
+# same colours as the logo in the top bar. Needs Pillow. Run: python3 scripts/icons.py assets/icons
 from PIL import Image, ImageDraw
 import sys
 out = sys.argv[1]
-BG, ON, OFF = (12, 20, 36), (255, 140, 112), (38, 53, 79)
+BG, ON, OFF = (12, 20, 36), (253, 97, 75), (38, 53, 79)
 def icon(size, round_bg, scale):
     k = 4; S = size * k
     im = Image.new('RGBA', (S, S), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
