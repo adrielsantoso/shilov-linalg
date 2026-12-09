@@ -91,6 +91,7 @@ The sounds in `assets/audio/` each keep the licence of their source:
 |---|---|
 | `boss.mp3` | [RPG Sword Attack Combo 12](https://pixabay.com/sound-effects/film-special-effects-rpg-sword-attack-combo-12-388934/) by freesound_gamestudio via Pixabay |
 | `correct.mp3` | [Correct](https://pixabay.com/sound-effects/technology-correct-472358/) by DRAGON-STUDIO via Pixabay |
+| `music.mp3` | [Background Piano Loop](https://pixabay.com/music/small-drama-background-piano-loop-589657/) by leberch via Pixabay, re-encoded at 96 kbps |
 | `lesson_complete.mp3` | [Level Complete](https://pixabay.com/sound-effects/film-special-effects-level-complete-143022/) by Universfield via Pixabay |
 | `wrong.mp3` | [Error Notification 08](https://pixabay.com/sound-effects/film-special-effects-error-notification-08-206492/) by Universfield via Pixabay |
 

@@ -5,7 +5,11 @@
    The files are fetched once and decoded into memory, and played through Web Audio. An <audio> element left alone
    for minutes (a long Boss puzzle, say) can drop its buffered data and take seconds to load it again; a decoded
    buffer starts at once. Every tap or key also wakes the audio context, so it is running before the sound is due.
-   Where Web Audio is missing, or a file hasn't decoded yet, the <audio> element plays it instead. */
+   Where Web Audio is missing, or a file hasn't decoded yet, the <audio> element plays it instead.
+   Music: a soft piano loop (assets/audio/music.mp3) plays quietly on the pages between runs, and fades out while
+   the player reads a Lesson's cards or solves a puzzle (js/ui.js says which page is showing). It streams from an
+   <audio> element, routed through Web Audio for its volume, which phones otherwise ignore. Browsers let it start only
+   after the first tap or key, it pauses while the tab is hidden, and the speaker button turns it off with the rest. */
 (function () {
   'use strict';
   const S = window.Shilov || (window.Shilov = {});
@@ -18,7 +22,40 @@
   const AC = window.AudioContext || window.webkitAudioContext;
   let ctx = null; try { ctx = AC ? new AC() : null; } catch (e) { ctx = null; }
   const wake = () => { if (ctx && ctx.state !== 'running' && ctx.resume) ctx.resume().catch(() => {}); };
-  ['pointerdown', 'keydown', 'touchstart'].forEach(t => window.addEventListener(t, wake, { capture: true, passive: true }));
+  ['pointerdown', 'keydown', 'touchstart'].forEach(t => window.addEventListener(t, () => { wake(); if (wantMusic && musicEl && musicEl.paused) musicApply(); }, { capture: true, passive: true }));
+
+  const MUSIC = 'assets/audio/music.mp3', MUSIC_VOL = 0.14, FADE_IN = 2, FADE_OUT = 0.7;
+  let musicEl = null, musicGain = null, wantMusic = false, musicStop = 0;
+  function musicSetup() {
+    if (musicEl || typeof Audio !== 'function') return;
+    musicEl = new Audio(MUSIC); musicEl.loop = true; musicEl.preload = 'auto';
+    if (ctx) {
+      try { const src = ctx.createMediaElementSource(musicEl); musicGain = ctx.createGain(); musicGain.gain.value = 0; src.connect(musicGain); musicGain.connect(ctx.destination); }
+      catch (e) { musicGain = null; }
+    }
+    if (!musicGain) musicEl.volume = MUSIC_VOL;
+  }
+  function musicFade(to, secs) {
+    if (!musicGain) return;
+    const g = musicGain.gain, t = ctx.currentTime;
+    g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(to, t + secs);
+  }
+  function musicApply() {
+    const play = on && wantMusic && !document.hidden;
+    if (!play && !musicEl) return;
+    musicSetup();
+    if (!musicEl) return;
+    clearTimeout(musicStop);
+    if (play) {
+      wake();
+      const p = musicEl.play(); if (p && p.catch) p.catch(() => {}); // refused before the first tap: the next one starts it
+      musicFade(MUSIC_VOL, FADE_IN);
+    } else {
+      musicFade(0, FADE_OUT);
+      musicStop = setTimeout(() => { if (!(on && wantMusic && !document.hidden)) musicEl.pause(); }, musicGain ? FADE_OUT * 1000 + 50 : 0);
+    }
+  }
+  document.addEventListener('visibilitychange', () => { try { musicApply(); } catch (e) { /* never worth an error */ } });
 
   const buffers = {}, cache = {};
   function audio(name) {
@@ -70,7 +107,14 @@
     toggle() {
       on = !on;
       try { if (store) store.setItem(KEY, on ? 'on' : 'off'); } catch (e) { /* the choice lasts this visit only */ }
+      try { musicApply(); } catch (e) { /* never worth an error */ }
       return on;
+    },
+    // Told by js/ui.js on every render: true on the pages between runs, false on a Lesson's cards and in a puzzle.
+    music(want) {
+      if (want === wantMusic) return;
+      wantMusic = want;
+      try { musicApply(); } catch (e) { /* never worth an error */ }
     },
     play(name) {
       if (!on) return;

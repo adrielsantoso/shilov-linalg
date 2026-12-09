@@ -146,11 +146,11 @@
         <button role="menuitem" data-act="backup">Backup</button>
         <button role="menuitem" data-act="signout">Sign out</button></div>` : ''}`;
   }
-  // The speaker in the top bar: sound effects on or off (js/sound.js), kept in this browser.
+  // The speaker in the top bar: sound effects and music on or off (js/sound.js), kept in this browser.
   const SPK = '<path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor"/>';
   function soundHTML() {
     const on = S.sound.on();
-    return `<button class="snd" data-act="sound" aria-pressed="${on}" aria-label="Sound effects" title="${on ? 'Sound on' : 'Sound off'}"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">${SPK}${on
+    return `<button class="snd" data-act="sound" aria-pressed="${on}" aria-label="Sound effects and music" title="${on ? 'Sound on' : 'Sound off'}"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">${SPK}${on
       ? '<path d="M15.5 8.5a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>'
       : '<path d="M16 9l6 6M22 9l-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>'}</svg></button>`;
   }
@@ -946,6 +946,7 @@
   function render() {
     if (view === 'account' && !(cloud && cloud.user)) view = 'home';
     const inRun = view === 'puzzle' || view === 'intro';
+    S.sound.music(!inRun); // soft music between runs, none while reading cards or solving
     const body = { home: homeHTML, chapter: chapterHTML, backup: backupHTML, account: accountHTML, intro: introHTML, puzzle: puzzleHTML }[view] || summaryHTML;
     app.className = inRun ? 'inrun' : 'page'; app.dataset.view = view; // the desk's moving grid (js/fx.js) shows on home only
     app.innerHTML = (inRun ? '' : topHTML()) + body();
