@@ -1238,6 +1238,9 @@
   document.addEventListener('pointerout', e => { if (!e.relatedTarget) tipOff(); });
   ['pointerdown', 'keydown', 'scroll'].forEach(t => document.addEventListener(t, tipOff, true));
 
+  // Another tab turned sound off or on (js/sound.js): redraw the speaker here to match.
+  window.addEventListener('shilov-sound', () => { const b = document.querySelector('.snd'); if (b) b.outerHTML = soundHTML(); });
+
   // ---------- start ----------
   function start(hot) {
     store.load(hot);

@@ -77,6 +77,16 @@
     }
   }
   document.addEventListener('visibilitychange', () => { try { musicApply(); } catch (e) { /* never worth an error */ } });
+  /* The speaker's choice holds in every open tab of the game: when another tab turns sound off or on, this one
+     follows at once, and tells js/ui.js to redraw its speaker. */
+  window.addEventListener('storage', e => {
+    if (e.key !== KEY) return;
+    const now = e.newValue !== 'off';
+    if (now === on) return;
+    on = now;
+    try { musicApply(); } catch (err) { /* never worth an error */ }
+    try { window.dispatchEvent(new Event('shilov-sound')); } catch (err) { /* the speaker redraws on the next render */ }
+  });
 
   const buffers = {}, cache = {};
   function audio(name) {
