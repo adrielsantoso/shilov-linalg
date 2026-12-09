@@ -111,7 +111,6 @@
   // ---------- the saved state ----------
   const COMEBACK = [1, 3, 7]; // days until a failed Puzzle returns, by how many clean returns it has had
   const NEED = 2;             // clean solves in a row at a Generated puzzle's level to earn its star
-  const REVIEW_AFTER = 7;     // days before a mastered skill from an earlier section comes back in a Lesson
   function freshState(now = Date.now()) {
     return {
       v: 3, created: now, savedAt: now, lastDay: dayKey(),
@@ -208,31 +207,31 @@
   }
 
   /* ---------- planning a run ----------
-     A Lesson run: due mistakes first (up to 2), then Generated (G), Concept (C) and Proof (P) slots, ending on a Boss (B).
-     A Review run (a Unit or Chapter review on the path): up to 3 due mistakes, then slots spread over the sections it covers.
+     A Lesson run: due mistakes from its own section first (up to 2), then Generated (G), Concept (C) and Proof (P)
+     slots, ending on a Boss (B), all from that section. A Review run (a Unit or Chapter review on the path): up to 3 due
+     mistakes from the sections it covers, then slots spread over those sections. So a Lesson never shows another
+     Lesson's puzzles and a Unit review never shows another unit's; only a Chapter review, which covers the whole
+     chapter, mixes its Lessons. Practice and the Mistakes queue draw more widely, as their buttons say.
+     secs: the sections a run's mistakes may come from (a Lesson's own, or a review's covers).
      Slots are filled one at a time, so each pick sees the newest stars. */
   const LESSON_SLOTS = ['G', 'G', 'C', 'G', 'G', 'P', 'G', 'G', 'B'];
   const PRACTICE_SLOTS = ['G', 'G', 'C', 'G', 'G', 'P', 'G', 'G', 'C', 'G'];
   const REVIEW_SLOTS = ['G', 'G', 'C', 'G', 'G', 'P', 'G', 'G', 'G', 'B'];
-  function planRun(state, mode, sec, today = dayKey()) {
+  function planRun(state, mode, sec, today = dayKey(), secs = sec ? [sec] : []) {
     const slots = [];
     if (mode === 'mistakes') {
       for (const m of dueMistakes(state, today).slice(0, 10)) slots.push({ mistake: m.id });
       return { mode, sec, slots };
     }
-    for (const m of dueMistakes(state, today).slice(0, mode === 'review' ? 3 : 2)) slots.push({ mistake: m.id });
+    const mine = m => mode === 'practice' || secs.includes((S.byId && S.byId[m.kindId] || {}).sec);
+    for (const m of dueMistakes(state, today).filter(mine).slice(0, mode === 'review' ? 3 : 2)) slots.push({ mistake: m.id });
     if (mode === 'review') { for (const t of REVIEW_SLOTS) slots.push({ type: t, review: true }); return { mode, sec, slots }; }
     for (const t of (mode === 'lesson' ? LESSON_SLOTS : PRACTICE_SLOTS)) slots.push({ type: t });
     return { mode, sec, slots };
   }
-  // §a comes before §b in the book: compared part by part as numbers, so 1.9 < 1.10 < 2.1.
-  function secBefore(a, b) {
-    const p = String(a).split('.').map(Number), q = String(b).split('.').map(Number);
-    for (let i = 0; i < Math.max(p.length, q.length); i++) if ((p[i] || 0) !== (q[i] || 0)) return (p[i] || 0) < (q[i] || 0);
-    return false;
-  }
-  // kinds: every kind object; open: sections the player has reached; last: the kind ids already used in this run.
-  function fillSlot(state, slot, kinds, sec, open, last, seed, now = Date.now()) {
+  /* kinds: every kind object; sec: the Lesson's section, which every pick then comes from; open: with no sec (Practice),
+     the sections to draw from; last: the kind ids already used in this run. */
+  function fillSlot(state, slot, kinds, sec, open, last, seed) {
     const t = tools(seed);
     if (slot.mistake) {
       const m = state.mistakes.find(x => x.id === slot.mistake);
@@ -248,11 +247,10 @@
       const pct = s => mastery(state, kinds.filter(k => k.sec === s)).pct;
       const secs = t.shuffle(open.filter(s => kinds.some(k => k.sec === s && k.type === want)))
         .sort((p, q) => used(p) - used(q) || pct(p) - pct(q));
-      if (secs.length) return fillSlot(state, { type: slot.type }, kinds, secs[0], [secs[0]], last, seed, now);
+      if (secs.length) return fillSlot(state, { type: slot.type }, kinds, secs[0], [secs[0]], last, seed);
       slot = { type: 'G' };
     }
-    // Earlier means before this section in the book (§1.2 before §1.10), so a Lesson played again never reaches ahead.
-    const inSec = k => k.sec === sec, earlier = k => !!sec && open.includes(k.sec) && secBefore(k.sec, sec);
+    const inSec = k => (sec ? k.sec === sec : open.includes(k.sec));
     const fresh = k => !last.includes(k.id);
     const pickLeastPlayed = list => list.slice().sort((a, b) => (state.solved[a.id] || 0) - (state.solved[b.id] || 0) || (state.seen[a.id] || 0) - (state.seen[b.id] || 0))[0];
     if (slot.type === 'B') {
@@ -264,25 +262,17 @@
     }
     if (slot.type === 'C' || slot.type === 'P') {
       const want = slot.type === 'C' ? 'concept' : 'proof';
-      const pool = kinds.filter(k => k.type === want && fresh(k) && (sec ? inSec(k) || earlier(k) : open.includes(k.sec)));
-      const here = pool.filter(k => sec ? inSec(k) : true);
-      const unsolvedHere = here.filter(k => !mastered(state, k));
-      const k = unsolvedHere.length ? pickLeastPlayed(unsolvedHere) : pickLeastPlayed(pool);
+      const pool = kinds.filter(k => k.type === want && fresh(k) && inSec(k));
+      const unsolved = pool.filter(k => !mastered(state, k));
+      const k = pickLeastPlayed(unsolved.length ? unsolved : pool);
       if (k) return { kindId: k.id, level: 0, seed: t.int(1, 2147483646) };
     }
-    const gens = kinds.filter(k => k.type === 'gen' && (sec ? inSec(k) || earlier(k) : open.includes(k.sec)));
-    let here = gens.filter(k => (sec ? inSec(k) : true) && fresh(k));
+    const gens = kinds.filter(k => k.type === 'gen' && inSec(k));
+    let here = gens.filter(fresh);
     const growing = here.filter(k => !mastered(state, k));
     if (growing.length && t.r() < 0.8) here = growing; // mostly the skills still earning stars
-    /* A review slot goes back to an earlier section: at most one Puzzle per earlier section in a run, chosen from
-       the skills still earning stars and the mastered ones not seen for REVIEW_AFTER days, least recently seen first. */
-    const reviewed = new Set(last.map(id => kinds.find(k => k.id === id)).filter(k => k && sec && earlier(k)).map(k => k.sec));
-    const due = k => !mastered(state, k) || now - (state.seen[k.id] || 0) > REVIEW_AFTER * 864e5;
-    const before = sec ? t.shuffle(gens.filter(k => earlier(k) && fresh(k) && !reviewed.has(k.sec) && due(k))) // shuffled so ties fall at random
-      .sort((a, b) => mastered(state, a) - mastered(state, b) || (state.seen[a.id] || 0) - (state.seen[b.id] || 0)) : [];
-    const own = gens.filter(k => (sec ? inSec(k) : true));
-    // Out of fresh kinds in this section: a due review if there is one, else this section's kinds again with new numbers.
-    let list = (before.length && t.r() < 0.3) ? before.slice(0, 3) : here.length ? here : before.length ? before.slice(0, 3) : own.length ? own : gens;
+    // Out of fresh kinds: this section's kinds again, with new numbers.
+    const list = here.length ? here : gens;
     const k = t.pick(list.filter(x => x.id !== last[last.length - 1]).length ? list.filter(x => x.id !== last[last.length - 1]) : list);
     return { kindId: k.id, level: chooseLevel(state, k), seed: t.int(1, 2147483646) };
   }

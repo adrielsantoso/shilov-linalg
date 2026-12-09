@@ -378,35 +378,39 @@ test('§1.1 division with the conjugate: the answer times the divisor gives the 
   }
 });
 
-test('a Lesson reviews each earlier section at most once, and skips mastered skills seen this week', () => {
-  const secs = ['1.1', '1.2', '1.3', '1.4'], now = Date.UTC(2026, 11, 7);
+// A due mistake in every built section, so any leak from another section would show up.
+function everyMistakeDue() {
   const st = S.freshState();
-  for (const id of ['cx-mul', 'q2-mul', 'field-or-not']) { st.skills[id] = { stars: S.byId[id].levels, run: 0 }; st.seen[id] = now - 864e5; }
-  for (let r = 0; r < 500; r++) {
-    const run = S.planRun(st, 'lesson', '1.4'), used = [];
-    run.slots.forEach((slot, i) => used.push(S.fillSlot(st, slot, S.KINDS, '1.4', secs, used, r * 50 + i + 1, now).kindId));
-    const gens = used.map(id => S.byId[id]).filter(k => k.type === 'gen' && k.sec !== '1.4');
-    for (const sec of ['1.1', '1.2', '1.3']) assert.ok(gens.filter(k => k.sec === sec).length <= 1, `run ${r} reviewed §${sec} twice`);
-    assert.ok(!gens.some(k => ['cx-mul', 'q2-mul', 'field-or-not'].includes(k.id)), `run ${r} reviewed a mastered skill seen yesterday`);
+  for (const k of S.KINDS.filter(k => k.type === 'gen')) st.mistakes.push({ id: k.id + '-7', kindId: k.id, level: 0, seed: 7, step: 0, due: '2026-01-01' });
+  return st;
+}
+
+test('a Lesson draws only on its own section, mistakes included, even played again with everything mastered', () => {
+  const st = everyMistakeDue(), secs = S.chapterSecs(1).concat(S.chapterSecs(2));
+  for (const k of S.KINDS) { st.skills[k.id] = { stars: k.levels, run: 0 }; st.seen[k.id] = 0; st.solved[k.id] = 5; }
+  for (const sec of ['1.1', '1.4', '1.9', '2.1']) for (let r = 0; r < 200; r++) {
+    const run = S.planRun(st, 'lesson', sec, '2026-12-09'), used = [];
+    assert.ok(run.slots.some(x => x.mistake), `§${sec} run ${r} took none of its own mistakes`);
+    run.slots.forEach((slot, i) => {
+      const k = S.byId[S.fillSlot(st, slot, S.KINDS, sec, secs, used, r * 50 + i + 1).kindId];
+      assert.equal(k.sec, sec, `§${sec} run ${r}, slot ${i}: ${k.id} is from §${k.sec}`);
+      used.push(k.id);
+    });
   }
 });
 
-test('a Lesson played again draws only on its own and earlier sections, never later ones', () => {
-  const secs = S.chapterSecs(1), now = Date.UTC(2026, 11, 9);
-  const st = S.freshState();
-  // Every Chapter 1 skill mastered and seen long ago, so every section is due for review and every fallback is open.
-  for (const k of S.KINDS.filter(k => secs.includes(k.sec))) { st.skills[k.id] = { stars: S.byId[k.id].levels, run: 0 }; st.seen[k.id] = now - 30 * 864e5; st.solved[k.id] = 5; }
-  for (const sec of ['1.1', '1.2', '1.4']) {
-    const allowed = secs.slice(0, secs.indexOf(sec) + 1);
-    for (let r = 0; r < 300; r++) {
-      const run = S.planRun(st, 'lesson', sec, '2026-12-09'), used = [];
-      run.slots.forEach((slot, i) => {
-        const k = S.byId[S.fillSlot(st, slot, S.KINDS, sec, secs, used, r * 50 + i + 1, now).kindId];
-        assert.ok(allowed.includes(k.sec), `§${sec} run ${r}, slot ${i}: ${k.id} is from later §${k.sec}`);
-        used.push(k.id);
-      });
-    }
+test('a Unit review keeps to its own unit, mistakes included; a Chapter review mixes the whole chapter', () => {
+  const st = everyMistakeDue();
+  for (const r of S.REVIEWS) for (let s = 0; s < 50; s++) {
+    const run = S.planRun(st, 'review', null, '2026-12-09', r.covers), used = [];
+    run.slots.forEach((slot, i) => {
+      const k = S.byId[S.fillSlot(st, slot, S.KINDS, null, r.covers, used, s * 31 + i + 1).kindId];
+      assert.ok(r.covers.includes(k.sec), `${r.id}: slot ${i} used ${k.id} from §${k.sec}`);
+      used.push(k.id);
+    });
   }
+  const whole = S.REVIEWS.find(r => r.type === 'chapter' && r.ch === 1);
+  if (whole) assert.deepEqual(whole.covers, S.chapterSecs(1));
 });
 
 const sub = (M, rs, cs) => rs.map(r => cs.map(c => M[r][c]));

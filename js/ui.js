@@ -501,7 +501,7 @@
   // where: what its address names (js/route.js); id tells its history steps from another run's.
   const runId = () => Date.now().toString(36) + '.' + ++runs;
   function startRun(mode, sec, review, how) {
-    run = S.planRun(store.state, mode, sec);
+    run = S.planRun(store.state, mode, sec, undefined, review ? review.covers : undefined);
     if (!run.slots.length) { run = null; return; }
     run.ch = review ? review.ch : sec ? S.chapterOf(sec) : chap; // Practice draws from the chapter it was started in
     if (review) Object.assign(run, { review: review.id, covers: review.covers.filter(x => BUILT_SECS.includes(x)) });
