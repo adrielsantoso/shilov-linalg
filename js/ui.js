@@ -139,7 +139,7 @@
     if (!cloud.user) return `<button class="gbtn" data-act="signin" aria-label="Continue with Google">${G}<span class="long">Continue with Google</span><span class="short">Sign in</span></button>`;
     const nm = cloud.name(), st = notice ? 'note' : cloud.status === 'saving' ? 'saving' : cloud.status === 'error' ? 'err' : cloud.status === 'newer' ? 'newer' : 'ok';
     const sync = notice || { saving: 'Saving…', err: 'Offline. Progress is safe in this browser and saves when you’re back.', newer: 'A newer version saved to your account. Reload the page to update.', ok: 'Progress saved to your account', note: '' }[st];
-    return `<button class="avbtn" data-act="menu" aria-haspopup="menu" aria-expanded="${menu}" aria-label="Profile, ${esc(nm)}"><span class="av" data-bg="${tier()}">${esc(initials(nm))}</span><span class="nm">${esc(nm.split(' ')[0])}</span>${CARET}</button>
+    return `<button class="avbtn" data-act="menu" aria-haspopup="menu" aria-expanded="${menu}" aria-label="Profile, ${esc(nm)}" title="Profile"><span class="av" data-bg="${tier()}">${esc(initials(nm))}</span><span class="nm">${esc(nm.split(' ')[0])}</span>${CARET}</button>
       ${menu ? `<div class="menu" role="menu"><div class="who"><span class="av" data-bg="${tier()}">${esc(initials(nm))}</span><span><b>${esc(nm)}</b><small>${esc(cloud.email())}</small></span></div>
         <p class="sync ${st === 'newer' ? 'err' : st}">${esc(sync)}</p><hr>
         <button role="menuitem" data-act="account">Account and security</button>
@@ -157,9 +157,9 @@
   function topHTML() {
     const crumb = { chapter: 'Chapter ' + chap, backup: 'Backup', account: 'Account' }[view], p = prestige();
     return `<header class="top"><div class="topin"><div class="tside">
-      <button class="brand" data-act="home" aria-label="Home"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.6" class="on"/><rect x="12.5" y="4" width="7" height="7" rx="1.6"/><rect x="21" y="4" width="7" height="7" rx="1.6"/><rect x="4" y="12.5" width="7" height="7" rx="1.6"/><rect x="12.5" y="12.5" width="7" height="7" rx="1.6" class="on"/><rect x="21" y="12.5" width="7" height="7" rx="1.6"/><rect x="4" y="21" width="7" height="7" rx="1.6"/><rect x="12.5" y="21" width="7" height="7" rx="1.6"/><rect x="21" y="21" width="7" height="7" rx="1.6" class="on"/></svg></button>
-      ${crumb ? `<span class="crumb" aria-hidden="true">›</span><span class="crumb">${crumb}</span>` : ''}</div><button class="name" data-act="home" aria-label="Shilov Puzzles, home">Shilov Puzzles</button><div class="tside end">
-      ${soundHTML()}<button class="pill" data-act="stars" aria-haspopup="dialog" aria-label="${p.got} stars, ${p.now.name} prestige. How stars work"><b data-tier="${p.now.id}"><i>★</i>${p.got}</b><span>${p.now.name}</span>${CARET}</button>
+      <button class="brand" data-act="home" aria-label="Home" title="Home"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.6" class="on"/><rect x="12.5" y="4" width="7" height="7" rx="1.6"/><rect x="21" y="4" width="7" height="7" rx="1.6"/><rect x="4" y="12.5" width="7" height="7" rx="1.6"/><rect x="12.5" y="12.5" width="7" height="7" rx="1.6" class="on"/><rect x="21" y="12.5" width="7" height="7" rx="1.6"/><rect x="4" y="21" width="7" height="7" rx="1.6"/><rect x="12.5" y="21" width="7" height="7" rx="1.6"/><rect x="21" y="21" width="7" height="7" rx="1.6" class="on"/></svg></button>
+      ${crumb ? `<span class="crumb" aria-hidden="true">›</span><span class="crumb">${crumb}</span>` : ''}</div><button class="name" data-act="home" aria-label="Shilov Puzzles, home" title="Home">Shilov Puzzles</button><div class="tside end">
+      ${soundHTML()}<button class="pill" data-act="stars" aria-haspopup="dialog" aria-label="${p.got} stars, ${p.now.name} prestige. How stars work" title="How stars work"><b data-tier="${p.now.id}"><i>★</i>${p.got}</b><span>${p.now.name}</span>${CARET}</button>
       <div class="me" id="me">${meHTML()}</div></div></div></header>${warnHTML()}`;
   }
   // Two-step sign-in, at the door: Google said yes; now the code from the authenticator app.
@@ -619,7 +619,7 @@
     const prog = run.slots.map((_, i) => `<span class="${i < run.results.length ? ({ 1: 'ok', 0.5: 'half', 0: 'no' }[run.results[i]] || 'no') : i === run.i ? 'now' : ''}"></span>`).join('');
     const board = inst.input.type === 'rooks' ? '' : boardHTML(inst.board, { tap: scratch, marks });
     const back = run.peek ? '' : run.prev ? '<button class="x prevq" data-act="peek" aria-label="See the last puzzle again" title="See the last puzzle again">‹</button>' : '';
-    return `<div class="bar"><button class="x" data-act="up" aria-label="Leave" title="Leave">✕</button>${back}<div class="prog">${prog}</div><button class="r stars" data-act="stars" aria-haspopup="dialog" aria-label="${S.stars(store.state, cur.kind)} of ${cur.kind.levels} stars. How stars work"><span data-tier="${tier()}">${starRow(cur.kind)}</span>${CARET}</button></div>
+    return `<div class="bar"><button class="x" data-act="up" aria-label="Leave" title="Leave">✕</button>${back}<div class="prog">${prog}</div><button class="r stars" data-act="stars" aria-haspopup="dialog" aria-label="${S.stars(store.state, cur.kind)} of ${cur.kind.levels} stars. How stars work" title="How stars work"><span data-tier="${tier()}">${starRow(cur.kind)}</span>${CARET}</button></div>
       <div class="stage"><div class="scroll"><div class="q"><div class="tag">${tagHTML()}</div><div class="prompt">${inst.prompt}</div>
       ${cur.hinted ? `<div class="hintbox">${inst.hint}</div>` : ''}${board}${scratch ? '<p class="note scratch">Optional: tap entries to circle them as you work. Circles are never checked.</p>' : ''}${widgetHTML()}</div></div>
       ${dockHTML()}</div>${leaving ? leaveHTML() : sheet ? sheetHTML() : ''}`;
