@@ -172,7 +172,22 @@
         if (main && main.id === factorId) throw new Error('The main app stays.');
         const { error } = await client.auth.mfa.unenroll({ factorId }); if (error) throw error;
       },
-      async signOutOthers() { const { error } = await client.auth.signOut({ scope: 'others' }); if (error) throw error; }
+      async signOutOthers() { const { error } = await client.auth.signOut({ scope: 'others' }); if (error) throw error; },
+      /* Signed out from another device ("Sign out on other devices"): Supabase here only finds out when its token
+         next renews, up to an hour later, and until then the game looks signed in. Asking the account's server
+         finds out at once. When the server no longer knows this session, it is signed out here; the progress stays
+         on this device and joins the account again at the next sign-in. Resolves true when that happened.
+         Offline, or with the server unsure, nothing changes. */
+      async recheck() {
+        if (!user || gate || !client.auth.getUser) return false;
+        let err;
+        try { err = (await client.auth.getUser()).error; } catch (e) { return false; }
+        if (!user) return true; // supabase-js, told the session is gone, signed out itself (SIGNED_OUT, above)
+        if (!err || !(err.name === 'AuthSessionMissingError' || err.code === 'session_not_found' || err.status === 401 || err.status === 403)) return false;
+        try { await client.auth.signOut({ scope: 'local' }); } catch (e) { /* signed out here below all the same */ }
+        if (user) { user = null; gate = null; status = 'out'; changed(); }
+        return true;
+      }
     };
   }
 

@@ -103,6 +103,17 @@
     js.onerror = () => { notice = 'Sign-in is unavailable right now. Progress still saves in this browser.'; started(); paintWhere(); };
     document.head.appendChild(js);
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && cloud && cloud.user) cloud.flush(); });
+    /* Signed out on another device: this one checks when the game comes back into view, and every few minutes
+       while it is on screen, so it doesn't stay signed in for up to an hour (cloud.js, recheck). */
+    let rechecked = 0;
+    const recheck = () => {
+      if (document.hidden || !cloud || !cloud.user || Date.now() - rechecked < 10000) return;
+      rechecked = Date.now();
+      cloud.recheck().then(out => { if (out) { menu = false; paintWhere(); } }, () => {}); // the sign-in button comes back
+    };
+    document.addEventListener('visibilitychange', recheck);
+    window.addEventListener('focus', recheck);
+    setInterval(recheck, 5 * 60000);
   }
   const signedIn = () => where === 'account' || !!(cloud && cloud.user);
   /* A lasting bar when progress made here isn't being kept: a newer version's save in the account or in this
@@ -1065,7 +1076,7 @@
       return;
     }
     if (act === 'others') {
-      cloud.signOutOthers().then(() => { acct.msg = 'Done: every other device is signed out.'; render(); }, () => { acct.msg = 'Couldn’t reach your account. Try again when you’re online.'; render(); });
+      cloud.signOutOthers().then(() => { acct.msg = 'Done. Every other device is signed out: one with the game open finds out within a few minutes, or as soon as it comes back to the game.'; render(); }, () => { acct.msg = 'Couldn’t reach your account. Try again when you’re online.'; render(); });
       return;
     }
     if (act === 'stars') { starHelp = true; render(); return popOpened(); }

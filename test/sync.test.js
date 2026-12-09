@@ -60,7 +60,16 @@ function fakeClient(acct) {
     auth: {
       onAuthStateChange(f) { listeners.push(f); },
       signInWithOAuth() {},
-      async signOut() { listeners.forEach(f => f('SIGNED_OUT', null)); return { error: null }; }
+      async signOut() { listeners.forEach(f => f('SIGNED_OUT', null)); return { error: null }; },
+      // The server's word on this session: revoked by "Sign out on other devices", or unreachable.
+      async getUser() {
+        if (net.offline) throw new Error('offline');
+        if (!acct.revoked) return { data: {}, error: null };
+        // As supabase-js 2.120 does: the server's session_not_found becomes "session missing", and it signs out itself.
+        if (acct.revoked === 'quiet') return { data: { user: null }, error: { status: 403, code: 'session_not_found' } };
+        listeners.forEach(f => f('SIGNED_OUT', null));
+        return { data: { user: null }, error: { name: 'AuthSessionMissingError', status: 400 } };
+      }
     },
     from() {
       return {
@@ -291,4 +300,31 @@ test('the page is told when sign-in has started, whether or not anyone is signed
     assert.ok(told > 0, 'and the page hears it');
     await settle();
   }
+});
+
+test('a device signed out from another one notices when it checks, and keeps its progress', async () => {
+  const acct = fakeAccount();
+  const d = device(acct, play(S.freshState(), ['det2']));
+  d.signIn('u1'); await settle();
+  assert.equal(await d.cloud.recheck(), false, 'still signed in: nothing changes');
+  assert.ok(d.cloud.user);
+
+  acct.net.offline = true; acct.revoked = true;
+  assert.equal(await d.cloud.recheck(), false, 'offline, it can’t tell, so it stays signed in');
+  assert.ok(d.cloud.user);
+
+  acct.net.offline = false;
+  assert.equal(await d.cloud.recheck(), true);
+  assert.equal(d.cloud.user, null, 'signed out here');
+  assert.equal(d.cloud.status, 'out');
+  assert.equal(stars(d.state), 1, 'the progress stays on the device');
+  assert.equal(await d.cloud.recheck(), false, 'signed out already: nothing to check');
+
+  // A server reply that supabase-js passes on without signing out: the game signs out itself.
+  const e = device(acct, play(S.freshState(), ['det3']));
+  acct.revoked = false; e.signIn('u2'); await settle();
+  acct.revoked = 'quiet';
+  assert.equal(await e.cloud.recheck(), true);
+  assert.equal(e.cloud.user, null);
+  assert.equal(stars(e.state), 1);
 });
