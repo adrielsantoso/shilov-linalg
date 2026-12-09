@@ -40,6 +40,9 @@
   const show = t => `<div class="pair"><span>${t}</span></div>`;
   // Rows of a name and what it means. A third item 'sub' indents the name, as one kind of the row above.
   const cases = rows => `<div class="cases">${rows.map(([k, v, sub]) => `<div class="ck${sub ? ' sub' : ''}">${k}</div><div class="cv">${v}</div>`).join('')}</div>`;
+  /* Testing a set, side by side: for each rule, rows of the set and rows made from them, each with the value
+     the rule looks at (headed col) and whether it lands inside. sets: [{ rule, col, rows: [[how, vector, value, inside]], verdict, ok }] */
+  const setTest = sets => `<div class="st">${sets.map(x => `<div class="stp ${x.ok ? 'ok' : 'bad'}"><b class="sth">Rule: ${x.rule}</b><span class="sthow"></span><span class="stcap">row</span><span class="stcap r">${x.col}</span>${x.rows.map(([how, v, val, inside]) => `<span class="sthow">${how}</span><span class="stv">${v}</span><span class="stval ${inside ? 'in' : 'out'}">${val} ${inside ? '✓' : '✗'}</span>`).join('')}<span class="stend">${x.verdict}</span></div>`).join('')}</div>`;
   const cellsOf = p => p.map((r, c) => [r, c]);                        // rows by column -> cells
   const negSegs = p => inversionPairs(p).map(([i, j]) => [[p[i], i], [p[j], j]]);
   const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
@@ -3825,11 +3828,15 @@
         ['6', `α(β${bv('x')}) = (αβ)${bv('x')}`],
         ['7', `(α + β)${bv('x')} = α${bv('x')} + β${bv('x')}`],
         ['8', `α(${bv('x')} + ${bv('y')}) = α${bv('x')} + α${bv('y')}`]])}Puzzles quote them by number, as in “axiom 7”.` },
+      { title: 'What the axioms force', html: `Two facts that no axiom states, but every space obeys:${show(`0·${bv('x')} = ${ZV}`)}${show(`(−1)·${bv('x')} = −${bv('x')}`)}${rule('A space has only one zero vector, and each vector has only one negative.')}` },
       { title: 'Adding and scaling', html: `In <i>K</i><sub><i>n</i></sub>, add and scale entry by entry:${show('(1, 2, −1) + 2·(0, 1, 3) = (1, 4, 5)')}Polynomials work coefficient by coefficient:${show('2(1 + <i>x</i>²) − (3 − <i>x</i>) = −1 + <i>x</i> + 2<i>x</i>²')}${rule(`In <i>K</i><sub>3</sub>, ${ZV} = (0, 0, 0) and −(1, 2, −1) = (−1, −2, 1).`)}` },
-      { title: 'Testing a set', html: `Keep only the rows (${X(0)}, ${X(1)}, ${X(2)}) of <i>K</i><sub>3</sub> that obey one rule. They form a linear space only if every sum and multiple obeys it too.${cases([
-        [`${X(0)}&nbsp;+&nbsp;${X(1)}&nbsp;=&nbsp;0 ✓`, `(1,&nbsp;−1,&nbsp;5) + (2,&nbsp;−2,&nbsp;0) = (3,&nbsp;−3,&nbsp;5) and 3·(1,&nbsp;−1,&nbsp;5) = (3,&nbsp;−3,&nbsp;15): each still has ${X(0)}&nbsp;+&nbsp;${X(1)}&nbsp;=&nbsp;0`],
-        [`${X(0)}&nbsp;+&nbsp;${X(1)}&nbsp;=&nbsp;1 ✗`, `(1,&nbsp;0,&nbsp;0) and (0,&nbsp;1,&nbsp;0) obey it, but their sum (1,&nbsp;1,&nbsp;0) has ${X(0)}&nbsp;+&nbsp;${X(1)}&nbsp;=&nbsp;2`]])}${rule(`A quick check: a space holds the zero vector (0,&nbsp;0,&nbsp;0). It obeys ${X(0)}&nbsp;+&nbsp;${X(1)}&nbsp;=&nbsp;0, but not ${X(0)}&nbsp;+&nbsp;${X(1)}&nbsp;=&nbsp;1, since 0&nbsp;+&nbsp;0&nbsp;≠&nbsp;1.`)}` },
-      { title: 'What the axioms force', html: `Two facts that no axiom states, but every space obeys:${show(`0·${bv('x')} = ${ZV}`)}${show(`(−1)·${bv('x')} = −${bv('x')}`)}${rule('A space has only one zero vector, and each vector has only one negative.')}` }
+      { title: 'Is this set a space?', html: `Keep only the rows of <i>K</i><sub>3</sub> that obey a rule. The axioms hold already, so one thing is left to check: do sums and multiples obey the rule too?${setTest([
+        { rule: `${X(0)}&nbsp;+&nbsp;${X(1)}&nbsp;=&nbsp;0`, col: `${X(0)}&nbsp;+&nbsp;${X(1)}`, ok: true, verdict: 'Never steps outside: a space', rows: [
+          ['in the set', '(1,&nbsp;−1,&nbsp;5)', 0, true], ['in the set', '(2,&nbsp;−2,&nbsp;0)', 0, true],
+          ['their sum', '(3,&nbsp;−3,&nbsp;5)', 0, true], ['3 × the first', '(3,&nbsp;−3,&nbsp;15)', 0, true]] },
+        { rule: `${X(0)}&nbsp;+&nbsp;${X(1)}&nbsp;=&nbsp;1`, col: `${X(0)}&nbsp;+&nbsp;${X(1)}`, ok: false, verdict: 'A sum steps outside: not a space', rows: [
+          ['in the set', '(1,&nbsp;0,&nbsp;0)', 1, true], ['in the set', '(0,&nbsp;1,&nbsp;0)', 1, true],
+          ['their sum', '(1,&nbsp;1,&nbsp;0)', 2, false]] }])}${rule(`Shortcut: try ${ZV} = (0,&nbsp;0,&nbsp;0) first. A space must hold it, and 0&nbsp;+&nbsp;0&nbsp;≠&nbsp;1.`)}` }
     ] },
     { sec: '2.2', title: 'Linear dependence', pages: '36–38', cards: [
       { title: 'Linear combination', html: `A <b>linear combination</b> of ${bv('x')} and ${bv('y')} is α${bv('x')} + β${bv('y')}. The numbers α, β are its <b>coefficients</b>.${show('2·(1, 0, 3) − (0, 1, 1) = (2, −1, 5)')}${rule(`With every coefficient 0, it is the <b>trivial</b> combination. It always gives ${ZV}.`)}` },
