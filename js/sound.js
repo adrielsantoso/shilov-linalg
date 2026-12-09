@@ -22,7 +22,15 @@
   const AC = window.AudioContext || window.webkitAudioContext;
   let ctx = null; try { ctx = AC ? new AC() : null; } catch (e) { ctx = null; }
   const wake = () => { if (ctx && ctx.state !== 'running' && ctx.resume) ctx.resume().catch(() => {}); };
-  ['pointerdown', 'keydown', 'touchstart'].forEach(t => window.addEventListener(t, () => { wake(); if (wantMusic && musicEl && musicEl.paused) musicApply(); }, { capture: true, passive: true }));
+  /* Until the player first interacts, browsers keep audio silent. Which events count differs: Chrome takes a
+     pointerdown, Safari and iPhones only a finished tap or click (or a key). So every one of them wakes the audio,
+     and starts the music if it should be playing and isn't yet audible: paused, or playing into a context that is
+     still suspended. */
+  const musicLive = () => musicEl && !musicEl.paused && (!ctx || ctx.state === 'running');
+  ['pointerdown', 'pointerup', 'click', 'touchend', 'keydown', 'keyup'].forEach(t => window.addEventListener(t, () => {
+    wake();
+    if (on && wantMusic && !musicLive()) { try { musicApply(); } catch (e) { /* never worth an error */ } }
+  }, { capture: true, passive: true }));
 
   const MUSIC = 'assets/audio/music.mp3', MUSIC_VOL = 0.14, FADE_IN = 2, FADE_OUT = 0.7;
   let musicEl = null, musicGain = null, wantMusic = false, musicStop = 0;
