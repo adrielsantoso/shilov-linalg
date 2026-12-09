@@ -377,7 +377,7 @@
         <div class="panel today"><span class="ptl">Today</span><span><b>${Math.round(d.ms / 60000)} min</b> · <b>${d.solved}</b> solved</span>
         ${due ? `<button class="btn due wide" data-act="mistakes">${due} mistake${due === 1 ? '' : 's'} due: review them</button>` : `<span class="note">No mistakes due</span>`}</div>
         ${signedIn() ? '' : `<div class="panel bkrow"><span>${backupAge()}</span><button class="btn sm" data-act="backup">Back up</button></div>`}
-        ${S.sound.app() || inClaude ? '' : `<div class="panel bkrow"><span>Music, and its own window</span><button class="btn sm" data-act="getapp">Get the app</button></div>`}
+        ${S.sound.app() || inClaude ? '' : `<div class="panel bkrow"><span>Play it as an app, with music</span><button class="btn sm" data-act="getapp">Get the app</button></div>`}
       </aside></div></div></div>`;
   }
   // ---------- a chapter: the path of Lessons, Unit reviews and the Chapter review ----------
@@ -465,8 +465,8 @@
     if (S.sound.app()) return `<div class="scroll"><div class="wrap narrow bk ga"><h1 class="pt">You’re in the app</h1>
       <p class="lead">Turn music on or off with the music notes in the top bar.</p></div></div>`;
     return `<div class="scroll"><div class="wrap narrow bk ga"><h1 class="pt">Get the app</h1>
-      <p class="lead">The game in its own window, with soft music between Lessons. It’s free.</p>
-      <ul class="gawhy"><li><b>Music</b> plays only in the app</li><li><b>Opens</b> from your home screen or dock</li>${
+      <p class="lead">Install the game as an app: it opens on its own, without the browser’s tabs and address bar around it. It’s free.</p>
+      <ul class="gawhy"><li><b>Soft music</b> between Lessons, only in the app</li><li><b>Opens</b> from your home screen or dock</li>${
         apple() ? `<li><b>Progress</b>: ${cloud ? 'sign in inside the app to bring it along' : 'save a backup file here and load it in the app'}</li>` : '<li><b>Same progress</b> as in this browser</li>'}</ul>
       ${installAsk ? `<div class="btns"><button class="btn pri" data-act="install">Install the app</button></div>`
         : `<p class="gahow">Open your browser’s menu and choose <b>Install</b> or <b>Add to Home Screen</b>. <span>(Firefox on a computer can’t; use Chrome, Edge or Safari.)</span></p>`}

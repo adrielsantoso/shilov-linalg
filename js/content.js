@@ -304,7 +304,10 @@
       if (form === 'line') ways.push(() => lineOf(d.lines, d.wrong, d.prompt, d.hint, d.explain));
       if (form === 'line') for (const o of v.also || []) ways.push(() => lineOf(o.lines, o.wrong, d.prompt, d.hint, o.explain));
       else if (slip && steps) ways.push(() => lineOf(steps.map((s, i) => i === slip[0] ? slip[1] : s), slip[0], `This proof that ${v.claim} has one wrong line. Tap it.`, PROOF_HINT.line, slip[2]));
-      if (form === 'ask') ways.push(s => asChoice(Object.assign({ hint: PROOF_HINT.next }, d, { prompt: proofAsk(d.prompt), options: d.options.map(stepHTML) }), s));
+      // Its walkthrough shows the proof finished, the lines so far with the right one after them, then why.
+      const done = () => { const m = d.prompt.match(/<ol class="sofar">([\s\S]*?)<\/ol>/), ok = [].concat(d.correct)[0];
+        return m ? [{ html: `The proof, finished:<ol>${m[1]}<li class="off">${stepHTML(d.options[ok])}</li></ol>` }, { html: d.explain }] : [{ html: d.explain }]; };
+      if (form === 'ask') ways.push(s => asChoice(Object.assign({ hint: PROOF_HINT.next }, d, { prompt: proofAsk(d.prompt), options: d.options.map(stepHTML), walk: done }), s));
       const places = steps && v.claim ? nextPlaces(steps.length, alts) : [];
       if (places.length) ways.push(s => nextOf(steps, alts, tools(s ^ 0x7f4a7c15).pick(places), upper(v.claim), about, s));
       return tools(seed ^ 0x1b873593).pick(ways)(seed);
@@ -529,7 +532,7 @@
     id: 'c12-tall', sec: '1.2', name: 'More equations than unknowns',
     prompt: 'A system has more equations than unknowns. Can it be determinate?',
     options: [`Yes, for example ${X(0)} = 1, ${X(1)} = 2, ${X(0)} + ${X(1)} = 3`, 'No: too many equations always contradict each other', 'No: it must be indeterminate'],
-    correct: 0, explain: 'Extra equations can repeat what the others already say. Then the solution stays unique.'
+    correct: 0, explain: `In the example, the first two equations already fix ${X(0)} = 1 and ${X(1)} = 2. The third, ${X(0)} + ${X(1)} = 3, adds nothing new, since 1 + 2 = 3. So there is exactly one solution: extra equations need not contradict.`
   });
   proofOrder({
     id: 'p12-many', sec: '1.2', name: 'Two solutions give infinitely many',
@@ -822,7 +825,7 @@
     id: 'c13-diag', sec: '1.3', name: 'The diagonal term',
     prompt: `With what sign does the principal-diagonal term ${a(1, 1)}${a(2, 2)}⋯<i>a</i><sub><i>nn</i></sub> appear?`,
     options: ['Always +', 'Always −', '+ only when <i>n</i> is even'], correct: 0,
-    explain: 'In column order its rows read 1, 2, …, <i>n</i>, with no inversions. 0 is even.'
+    explain: 'A term’s sign is + when its row numbers, read in column order, have an even number of inversions. Here they read 1, 2, …, <i>n</i>, already in order: 0 inversions, and 0 is even, so + for every <i>n</i>.'
   });
   concept({
     id: 'c13-zero', sec: '1.3', name: 'A row of zeros',
@@ -1389,7 +1392,7 @@
     id: 'c15-six', sec: '1.5', name: 'How many expansions',
     prompt: 'In how many ways can you expand a determinant of order 3 along a single row or column?',
     options: ['6', '3', '9', '2'], correct: 0,
-    explain: 'Three rows and three columns, and every one of them gives the same value.'
+    explain: 'You may expand along any row or any column. Order 3 has 3 rows and 3 columns: 3 + 3 = 6 ways, and all six give the same value.'
   });
   concept({
     id: 'c15-own', sec: '1.5', name: 'What a cofactor ignores',
@@ -2057,7 +2060,7 @@
     id: 'c18-count', sec: '1.8', name: 'How many products',
     prompt: 'Expanding a determinant of order 4 along rows 1 and 2 by Laplace’s theorem, how many products “minor × cofactor” are in the sum?',
     options: ['6', '4', '2', '24'], correct: 0,
-    explain: 'One product for each way to choose 2 of the 4 columns: 4·3/2 = 6.'
+    explain: 'Laplace’s sum has one product for each minor in rows 1 and 2, and a minor there picks 2 of the 4 columns. Pairs of columns: 1–2, 1–3, 1–4, 2–3, 2–4, 3–4. That is 4·3/2 = 6.'
   });
   concept({
     id: 'c18-alien', sec: '1.8', name: 'Someone else’s cofactors again',
@@ -2250,7 +2253,7 @@
     id: 'c19-rank', sec: '1.9', name: 'What rank 2 means',
     prompt: 'A 4 × 4 matrix has rank 2. Which is true?',
     options: ['Some minor of order 2 is not 0, and every minor of order 3 is 0', 'Every minor of order 2 is not 0', 'Exactly two of its entries are not 0', 'Its determinant is 2'], correct: 0,
-    explain: 'That is the definition of rank: a nonzero minor of order <i>r</i>, and every minor of order <i>r</i> + 1 vanishes.'
+    explain: 'Rank <i>r</i> means: some minor of order <i>r</i> is not 0, and every minor of order <i>r</i> + 1 is 0. With <i>r</i> = 2 that is the first choice. The rank says nothing about how many entries are 0, and with rank 2 < 4 the determinant is 0, not 2.'
   });
   proofOrder({
     id: 'p19-combo', sec: '1.9', name: 'A combination gives 0',
@@ -3726,7 +3729,7 @@
     id: 'c27-zero', sec: '2.7', name: 'Where 0 goes',
     prompt: `Why does every morphism send ${ZV} to ${ZV}?`,
     options: [`${OM}${ZV} = ${OM}(0·${ZV}) = 0·${OM}${ZV} = ${ZV}`, `Because ${ZV} has no entries to change`, `Because ${OM}(${bv('x')} + ${bv('y')}) = ${OM}${bv('x')} + ${OM}${bv('y')} only for ${bv('x')} ≠ ${ZV}`, 'It need not: a morphism may move ' + ZV],
-    correct: 0, explain: `Write ${ZV} as the number 0 times a vector, and take the 0 out. That is why (${X(0)} + 1, ${X(1)}) is no morphism.`
+    correct: 0, explain: `${ZV} is the number 0 times any vector, for example ${ZV} = 0·${ZV}. A morphism lets numbers come out in front: ${OM}(0·${ZV}) = 0·${OM}${ZV}, and 0 times any vector is ${ZV}. So a rule that moves ${ZV}, such as (${X(0)} + 1, ${X(1)}), is no morphism.`
   });
   concept({
     id: 'c27-one-one', sec: '2.7', name: 'A kernel of just 0',
