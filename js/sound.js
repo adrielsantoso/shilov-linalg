@@ -1,30 +1,33 @@
 /* Sound effects: a chime for a solve (a new star included), a soft note for a miss and a fanfare when a run
    is finished, a stinger when a Boss puzzle appears, and a rising bell chord when the player reaches a new prestige
    (made here with Web Audio, so it needs no file). The files live in assets/audio/ (credits in README.md).
-   Sound starts off until the player turns it on with the speaker button in the top bar, which a bubble beside it
-   points out (js/ui.js) until they turn it on or close the bubble. Browsers allow sound only after a click anyway, and
-   the click that turns it on is that click. The choice is kept in this browser only, never in the save; a player
-   who turned sound on keeps it on.
-   The files are fetched once and decoded into memory, and played through Web Audio. An <audio> element left alone
+   Two buttons in the top bar (js/ui.js), each choice kept in this browser only, never in the save, and followed by
+   every open tab:
+   - The speaker: sound effects, on until the player turns them off. They always follow a click, which is all a
+     browser asks before playing sound.
+   - The music notes: off until the player turns it on. A soft piano loop (assets/audio/music.mp3), only in the game installed as an app
+     (manifest.webmanifest). Browsers hold back sound until the first click on every load, but let an installed app
+     play at once, so in a browser tab the music is left out and its button is greyed with a note saying so.
+   The effects are fetched once and decoded into memory, and played through Web Audio. An <audio> element left alone
    for minutes (a long Boss puzzle, say) can drop its buffered data and take seconds to load it again; a decoded
    buffer starts at once. Every tap or key also wakes the audio context, so it is running before the sound is due.
    Where Web Audio is missing, or a file hasn't decoded yet, the <audio> element plays it instead.
-   Music: a soft piano loop (assets/audio/music.mp3) plays quietly on the pages between runs, and fades out while
-   the player reads a Lesson's cards or solves a puzzle (js/ui.js says which page is showing). It streams from an
-   <audio> element whose own volume fades it, so a browser that trusts the site (Chrome does, once it has been played
-   for a while) starts it as the page opens. Only where that volume can't be set (iPhones) does it go through Web
-   Audio instead, which stays silent until the first tap. Elsewhere, after a reload, it waits quietly for the first
-   tap or key, except in the game installed as an app (manifest.webmanifest), where Chrome lets it start at once. It pauses while the tab is hidden, and the speaker button turns it off with the rest. */
+   The music plays quietly on the pages between runs, and fades out while the player reads a Lesson's cards or
+   solves a puzzle (js/ui.js says which page is showing). It streams from an <audio> element whose own volume fades
+   it; only where that volume can't be set (iPhones) does it go through Web Audio, which waits for the first tap.
+   It pauses while the window is hidden. */
 (function () {
   'use strict';
   const S = window.Shilov || (window.Shilov = {});
-  const KEY = 'shilov-sound', TIP = 'shilov-sound-tip';
+  const KEY = 'shilov-sound', MKEY = 'shilov-music';
   const FILES = { correct: 'correct.mp3', wrong: 'wrong.mp3', done: 'lesson_complete.mp3', boss: 'boss.mp3' };
   const VOLUME = 0.5;
   let store; try { store = window.localStorage; } catch (e) { store = null; }
   const read = k => { try { return store ? store.getItem(k) : null; } catch (e) { return null; } };
-  let on = read(KEY) === 'on'; // off until the player turns it on
-  let tip = read(KEY) === null && read(TIP) === null; // the bubble, until sound is turned on or the bubble closed
+  let on = read(KEY) !== 'off', musicOn = read(MKEY) === 'on'; // sounds start on, music off
+  // Running as the installed app, in its own window, rather than in a browser tab.
+  const app = !!((window.matchMedia && ['standalone', 'fullscreen', 'minimal-ui', 'window-controls-overlay']
+    .some(m => matchMedia(`(display-mode: ${m})`).matches)) || window.navigator.standalone === true);
 
   const AC = window.AudioContext || window.webkitAudioContext;
   let ctx = null; try { ctx = AC ? new AC() : null; } catch (e) { ctx = null; }
@@ -37,7 +40,7 @@
   ['pointerdown', 'pointerup', 'click', 'touchend', 'keydown', 'keyup'].forEach(t => window.addEventListener(t, () => {
     wake();
     if (!lead && !document.hidden) claim(); // the window being used takes the music
-    if (on && wantMusic && !musicLive()) { try { musicApply(); } catch (e) { /* never worth an error */ } }
+    if (playing() && !musicLive()) { try { musicApply(); } catch (e) { /* never worth an error */ } }
   }, { capture: true, passive: true }));
 
   /* One player at a time. With the game open twice (the installed app and a browser tab, say), only one window plays
@@ -59,7 +62,7 @@
   if (bc) bc.onmessage = e => {
     const d = e.data || {};
     if (d.claim && d.claim !== ME && lead && (d.at > leadAt || (d.at === leadAt && d.claim > ME))) { lead = false; try { musicApply(); } catch (err) { /* never worth an error */ } }
-    else if (d.free && !lead && !document.hidden && on && wantMusic) { claim(); try { musicApply(); } catch (err) { /* never worth an error */ } }
+    else if (d.free && !lead && !document.hidden && app && musicOn && wantMusic) { claim(); try { musicApply(); } catch (err) { /* never worth an error */ } }
   };
   if (!document.hidden) claim();
   window.addEventListener('focus', () => { if (!document.hidden && !lead) { claim(); try { musicApply(); } catch (e) { /* never worth an error */ } } });
@@ -67,7 +70,7 @@
 
   const MUSIC = 'assets/audio/music.mp3', MUSIC_VOL = 0.14, FADE_IN = 2, FADE_OUT = 0.7;
   let musicEl = null, musicGain = null, wantMusic = false, musicStop = 0, musicStep = 0;
-  const playing = () => on && wantMusic && !document.hidden && lead;
+  const playing = () => app && musicOn && wantMusic && !document.hidden && lead;
   function musicSetup() {
     if (musicEl || typeof Audio !== 'function') return;
     musicEl = new Audio(MUSIC); musicEl.loop = true; musicEl.preload = 'auto';
@@ -112,17 +115,15 @@
     if (document.hidden) letGo(); else claim();
     try { musicApply(); } catch (e) { /* never worth an error */ }
   });
-  /* The speaker's choice holds in every open tab of the game: when another tab turns sound off or on, this one
-     follows at once, and tells js/ui.js to redraw its speaker. */
+  /* Both choices hold in every open tab of the game: when another tab turns one off or on, this one follows at
+     once, and tells js/ui.js to redraw its buttons. */
   window.addEventListener('storage', e => {
-    if (e.key !== KEY && e.key !== TIP) return;
-    tip = read(KEY) === null && read(TIP) === null;
-    const now = read(KEY) === 'on';
-    if (now === on) { try { window.dispatchEvent(new Event('shilov-sound')); } catch (err) { /* next render */ } return; }
-    on = now;
+    if (e.key !== KEY && e.key !== MKEY) return;
+    on = read(KEY) !== 'off'; musicOn = read(MKEY) === 'on';
     try { musicApply(); } catch (err) { /* never worth an error */ }
-    try { window.dispatchEvent(new Event('shilov-sound')); } catch (err) { /* the speaker redraws on the next render */ }
+    try { window.dispatchEvent(new Event('shilov-sound')); } catch (err) { /* the buttons redraw on the next render */ }
   });
+  const keep = (k, v) => { try { if (store) store.setItem(k, v ? 'on' : 'off'); } catch (e) { /* the choice lasts this visit only */ } };
 
   const buffers = {}, cache = {};
   function audio(name) {
@@ -172,16 +173,17 @@
   S.sound = {
     on: () => on,
     toggle() {
-      on = !on; tip = false;
-      try { if (store) store.setItem(KEY, on ? 'on' : 'off'); } catch (e) { /* the choice lasts this visit only */ }
-      try { musicApply(); } catch (e) { /* never worth an error */ }
+      on = !on; keep(KEY, on);
       return on;
     },
-    // The bubble beside the speaker: shown until the player turns sound on (or off) or closes it, in every tab.
-    tip: () => tip,
-    closeTip() {
-      tip = false;
-      try { if (store) store.setItem(TIP, 'closed'); } catch (e) { /* closed for this visit only */ }
+    app: () => app,
+    musicOn: () => musicOn,
+    toggleMusic() {
+      if (!app) return musicOn; // a browser tab has no music
+      musicOn = !musicOn; keep(MKEY, musicOn);
+      if (musicOn && !document.hidden) claim();
+      try { musicApply(); } catch (e) { /* never worth an error */ }
+      return musicOn;
     },
     // Told by js/ui.js on every render: true on the pages between runs, false on a Lesson's cards and in a puzzle.
     music(want) {

@@ -148,13 +148,19 @@
   }
   // The speaker in the top bar: sound effects and music on or off (js/sound.js), kept in this browser.
   const SPK = '<path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor"/>';
+  /* Two buttons: the speaker for sound effects, the music notes for music (js/sound.js). Music plays only in the
+     game installed as an app, so in a browser tab the notes are greyed and say so. */
+  const NOTES = '<path d="M9 17V5l10-2v12" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="6.5" cy="17" r="2.5" fill="currentColor"/><circle cx="16.5" cy="15" r="2.5" fill="currentColor"/>';
+  const SLASH = '<path d="M3 3l18 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>';
   function soundHTML() {
-    const on = S.sound.on();
-    /* Sound starts off; until the player turns it on or closes it, a bubble under the speaker says so. */
-    const tip = S.sound.tip() ? `<span class="sndtip" role="note"><span>Click here to turn on music and sounds</span><button class="x" data-act="sndtip" aria-label="Close" title="Close">✕</button></span>` : '';
-    return `<span class="sndw"><button class="snd" data-act="sound" aria-pressed="${on}" aria-label="Sound effects and music" title="${on ? 'Sound on' : 'Sound off'}"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">${SPK}${on
+    const on = S.sound.on(), app = S.sound.app(), mus = app && S.sound.musicOn();
+    const speaker = `<button class="snd" data-act="sound" aria-pressed="${on}" aria-label="Sound effects" title="${on ? 'Sounds on' : 'Sounds off'}"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">${SPK}${on
       ? '<path d="M15.5 8.5a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>'
-      : '<path d="M16 9l6 6M22 9l-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>'}</svg></button>${tip}</span>`;
+      : '<path d="M16 9l6 6M22 9l-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>'}</svg></button>`;
+    const notes = app
+      ? `<button class="snd" data-act="music" aria-pressed="${mus}" aria-label="Music" title="${mus ? 'Music on' : 'Music off'}"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">${NOTES}${mus ? '' : SLASH}</svg></button>`
+      : `<button class="snd na" data-act="music" aria-disabled="true" aria-label="Music, only in the installed app" title="Music plays in the installed app"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">${NOTES}${SLASH}</svg></button>`;
+    return `<span class="sndw">${speaker}${notes}</span>`;
   }
   function topHTML() {
     const crumb = { chapter: 'Chapter ' + chap, backup: 'Backup', account: 'Account' }[view], p = prestige();
@@ -976,8 +982,10 @@
     if (menu && !e.target.closest('.menu') && !e.target.closest('[data-act="menu"]')) { menu = false; paintWhere(); popClosed(); }
     const b = e.target.closest('[data-act]'); if (!b || b.disabled) return;
     const act = b.dataset.act, i = +b.dataset.i;
-    if (act === 'sound') { S.sound.toggle(); redrawSound(); const nb = document.querySelector('.snd'); if (nb) nb.focus(); return; }
-    if (act === 'sndtip') { S.sound.closeTip(); redrawSound(); const nb = document.querySelector('.snd'); if (nb) nb.focus(); return; }
+    if (act === 'sound' || act === 'music') {
+      if (act === 'sound') S.sound.toggle(); else if (S.sound.app()) S.sound.toggleMusic(); else return;
+      redrawSound(); const nb = document.querySelector(`.snd[data-act="${act}"]`); if (nb) nb.focus(); return;
+    }
     if (act === 'menu') { menu = !menu; paintWhere(); return menu ? popOpened() : popClosed(); }
     if (act === 'account') { openAccount(); return moved('push'); }
     if (act === 'code2') {
@@ -1242,7 +1250,7 @@
   ['pointerdown', 'keydown', 'scroll'].forEach(t => document.addEventListener(t, tipOff, true));
 
   // Another tab turned sound off or on (js/sound.js): redraw the speaker here to match.
-  // The speaker and its bubble, redrawn in place: after a click on them, or when another tab changes sound (js/sound.js).
+  // The sound buttons, redrawn in place: after a click on them, or when another tab changes them (js/sound.js).
   function redrawSound() { const w = document.querySelector('.sndw'); if (w) w.outerHTML = soundHTML(); }
   window.addEventListener('shilov-sound', redrawSound);
 
