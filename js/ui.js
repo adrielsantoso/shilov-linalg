@@ -351,7 +351,7 @@
       return `<li class="node ${started ? 'open go' : 'next'}"><button data-act="chapter" data-ch="${c.ch}"><span class="ring">${c.ch}</span><span><span class="tl"><span class="t">${c.title}</span>${starTag(all)}</span><span class="pp">${pp}</span><span class="mbar" title="${all.got} of ${all.of} stars"><i style="width:${all.pct}%"></i></span></span><span class="st">${started ? 'Continue' : 'Start'}</span></button></li>`;
     };
     return `<div class="scroll"><div class="wrap"><div class="cols">
-      <header class="ph"><h1>Learning Linear Algebra as bite-size lessons.</h1></header>
+      <header class="ph"><h1>Linear Algebra as interactive bite-size lessons.</h1></header>
       <section class="mainc"><ol class="path chapters">${S.CHAPTERS.map(chapterNode).join('')}</ol></section>
       <aside class="side">
         <div class="panel today"><span class="ptl">Today</span><span><b>${Math.round(d.ms / 60000)} min</b> · <b>${d.solved}</b> solved</span>
