@@ -73,9 +73,8 @@ h1.pt{font-size:clamp(32px,6vw,42px);margin:0 0 16px}
 .menu [role=menuitem]{display:block;width:100%;text-align:left;padding:11px 12px;border-radius:8px;font-size:15px}
 .menu [role=menuitem]:hover,.menu [role=menuitem]:focus-visible{background:var(--line)}
 @media (max-width:620px){.crumb,.avbtn .nm,.pill span{display:none}.top .name{font-size:16px;padding:6px 2px}.topin,.tside{gap:6px}.gbtn .long{display:none}.gbtn .short{display:inline}.topin{height:56px}}
-/* Phones: the two sound buttons draw closer, and on the narrowest the logo alone stands for the name. */
-@media (max-width:620px){.snd{width:34px}.sndw{gap:0}.topin{grid-template-columns:auto 1fr auto}}
-@media (max-width:359px){.top .name{display:none}}
+/* Phones: the logo alone stands for the name (it goes home too), and the two sound buttons draw closer. */
+@media (max-width:620px){.top .name{display:none}.snd{width:34px}.sndw{gap:0}.topin{grid-template-columns:auto 1fr auto}}
 /* The narrowest phones: Google's button is its G alone, so the name fits in the bar. */
 @media (max-width:420px){.gbtn .short{display:none}.gbtn{padding:0;width:40px;justify-content:center}}
 
