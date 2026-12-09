@@ -13,6 +13,7 @@
     if (!cache[name] && typeof Audio === 'function') { cache[name] = new Audio('assets/audio/' + FILES[name]); cache[name].preload = 'auto'; cache[name].volume = 0.5; }
     return cache[name];
   }
+  Object.keys(FILES).forEach(audio);
   S.sound = {
     on: () => on,
     toggle() {
