@@ -618,7 +618,8 @@
     const marks = cur.marks, inst = cur.inst, scratch = inst.board && inst.board.scratch;
     const prog = run.slots.map((_, i) => `<span class="${i < run.results.length ? ({ 1: 'ok', 0.5: 'half', 0: 'no' }[run.results[i]] || 'no') : i === run.i ? 'now' : ''}"></span>`).join('');
     const board = inst.input.type === 'rooks' ? '' : boardHTML(inst.board, { tap: scratch, marks });
-    return `<div class="bar"><button class="x" data-act="up" aria-label="Leave" title="Leave">✕</button><div class="prog">${prog}</div><button class="r stars" data-act="stars" aria-haspopup="dialog" aria-label="${S.stars(store.state, cur.kind)} of ${cur.kind.levels} stars. How stars work"><span data-tier="${tier()}">${starRow(cur.kind)}</span>${CARET}</button></div>
+    const back = run.peek ? '' : run.prev ? '<button class="x prevq" data-act="peek" aria-label="See the last puzzle again" title="See the last puzzle again">‹</button>' : '';
+    return `<div class="bar"><button class="x" data-act="up" aria-label="Leave" title="Leave">✕</button>${back}<div class="prog">${prog}</div><button class="r stars" data-act="stars" aria-haspopup="dialog" aria-label="${S.stars(store.state, cur.kind)} of ${cur.kind.levels} stars. How stars work"><span data-tier="${tier()}">${starRow(cur.kind)}</span>${CARET}</button></div>
       <div class="stage"><div class="scroll"><div class="q"><div class="tag">${tagHTML()}</div><div class="prompt">${inst.prompt}</div>
       ${cur.hinted ? `<div class="hintbox">${inst.hint}</div>` : ''}${board}${scratch ? '<p class="note scratch">Optional: tap entries to circle them as you work. Circles are never checked.</p>' : ''}${widgetHTML()}</div></div>
       ${dockHTML()}</div>${leaving ? leaveHTML() : sheet ? sheetHTML() : ''}`;
@@ -689,9 +690,10 @@
     } else body = inst.explain ? `<p>${inst.explain}</p>` : '';
     const count = s.steps ? s.steps.length : s.count || 0;
     const more = (s.steps || s.seeWalk) && s.step < count - 1;
-    const btns = more ? `<button class="btn" data-act="wnext">Next step</button><button class="btn pri" data-act="continue">Continue</button>`
-      : `${s.solved && !s.seeWalk ? '<button class="btn" data-act="seewalk">Walkthrough</button>' : ''}<button class="btn pri" data-act="continue">Continue</button>`;
-    return `<div class="sheet ${cls}"><div class="in">${delta}<h3>${title}</h3>${s.step === 0 ? skill : ''}${body}<div class="row">${btns}</div></div></div>`;
+    const go = run.peek ? `<button class="btn pri" data-act="unpeek">Back to puzzle ${run.i + 1}</button>` : '<button class="btn pri" data-act="continue">Continue</button>';
+    const btns = more ? `<button class="btn" data-act="wnext">Next step</button>${go}`
+      : `${s.solved && !s.seeWalk ? '<button class="btn" data-act="seewalk">Walkthrough</button>' : ''}${go}`;
+    return `<div class="sheet ${cls}"><div class="in">${run.peek ? `<p class="note peeking">Puzzle ${run.i} again, to read. It is answered already, so nothing here changes.</p>` : ''}${delta}<h3>${title}</h3>${s.step === 0 ? skill : ''}${body}<div class="row">${btns}</div></div></div>`;
   }
   function skillNote(r) {
     if (r.star) return r.stars === r.max ? 'Mastered.' : `New star, ${r.stars} of ${r.max}.`;
@@ -878,6 +880,19 @@
     if (view === 'puzzle' && !leaving && asks()) { leaving = 'moved'; starHelp = pathHelp = menu = false; return render(); }
     openAddress();
   }
+  /* The ‹ in the bar: the last puzzle again, as it was left (its result, the answer and the walkthrough), to read.
+     Nothing on it can be answered or recorded again; its button comes back to the puzzle in hand, just as it was. */
+  function peek() {
+    if (!run || !run.prev || run.peek) return;
+    run.peek = { cur, sheet };
+    cur = run.prev.cur; sheet = Object.assign({}, run.prev.sheet, { step: 0, seeWalk: false });
+    render();
+  }
+  function unpeek() {
+    if (!run || !run.peek) return;
+    ({ cur, sheet } = run.peek); run.peek = null;
+    render();
+  }
   // ✕, Leave, and the summary's button: up to the page the run or the Lesson came from.
   function leave() {
     const away = leaving === 'moved'; // Back already went somewhere: open that
@@ -1054,9 +1069,12 @@
     if (!cur) return;
     const a = cur.a;
     if (act === 'continue') {
-      if (cur.f.mistakeId || run.mode !== 'mistakes') { /* recorded already */ }
+      if (run.peek) return unpeek();
+      run.prev = { cur, sheet: Object.assign({}, sheet, { step: 0, seeWalk: false }) }; // kept to read again, from the ‹ in the bar
       run.used.push(cur.f.kindId); run.i++; return next();
     }
+    if (act === 'peek') return peek();
+    if (act === 'unpeek') return unpeek();
     if (act === 'wnext') { sheet.step++; return render(); }
     if (act === 'seewalk') { sheet.seeWalk = true; sheet.step = 0; return render(); }
     if (act === 'retry') {
@@ -1117,7 +1135,7 @@
     if (pathHelp) { if (e.key === 'Escape') { e.preventDefault(); pathHelp = false; render(); popClosed(); } return; }
     if (view !== 'puzzle' || !cur || e.target.tagName === 'TEXTAREA') return;
     if (leaving) { if (e.key === 'Escape' || e.key === 'Enter') { e.preventDefault(); stay(); } return; }
-    if (e.key === 'Escape') { e.preventDefault(); const x = app.querySelector('.bar .x'); if (x) x.click(); return; }
+    if (e.key === 'Escape') { e.preventDefault(); if (run && run.peek) return unpeek(); const x = app.querySelector('.bar .x'); if (x) x.click(); return; }
     if (e.key === 'Enter') {
       e.preventDefault();
       if (!sheet) return check();
