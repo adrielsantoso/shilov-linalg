@@ -2545,12 +2545,12 @@
     prompt: `This proof that (−1)·${bv('x')} = −${bv('x')} has one wrong line. Tap it.`,
     lines: [
       [`${bv('x')} + (−1)·${bv('x')} = 1·${bv('x')} + (−1)·${bv('x')}`, 'axiom 5'],
-      [`= (1 + (−1))·${bv('x')}`, 'axiom 8'],
-      [`= 0·${bv('x')} = ${ZV}`, `1 + (−1) = 0, and 0·${bv('x')} = ${ZV}`],
+      [`= (1 + (−1))·${bv('x')}`, 'axiom 7'],
+      [`= 0·${bv('x')} = ${bv('x')}`, `1 + (−1) = 0, and 0·${bv('x')} = ${bv('x')}`],
       [`(−1)·${bv('x')} = −${bv('x')}`, `it adds to ${bv('x')} to give ${ZV}, and a vector has only one negative`]
     ],
-    wrong: 1, hint: 'Check which axiom each line quotes, and whether it says what that axiom says.',
-    explain: `Axiom 8 splits α(${bv('x')} + ${bv('y')}), one number times a sum of vectors. Here a sum of numbers multiplies one vector: that is axiom 7.`
+    wrong: 2, hint: 'Check what each line computes, not only the reason it gives.',
+    explain: `0·${bv('x')} is the zero vector, not ${bv('x')}: 0·${bv('x')} = ${ZV} was proved on its own. So the sum comes to ${ZV}, which is what makes (−1)·${bv('x')} the negative of ${bv('x')}.`
   });
   // A Boss: a strange way to multiply by numbers. Which axiom breaks, if any?
   const STRANGE = [
@@ -3144,7 +3144,6 @@
       about: 'Multiply by a reciprocal of α and regroup: β = (γα)β = γ(αβ) = γ·0 = 0. The last step uses α·0 = 0, proved before.' },
     'p11-unique': { claim: 'a field has only one zero',
       steps: [['0 + α = α and 0′ + α = α for every α', 'assumed: 0 and 0′ both satisfy axiom 3'], ['0′ = 0 + 0′', 'axiom 3 for 0, with α = 0′'], ['= 0′ + 0', 'axiom 1'], ['= 0', 'axiom 3 for 0′, with α = 0'], ['0′ = 0', 'the chain 0′ = 0 + 0′ = 0′ + 0 = 0']],
-      slip: [2, ['= 0′ + 0', 'axiom 2'], 'Axiom 2 is associativity, (α + β) + γ = α + (β + γ). Changing the order of a sum is commutativity, axiom 1.'],
       about: 'Each zero is used once on the other: 0′ = 0 + 0′ = 0′ + 0 = 0.' },
 
     // ---------- §1.2 ----------
@@ -3375,9 +3374,9 @@
         explain: `(−${bv('x')}) + (${bv('x')} + ${bv('z')}) = (−${bv('x')}) + ${bv('x')}, and grouping (axiom 2) turns the left side into ${ZV} + ${bv('z')} = ${bv('z')}, the right into ${ZV}.` }
     ] },
     'c21-not-closed': { more: [
-      { prompt: 'Why are the polynomials of degree exactly 2 not a linear space?', options: ['<i>x</i>² + <i>x</i> and −<i>x</i>² are in it, but their sum <i>x</i> has degree 1', 'Polynomials can’t be added', 'Multiplying by 2 doubles the degree', 'Axiom 1 fails'], correct: 0,
+      { prompt: 'Why are the polynomials of degree exactly 2 not a linear space?', options: ['<i>x</i>² + <i>x</i> and −<i>x</i>² are in it, but their sum <i>x</i> has degree 1', 'Polynomials can’t be added', 'Multiplying by 2 doubles the degree', 'The sum of two of them depends on the order they are added in'], correct: 0,
         explain: 'Sums can lose the top power, so they leave the set. The zero polynomial is missing too.' },
-      { prompt: `Why are the rows of R<sub>2</sub> with ${X(0)} ≥ 0 and ${X(1)} ≥ 0 not a linear space?`, options: ['(1, 1) is in it, but (−1)·(1, 1) = (−1, −1) is not', 'The zero vector is missing', 'A sum of two such rows can have a negative entry', 'Axiom 6 fails'], correct: 0,
+      { prompt: `Why are the rows of R<sub>2</sub> with ${X(0)} ≥ 0 and ${X(1)} ≥ 0 not a linear space?`, options: ['(1, 1) is in it, but (−1)·(1, 1) = (−1, −1) is not', 'The zero vector is missing', 'A sum of two such rows can have a negative entry', 'Multiplying by α and then by β differs from multiplying by αβ'], correct: 0,
         explain: 'Sums stay in, and (0, 0) is there, but multiplying by a negative number leaves the set, so no row but (0, 0) has a negative in it (axiom 4).' }
     ] },
     'c21-functions': { more: [
@@ -3423,9 +3422,9 @@
         explain: 'In dimension 3 any four vectors are dependent, so these four are. Some three of them are a basis of the space they span.' }
     ] },
     'p21-zero-times': { claim: `0·${bv('x')} = ${ZV} for every vector ${bv('x')}`,
-      slip: [2, [`= 0·${bv('x')} + 0·${bv('x')}`, 'axiom 8'], `Axiom 8 splits α(${bv('x')} + ${bv('y')}), a number times a sum of vectors. Here a sum of numbers multiplies one vector: that is axiom 7.`] },
+      slip: [3, [`${ZV} = 0·${bv('x')}`, `divide both sides of 0·${bv('x')} = 0·${bv('x')} + 0·${bv('x')} by 0·${bv('x')}`], `Vectors can’t be divided, and 0·${bv('x')} is the vector we expect to be ${ZV}. Adding its negative (axiom 4) to both sides works for every vector.`] },
     'p21-minus-one': { claim: `(−1)·${bv('x')} = −${bv('x')}`,
-      fix: [`= (1 + (−1))·${bv('x')}`, 'axiom 7'],
+      fix: [`= 0·${bv('x')} = ${ZV}`, `1 + (−1) = 0, and 0·${bv('x')} = ${ZV}`],
       about: `${bv('x')} + (−1)·${bv('x')} comes to ${ZV}, so (−1)·${bv('x')} is the one negative of ${bv('x')}.` },
     'p22-solve': { claim: 'if some vectors are linearly dependent, one of them is a combination of the others',
       steps: [
