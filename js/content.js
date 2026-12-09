@@ -3812,7 +3812,7 @@
       { title: 'Rank', html: `The <b>rank</b> of a matrix is the largest order of a minor that isn’t 0.<div class="pair">${mini([[1, 2], [2, 4]])}<span>= 0, but the entry 1 ≠ 0: rank 1</span></div>${rule('A nonzero minor of that order is a <b>basis minor</b>. Every column is a combination of the columns through it.')}` }
     ] },
     { sec: '2.1', title: 'Definitions', pages: '31–36', cards: [
-      { title: 'What a linear space is', html: `A <b>linear space</b> is a set of <b>vectors</b> you can add, and multiply by numbers from a field <i>K</i>. Both results stay in the set.${cases([
+      { title: 'What a linear space is', html: `A <b>linear space</b> is a set whose members you can add, and multiply by numbers from a field <i>K</i>, with both results staying in the set. Its members are called <b>vectors</b>, whatever they are: rows of numbers, polynomials or functions.${cases([
         ['<i>K</i><sub>3</sub>', 'rows of three numbers, such as (1, −2, 5)'],
         ['Polynomials', 'of degree at most 2: <i>a</i> + <i>bx</i> + <i>cx</i>², such as 3 − <i>x</i> + 2<i>x</i>²'],
         ['Functions', 'on [0, 1], such as sin <i>t</i> or <i>t</i>²']])}${rule(`Vectors are written in bold: ${bv('x')}, ${bv('y')}. The <b>zero vector</b> ${ZV} changes nothing when added.`)}` },
