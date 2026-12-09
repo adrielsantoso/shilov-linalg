@@ -73,6 +73,9 @@ h1.pt{font-size:clamp(32px,6vw,42px);margin:0 0 16px}
 .menu [role=menuitem]{display:block;width:100%;text-align:left;padding:11px 12px;border-radius:8px;font-size:15px}
 .menu [role=menuitem]:hover,.menu [role=menuitem]:focus-visible{background:var(--line)}
 @media (max-width:620px){.crumb,.avbtn .nm,.pill span{display:none}.top .name{font-size:16px;padding:6px 2px}.topin,.tside{gap:6px}.gbtn .long{display:none}.gbtn .short{display:inline}.topin{height:56px}}
+/* Phones: the two sound buttons draw closer, and on the narrowest the logo alone stands for the name. */
+@media (max-width:620px){.snd{width:34px}.sndw{gap:0}.topin{grid-template-columns:auto 1fr auto}}
+@media (max-width:359px){.top .name{display:none}}
 /* The narrowest phones: Google's button is its G alone, so the name fits in the bar. */
 @media (max-width:420px){.gbtn .short{display:none}.gbtn{padding:0;width:40px;justify-content:center}}
 
@@ -563,7 +566,12 @@ body:has(#app[data-view]:not([data-view=home])) #fx{opacity:0}
 .sndtip .x{width:30px;height:30px;font-size:15px;color:#4a5568;flex:none}
 @keyframes sndtip{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.sndtip{animation:none}}
-.snd.na{opacity:.45;cursor:default}
+.snd.na{opacity:.45}.snd.na:hover{opacity:.8}
+/* Get the app (#/app) */
+.ga .gawhy{list-style:none;padding:0;margin:6px 0 18px;display:grid;gap:8px}
+.ga .gawhy li{padding:10px 14px;border-radius:10px;background:var(--desk2);border:1px solid var(--line);color:var(--mute)}.ga .gawhy b{color:var(--ink)}
+.ga .gast{margin:6px 0 0;padding-left:22px;line-height:1.7}.ga .gast b{color:var(--ink)}
+.ga .gaall{margin-top:14px}.ga .gaall summary{cursor:pointer;color:var(--mute);padding:6px 2px}.ga .gaall .two{margin-top:10px}.ga .gaall .card{margin:0}
 /* the game's own tooltip, quicker than the browser's (js/ui.js) */
 .tip{position:fixed;z-index:20;max-width:280px;padding:6px 11px;border-radius:8px;background:#e8edf5;color:var(--desk);font:600 14px/1.35 var(--ui);box-shadow:0 6px 18px #0009;pointer-events:none;animation:tipin .12s ease-out}
 .tip[hidden]{display:none}
@@ -581,9 +589,9 @@ body:has(#app[data-view]:not([data-view=home])) #fx{opacity:0}
 <script src="js/config.js?v=107"></script>
 <script src="js/cloud.js?v=107"></script>
 <script src="js/store.js?v=105"></script>
-<script src="js/route.js?v=110"></script>
+<script src="js/route.js?v=111"></script>
 <script src="js/sound.js?v=116"></script>
-<script src="js/ui.js?v=144"></script>
+<script src="js/ui.js?v=145"></script>
 <script src="js/fx.js?v=106"></script>
 </body>
 </html>

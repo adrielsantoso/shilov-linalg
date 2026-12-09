@@ -9,6 +9,7 @@
   /* The pages and their addresses. The book's address is the site's own, with no #fragment.
        book            (none)                     Backup          #/backup
        a chapter's path  #/chapter/1            Account         #/account
+                                                  Get the app     #/app
        a Lesson's cards     #/lesson/1.2, then #/lesson/1.2/card/3 for its third card
        a run of puzzles     #/lesson/1.2/play, #/review/R6, #/practice, #/mistakes, #/try/det2
        a run's summary      #/lesson/1.2/done, #/review/R6/done, #/practice/done, #/mistakes/done, #/try/det2/done
@@ -18,7 +19,7 @@
     const at = s => '#/' + s;
     switch (p.page) {
       case 'chapter': return at('chapter/' + p.ch);
-      case 'backup': case 'account': return at(p.page);
+      case 'backup': case 'account': case 'app': return at(p.page);
       case 'cards': return at('lesson/' + p.sec + (p.card > 1 ? '/card/' + p.card : ''));
       case 'run': case 'done': {
         const end = p.page === 'done' ? '/done' : '';
@@ -43,7 +44,7 @@
     const p = h.slice(1).replace(/\/$/, '').split('/'), n = p.length, sec = /^\d+\.\d+$/;
     const home = { page: 'home', unknown: true };
     if (n === 1 && p[0] === '') return { page: 'home' };
-    if (n === 1 && (p[0] === 'backup' || p[0] === 'account')) return { page: p[0] };
+    if (n === 1 && (p[0] === 'backup' || p[0] === 'account' || p[0] === 'app')) return { page: p[0] };
     if (n === 2 && p[0] === 'chapter' && /^\d+$/.test(p[1])) return { page: 'chapter', ch: +p[1] };
     if (p[0] === 'lesson' && sec.test(p[1] || '')) {
       if (n === 2) return { page: 'cards', sec: p[1], card: 1 };
@@ -81,7 +82,7 @@
     const home = { page: 'home' };
     if (!p) return home;
     switch (p.page) {
-      case 'home': case 'backup': return { page: p.page };
+      case 'home': case 'backup': case 'app': return { page: p.page };
       case 'chapter': return S.chapterSecs(p.ch).length ? p : home; // a chapter opens once it has Lessons
       case 'account': return f.account === 'in' ? p : f.account === 'wait' ? { page: 'account', wait: true } : home;
       case 'cards': { const n = f.cards(p.sec); return n ? { page: 'cards', sec: p.sec, card: Math.min(p.card, n) } : home; }

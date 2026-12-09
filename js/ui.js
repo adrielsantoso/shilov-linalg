@@ -159,12 +159,12 @@
       : '<path d="M16 9l6 6M22 9l-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>'}</svg></button>`;
     const notes = app
       ? `<button class="snd" data-act="music" aria-pressed="${mus}" aria-label="Music" title="${mus ? 'Music on' : 'Music off'}"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">${NOTES}${mus ? '' : SLASH}</svg></button>`
-      : `<button class="snd na" data-act="music" aria-disabled="true" aria-label="Music, only in the installed app" title="Music plays in the installed app"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">${NOTES}${SLASH}</svg></button>`;
+      : `<button class="snd na" data-act="getapp" aria-label="Music plays in the app. Get the app" title="Music plays in the app"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">${NOTES}${SLASH}</svg></button>`;
     const tip = S.sound.tip() ? `<span class="sndtip" role="note"><span>Turn on music by clicking the music icon</span><button class="x" data-act="sndtip" aria-label="Close" title="Close">✕</button></span>` : '';
     return `<span class="sndw">${speaker}${notes}${tip}</span>`;
   }
   function topHTML() {
-    const crumb = { chapter: 'Chapter ' + chap, backup: 'Backup', account: 'Account' }[view], p = prestige();
+    const crumb = { chapter: 'Chapter ' + chap, backup: 'Backup', account: 'Account', app: 'Get the app' }[view], p = prestige();
     return `<header class="top"><div class="topin"><div class="tside">
       <button class="brand" data-act="home" aria-label="Home" title="Home"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.6" class="on"/><rect x="12.5" y="4" width="7" height="7" rx="1.6"/><rect x="21" y="4" width="7" height="7" rx="1.6"/><rect x="4" y="12.5" width="7" height="7" rx="1.6"/><rect x="12.5" y="12.5" width="7" height="7" rx="1.6" class="on"/><rect x="21" y="12.5" width="7" height="7" rx="1.6"/><rect x="4" y="21" width="7" height="7" rx="1.6"/><rect x="12.5" y="21" width="7" height="7" rx="1.6"/><rect x="21" y="21" width="7" height="7" rx="1.6" class="on"/></svg></button>
       ${crumb ? `<span class="crumb" aria-hidden="true">›</span><span class="crumb">${crumb}</span>` : ''}</div><button class="name" data-act="home" aria-label="Shilov Puzzles, home">Shilov Puzzles</button><div class="tside end">
@@ -358,6 +358,7 @@
         <div class="panel today"><span class="ptl">Today</span><span><b>${Math.round(d.ms / 60000)} min</b> · <b>${d.solved}</b> solved</span>
         ${due ? `<button class="btn due wide" data-act="mistakes">${due} mistake${due === 1 ? '' : 's'} due: review them</button>` : `<span class="note">No mistakes due</span>`}</div>
         ${signedIn() ? '' : `<div class="panel bkrow"><span>${backupAge()}</span><button class="btn sm" data-act="backup">Back up</button></div>`}
+        ${S.sound.app() || inClaude ? '' : `<div class="panel bkrow"><span>Music, and its own window</span><button class="btn sm" data-act="getapp">Get the app</button></div>`}
       </aside></div></div></div>`;
   }
   // ---------- a chapter: the path of Lessons, Unit reviews and the Chapter review ----------
@@ -432,6 +433,40 @@
     const lost = store.recovered(); if (!lost.length) return '';
     const when = lost.map(x => new Date(x.at).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })).join(', ');
     return `<p class="note lost">This browser kept ${lost.length === 1 ? 'a save' : lost.length + ' saves'} it couldn’t read (found ${esc(when)}) for a later version to try. ${lost.length === 1 ? 'It isn’t' : 'They aren’t'} part of your progress.</p>`;
+  }
+  /* ---------- Get the app: the game installed from the browser, in its own window, with music ----------
+     The app is this website, kept by the browser as an app (manifest.webmanifest). Where the browser lets a page
+     ask (Chrome, Edge, Android), the button asks; elsewhere the page shows the steps for this device first. */
+  let installAsk = null; // Chrome's beforeinstallprompt, kept for the Install button
+  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installAsk = e; if (view === 'app') render(); });
+  window.addEventListener('appinstalled', () => { installAsk = null; if (view === 'app') render(); });
+  function device() {
+    const ua = navigator.userAgent || '';
+    if (/iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return 'ios';
+    if (/Android/.test(ua)) return 'android';
+    if (/Firefox\//.test(ua)) return 'firefox';
+    if (/Safari\//.test(ua) && !/Chrome|Chromium|Edg\//.test(ua)) return 'mac';
+    return 'desktop';
+  }
+  const STEPS = {
+    desktop: ['Chrome or Edge on a computer', ['Click the install icon at the right of the address bar.', 'Or open the <b>⋮</b> menu: <b>Cast, save and share › Install page as app</b>.']],
+    android: ['Android', ['Open Chrome’s <b>⋮</b> menu.', 'Tap <b>Add to Home screen</b>, then <b>Install</b>.']],
+    ios: ['iPhone and iPad', ['In Safari, tap <b>Share</b>.', 'Tap <b>Add to Home Screen</b>, then <b>Add</b>.']],
+    mac: ['Safari on a Mac', ['Open the <b>File</b> menu.', 'Choose <b>Add to Dock</b>.']],
+    firefox: ['Firefox', ['Firefox can’t install sites as apps on a computer.', 'Open this page in Chrome, Edge or Safari instead.']],
+  };
+  function appHTML() {
+    if (S.sound.app()) return `<div class="scroll"><div class="wrap narrow bk ga"><h1 class="pt">You’re in the app</h1>
+      <p class="lead">Turn music on or off with the music notes in the top bar.</p></div></div>`;
+    const me = device(), steps = k => `<div class="card"><h2>${STEPS[k][0]}</h2><ol class="gast">${STEPS[k][1].map(t => `<li>${t}</li>`).join('')}</ol></div>`;
+    return `<div class="scroll"><div class="wrap narrow bk ga"><h1 class="pt">Get the app</h1>
+      <p class="lead">The game in its own window, with soft music between Lessons. It’s free.</p>
+      <ul class="gawhy"><li><b>Music</b> plays only in the app</li><li><b>Opens</b> from your home screen or dock</li>${
+        // Apple keeps an app from Safari apart from Safari's own storage; Chrome and Edge share it.
+        me === 'ios' || me === 'mac' ? `<li><b>Progress</b>: ${cloud ? 'sign in inside the app to bring it along' : 'save a backup file here and load it in the app'}</li>` : '<li><b>Same progress</b> as in this browser</li>'}</ul>
+      ${installAsk ? `<div class="card"><h2>Install</h2><p class="note">This browser can install it in one step.</p><div class="btns"><button class="btn pri" data-act="install">Install the app</button></div></div>` : steps(me)}
+      <details class="gaall"><summary>Other devices</summary><div class="two">${Object.keys(STEPS).filter(k => k !== me || installAsk).map(steps).join('')}</div></details>
+    </div></div>`;
   }
   function backupHTML() {
     const canFile = downloads || !inClaude, canShare = shareable();
@@ -946,7 +981,7 @@
   // The tab's title names the page, as the history's list of pages shows it.
   function pageTitle() {
     const rv = run && run.review && S.REVIEWS.find(r => r.id === run.review), l = intro && lessonOf(intro.sec);
-    const t = view === 'chapter' ? `Chapter ${chap}: ${chapterInfo(chap).title}` : view === 'backup' ? 'Backup' : view === 'account' ? 'Account'
+    const t = view === 'chapter' ? `Chapter ${chap}: ${chapterInfo(chap).title}` : view === 'backup' ? 'Backup' : view === 'account' ? 'Account' : view === 'app' ? 'Get the app'
       : view === 'intro' && l ? `§${l.sec} ${l.title}` : !run || (view !== 'puzzle' && view !== 'summary') ? ''
         : run.mode === 'lesson' ? `§${run.sec} ${lessonOf(run.sec).title}` : rv ? rv.title : run.mode === 'mistakes' ? 'Mistakes' : 'Practice';
     return (t ? t.replace(/<[^>]*>/g, '') + ' · ' : '') + 'Shilov Puzzles';
@@ -957,7 +992,7 @@
     if (view === 'account' && !(cloud && cloud.user)) view = 'home';
     const inRun = view === 'puzzle' || view === 'intro';
     S.sound.music(!inRun); // soft music between runs, none while reading cards or solving
-    const body = { home: homeHTML, chapter: chapterHTML, backup: backupHTML, account: accountHTML, intro: introHTML, puzzle: puzzleHTML }[view] || summaryHTML;
+    const body = { home: homeHTML, chapter: chapterHTML, backup: backupHTML, account: accountHTML, app: appHTML, intro: introHTML, puzzle: puzzleHTML }[view] || summaryHTML;
     app.className = inRun ? 'inrun' : 'page'; app.dataset.view = view; // the desk's moving grid (js/fx.js) shows on home only
     app.innerHTML = (inRun ? '' : topHTML()) + body();
     document.title = pageTitle();
@@ -1051,6 +1086,13 @@
     if (act === 'skip' || act === 'go') return startRun('lesson', intro.sec, null, 'replace');
     if (act === 'practice') return startRun('practice', null, null, 'push');
     if (act === 'mistakes') return startRun('mistakes', null, null, 'push');
+    if (act === 'getapp') { view = 'app'; menu = false; render(); return moved('push'); }
+    if (act === 'install') {
+      const ask = installAsk; if (!ask) return;
+      installAsk = null; ask.prompt();
+      Promise.resolve(ask.userChoice).then(r => { if (r && r.outcome !== 'accepted') installAsk = ask; if (view === 'app') render(); }).catch(() => {});
+      return;
+    }
     if (act === 'backup') { view = 'backup'; menu = false; wipe = false; bkmsg = ''; render(); return moved('push'); }
     if (act === 'savefile') return saveFile();
     if (act === 'share') return shareFile();

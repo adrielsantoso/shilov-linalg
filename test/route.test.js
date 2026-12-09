@@ -18,6 +18,7 @@ test('every page’s address reads back as the same page', () => {
     [{ page: 'chapter', ch: 1 }, '#/chapter/1'],
     [{ page: 'backup' }, '#/backup'],
     [{ page: 'account' }, '#/account'],
+    [{ page: 'app' }, '#/app'],
     [{ page: 'cards', sec: '1.2', card: 1 }, '#/lesson/1.2'],
     [{ page: 'cards', sec: '1.2', card: 3 }, '#/lesson/1.2/card/3'],
     [{ page: 'run', mode: 'lesson', sec: '1.2' }, '#/lesson/1.2/play'],
@@ -62,6 +63,7 @@ test('an address opens its page when it can, and the book when it can’t', () =
   assert.deepEqual(open(''), { page: 'home' });
   assert.deepEqual(open('#/chapter/1'), { page: 'chapter', ch: 1 });
   assert.deepEqual(open('#/backup'), { page: 'backup' });
+  assert.deepEqual(open('#/app'), { page: 'app' });
   assert.deepEqual(open('#/chapter/2'), { page: 'chapter', ch: 2 }, 'a chapter with Lessons');
   assert.deepEqual(open('#/chapter/3'), { page: 'home' }, 'a chapter not built yet');
   assert.deepEqual(open('#/chapter/12'), { page: 'home' }, 'a chapter the book doesn’t have');

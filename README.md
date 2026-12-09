@@ -77,7 +77,7 @@ CI runs the same checks on every push.
 - `js/cloud.js`, `js/config.js`: Google sign-in and saving to the account, through Supabase
 - `supabase/`: the progress table, its row rules, and their CI test
 - `assets/audio/`: sound effects (see Credits)
-- `manifest.webmanifest`, `assets/icons/`: what makes the game installable as an app, and its icons (drawn from `favicon.svg` by `scripts/icons.py`)
+- `manifest.webmanifest`, `assets/icons/`: what makes the game installable as an app, and its icons (drawn from `favicon.svg` by `scripts/icons.py`). The Get the app page (`#/app`) installs it, or shows the steps for each device
 - `vercel.json`: the site's security headers
 - `privacy.html`: what the game keeps, linked from Google's sign-in screen
 - `GLOSSARY.md`: the game's terms
