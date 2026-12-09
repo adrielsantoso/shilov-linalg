@@ -848,11 +848,44 @@ test('§2.6: hyperplanes pass through their points, and each missing number is t
   for (let l = 0; l < 3; l++) { spread('plane-through', l, p => p.solution); spread('plane-k', l, p => p.solution); }
 });
 
-test('Chapter 2’s Units 1 and 2 hold 44 and 37 stars', () => {
+test('§2.7: images, morphisms and kernels match an independent calculation', () => {
+  const mul = (M, x) => M.map(r => dotT(r, x));
+  each2('map-image', (p, l) => {
+    const { M, x } = p.data;
+    assert.deepEqual(p.solution, mul(M, x));
+    if (l === 2) { assert.equal(Math.abs(O.bareissDet(p.data.B)), 1); assert.deepEqual(lc(p.data.c, p.data.B), x); }
+  });
+  each2('morphism-or-not', (p, l) => {
+    if (l < 2) return assert.ok(p.data.sets.some(x => x.f) && p.data.sets.some(x => !x.f), 'a mix of morphisms and not');
+    const [a, b, c] = p.data.right;
+    assert.ok(p.solution.every(v => v !== 0));
+    onlyThese(p, p.solution, v => a + b * v + c * v * v === 0);
+  });
+  each2('kernel-dim', (p, l) => {
+    if (l < 2) { const r = O.bigRank(p.data.M); return assert.deepEqual(p.solution, l === 0 ? [r] : [4 - r, r]); }
+    const { M, i, j } = p.data;
+    assert.notEqual(p.solution[0], 0);
+    onlyThese(p, p.solution, v => O.bigRank(M.map((r, a) => r.map((x, b) => (a === i && b === j ? v : x)))) < 3);
+  });
+  for (let s = 1; s <= 100; s++) {
+    const p = S.make('b27-values', 0, s), [a, b, c] = p.solution;
+    assert.deepEqual([a, a + b + c, a - b + c], p.data.v);
+  }
+  for (let l = 0; l < 3; l++) spread('map-image', l, p => p.solution);
+  assert.ok(spread('kernel-dim', 0, p => p.solution, 0.5).size >= 3, 'dimensions vary');
+  spread('kernel-dim', 2, p => p.solution);
+});
+
+test('Chapter 2’s Units 1, 2 and 3 hold 44, 37 and 15 stars, and its Chapter review mixes the whole chapter', () => {
   const stars = secs => S.KINDS.filter(k => secs.includes(k.sec)).reduce((n, k) => n + k.levels, 0);
   assert.equal(stars(['2.1', '2.2', '2.3']), 44);
   assert.equal(stars(['2.4', '2.5', '2.6']), 37);
-  assert.equal(S.KINDS.reduce((n, k) => n + k.levels, 0), 279, 'the total in the comment above LADDER in js/ui.js');
+  assert.equal(stars(['2.7']), 15);
+  assert.equal(S.KINDS.reduce((n, k) => n + k.levels, 0), 294, 'the total in the comment above LADDER in js/ui.js');
+  const whole = S.REVIEWS.find(r => r.type === 'chapter' && r.ch === 2);
+  assert.deepEqual(whole.covers, S.chapterSecs(2));
+  assert.equal(whole.needs, 'R2.3');
+  assert.ok(S.REVIEWS.filter(r => r.ch === 2 && r.type === 'unit').every(r => r.name), 'every unit has a name');
 });
 
 test('Chapter 2’s cards, prompts, walkthroughs and wrong-answer notes never show NaN or undefined', () => {

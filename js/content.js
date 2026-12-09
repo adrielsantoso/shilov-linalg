@@ -3496,6 +3496,227 @@
   });
 
   // =====================================================================
+  // §2.7 Morphisms of linear spaces. A map is ω, written out as rows: entry i of ω(x) is row i times x.
+  // =====================================================================
+  const OM = 'ω';
+  // A linear expression a₁x₁ + a₂x₂ + …, whose coefficients may be the letter k.
+  function linH(row) {
+    let s = '';
+    row.forEach((c, j) => {
+      if (c === 0) return;
+      if (typeof c === 'string') { s += (s ? ' + ' : '') + c + X(j); return; }
+      const k = Math.abs(c) === 1 ? '' : Math.abs(c);
+      s += s ? (c < 0 ? ' − ' : ' + ') + k + X(j) : (c < 0 ? '−' : '') + k + X(j);
+    });
+    return s || '0';
+  }
+  const mapH = (M, n) => `${OM}(${[...Array(n)].map((_, j) => X(j)).join(', ')}) = (${M.map(linH).join(', ')})`;
+  const mulMV = (M, x) => M.map(r => dot(r, x));
+  const columns = M => M[0].map((_, j) => M.map(r => r[j]));
+
+  kind({
+    id: 'map-image', sec: '2.7', type: 'gen', name: 'Where does it go?', levels: 3,
+    make(level, seed) {
+      const t = tools(seed), m = t.pick([2, 3]), n = 3;
+      let M, x, y, B, c;
+      for (;;) {
+        M = [...Array(m)].map(() => nzRow(t, n, -3, 3));
+        if (level === 2) { B = unimod(t, n, 4); c = [...Array(n)].map(() => t.nz(-3, 3)); x = lcV(c, B); }
+        else x = nzRow(t, n, -4, 4);
+        y = level === 2 ? lcV(c, B.map(f => mulMV(M, f))) : mulMV(M, x);
+        if (y.every(v => Math.abs(v) <= 25) && y.filter(v => v).length >= 2 && (level < 2 || B.map(f => mulMV(M, f)).flat().every(v => Math.abs(v) <= 12))) break;
+      }
+      const cols = columns(M), names = [0, 1, 2].map(ev), imgs = level === 2 ? B.map(f => mulMV(M, f)) : cols;
+      const yH = vecH(y);
+      if (level === 0) return keypad({
+        data: { M, x }, prompt: `${mapH(M, n)} takes <i>K</i><sub>3</sub> to <i>K</i><sub>${m}</sub>. Find ${OM}${vecH(x)}.`,
+        fields: y.map((_, i) => 'y' + (i + 1)), answer: y, answerHTML: `${OM}${vecH(x)} = ${yH}`,
+        hint: `Put ${X(0)} = ${neg(x[0])}, ${X(1)} = ${neg(x[1])}, ${X(2)} = ${neg(x[2])} into each entry of the formula.`,
+        diagnose: ans => vecWrong(ans, y, i => `${M[i].map((a, j) => `${par(a)}·${par(x[j])}`).join(' + ')} = ${neg(y[i])}`),
+        walk: () => [{ html: `Entry by entry:<div class="sys">${y.map((v, i) => `<div>${M[i].map((a, j) => `${par(a)}·${par(x[j])}`).join(' + ')} = ${neg(v)}</div>`).join('')}</div>So ${OM}${vecH(x)} = ${yH}.` }]
+      });
+      const list = level === 1 ? `<div class="sys">${cols.map((v, j) => `<div>${OM}${names[j]} = ${vecH(v)}</div>`).join('')}</div>`
+        : `<div class="sys">${B.map((f, j) => `<div>${fv(j)} = ${vecH(f)}, &nbsp; ${OM}${fv(j)} = ${vecH(imgs[j])}</div>`).join('')}</div>`;
+      return keypad({
+        data: { M, x, B, c }, prompt: level === 1 ? `A morphism ${OM} from <i>K</i><sub>3</sub> to <i>K</i><sub>${m}</sub> sends the standard basis as below. Find ${OM}${vecH(x)}.${list}`
+          : `A morphism ${OM} from <i>K</i><sub>3</sub> to <i>K</i><sub>${m}</sub> sends the basis ${fv(0)}, ${fv(1)}, ${fv(2)} as below. Find ${OM}${vecH(x)}.${list}`,
+        fields: y.map((_, i) => 'y' + (i + 1)), answer: y, answerHTML: `${OM}${vecH(x)} = ${yH}`,
+        hint: level === 1 ? `${vecH(x)} = ${lcH(x, names)}, and ${OM} keeps sums and multiples.` : `First find the components of ${vecH(x)} in the basis ${fv(0)}, ${fv(1)}, ${fv(2)}. Then ${OM} keeps sums and multiples.`,
+        diagnose: ans => vecWrong(ans, y, i => entryH(level === 1 ? x : c, imgs, i)),
+        walk: () => level === 1 ? [
+          { html: `${vecH(x)} = ${lcH(x, names)}, so ${OM}${vecH(x)} = ${lcH(x, names.map(e => OM + e))}. Entry by entry:<div class="sys">${y.map((_, i) => `<div>${entryH(x, imgs, i)}</div>`).join('')}</div>` },
+          { html: `So ${OM}${vecH(x)} = ${yH}.` }
+        ] : [
+          { html: `The components of ${vecH(x)}, entry by entry:${entryEqs(B, B.map((_, j) => xi(j)), x)}So ${vecH(x)} = ${lcH(c, [0, 1, 2].map(fv))}.` },
+          { html: `${OM}${vecH(x)} = ${lcH(c, [0, 1, 2].map(j => OM + fv(j)))}:<div class="sys">${y.map((_, i) => `<div>${entryH(c, imgs, i)}</div>`).join('')}</div>So ${OM}${vecH(x)} = ${yH}.` }
+        ]
+      });
+    }
+  });
+
+  // Maps with the usual + and multiplying by numbers: which are morphisms? Each says why.
+  const MAP_SETS = [
+    [ // level 0: maps of rows
+      t => { const a = t.nz(-3, 3); return { s: `(${X(1)}, ${a === 1 ? '' : a === -1 ? '−' : neg(a)}${X(0)})`, f: 1, why: 'each entry is a fixed combination of the entries, so sums and multiples go through' }; },
+      t => { const c = t.nz(-4, 4); return { s: `(${X(0)} ${c < 0 ? '−' : '+'} ${Math.abs(c)}, ${X(1)})`, f: 0, why: `${OM}(0, 0) = (${neg(c)}, 0), but a morphism sends ${ZV} to ${ZV}` }; },
+      () => ({ s: `(${X(0)}${X(1)}, ${X(0)})`, f: 0, why: `${OM}(1, 1) = (1, 1), but ${OM}(2, 2) = (4, 2), not 2·(1, 1)` }),
+      t => { const a = t.nz(-3, 3), b = t.nz(-3, 3); return { s: `(${linH([a, b])}, ${linH([1, -1])})`, f: 1, why: 'each entry is a fixed combination of the entries, so sums and multiples go through' }; },
+      () => ({ s: `(${X(0)}², ${X(1)})`, f: 0, why: `${OM}(1, 0) = (1, 0), but ${OM}(2, 0) = (4, 0), not 2·(1, 0)` }),
+      () => ({ s: `(|${X(0)}|, ${X(1)})`, f: 0, why: `${OM}(−1, 0) = (1, 0), not −${OM}(1, 0) = (−1, 0)` }),
+      () => ({ s: '(0, 0)', f: 1, why: `the zero map: both sides of each rule are ${ZV}` })
+    ],
+    [ // level 1: maps of polynomials of degree at most 2
+      () => ({ s: '<i>p</i> ↦ <i>p</i>′, its derivative', f: 1, why: '(<i>p</i> + <i>q</i>)′ = <i>p</i>′ + <i>q</i>′ and (α<i>p</i>)′ = α<i>p</i>′' }),
+      t => { const a = t.nz(-3, 3); return { s: `<i>p</i> ↦ <i>p</i>(${neg(a)}), a number`, f: 1, why: `(<i>p</i> + <i>q</i>)(${neg(a)}) = <i>p</i>(${neg(a)}) + <i>q</i>(${neg(a)}), and the same for multiples` }; },
+      () => ({ s: '<i>p</i> ↦ <i>p</i> + 1', f: 0, why: 'the zero polynomial goes to 1, not to 0' }),
+      () => ({ s: '<i>p</i> ↦ <i>xp</i>, into degree at most 3', f: 1, why: '<i>x</i>(<i>p</i> + <i>q</i>) = <i>xp</i> + <i>xq</i> and <i>x</i>(α<i>p</i>) = α<i>xp</i>' }),
+      () => ({ s: '<i>p</i> ↦ <i>p</i>², into degree at most 4', f: 0, why: '1 goes to 1, but 2 goes to 4, not 2' }),
+      () => ({ s: '<i>p</i> ↦ (<i>p</i>(0), <i>p</i>(1)), in <i>K</i><sub>2</sub>', f: 1, why: 'each entry is a value of <i>p</i>, and values add and scale' }),
+      () => ({ s: '<i>p</i> ↦ <i>p</i>(0)·<i>p</i>(1), a number', f: 0, why: 'the polynomial 1 goes to 1, but 2 goes to 4, not 2' })
+    ]
+  ];
+  kind({
+    id: 'morphism-or-not', sec: '2.7', type: 'gen', name: 'Morphism or not?', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      if (level === 2) { // backwards: a morphism sends 0 to 0
+        let r1, r2;
+        do { r1 = t.nz(-6, 6); r2 = t.nz(-6, 6); } while (r1 === r2 || Math.abs(r1 * r2) > 30);
+        const right = [r1 * r2, -(r1 + r2), 1], at = k => k * k - (r1 + r2) * k + r1 * r2;
+        return keypad({
+          data: { roots: [r1, r2], right }, prompt: `For which two values of ${KK} is this map from <i>K</i><sub>2</sub> to <i>K</i><sub>2</sub> a morphism?<div class="big">${OM}(${X(0)}, ${X(1)}) = (${X(0)} + ${X(1)} + (${kPoly(right)}), 2${X(1)})</div>`,
+          fields: ['k1', 'k2'], answer: [Math.min(r1, r2), Math.max(r1, r2)],
+          test: twoRoots([r1, r2], v => `With ${KK} = ${neg(v)}, ${OM}(0, 0) = (${neg(at(v))}, 0), not ${ZV}.`),
+          hint: `A morphism sends ${ZV} to ${ZV}: ${OM}${ZV} = ${OM}(0·${ZV}) = 0·${OM}${ZV} = ${ZV}. Put (0, 0) in.`,
+          walk: () => [
+            { html: `${OM}(0, 0) = (${kPoly(right)}, 0) must be ${ZV}, so ${kPoly(right)} = 0.` },
+            { html: `${kPoly(right)} = ${kFactor(r1)}${kFactor(r2)}, which is 0 for ${KK} = ${neg(Math.min(r1, r2))} and ${KK} = ${neg(Math.max(r1, r2))}.` },
+            { html: `For those, ${OM}(${X(0)}, ${X(1)}) = (${X(0)} + ${X(1)}, 2${X(1)}): each entry a fixed combination, so a morphism.` }
+          ]
+        });
+      }
+      const make = list => list.map(f => f(t));
+      let sets;
+      do {
+        const top = make(t.shuffle(MAP_SETS[level]).slice(0, level ? 3 : 4));
+        sets = t.shuffle(level ? top.concat(make(t.shuffle(MAP_SETS[0]).slice(0, 1)).map(x => Object.assign(x, { s: `${OM}(${X(0)}, ${X(1)}) = ${x.s}` }))) : top.map(x => Object.assign(x, { s: `${OM}(${X(0)}, ${X(1)}) = ${x.s}` })));
+      } while (!sets.some(x => x.f) || sets.every(x => x.f));
+      return choice({
+        prompt: `Which maps are morphisms${level ? '' : ' from <i>K</i><sub>2</sub>'}? Pick every one.${level ? ' Polynomials have degree at most 2.' : ''}`, multi: true, fixed: true,
+        options: sets.map(x => x.s), correct: sets.map((x, i) => (x.f ? i : -1)).filter(i => i >= 0), data: { sets },
+        diagnose: p => { const bad = sets.find((x, i) => !x.f && p.includes(i)), miss = sets.find((x, i) => x.f && !p.includes(i)); return bad ? `${bad.s}: not a morphism, since ${bad.why}.` : miss ? `${miss.s}: a morphism, since ${miss.why}.` : ''; },
+        hint: `Check ${ZV} first: a morphism sends it to ${ZV}. Then try doubling a vector, or adding two.`,
+        walk: () => sets.map(x => ({ html: `<b>${x.s}</b>: ${x.f ? 'a morphism' : 'not a morphism'}, since ${x.why}.` }))
+      }, seed);
+    }
+  });
+
+  kind({
+    id: 'kernel-dim', sec: '2.7', type: 'gen', name: 'Kernel and image', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      if (level === 2) { // backwards: the k that gives the kernel a vector other than 0
+        for (;;) {
+          const { rows } = rankRows(t, 3, 3, 2, -3, 3), M = rows.map(r => r.v.slice());
+          const i = rows.findIndex(r => r.how), j = t.int(0, 2), k = M[i][j];
+          const Dk = v => det(M.map((r, a) => r.map((x, b) => (a === i && b === j ? v : x))));
+          if (k === 0 || Math.abs(k) > 12 || Dk(k + 1) === Dk(k)) continue;
+          const A = Dk(1) - Dk(0), D0 = Dk(0), shown = M.map((r, a) => r.map((x, b) => (a === i && b === j ? KK : x)));
+          return keypad({
+            data: { M, i, j }, prompt: `For which ${KK} does ${OM} send some vector other than ${ZV} to ${ZV}?<div class="big">${mapH(shown, 3)}</div>`,
+            fields: ['k'], answer: [k],
+            test: ans => ans[0] === k ? { ok: true, why: '' } : { ok: false, why: `With ${KK} = ${neg(ans[0])}, the determinant of the rows is ${neg(Dk(ans[0]))}, not 0: the rank is 3, so the kernel has dimension 3 − 3 = 0.` },
+            hint: 'The kernel is more than {0} exactly when the image has dimension less than 3: when the rows have determinant 0.',
+            walk: () => [
+              { html: `dim (kernel) = 3 − dim (image), and dim (image) is the rank of the rows. The kernel is more than ${ZS} exactly when that rank is below 3, so when the determinant is 0.`, board: { n: 3, cells: shown.map(r => r.map(cell)), bars: 'det' } },
+              { html: `With ${KK} = 0 the determinant is ${neg(D0)}, and the cofactor of ${KK} is ${neg(A)}, so <i>D</i> = ${kPoly([D0, A])}. <i>D</i> = 0 gives ${KK} = ${neg(k)}.` }
+            ]
+          });
+        }
+      }
+      const r = t.pick([1, 2, 3]), { rows } = rankRows(t, 4, 3, r, -3, 3), M = rows.map(x => x.v), ker = 4 - r;
+      const walk = () => [
+        { html: `The image is spanned by ${OM}${ev(0)}, …, ${OM}${bv('e')}<sub>4</sub>, the columns of the rows below. Its dimension is their rank, which is the rank of the rows: ${r}.<div class="pair">${mini(M)}</div>` },
+        { html: `The kernel is the solutions of ${OM}${bv('x')} = ${ZV}: 4 unknowns, rank ${r}, so dim (kernel) = 4 − ${r} = ${ker}. Check: ${ker} + ${r} = 4.` }
+      ];
+      if (level === 0) return keypad({
+        data: { M }, prompt: `${mapH(M, 4)} takes <i>K</i><sub>4</sub> to <i>K</i><sub>3</sub>. What is the dimension of its image?`,
+        fields: ['d'], answer: [r],
+        diagnose: ans => `The rows have rank ${r}${ans[0] > r ? ': some are combinations of the others' : ''}.`,
+        hint: 'The image is spanned by the images of the basis vectors. Its dimension is the rank of the rows of the formula.', walk
+      });
+      return keypad({
+        data: { M }, prompt: `${mapH(M, 4)} takes <i>K</i><sub>4</sub> to <i>K</i><sub>3</sub>. Find the dimensions of its kernel and its image.`,
+        fields: ['ker', 'im'], answer: [ker, r], answerHTML: `dim (kernel) = ${ker}, dim (image) = ${r}`,
+        diagnose: ans => ans[1] !== r ? `The rows have rank ${r}, so the image has dimension ${r}.` : `dim (kernel) + dim (image) = 4, the dimension of <i>K</i><sub>4</sub>.`,
+        hint: 'The image’s dimension is the rank of the rows. The two dimensions add up to 4.', walk
+      });
+    }
+  });
+
+  concept({
+    id: 'c27-zero', sec: '2.7', name: 'Where 0 goes',
+    prompt: `Why does every morphism send ${ZV} to ${ZV}?`,
+    options: [`${OM}${ZV} = ${OM}(0·${ZV}) = 0·${OM}${ZV} = ${ZV}`, `Because ${ZV} has no entries to change`, `Because ${OM}(${bv('x')} + ${bv('y')}) = ${OM}${bv('x')} + ${OM}${bv('y')} only for ${bv('x')} ≠ ${ZV}`, 'It need not: a morphism may move ' + ZV],
+    correct: 0, explain: `Write ${ZV} as the number 0 times a vector, and take the 0 out. That is why (${X(0)} + 1, ${X(1)}) is no morphism.`
+  });
+  concept({
+    id: 'c27-one-one', sec: '2.7', name: 'A kernel of just 0',
+    prompt: `The kernel of ${OM} is ${ZS}. Can two different vectors have the same image?`,
+    options: [`No: ${OM}${bv('x')} = ${OM}${bv('y')} gives ${OM}(${bv('x')} − ${bv('y')}) = ${ZV}, so ${bv('x')} − ${bv('y')} = ${ZV}`, 'Yes, if the target is smaller', `Only if one of them is ${ZV}`, 'Yes: the kernel only says where 0 goes'],
+    correct: 0, explain: `Two vectors with one image differ by a vector of the kernel. With the kernel ${ZS}, they are equal.`
+  });
+  concept({
+    id: 'c27-iso', sec: '2.7', name: 'Isomorphic spaces',
+    prompt: '<i>K</i><sub>3</sub> and the polynomials of degree at most 2: are they isomorphic?',
+    options: ['Yes: both have dimension 3, and <i>a</i> + <i>bx</i> + <i>cx</i>² ↦ (<i>a</i>, <i>b</i>, <i>c</i>) matches them one to one', 'No: polynomials are not rows', 'No: there are more polynomials than rows', 'Only over the real numbers'],
+    correct: 0, explain: 'Taking components in the basis 1, <i>x</i>, <i>x</i>² is a morphism with kernel {0} and image all of <i>K</i><sub>3</sub>. Same dimension is all it takes.'
+  });
+  proofOrder({
+    id: 'p27-kernel', sec: '2.7', name: 'The kernel is a subspace',
+    prompt: `Put the lines in order to prove that the kernel of a morphism ${OM} is a subspace.`,
+    steps: [
+      [`${OM}${bv('x')} = ${ZV} and ${OM}${bv('y')} = ${ZV}, and α is a number`, 'take two vectors of the kernel'],
+      [`${OM}(${bv('x')} + ${bv('y')}) = ${OM}${bv('x')} + ${OM}${bv('y')}`, `${OM} is a morphism`],
+      [`= ${ZV} + ${ZV} = ${ZV}`, `${bv('x')} and ${bv('y')} are in the kernel`],
+      [`${OM}(α${bv('x')}) = α${OM}${bv('x')} = α${ZV} = ${ZV}`, `${OM} is a morphism, and α times ${ZV} is ${ZV}`],
+      ['The kernel is a subspace', `${bv('x')} + ${bv('y')} and α${bv('x')} are in it`]
+    ],
+    alts: [[0, 1, 2, 3, 4], [0, 3, 1, 2, 4]],
+    hint: 'Take two vectors the map sends to 0. Where do their sum and a multiple go?',
+    explain: `${OM} keeps sums and multiples, so it sends sums and multiples of vectors of the kernel to sums and multiples of ${ZV}.`
+  });
+  proofNext({
+    id: 'p27-one-one', sec: '2.7', name: 'A kernel of 0 means one to one',
+    prompt: `Claim: if the kernel of ${OM} is ${ZS}, two vectors with the same image are equal. So far:${sofar([
+      [`${OM}${bv('x')} = ${OM}${bv('y')}`, 'suppose two vectors share an image'],
+      [`${OM}(${bv('x')} − ${bv('y')}) = ${OM}${bv('x')} − ${OM}${bv('y')} = ${ZV}`, `${OM} is a morphism`]])}Which line comes next?`,
+    options: [
+      [`${bv('x')} − ${bv('y')} lies in the kernel, so ${bv('x')} − ${bv('y')} = ${ZV}`, `the kernel is ${ZS}`],
+      [`${bv('x')} − ${bv('y')} = ${ZV}`, `${OM}${ZV} = ${ZV}`],
+      [`${OM}${bv('x')} = ${ZV}`, `${OM}${bv('x')} = ${OM}${bv('y')}`]
+    ], correct: 0, hint: `Which vector does ${OM} send to ${ZV}?`,
+    explain: `${OM}${ZV} = ${ZV} says ${ZV} is in the kernel, not that nothing else is. What makes ${bv('x')} − ${bv('y')} = ${ZV} is that the kernel is ${ZS}.`
+  });
+  kind({
+    id: 'b27-values', sec: '2.7', type: 'boss', name: 'A polynomial from its values', levels: 1,
+    make(level, seed) {
+      const t = tools(seed), c = [t.int(-5, 5), t.nz(-4, 4), t.nz(-3, 3)], val = x => c[0] + c[1] * x + c[2] * x * x, v = [val(0), val(1), val(-1)];
+      return keypad({
+        data: { c, v }, prompt: `<i>p</i> ↦ (<i>p</i>(0), <i>p</i>(1), <i>p</i>(−1)) is an isomorphism from the polynomials of degree at most 2 onto <i>K</i><sub>3</sub>. Find the <i>p</i> = <i>a</i> + <i>bx</i> + <i>cx</i>² that goes to ${vecH(v)}.`,
+        fields: ['a', 'b', 'c'], answer: c, answerHTML: `<i>p</i> = ${polyH(c)}`,
+        hint: '<i>p</i>(0) gives <i>a</i> at once. Then <i>p</i>(1) and <i>p</i>(−1) differ only in the sign of <i>b</i>.',
+        diagnose: ans => { const w = [ans[0], ans[0] + ans[1] + ans[2], ans[0] - ans[1] + ans[2]]; return `${polyH(ans)} goes to ${vecH(w)}, not ${vecH(v)}.`; },
+        walk: () => [
+          { html: `<i>p</i>(0) = <i>a</i> = ${neg(v[0])}. <i>p</i>(1) = <i>a</i> + <i>b</i> + <i>c</i> = ${neg(v[1])}, and <i>p</i>(−1) = <i>a</i> − <i>b</i> + <i>c</i> = ${neg(v[2])}.` },
+          { html: `Take the second from the first: 2<i>b</i> = ${neg(v[1] - v[2])}, so <i>b</i> = ${neg(c[1])}. Add them: 2<i>a</i> + 2<i>c</i> = ${neg(v[1] + v[2])}, so <i>c</i> = ${neg((v[1] + v[2]) / 2)} − ${par(c[0])} = ${neg(c[2])}.` },
+          { html: `<i>p</i> = ${polyH(c)}. The map is an isomorphism, so it is the only one.` }
+        ]
+      });
+    }
+  });
+
+  // =====================================================================
   // Lessons and their worked examples
   // =====================================================================
   const LESSONS = [
@@ -3663,7 +3884,19 @@
         ['Take <i>b</i> = 2', `2${X(0)} + ${X(1)} + ${X(2)} = 2`]])}${rule('The answer is fixed only up to a factor: choose one that keeps whole numbers.')}` },
       { title: 'Manifolds as intersections', html: `A manifold of dimension <i>k</i> in <i>K<sub>n</sub></i> is where <i>n</i> − <i>k</i> hyperplanes meet.${sys([[1, 0, -1], [0, 1, 1]], [1, 2])}${rule('A line of <i>K</i><sub>3</sub> takes two equations: here the line (1, 2, 0) + α(1, −1, 1).')}` }
     ] },
-    { sec: '2.7', title: 'Morphisms of linear spaces', pages: '53–56', later: true, cards: [] }
+    { sec: '2.7', title: 'Morphisms of linear spaces', pages: '53–56', cards: [
+      { title: 'A morphism', html: `A <b>morphism</b> is a map ω from one linear space to another that keeps sums and multiples:${show(`ω(${bv('x')} + ${bv('y')}) = ω${bv('x')} + ω${bv('y')}, &nbsp; ω(α${bv('x')}) = αω${bv('x')}`)}${rule(`ω(${X(0)}, ${X(1)}, ${X(2)}) = (${X(0)} + ${X(1)}, ${X(1)} − ${X(2)}) takes <i>K</i><sub>3</sub> to <i>K</i><sub>2</sub>: each entry is a fixed combination of the entries.`)}` },
+      { title: 'A basis decides it', html: `Once you know where a basis goes, you know where everything goes:${show(`ω(ξ<sub>1</sub>${ev(0)} + ⋯ + ξ<sub><i>n</i></sub>${bv('e')}<sub><i>n</i></sub>) = ξ<sub>1</sub>ω${ev(0)} + ⋯ + ξ<sub><i>n</i></sub>ω${bv('e')}<sub><i>n</i></sub>`)}${cases([
+        ['The map above', `ω${ev(0)} = (1, 0), ω${ev(1)} = (1, 1), ω${ev(2)} = (0, −1)`],
+        ['So', 'ω(2, 1, 3) = 2(1, 0) + (1, 1) + 3(0, −1) = (3, −2)']])}` },
+      { title: 'Kernel and image', html: `Two subspaces come with every morphism:${cases([
+        ['<b>Kernel</b>', `every ${bv('x')} with ω${bv('x')} = ${ZV}`],
+        ['<b>Image</b>', `every ω${bv('x')}`]])}${rule('For the map above: the kernel is the multiples of (1, −1, −1), and the image is all of <i>K</i><sub>2</sub>.')}` },
+      { title: 'Counting dimensions', html: `${rule('dim (kernel) + dim (image) = dimension of the space ω starts from')}For the map above: 1 + 2 = 3.${cases([
+        ['Image', 'spanned by the columns ω' + ev(0) + ', ω' + ev(1) + ', …: its dimension is the rank of the rows'],
+        ['Kernel', `the solutions of ω${bv('x')} = ${ZV}: <i>n</i> − rank of them can be chosen freely`]])}` },
+      { title: 'Isomorphism', html: `A morphism whose kernel is ${ZS} and whose image is the whole target is an <b>isomorphism</b>: it matches the two spaces one to one.${show('<i>a</i> + <i>bx</i> + <i>cx</i>² ↦ (<i>a</i>, <i>b</i>, <i>c</i>)')}${rule('Two spaces are isomorphic exactly when they have the same dimension: taking components makes any space of dimension <i>n</i> a copy of <i>K<sub>n</sub></i>.')}` }
+    ] }
 
   ];
 
@@ -4086,7 +4319,37 @@
     'p25-start': { claim: `if ${bv('x')}<sub>1</sub> lies on ${bv('x')}<sub>0</sub> + <i>L</i>, then ${bv('x')}<sub>1</sub> + <i>L</i> = ${bv('x')}<sub>0</sub> + <i>L</i>`,
       slip: [1, [`${bv('x')}<sub>0</sub> + ${bv('y')} = ${bv('x')}<sub>1</sub> + (${bv('y')} + ${bv('y')}<sub>1</sub>), for each ${bv('y')} in <i>L</i>`, `put ${bv('x')}<sub>0</sub> = ${bv('x')}<sub>1</sub> − ${bv('y')}<sub>1</sub>`], `${bv('x')}<sub>1</sub> − ${bv('y')}<sub>1</sub> + ${bv('y')} is ${bv('x')}<sub>1</sub> + (${bv('y')} − ${bv('y')}<sub>1</sub>): the sign of ${bv('y')}<sub>1</sub> is lost.`] },
     'p26-equation': { claim: 'the solutions of <i>a</i><sub>1</sub>' + X(0) + ' + ⋯ + <i>a<sub>n</sub>x<sub>n</sub></i> = <i>b</i>, with <i>a</i><sub>1</sub> ≠ 0, form a hyperplane',
-      slip: [3, ['dim <i>L</i> = 1', 'there is one equation'], 'The one equation is the rank, not the dimension. It leaves <i>n</i> − 1 unknowns free, so dim <i>L</i> = <i>n</i> − 1.'] }
+      slip: [3, ['dim <i>L</i> = 1', 'there is one equation'], 'The one equation is the rank, not the dimension. It leaves <i>n</i> − 1 unknowns free, so dim <i>L</i> = <i>n</i> − 1.'] },
+    // ---------- §2.7 ----------
+    'c27-zero': { more: [
+      { prompt: `ω is a morphism and ω${bv('x')} = (2, −1). What is ω(−${bv('x')})?`, options: ['(−2, 1)', '(2, −1)', '(0, 0)', 'It can’t be told'], correct: 0,
+        explain: `ω(−${bv('x')}) = ω((−1)${bv('x')}) = (−1)ω${bv('x')}: a morphism keeps negatives too.` },
+      { prompt: `Is ω(${X(0)}, ${X(1)}) = (${X(0)} + ${X(1)}, 3) a morphism?`, options: [`No: it sends ${ZV} to (0, 3)`, 'Yes: the first entry is a combination', 'Yes: 3 is a constant', `No: it changes the dimension`], correct: 0,
+        explain: `A morphism must send ${ZV} to ${ZV}. Here even doubling fails: ω(2, 0) = (2, 3), not 2·(1, 3).` }
+    ] },
+    'c27-one-one': { more: [
+      { prompt: 'Can a morphism from <i>K</i><sub>3</sub> to <i>K</i><sub>2</sub> have kernel {0}?', options: ['No: dim (kernel) = 3 − dim (image) ≥ 3 − 2 = 1', 'Yes, if it is chosen well', 'Only the zero map', 'Yes: the kernel can always be made {0}'], correct: 0,
+        explain: 'The image lies in <i>K</i><sub>2</sub>, so its dimension is at most 2, which leaves at least 1 for the kernel.' },
+      { prompt: 'A morphism from <i>K</i><sub>3</sub> to <i>K</i><sub>3</sub> has kernel {0}. What is its image?', options: ['All of <i>K</i><sub>3</sub>', 'A plane', '{0}', 'It depends on the map'], correct: 0,
+        explain: 'dim (image) = 3 − 0 = 3, and the only subspace of <i>K</i><sub>3</sub> of dimension 3 is <i>K</i><sub>3</sub> itself. So it is an isomorphism.' }
+    ] },
+    'c27-iso': { more: [
+      { prompt: 'Are <i>K</i><sub>2</sub> and <i>K</i><sub>3</sub> isomorphic?', options: ['No: their dimensions differ, and an isomorphism keeps dimension', 'Yes: both are spaces of rows', 'Yes: (x₁, x₂) ↦ (x₁, x₂, 0) is one', 'Only over the complex numbers'], correct: 0,
+        explain: '(x₁, x₂) ↦ (x₁, x₂, 0) has kernel {0}, but its image is only a plane, not all of <i>K</i><sub>3</sub>.' },
+      { prompt: 'Which space is isomorphic to <i>K</i><sub>4</sub>?', options: ['The polynomials of degree at most 3', 'The polynomials of degree at most 4', '<i>K</i><sub>3</sub>', 'The rows of <i>K</i><sub>4</sub> with <i>x</i><sub>4</sub> = 0'], correct: 0,
+        explain: 'Degree at most 3 has the basis 1, <i>x</i>, <i>x</i>², <i>x</i>³: dimension 4. Degree at most 4 has dimension 5, and the last one is a subspace of dimension 3.' }
+    ] },
+    'p27-kernel': { claim: 'the kernel of a morphism ω is a subspace',
+      slip: [3, [`ω(α${bv('x')}) = αω${bv('x')} = α${ZV} = ${ZV}`, 'the kernel is a subspace'], 'That uses what is to be proved. What lets α come out is that ω is a morphism.'] },
+    'p27-one-one': { claim: `if the kernel of ω is ${ZS}, two vectors with the same image are equal`,
+      steps: [
+        [`ω${bv('x')} = ω${bv('y')}`, 'suppose two vectors share an image'],
+        [`ω(${bv('x')} − ${bv('y')}) = ω${bv('x')} − ω${bv('y')} = ${ZV}`, 'ω is a morphism'],
+        [`${bv('x')} − ${bv('y')} lies in the kernel`, `ω sends it to ${ZV}`],
+        [`${bv('x')} − ${bv('y')} = ${ZV}`, `the kernel is ${ZS}`],
+        [`${bv('x')} = ${bv('y')}`, `add ${bv('y')} to both sides`]],
+      slip: [3, [`${bv('x')} − ${bv('y')} = ${ZV}`, `ω${ZV} = ${ZV}`], `ω${ZV} = ${ZV} says ${ZV} is in the kernel, not that nothing else is. What forces ${bv('x')} − ${bv('y')} = ${ZV} is that the kernel is ${ZS}.`],
+      about: 'Two vectors with one image differ by a vector of the kernel, and the kernel holds only 0.' }
   });
 
   /* Unit and Chapter reviews on the path. A chapter is cut into units; each ends with a Unit review, which opens
@@ -4105,7 +4368,9 @@
     { id: 'R9', ch: 1, type: 'unit', unit: 4, name: 'Reading the rank', after: '1.9', title: 'Unit review: §1.9', covers: ['1.9'] },
     { id: 'R2.1', ch: 2, type: 'unit', unit: 1, name: 'Vectors and their spaces', after: '2.3', title: 'Unit review: §2.1–§2.3', covers: ['2.1', '2.2', '2.3'] },
     { id: 'R2.2', ch: 2, type: 'unit', unit: 2, name: 'Spaces inside spaces', after: '2.6', title: 'Unit review: §2.4–§2.6', covers: ['2.4', '2.5', '2.6'] },
-    { id: 'R4', ch: 1, type: 'chapter', after: '1.9', needs: 'R9', title: 'Chapter review', covers: ['1.1', '1.2', '1.3', '1.4', '1.5', '1.6', '1.7', '1.8', '1.9'] }
+    { id: 'R2.3', ch: 2, type: 'unit', unit: 3, name: 'Maps between spaces', after: '2.7', title: 'Unit review: §2.7', covers: ['2.7'] },
+    { id: 'R4', ch: 1, type: 'chapter', after: '1.9', needs: 'R9', title: 'Chapter review', covers: ['1.1', '1.2', '1.3', '1.4', '1.5', '1.6', '1.7', '1.8', '1.9'] },
+    { id: 'R2.C', ch: 2, type: 'chapter', after: '2.7', needs: 'R2.3', title: 'Chapter review', covers: ['2.1', '2.2', '2.3', '2.4', '2.5', '2.6', '2.7'] }
   ];
 
   /* The book's chapters, in order, as the Book home lists them. A chapter opens when it has a Lesson that is not

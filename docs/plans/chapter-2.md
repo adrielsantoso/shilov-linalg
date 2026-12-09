@@ -36,7 +36,7 @@ Chapter 2 runs over pages 31–57, since Chapter 3's §3.1 starts on p. 58.
 - **Review ids:** they use the chapter's number, so none can collide with Chapter 1's (`R4`, `R6`–`R9`) or with the retired ids `R1`, `R2`, `R3`, `R5`.
 - **§2.7 stands alone,** as §1.9 does. It is the bridge to the maps in Chapter 4.
 
-Unit 1 is built. Unit 2 is planned in full below; Unit 3 is sketched at the end.
+Units 1 and 2 are built. Unit 3 is planned in full below.
 
 ## Lessons from Chapter 1, and how this plan handles each
 
@@ -242,13 +242,39 @@ Named *Spaces inside spaces*, after §2.6, covering §2.4–§2.6.
 
 ---
 
-## Unit 3 (sketch, planned in full later)
+## Unit 3: Maps between spaces
 
-**§2.7 Morphisms of Linear Spaces.**
+Planned in full on 2026-12-09. §2.7 stands alone, as §1.9 does, and leads into the maps of Chapter 4. A map is written ω, as in Shilov. Its values are rows of whole numbers or polynomials with whole coefficients.
 
-- Cards: linear map; isomorphism; isomorphic ⇔ same dimension.
-- Generated: the image of a vector from the images of a basis; find k so the map sends some nonzero vector to **0**.
-- Proof: equal dimension ⇒ isomorphic.
+### §2.7 Morphisms of linear spaces (pp. 53–56)
+
+**Cards (5)**
+
+1. **A morphism.** A map ω from one space to another with ω(**x** + **y**) = ω**x** + ω**y** and ω(α**x**) = αω**x**. ω(*x*<sub>1</sub>, *x*<sub>2</sub>, *x*<sub>3</sub>) = (*x*<sub>1</sub> + *x*<sub>2</sub>, *x*<sub>2</sub> − *x*<sub>3</sub>) takes *K*<sub>3</sub> to *K*<sub>2</sub>.
+2. **A basis decides it.** ω(ξ<sub>1</sub>**e**<sub>1</sub> + ⋯ + ξ<sub>n</sub>**e**<sub>n</sub>) = ξ<sub>1</sub>ω**e**<sub>1</sub> + ⋯ + ξ<sub>n</sub>ω**e**<sub>n</sub>: the images of a basis give every image.
+3. **Kernel and image.** The kernel, every **x** with ω**x** = **0**, and the image, every ω**x**, are subspaces. For the map above: the kernel is the multiples of (1, −1, −1), the image all of *K*<sub>2</sub>.
+4. **Counting dimensions.** dim (kernel) + dim (image) = dim of the space ω starts from: 1 + 2 = 3 above. With the map written as rows, the image’s dimension is the rank.
+5. **Isomorphism.** A morphism with kernel {**0**} and image the whole target matches the two spaces one to one. Two spaces are isomorphic exactly when they have the same dimension: components make every space of dimension n isomorphic to *K*<sub>n</sub>, and *a* + *bx* + *cx*² ↦ (*a*, *b*, *c*).
+
+**Generated (3 kinds, 3 levels each)**
+
+| Kind | Level 1 | Level 2 | Level 3 (deeper) |
+|---|---|---|---|
+| `map-image`: Where does it go? | ω given by a formula: find ω**x** | ω given by the images of **e**<sub>1</sub>, **e**<sub>2</sub>, **e**<sub>3</sub> | ω given by the images of another basis: find the components first |
+| `morphism-or-not`: Morphism or not? | tap every map of rows that is a morphism, such as (*x*<sub>2</sub>, 2*x*<sub>1</sub>) against (*x*<sub>1</sub> + 1, *x*<sub>2</sub>) | maps of polynomials mixed in: *p* ↦ *p*′, *p* ↦ *p*(2), *p* ↦ *p* + 1 | for which two values of k is ω(*x*<sub>1</sub>, *x*<sub>2</sub>) = (*x*<sub>1</sub> + *x*<sub>2</sub> + (k² − …), …) a morphism? |
+| `kernel-dim`: Kernel and image | dim (image) of a map *K*<sub>4</sub> → *K*<sub>3</sub> given by rows | dim (kernel) and dim (image) | find k so the kernel of a map *K*<sub>3</sub> → *K*<sub>3</sub> is more than {**0**} (unique k) |
+
+**Concept (3):** `c27-zero` (why ω**0** = **0**), `c27-one-one` (why kernel {**0**} means no two vectors share an image), `c27-iso` (*K*<sub>3</sub> and the polynomials of degree ≤ 2 are isomorphic, *K*<sub>2</sub> and *K*<sub>3</sub> are not: why).
+
+**Proof (2):** `p27-kernel` (`proofOrder`, 5 lines): the kernel is a subspace, through ω(**x** + **y**) = ω**x** + ω**y** = **0**. `p27-one-one` (`proofNext`): kernel {**0**} and ω**x** = ω**y** give ω(**x** − **y**) = **0**, so **x** = **y**.
+
+**Boss (1):** `b27-values`: *p* ↦ (*p*(0), *p*(1), *p*(−1)) is an isomorphism from the polynomials of degree ≤ 2 to *K*<sub>3</sub>. Find the *p* with given values (whole coefficients).
+
+### Unit 3 review, `R2.3`, and the Chapter review, `R2.C`
+
+`R2.3` is named *Maps between spaces*, after §2.7, covering §2.7 alone. `R2.C` follows it (`needs: 'R2.3'`) and mixes §2.1–§2.7, like Chapter 1’s `R4`.
+
+**Unit 3 adds** 9 Generated stars, 3 Concept, 2 Proof and 1 Boss: **15 stars**. Chapter 2 then holds 96, and the game 294.
 
 ## Still to check against the book
 
