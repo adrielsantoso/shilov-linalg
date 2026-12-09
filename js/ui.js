@@ -1268,6 +1268,22 @@
   document.addEventListener('pointerup', dragEnd(true));
   document.addEventListener('pointercancel', dragEnd(false));
   // The click that ends a drag is not a tap: it mustn't take the line back.
+  /* A tap shows on a phone: a soft flash over the button, drawn outside #app so the redraw the tap sets off can't
+     wipe it. Chrome on Android holds back :active to tell a tap from a scroll, so a quick tap never showed the
+     press styled in index.html; a mouse still gets that press. The flash follows the click, so a scroll draws none. */
+  let lastPointer = 'mouse';
+  document.addEventListener('pointerdown', e => { lastPointer = e.pointerType || 'mouse'; }, { capture: true, passive: true });
+  document.addEventListener('click', e => {
+    if (lastPointer === 'mouse' || !(e.target instanceof Element)) return;
+    const b = e.target.closest('button, label.btn');
+    if (!b || b.disabled || b.getAttribute('aria-disabled') === 'true') return;
+    const r = b.getBoundingClientRect(); if (!r.width) return;
+    const f = document.createElement('div'); f.className = 'tapfx'; f.setAttribute('aria-hidden', 'true');
+    Object.assign(f.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px', borderRadius: getComputedStyle(b).borderRadius });
+    document.body.appendChild(f);
+    f.addEventListener('animationend', () => f.remove());
+    setTimeout(() => f.remove(), 800); // in case the animation never runs
+  }, true);
   app.addEventListener('click', e => { if (dragged) { dragged = false; e.stopImmediatePropagation(); e.preventDefault(); } }, true);
 
   /* Tooltips. The browser waits about a second before it shows a title, so under a mouse the game shows its own
