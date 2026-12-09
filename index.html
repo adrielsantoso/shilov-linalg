@@ -555,7 +555,14 @@ body:has(#app[data-view]:not([data-view=home])) #fx{opacity:0}
 @keyframes pupt{0%{transform:translateY(12px);opacity:0}100%{transform:none;opacity:1}}
 @media (prefers-reduced-motion:reduce){.pup-s,.pup-k,.pup-n{animation:none}.pup-r{display:none}}
 /* The sound buttons sit side by side. The music button in a browser tab is greyed: music is for the installed app. */
-.sndw{display:flex;gap:2px}
+.sndw{position:relative;display:flex;gap:2px}
+/* In the app, until music has been turned on or off: a bubble under the music button, a small card with a notch
+   pointing up at it and a ✕ to close it. It fades in a moment after the page opens. */
+.sndtip{position:absolute;top:calc(100% + 10px);right:-12px;z-index:8;display:flex;align-items:center;gap:6px;width:max-content;max-width:min(250px,70vw);padding:9px 6px 9px 14px;border-radius:12px;background:#e8edf5;color:var(--desk);font:600 14px/1.35 var(--ui);box-shadow:0 8px 24px #000a;animation:sndtip .35s .6s ease-out both}
+.sndtip:before{content:"";position:absolute;top:-6px;right:27px;width:12px;height:12px;background:#e8edf5;transform:rotate(45deg);border-radius:2px}
+.sndtip .x{width:30px;height:30px;font-size:15px;color:#4a5568;flex:none}
+@keyframes sndtip{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.sndtip{animation:none}}
 .snd.na{opacity:.45;cursor:default}
 /* the game's own tooltip, quicker than the browser's (js/ui.js) */
 .tip{position:fixed;z-index:20;max-width:280px;padding:6px 11px;border-radius:8px;background:#e8edf5;color:var(--desk);font:600 14px/1.35 var(--ui);box-shadow:0 6px 18px #0009;pointer-events:none;animation:tipin .12s ease-out}
@@ -575,8 +582,8 @@ body:has(#app[data-view]:not([data-view=home])) #fx{opacity:0}
 <script src="js/cloud.js?v=107"></script>
 <script src="js/store.js?v=105"></script>
 <script src="js/route.js?v=110"></script>
-<script src="js/sound.js?v=115"></script>
-<script src="js/ui.js?v=143"></script>
+<script src="js/sound.js?v=116"></script>
+<script src="js/ui.js?v=144"></script>
 <script src="js/fx.js?v=106"></script>
 </body>
 </html>

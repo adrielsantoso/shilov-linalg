@@ -7,7 +7,8 @@
      browser asks before playing sound.
    - The music notes: off until the player turns it on. A soft piano loop (assets/audio/music.mp3), only in the game installed as an app
      (manifest.webmanifest). Browsers hold back sound until the first click on every load, but let an installed app
-     play at once, so in a browser tab the music is left out and its button is greyed with a note saying so.
+     play at once, so in a browser tab the music is left out and its button is greyed with a note saying so. In the
+     app, a bubble points at the button until the player turns music on (or off) or closes the bubble.
    The effects are fetched once and decoded into memory, and played through Web Audio. An <audio> element left alone
    for minutes (a long Boss puzzle, say) can drop its buffered data and take seconds to load it again; a decoded
    buffer starts at once. Every tap or key also wakes the audio context, so it is running before the sound is due.
@@ -19,7 +20,7 @@
 (function () {
   'use strict';
   const S = window.Shilov || (window.Shilov = {});
-  const KEY = 'shilov-sound', MKEY = 'shilov-music';
+  const KEY = 'shilov-sound', MKEY = 'shilov-music', TIP = 'shilov-music-tip';
   const FILES = { correct: 'correct.mp3', wrong: 'wrong.mp3', done: 'lesson_complete.mp3', boss: 'boss.mp3' };
   const VOLUME = 0.5;
   let store; try { store = window.localStorage; } catch (e) { store = null; }
@@ -28,6 +29,8 @@
   // Running as the installed app, in its own window, rather than in a browser tab.
   const app = !!((window.matchMedia && ['standalone', 'fullscreen', 'minimal-ui', 'window-controls-overlay']
     .some(m => matchMedia(`(display-mode: ${m})`).matches)) || window.navigator.standalone === true);
+  const tipNow = () => app && read(MKEY) === null && read(TIP) === null;
+  let tip = tipNow();
 
   const AC = window.AudioContext || window.webkitAudioContext;
   let ctx = null; try { ctx = AC ? new AC() : null; } catch (e) { ctx = null; }
@@ -118,8 +121,8 @@
   /* Both choices hold in every open tab of the game: when another tab turns one off or on, this one follows at
      once, and tells js/ui.js to redraw its buttons. */
   window.addEventListener('storage', e => {
-    if (e.key !== KEY && e.key !== MKEY) return;
-    on = read(KEY) !== 'off'; musicOn = read(MKEY) === 'on';
+    if (e.key !== KEY && e.key !== MKEY && e.key !== TIP) return;
+    on = read(KEY) !== 'off'; musicOn = read(MKEY) === 'on'; tip = tipNow();
     try { musicApply(); } catch (err) { /* never worth an error */ }
     try { window.dispatchEvent(new Event('shilov-sound')); } catch (err) { /* the buttons redraw on the next render */ }
   });
@@ -177,10 +180,16 @@
       return on;
     },
     app: () => app,
+    // The bubble pointing at the music button, in the app, until music is turned on (or off) or the bubble closed.
+    tip: () => tip,
+    closeTip() {
+      tip = false;
+      try { if (store) store.setItem(TIP, 'closed'); } catch (e) { /* closed for this visit only */ }
+    },
     musicOn: () => musicOn,
     toggleMusic() {
       if (!app) return musicOn; // a browser tab has no music
-      musicOn = !musicOn; keep(MKEY, musicOn);
+      musicOn = !musicOn; keep(MKEY, musicOn); tip = false;
       if (musicOn && !document.hidden) claim();
       try { musicApply(); } catch (e) { /* never worth an error */ }
       return musicOn;

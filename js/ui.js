@@ -160,7 +160,8 @@
     const notes = app
       ? `<button class="snd" data-act="music" aria-pressed="${mus}" aria-label="Music" title="${mus ? 'Music on' : 'Music off'}"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">${NOTES}${mus ? '' : SLASH}</svg></button>`
       : `<button class="snd na" data-act="music" aria-disabled="true" aria-label="Music, only in the installed app" title="Music plays in the installed app"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">${NOTES}${SLASH}</svg></button>`;
-    return `<span class="sndw">${speaker}${notes}</span>`;
+    const tip = S.sound.tip() ? `<span class="sndtip" role="note"><span>Turn on music by clicking the music icon</span><button class="x" data-act="sndtip" aria-label="Close" title="Close">✕</button></span>` : '';
+    return `<span class="sndw">${speaker}${notes}${tip}</span>`;
   }
   function topHTML() {
     const crumb = { chapter: 'Chapter ' + chap, backup: 'Backup', account: 'Account' }[view], p = prestige();
@@ -986,6 +987,7 @@
       if (act === 'sound') S.sound.toggle(); else if (S.sound.app()) S.sound.toggleMusic(); else return;
       redrawSound(); const nb = document.querySelector(`.snd[data-act="${act}"]`); if (nb) nb.focus(); return;
     }
+    if (act === 'sndtip') { S.sound.closeTip(); redrawSound(); const nb = document.querySelector('.snd[data-act="music"]'); if (nb) nb.focus(); return; }
     if (act === 'menu') { menu = !menu; paintWhere(); return menu ? popOpened() : popClosed(); }
     if (act === 'account') { openAccount(); return moved('push'); }
     if (act === 'code2') {
