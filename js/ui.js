@@ -1219,7 +1219,13 @@
     else return;
     render();
   });
-  let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(render, 150); });
+  /* The layout follows the window's width only. A phone's keyboard, and the bar of suggestions above it, change
+     the height as the player types; redrawing then would empty the box they are typing in (the two-step code). */
+  let rz, rzW = window.innerWidth;
+  window.addEventListener('resize', () => {
+    if (window.innerWidth === rzW) return;
+    rzW = window.innerWidth; clearTimeout(rz); rz = setTimeout(render, 150);
+  });
 
   /* An ordering puzzle: drag a placed line up or down to move it, without taking the others back. A mouse drags from
      anywhere on the line, a finger from its grip (so the page still scrolls under a finger elsewhere). A press that
