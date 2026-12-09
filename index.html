@@ -523,6 +523,11 @@ body:has(#app[data-view]:not([data-view=home])) #fx{opacity:0}
 .idm .d{animation:idm 1.8s ease-in-out infinite}.idm .d2{animation-delay:.3s}.idm .d3{animation-delay:.6s}
 @keyframes idm{0%,8%{background:var(--line)}25%,65%{background:var(--pen2)}90%,100%{background:var(--line)}}
 @media (prefers-reduced-motion:reduce){.idm .d{animation:none;background:var(--pen2)}}
+/* If the game hasn't started after 8 seconds (a script stalled on the way, say), offer a reload. Pure CSS, as the
+   Content Security Policy allows no inline script; the game's first render replaces the whole loading screen. */
+.boot .slow{margin:0;font:500 15px var(--ui);color:var(--mute);visibility:hidden;opacity:0;animation:slow .4s 8s forwards}
+.boot .slow a{color:var(--ink)}
+@keyframes slow{to{visibility:visible;opacity:1}}
 /* the game's own tooltip, quicker than the browser's (js/ui.js) */
 .tip{position:fixed;z-index:20;max-width:280px;padding:6px 11px;border-radius:8px;background:#e8edf5;color:var(--desk);font:600 14px/1.35 var(--ui);box-shadow:0 6px 18px #0009;pointer-events:none;animation:tipin .12s ease-out}
 .tip[hidden]{display:none}
@@ -534,7 +539,7 @@ body:has(#app[data-view]:not([data-view=home])) #fx{opacity:0}
 </head>
 <body>
 <canvas id="fx" aria-hidden="true"></canvas>
-<div id="app"><div class="boot" role="status" aria-label="Loading the puzzles"><div class="idm" aria-hidden="true"><b class="d"></b><b></b><b></b><b></b><b class="d d2"></b><b></b><b></b><b></b><b class="d d3"></b></div></div></div>
+<div id="app"><div class="boot" role="status" aria-label="Loading the puzzles"><div class="idm" aria-hidden="true"><b class="d"></b><b></b><b></b><b></b><b class="d d2"></b><b></b><b></b><b></b><b class="d d3"></b></div><p class="slow">Taking longer than usual. <a href="">Reload the page</a></p></div></div>
 <script src="js/core.js?v=107"></script>
 <script src="js/content.js?v=119"></script>
 <script src="js/config.js?v=107"></script>
