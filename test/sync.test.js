@@ -102,8 +102,10 @@ function device(acct, st, mfa) {
     get: () => store.state,
     set: next => { d.sets++; store.adopt(next); },
     claim: id => store.claim(id),
+    ended: () => { d.ended = (d.ended || 0) + 1; store.signOut(); }, // as the page does
     changed() {}
   });
+  d.client = client;
   d.signIn = id => client.listeners.forEach(f => f('SIGNED_IN', { user: { id, email: id + '@example.com' } }));
   return d;
 }
@@ -302,7 +304,7 @@ test('the page is told when sign-in has started, whether or not anyone is signed
   }
 });
 
-test('a device signed out from another one notices when it checks, and keeps its progress', async () => {
+test('a device signed out from another one notices when it checks, and starts fresh with a safety copy', async () => {
   const acct = fakeAccount();
   const d = device(acct, play(S.freshState(), ['det2']));
   d.signIn('u1'); await settle();
@@ -317,8 +319,14 @@ test('a device signed out from another one notices when it checks, and keeps its
   assert.equal(await d.cloud.recheck(), true);
   assert.equal(d.cloud.user, null, 'signed out here');
   assert.equal(d.cloud.status, 'out');
-  assert.equal(stars(d.state), 1, 'the progress stays on the device');
+  assert.equal(stars(d.state), 0, 'the device starts fresh, as after Sign out');
+  assert.equal(stars(d.kept.state), 1, 'its progress is the safety copy');
+  assert.equal(d.kept.owner, 'u1', 'kept for the account it came from');
   assert.equal(await d.cloud.recheck(), false, 'signed out already: nothing to check');
+
+  acct.revoked = false; d.signIn('u1'); await settle();
+  assert.equal(stars(d.safety), 1, 'signing in to that account again offers the safety copy back');
+  assert.equal(stars(d.state), 1, 'and the account brings its progress back too');
 
   // A server reply that supabase-js passes on without signing out: the game signs out itself.
   const e = device(acct, play(S.freshState(), ['det3']));
@@ -326,5 +334,31 @@ test('a device signed out from another one notices when it checks, and keeps its
   acct.revoked = 'quiet';
   assert.equal(await e.cloud.recheck(), true);
   assert.equal(e.cloud.user, null);
-  assert.equal(stars(e.state), 1);
+  assert.equal(stars(e.state), 0);
+  assert.equal(stars(e.kept.state), 1);
+});
+
+test('a session Supabase ends by itself starts fresh too; Sign out here and a door left unopened don’t count as ended', async () => {
+  const acct = fakeAccount();
+  const d = device(acct, play(S.freshState(), ['det2']));
+  d.signIn('u1'); await settle();
+  d.client.listeners.forEach(f => f('SIGNED_OUT', null)); // a session that couldn't be renewed
+  assert.equal(d.ended, 1);
+  assert.equal(d.cloud.user, null);
+  assert.equal(stars(d.state), 0, 'fresh, as after Sign out');
+  assert.equal(stars(d.kept.state), 1, 'with the progress as the safety copy');
+
+  // Sign out pressed here: the page does the rest itself, so it isn't told twice.
+  const e = device(acct, play(S.freshState(), ['det3']));
+  e.signIn('u2'); await settle();
+  assert.deepEqual(await e.cloud.signOut(), { ok: true });
+  assert.equal(e.ended, undefined);
+
+  // Held at the two-step door, nothing of this browser's was claimed: its progress is left alone.
+  const f = device(acct, play(S.freshState(), ['det2']), fakeMfa([{ id: 'a', code: '111111' }]));
+  f.signIn('u3'); await settle();
+  assert.ok(f.cloud.needsCode);
+  f.client.listeners.forEach(g => g('SIGNED_OUT', null));
+  assert.equal(f.ended, undefined);
+  assert.equal(stars(f.state), 1);
 });

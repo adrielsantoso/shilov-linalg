@@ -94,6 +94,14 @@
             return ok;
           },
           changed: paintWhere,
+          // Signed out from elsewhere (another device, or a session that couldn't be renewed): as Sign out does,
+          // a safety copy of this browser's progress, then a fresh start. The account already has the progress.
+          ended: () => {
+            store.signOut(); menu = false;
+            const away = view !== 'home' && view !== 'chapter';
+            view = 'home'; run = null; cur = null; sheet = null; render();
+            if (away) moved('replace');
+          },
           google
         });
         paintWhere();

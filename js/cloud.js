@@ -13,12 +13,16 @@
      app.claim(userId): called when an account signs in, before anything is merged. Progress this browser holds
      for a different account must be set aside there, so it is never merged into someone else's account. It returns
      false when that couldn't be done safely, and the account is then signed out again.
+     app.ended(): the account was signed out without the player asking here: from another device (Sign out on
+     other devices), or by Supabase when the session could not be renewed. Called only for an account that was let
+     in, so the page can treat it as a sign-out (store.signOut: a safety copy, then a fresh start).
      Two-step sign-in is required. An account with an authenticator app is held at the door (needsCode) until
      its code is entered; one without an app yet is held (needsSetup) until it sets one up. Until then nothing is
      claimed, read or written, and the database refuses any session that hasn't entered a code anyway. */
   function cloudSync(client, app) {
     let user = null, gate = null, status = 'out', busy = false, again = false, againReplace = false, timer = null, retry = null;
     let ready = false; // Supabase has started: it has read any sign-in reply in the address, and said who is signed in
+    let leaving = false, inside = false; // leaving: signOut() here is under way. inside: the account was let in (enter)
     const changed = () => { try { app.changed(); } catch (e) { /* the page is not ready yet */ } };
 
     // The account's copy: null when there is none or it is broken, NEWER when a later version of the game wrote it.
@@ -74,9 +78,16 @@
         changed();
         setTimeout(begin, 0); // supabase-js asks that this callback not wait on its own calls
       } else if (u) user = u;
-      else if (user) { user = null; gate = null; status = 'out'; changed(); }
+      else if (user) lost();
       else if (first) changed();
     });
+    // Signed out. Unless the player asked for it here, the page is told, for an account that had been let in.
+    function lost() {
+      const ended = inside && !leaving;
+      user = null; gate = null; status = 'out'; inside = false;
+      if (ended && app.ended) { try { app.ended(); } catch (e) { /* the page treats it on its next render */ } }
+      changed();
+    }
     // After sign-in: ask for the code (or, with no app yet, for setting one up) first, then claim and merge.
     async function begin() {
       try {
@@ -91,6 +102,7 @@
     function enter() {
       gate = null;
       if (app.claim && app.claim(user.id) === false) { user = null; status = 'refused'; client.auth.signOut(); changed(); return; }
+      inside = true;
       changed(); sync();
     }
     // The apps set up, oldest first: the first is the main one, which stays; the others are spares.
@@ -132,8 +144,9 @@
         const held = gate; // held at the door: nothing of this browser's went to the account, so nothing to save
         // A copy from a newer version can't take this browser's progress; it is set aside here as the safety copy.
         if (user && !held && !(await this.flush()) && status !== 'newer') return { ok: false };
-        await client.auth.signOut();
-        user = null; gate = null; status = 'out'; changed();
+        leaving = true;
+        try { await client.auth.signOut(); } finally { leaving = false; }
+        user = null; gate = null; status = 'out'; inside = false; changed();
         return held ? { ok: true, held } : { ok: true };
       },
       email() { return (user && user.email) || ''; },
@@ -175,9 +188,8 @@
       async signOutOthers() { const { error } = await client.auth.signOut({ scope: 'others' }); if (error) throw error; },
       /* Signed out from another device ("Sign out on other devices"): Supabase here only finds out when its token
          next renews, up to an hour later, and until then the game looks signed in. Asking the account's server
-         finds out at once. When the server no longer knows this session, it is signed out here; the progress stays
-         on this device and joins the account again at the next sign-in. Resolves true when that happened.
-         Offline, or with the server unsure, nothing changes. */
+         finds out at once. When the server no longer knows this session, it is signed out here, as Sign out would
+         (app.ended). Resolves true when that happened. Offline, or with the server unsure, nothing changes. */
       async recheck() {
         if (!user || gate || !client.auth.getUser) return false;
         let err;
@@ -185,7 +197,7 @@
         if (!user) return true; // supabase-js, told the session is gone, signed out itself (SIGNED_OUT, above)
         if (!err || !(err.name === 'AuthSessionMissingError' || err.code === 'session_not_found' || err.status === 401 || err.status === 403)) return false;
         try { await client.auth.signOut({ scope: 'local' }); } catch (e) { /* signed out here below all the same */ }
-        if (user) { user = null; gate = null; status = 'out'; changed(); }
+        if (user) lost();
         return true;
       }
     };
