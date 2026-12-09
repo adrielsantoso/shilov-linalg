@@ -337,6 +337,10 @@ button.r.stars{min-height:44px;padding:0 2px;transition:filter .15s}button.r.sta
 .sheet .skill b{color:var(--ink);font-weight:600}.sheet .skill .stars{color:var(--pen2);letter-spacing:1px;margin-left:4px}.sheet .skill .of{white-space:nowrap}
 .tag{font-size:14px;color:var(--mute);margin:6px 0 6px}
 .tag b{color:var(--pen2)}
+/* The Boss badge: a coral chip above the puzzle's line, in capitals, that pops in with a short glow. */
+.bossb{display:block;width:fit-content;margin:2px 0 10px;padding:6px 14px 5px;border-radius:999px;background:var(--pen);color:#fff;font:700 15px/1.2 var(--ui);letter-spacing:2.5px;text-transform:uppercase;box-shadow:0 0 18px color-mix(in srgb,var(--pen) 55%,transparent);animation:bossin .5s cubic-bezier(.2,1.5,.4,1) both}
+@keyframes bossin{0%{transform:scale(.6);opacity:0;box-shadow:0 0 0 transparent}60%{opacity:1;box-shadow:0 0 30px color-mix(in srgb,var(--pen) 80%,transparent)}100%{transform:none}}
+@media (prefers-reduced-motion:reduce){.bossb{animation:none}}
 .prompt{font-size:18px;margin:0 0 14px}
 .prompt .big,.big{font:400 26px/1.4 var(--math);margin:12px 0 2px;overflow-wrap:anywhere}
 .seq{letter-spacing:.04em}
@@ -565,7 +569,7 @@ body:has(#app[data-view]:not([data-view=home])) #fx{opacity:0}
 <script src="js/store.js?v=105"></script>
 <script src="js/route.js?v=110"></script>
 <script src="js/sound.js?v=107"></script>
-<script src="js/ui.js?v=136"></script>
+<script src="js/ui.js?v=137"></script>
 <script src="js/fx.js?v=106"></script>
 </body>
 </html>
