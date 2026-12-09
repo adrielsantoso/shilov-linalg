@@ -465,7 +465,7 @@
         // Apple keeps an app from Safari apart from Safari's own storage; Chrome and Edge share it.
         me === 'ios' || me === 'mac' ? `<li><b>Progress</b>: ${cloud ? 'sign in inside the app to bring it along' : 'save a backup file here and load it in the app'}</li>` : '<li><b>Same progress</b> as in this browser</li>'}</ul>
       ${installAsk ? `<div class="card"><h2>Install</h2><p class="note">This browser can install it in one step.</p><div class="btns"><button class="btn pri" data-act="install">Install the app</button></div></div>` : steps(me)}
-      <details class="gaall"><summary>Other devices</summary><div class="two">${Object.keys(STEPS).filter(k => k !== me || installAsk).map(steps).join('')}</div></details>
+      <details class="gaall"><summary>Other devices</summary><div class="two">${Object.keys(STEPS).filter(k => k !== me).map(steps).join('')}</div></details>
     </div></div>`;
   }
   function backupHTML() {
