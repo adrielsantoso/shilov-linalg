@@ -31,19 +31,32 @@
   const musicLive = () => musicEl && !musicEl.paused && (!musicGain || ctx.state === 'running');
   ['pointerdown', 'pointerup', 'click', 'touchend', 'keydown', 'keyup'].forEach(t => window.addEventListener(t, () => {
     wake();
-    if (on && wantMusic && !musicLive()) { try { musicApply(); } catch (e) { /* never worth an error */ } }
+    if (on && wantMusic && !musicLive()) {
+      if (waiting) freedAt = Date.now(); // this click frees the held-back music; see started()
+      try { musicApply(); } catch (e) { /* never worth an error */ }
+    }
   }, { capture: true, passive: true }));
+  let freedAt = 0;
 
   const MUSIC = 'assets/audio/music.mp3', MUSIC_VOL = 0.14, FADE_IN = 2, FADE_OUT = 0.7;
-  let musicEl = null, musicGain = null, wantMusic = false, musicStop = 0, musicStep = 0;
+  let musicEl = null, musicGain = null, wantMusic = false, musicStop = 0, musicStep = 0, waiting = false;
+  /* Waiting: the music should be playing but the browser is holding it back until the first click (Chrome does on
+     every load). js/ui.js hears 'shilov-music-wait' and makes the speaker pulse, with a hint to click anywhere. */
+  function checkWait() {
+    const w = !!(on && wantMusic && !document.hidden && musicEl && !musicLive());
+    if (w === waiting) return;
+    waiting = w;
+    try { window.dispatchEvent(new Event('shilov-music-wait')); } catch (e) { /* the speaker catches up on the next render */ }
+  }
   function musicSetup() {
     if (musicEl || typeof Audio !== 'function') return;
     musicEl = new Audio(MUSIC); musicEl.loop = true; musicEl.preload = 'auto';
+    ['play', 'playing', 'pause'].forEach(t => musicEl.addEventListener(t, checkWait));
     musicEl.volume = 0.5;
     const fixed = musicEl.volume !== 0.5; // an iPhone ignores the element's volume
     musicEl.volume = 0;
     if (fixed && ctx) {
-      try { const src = ctx.createMediaElementSource(musicEl); musicGain = ctx.createGain(); musicGain.gain.value = 0; src.connect(musicGain); musicGain.connect(ctx.destination); }
+      try { const src = ctx.createMediaElementSource(musicEl); musicGain = ctx.createGain(); musicGain.gain.value = 0; src.connect(musicGain); musicGain.connect(ctx.destination); ctx.addEventListener('statechange', checkWait); }
       catch (e) { musicGain = null; }
     }
   }
@@ -69,11 +82,13 @@
     clearTimeout(musicStop);
     if (play) {
       wake();
-      const p = musicEl.play(); if (p && p.catch) p.catch(() => {}); // refused before the first tap: the next one starts it
+      const p = musicEl.play(); if (p && p.then) p.then(checkWait, checkWait); // refused before the first tap: the next one starts it
       musicFade(MUSIC_VOL, FADE_IN);
+      checkWait();
     } else {
       musicFade(0, FADE_OUT);
       musicStop = setTimeout(() => { if (!(on && wantMusic && !document.hidden)) musicEl.pause(); }, FADE_OUT * 1000 + 50);
+      checkWait();
     }
   }
   document.addEventListener('visibilitychange', () => { try { musicApply(); } catch (e) { /* never worth an error */ } });
@@ -141,6 +156,10 @@
       try { musicApply(); } catch (e) { /* never worth an error */ }
       return on;
     },
+    waiting: () => waiting,
+    // True just after a click freed music the browser was holding back: that click was for the music, so a click on
+    // the pulsing speaker starts it rather than turning sound off.
+    started: () => Date.now() - freedAt < 1000,
     // Told by js/ui.js on every render: true on the pages between runs, false on a Lesson's cards and in a puzzle.
     music(want) {
       if (want === wantMusic) return;

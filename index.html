@@ -550,6 +550,11 @@ body:has(#app[data-view]:not([data-view=home])) #fx{opacity:0}
 @keyframes pupr{0%{transform:scale(.5);opacity:.7}100%{transform:scale(2.4);opacity:0}}
 @keyframes pupt{0%{transform:translateY(12px);opacity:0}100%{transform:none;opacity:1}}
 @media (prefers-reduced-motion:reduce){.pup-s,.pup-k,.pup-n{animation:none}.pup-r{display:none}}
+/* The speaker while the browser holds the music back until the first click: it pulses gently between its grey and
+   a soft white glow. Under reduced motion it simply stays white. */
+.snd.wait{animation:sndwait 1.6s ease-in-out infinite}
+@keyframes sndwait{0%,100%{color:var(--mute);filter:none}50%{color:var(--ink);filter:drop-shadow(0 0 6px color-mix(in srgb,var(--ink) 70%,transparent))}}
+@media (prefers-reduced-motion:reduce){.snd.wait{animation:none;color:var(--ink)}}
 /* the game's own tooltip, quicker than the browser's (js/ui.js) */
 .tip{position:fixed;z-index:20;max-width:280px;padding:6px 11px;border-radius:8px;background:#e8edf5;color:var(--desk);font:600 14px/1.35 var(--ui);box-shadow:0 6px 18px #0009;pointer-events:none;animation:tipin .12s ease-out}
 .tip[hidden]{display:none}
@@ -568,8 +573,8 @@ body:has(#app[data-view]:not([data-view=home])) #fx{opacity:0}
 <script src="js/cloud.js?v=107"></script>
 <script src="js/store.js?v=105"></script>
 <script src="js/route.js?v=110"></script>
-<script src="js/sound.js?v=110"></script>
-<script src="js/ui.js?v=139"></script>
+<script src="js/sound.js?v=111"></script>
+<script src="js/ui.js?v=140"></script>
 <script src="js/fx.js?v=106"></script>
 </body>
 </html>
