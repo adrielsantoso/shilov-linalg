@@ -2835,7 +2835,7 @@
      cols are the basis vectors, cs their components; row i adds up entry i of each. */
   const colTable = (cols, cs) => {
     const n = cols[0].length, x = lcV(cs, cols);
-    return `<div class="ct" style="--n:${cols.length}"><span></span>${cols.map((_, j) => `<span class="cth">${neg(cs[j])} × ${fv(j)}</span>`).join('')}<span class="cth ctxh">${bv('x')}</span>${
+    return `<div class="ct" style="--n:${cols.length}"><span></span>${cols.map((_, j) => `<span class="cth">${fv(j)}</span>`).join('')}<span class="cth ctxh">${bv('x')} = ${lcH(cs, cols.map((_, j) => fv(j)))}</span>${
       [...Array(n)].map((_, i) => `<span class="ctk">entry ${i + 1}</span>${cols.map(c => `<span class="ctc">${neg(c[i])}</span>`).join('')}<span class="ctx">${entryH(cs, cols, i)}</span>`).join('')}</div>`;
   };
   kind({
@@ -3890,10 +3890,10 @@
       { title: 'Rank', html: `The <b>rank</b> of a matrix is the largest order of a minor that isn’t 0.<div class="pair">${mini([[1, 2], [2, 4]])}<span>= 0, but the entry 1 ≠ 0: rank 1</span></div>${rule('A nonzero minor of that order is a <b>basis minor</b>. Every column is a combination of the columns through it.')}` }
     ] },
     { sec: '2.1', title: 'Definitions', pages: '31–36', cards: [
-      { title: 'What a linear space is', html: `A <b>linear space</b> is a set whose members you can add, and multiply by numbers from a field <i>K</i>, with both results staying in the set. Its members are called <b>vectors</b>, whatever they are: rows of numbers, polynomials or functions.${cases([
+      { title: 'What a linear space is', html: `A <b>linear space</b> is a set you can add in and multiply by numbers from a field <i>K</i>, without leaving it. Its members are <b>vectors</b>, whatever they are:${cases([
         ['<i>K</i><sub>3</sub>', 'rows of three numbers, such as (1, −2, 5)'],
         ['Polynomials', 'of degree at most 2: <i>a</i> + <i>bx</i> + <i>cx</i>², such as 3 − <i>x</i> + 2<i>x</i>²'],
-        ['Functions', 'on [0, 1], such as sin <i>t</i> or <i>t</i>²']])}${rule(`Vectors are written in bold: ${bv('x')}, ${bv('y')}. The <b>zero vector</b> ${ZV} changes nothing when added.`)}` },
+        ['Functions', 'on [0, 1], such as sin <i>t</i> or <i>t</i>²']])}${rule(`Vectors are bold: ${bv('x')}, ${bv('y')}. The <b>zero vector</b> ${ZV} changes nothing when added.`)}` },
       { title: 'The eight axioms', html: `For any vectors ${bv('x')}, ${bv('y')}, ${bv('z')} and numbers α, β in <i>K</i>:${cases([
         ['1', `${bv('x')} + ${bv('y')} = ${bv('y')} + ${bv('x')}`],
         ['2', `(${bv('x')} + ${bv('y')}) + ${bv('z')} = ${bv('x')} + (${bv('y')} + ${bv('z')})`],
@@ -3929,14 +3929,14 @@
     { sec: '2.3', title: 'Bases, components, dimension', pages: '38–42', cards: [
       { title: 'A basis', html: `A <b>basis</b> is a set of independent vectors whose combinations give every vector of the space.${show(`${ev(0)} = (1, 0, 0), ${ev(1)} = (0, 1, 0), ${ev(2)} = (0, 0, 1)`)}${rule(`This is the <b>standard basis</b> of <i>K</i><sub>3</sub>: (4, −1, 2) = 4${ev(0)} − ${ev(1)} + 2${ev(2)}.`)}` },
       { title: 'Components', html: `If ${bv('x')} = ${xi(0)}${fv(0)} + ⋯ + ξ<sub><i>n</i></sub>${bv('f')}<sub><i>n</i></sub>, the numbers ξ are the <b>components</b> of ${bv('x')} in the basis ${fv(0)}, …, ${bv('f')}<sub><i>n</i></sub>.${show(`${fv(0)} = (1, 1), ${fv(1)} = (1, −1): &nbsp;(5, 1) = 3${fv(0)} + 2${fv(1)}`)}${rule(`Each entry gives one equation: ${xi(0)} + ${xi(1)} = 5 and ${xi(0)} − ${xi(1)} = 1.`)}` },
-      { title: 'From components to the vector', html: `The components say how much of each basis vector to take. Stand the basis vectors up as columns: entry <i>i</i> of ${bv('x')} takes entry <i>i</i> from each.${colTable([[1, 1], [1, -1]], [3, 2])}${rule(`So ${bv('x')} = 3${fv(0)} + 2${fv(1)} = (5, 1). Finding components reads the same table backwards: each row is one equation in the ξ’s.`)}` },
+      { title: 'From components to the vector', html: `Put the basis in as columns. Each row gives one entry of ${bv('x')}:${colTable([[1, 1], [1, -1]], [3, 2])}${rule('Finding components runs it backwards: each row is one equation in the ξ’s.')}` },
       { title: 'Why it works: one set of components', html: `Two sets of components for one vector would differ by a combination giving ${ZV}:${show(`Σξ<sub><i>i</i></sub>${bv('f')}<sub><i>i</i></sub> = Ση<sub><i>i</i></sub>${bv('f')}<sub><i>i</i></sub> &nbsp;⇒&nbsp; Σ(ξ<sub><i>i</i></sub> − η<sub><i>i</i></sub>)${bv('f')}<sub><i>i</i></sub> = ${ZV}`)}${rule('A basis is independent, so every ξ<sub><i>i</i></sub> − η<sub><i>i</i></sub> is 0.')}` },
       { title: 'Dimension', html: `Every basis of a space has the same number of vectors: its <b>dimension</b>.${cases([
         ['<i>K</i><sub><i>n</i></sub>', `<i>n</i>: ${ev(0)}, …, ${bv('e')}<sub><i>n</i></sub>`],
-        ['Degree ≤ 2', '3: 1, <i>x</i>, <i>x</i>²']])}In dimension <i>n</i>, any <i>n</i> + 1 vectors are dependent, so <i>n</i> independent vectors are a basis.${rule(`The combinations of ${xv(0)}, …, ${bv('x')}<sub><i>k</i></sub> are the space they <b>span</b>. Its dimension is the rank of the matrix with those rows.`)}` },
-      { title: 'Rows or columns?', html: `A vector is just its list of entries. Whether you write it across or down is only a layout, so pick the one that suits the question.${cases([
-        [`Find ${bv('x')}, or its components`, 'Basis vectors as <b>columns</b>: each row is one entry of the vector, one equation.'],
-        ['Dependent? Rank? Dimension of the span?', 'Vectors as <b>rows</b> of a matrix, as the puzzles here do. Columns work too: turning a matrix over its diagonal changes neither its determinant nor its rank.']])}` },
+        ['Degree ≤ 2', '3: 1, <i>x</i>, <i>x</i>²']])}Any <i>n</i> + 1 vectors are dependent, so <i>n</i> independent ones are a basis.${rule(`The combinations of ${xv(0)}, …, ${bv('x')}<sub><i>k</i></sub> are the space they <b>span</b>. Its dimension is the rank of the matrix with those rows.`)}` },
+      { title: 'Rows or columns?', html: `Across or down is only layout. Choose by the question:${cases([
+        [`Find ${bv('x')} or its components`, 'basis as <b>columns</b>: one row, one equation'],
+        ['Dependence, rank, span', '<b>rows</b>, as the puzzles do; columns give the same answer']])}` },
       { title: 'Changing the basis', html: `Write each new basis vector through the old ones, then match coefficients. With ${bv('x')} = 3${ev(0)} + 5${ev(1)}, ${fv(0)} = ${ev(0)} and ${fv(1)} = ${ev(0)} + ${ev(1)}:${show(`${eta(0)}${fv(0)} + ${eta(1)}${fv(1)} = (${eta(0)} + ${eta(1)})${ev(0)} + ${eta(1)}${ev(1)}`)}${show(`${eta(1)} = 5, &nbsp;${eta(0)} + 5 = 3 &nbsp;⇒&nbsp; ${eta(0)} = −2`)}${rule(`So ${bv('x')} = −2${fv(0)} + 5${fv(1)}.`)}` }
     ] },
     { sec: '2.4', title: 'Subspaces', pages: '42–49', cards: [
