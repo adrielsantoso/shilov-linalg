@@ -756,7 +756,11 @@
         fields: ['det'], answer: [D],
         hint: `${a(1, 1)}${a(2, 2)} − ${a(2, 1)}${a(1, 2)}: main diagonal minus the other diagonal.`,
         diagnose: ans => ans[0] === p * s + q * r && D !== ans[0] ? 'You added the two products. The second one gets a minus sign.' : ans[0] === -D && D !== 0 ? 'The sign is flipped: it is the main diagonal minus the other one.' : '',
-        walk: () => [{ html: `${par(p)}·${par(s)} − ${par(r)}·${par(q)} = ${neg(p * s)} − ${par(r * q)} = ${neg(D)}` }]
+        walk: () => [
+          { html: `A 2 × 2 determinant is the product down the main diagonal minus the product down the other one: ${a(1, 1)}${a(2, 2)} − ${a(2, 1)}${a(1, 2)}.`, board: numBoard(M, { bars: 'det', circles: [[0, 0], [1, 1]] }) },
+          { html: `Main diagonal: ${par(p)}·${par(s)} = ${neg(p * s)}. Other diagonal: ${par(r)}·${par(q)} = ${neg(r * q)}.`, board: numBoard(M, { bars: 'det', circles: [[1, 0], [0, 1]] }) },
+          { html: `${neg(p * s)} − ${par(r * q)} = ${neg(D)}.` }
+        ]
       });
     }
   });
@@ -1233,6 +1237,10 @@
   const checker = (n, circles) => ({ n, sym: true, cells: [...Array(n)].map((_, r) => [...Array(n)].map((_, c) => cofSign(r, c) > 0 ? '+' : '−')), circles });
   const det2Text = m => `${par(m[0][0])}·${par(m[1][1])} − ${par(m[1][0])}·${par(m[0][1])} = ${neg(det(m))}`;
   const triProd = M => M.map((r, i) => par(r[i])).join('·');
+  // A 3 × 3 determinant expanded along its first row, each element times its 2 × 2 minor, signs + − +.
+  const exp3 = A => { const m = [0, 1, 2].map(c => det(subM(A, [1, 2], others(3, [c])))); return `${par(A[0][0])}·${par(m[0])} − ${par(A[0][1])}·${par(m[1])} + ${par(A[0][2])}·${par(m[2])} = ${neg(det(A))}`; };
+  // How a determinant was found, for a walkthrough: the products for 2 × 2, row 1 expanded for 3 × 3.
+  const detHow = A => A.length === 2 ? `Main diagonal minus the other: ${det2Text(A)}` : A.length === 3 ? `Expand along row 1: ${exp3(A)}` : `Reduce it to a triangle, as in §1.6: it comes to ${neg(det(A))}`;
 
   kind({
     id: 'cof-sign', sec: '1.5', type: 'gen', name: 'Sign of a cofactor', levels: 3,
@@ -1243,7 +1251,10 @@
         board: symBoard(n, { circles: [[i, j]] }),
         options: ['+', '−'], correct: s > 0 ? 0 : 1, fixed: true, pm: true,
         hint: '(−1) to the power row + column: + when the row and column numbers add up to an even number.',
-        walk: () => [{ html: `${i + 1} + ${j + 1} = ${i + j + 2}, which is ${parity(i + j)}, so the sign is ${s > 0 ? '+' : '−'}. The signs make a checkerboard with + in the top-left corner.`, board: checker(n, [[i, j]]) }]
+        walk: () => [
+          { html: `A cofactor carries the sign (−1)<sup>row + column</sup>: + when row + column is even, − when it is odd. The circled element is in row ${i + 1}, column ${j + 1}.`, board: symBoard(n, { circles: [[i, j]] }) },
+          { html: `${i + 1} + ${j + 1} = ${i + j + 2}, which is ${parity(i + j)}, so the sign is ${s > 0 ? '+' : '−'}. The signs make a checkerboard with + in the top-left corner.`, board: checker(n, [[i, j]]) }
+        ]
       }, 1);
     }
   });
@@ -1324,7 +1335,9 @@
         walk: () => {
           const out = [];
           if (swap) out.push({ html: `Swap rows ${swap[0] + 1} and ${swap[1] + 1}: now it is triangular, and the sign flips.`, board: numBoard(U, { bars: 'det' }) });
-          out.push({ html: `Expanding along the ${level === 0 ? 'first row' : 'first column'} again and again leaves only the diagonal: ${triProd(U)} = ${neg(P)}.${swap ? ` With the swap: ${neg(D)}.` : ''}`, board: numBoard(U, { bars: 'det', circles: U.map((_, k) => [k, k]) }) });
+          const along = level === 0 ? 'first row' : 'first column';
+          out.push({ html: `Everything ${level === 0 ? 'above' : 'below'} the diagonal is 0. Expand along the ${along}: its only entry that isn’t 0 is ${neg(U[0][0])}, so the determinant is ${par(U[0][0])} times the smaller determinant left over.`, board: numBoard(U, { bars: 'det', circles: [[0, 0]] }) });
+          out.push({ html: `That smaller one is triangular too, so doing it again and again leaves the product of the diagonal: ${triProd(U)} = ${neg(P)}.${swap ? ` With the swap’s sign flip: ${neg(D)}.` : ''}`, board: numBoard(U, { bars: 'det', circles: U.map((_, k) => [k, k]) }) });
           return out;
         }
       });
@@ -1573,7 +1586,11 @@
         fields: ['k'], answer: [k],
         hint: `The ${neg(tgt)} becomes ${neg(tgt)} + <i>k</i>·${par(piv)}. Which <i>k</i> makes that 0?`,
         diagnose: x => x[0] === -k ? 'The sign is off: the two numbers have to cancel.' : '',
-        walk: () => [{ html: `${neg(tgt)} + <i>k</i>·${par(piv)} = 0, so <i>k</i> = ${neg(k)}. After ${W}${q + 1} ${k < 0 ? '−' : '+'} ${Math.abs(k) === 1 ? '' : Math.abs(k) + '·'}${W}${p + 1} the entry is 0, and the determinant has not changed:`, board: numBoard(after, { bars: 'det', circles: [Q] }) }]
+        walk: () => [
+          { html: `Adding <i>k</i> times ${what} ${p + 1} to ${what} ${q + 1} adds <i>k</i> times each entry of ${what} ${p + 1} to the matching entry of ${what} ${q + 1}. So the circled ${neg(tgt)} becomes ${neg(tgt)} + <i>k</i>·${par(piv)}, where ${neg(piv)} is the circled entry of ${what} ${p + 1}.`, board: numBoard(M, { bars: 'det', circles: [P, Q] }) },
+          { html: `For it to become 0: ${neg(tgt)} + <i>k</i>·${par(piv)} = 0, so <i>k</i>·${par(piv)} = ${neg(-tgt)} and <i>k</i> = ${neg(-tgt)} ÷ ${par(piv)} = ${neg(k)}.` },
+          { html: `Check: after ${W}${q + 1} ${k < 0 ? '−' : '+'} ${Math.abs(k) === 1 ? '' : Math.abs(k) + '·'}${W}${p + 1} the entry is 0. Adding a multiple of one ${what} to another never changes the determinant.`, board: numBoard(after, { bars: 'det', circles: [Q] }) }
+        ]
       });
     }
   });
@@ -1851,7 +1868,11 @@
         prompt: `Can Cramer’s rule solve this system?${sys(A, b)}`, data: { A, b },
         options: ['Yes: <i>D</i> ≠ 0, so there is exactly one solution', 'No: <i>D</i> = 0, so the rule does not apply'], correct: zero ? 1 : 0, fixed: true,
         hint: 'Find the determinant of the coefficients. The right-hand sides don’t matter for this.',
-        walk: () => [{ html: `<i>D</i> = ${neg(D)}.${zero ? ` (Here ${how}.) Cramer’s rule needs <i>D</i> ≠ 0. This system has no solution or infinitely many; Chapter 3 tells which.` : ' Since <i>D</i> ≠ 0, Cramer’s rule gives the one solution.'}`, board: numBoard(A, { bars: 'det' }) }]
+        walk: () => [
+          { html: 'Cramer’s rule works exactly when the determinant <i>D</i> of the coefficients is not 0. The right-hand sides don’t matter for this.', board: numBoard(A, { bars: 'det' }) },
+          { html: zero && n === 3 ? `Here ${how}, so the rows are dependent and <i>D</i> = 0.` : `${detHow(A)}.${zero ? ` (It is 0 because ${how}.)` : ''}` },
+          { html: zero ? '<i>D</i> = 0, so Cramer’s rule does not apply. This system has no solution or infinitely many; Chapter 3 tells which.' : `<i>D</i> = ${neg(D)} ≠ 0, so Cramer’s rule applies and gives exactly one solution.` }
+        ]
       }, seed);
     }
   });
@@ -1936,7 +1957,10 @@
         board: symBoard(n, { circles: crossCells(rs, cs) }),
         options: ['+', '−'], correct: s > 0 ? 0 : 1, fixed: true, pm: true,
         hint: 'Add up all the row numbers and all the column numbers. Even: +. Odd: −.',
-        walk: () => [{ html: `Rows: ${rs.map(v => v + 1).join(' + ')} = ${i}. Columns: ${cs.map(v => v + 1).join(' + ')} = ${j}. ${i} + ${j} = ${i + j}, which is ${parity(i + j)}, so the sign is ${s > 0 ? '+' : '−'}.` }]
+        walk: () => [
+          { html: `A minor’s cofactor carries the sign (−1) to the power: all its row numbers plus all its column numbers. Even gives +, odd gives −. Here the rows are ${setText(rs)} and the columns ${setText(cs)}.`, board: symBoard(n, { circles: crossCells(rs, cs) }) },
+          { html: `Rows: ${rs.map(v => v + 1).join(' + ')} = ${i}. Columns: ${cs.map(v => v + 1).join(' + ')} = ${j}. ${i} + ${j} = ${i + j}, which is ${parity(i + j)}, so the sign is ${s > 0 ? '+' : '−'}.` }
+        ]
       }, 1);
     }
   });
@@ -1959,8 +1983,13 @@
         diagnose: x => level === 1 && x[0] === m && m !== mb ? `That is the minor at the crossings. ${MB} is what is left after crossing them out.` : level === 2 && x[0] === mb && s < 0 && mb !== 0 ? `That is ${MB}. The cofactor carries the sign (−1)<sup>${lapSum(rs, cs)}</sup> = −1.` : '',
         walk: () => {
           const out = [];
-          if (level === 0) out.push({ html: `The circled elements, in order:<div class="pair">${mini(A)}<span>= ${det2Text(A)}</span></div>` });
-          else out.push({ html: `Crossing out rows ${setText(rs)} and columns ${setText(cs)} leaves<div class="pair">${mini(B)}<span>= ${det2Text(B)}</span></div>`, board: numBoard(M, { bars: 'det', circles: crossCells(rb, cb) }) });
+          if (level === 0) {
+            out.push({ html: `The minor is the determinant of the elements where rows ${setText(rs)} and columns ${setText(cs)} cross, kept in their places:<div class="pair">${mini(A)}</div>` });
+            out.push({ html: `A 2 × 2 determinant: main diagonal minus the other one.<div class="pair"><span>${det2Text(A)}</span></div>` });
+          } else {
+            out.push({ html: `The complementary minor is what is left after crossing out rows ${setText(rs)} and columns ${setText(cs)}. The four elements left, in their places:<div class="pair">${mini(B)}</div>`, board: numBoard(M, { bars: 'det', circles: crossCells(rb, cb) }) });
+            out.push({ html: `A 2 × 2 determinant: main diagonal minus the other one.<div class="pair"><span>${MB} = ${det2Text(B)}</span></div>` });
+          }
           if (level === 2) out.push({ html: `${rs.map(v => v + 1).join(' + ')} + ${cs.map(v => v + 1).join(' + ')} = ${lapSum(rs, cs)}, ${parity(lapSum(rs, cs))}, so <i>A</i> = ${s > 0 ? '' : '−'}${par(mb)} = ${neg(want)}.` });
           return out;
         }
@@ -2177,7 +2206,7 @@
     id: 'dep-or-not', sec: '1.9', type: 'gen', name: 'Dependent or not', levels: 3,
     make(level, seed) {
       const t = tools(seed), n = level === 2 ? 4 : 3, dep = t.r() < 0.5;
-      let M, how = '';
+      let M, how = '', check = '';
       for (;;) {
         M = randM(t, n, -3, 4);
         if (dep) {
@@ -2185,6 +2214,7 @@
           const l = level === 0 && t.r() < 0.5 ? null : t.pick(others(n, [q, j])), m = l === null ? 0 : t.nz(-2, 2);
           M.forEach(r => { r[q] = k * r[j] + (l === null ? 0 : m * r[l]); });
           how = `column ${q + 1} = ${colCombo(l === null ? [[k, j]] : [[k, j], [m, l]])}`;
+          const r0 = M[0]; check = `In row 1: ${neg(r0[q])} = ${neg(k)}·${par(r0[j])}${l === null ? '' : ` ${m < 0 ? '−' : '+'} ${Math.abs(m)}·${par(r0[l])}`}`;
         }
         if (cols(M).some(c => c.every(v => v === 0))) continue;
         if ((det(M) === 0) === dep) break;
@@ -2194,7 +2224,12 @@
         prompt: 'Are the columns of this matrix linearly dependent?', board: numBoard(M),
         options: ['Yes: they are linearly dependent', 'No: they are linearly independent'], correct: dep ? 0 : 1, fixed: true,
         hint: 'Is one column a combination of the others? The same question: is the determinant 0?',
-        walk: () => [{ html: dep ? `Yes: ${how}. So the determinant is 0.` : `No: the determinant is ${neg(D)}, not 0, so no column is a combination of the others.`, board: numBoard(M, { bars: 'det' }) }]
+        walk: () => [
+          { html: 'Columns are dependent exactly when one of them is a combination of the others. The same test: the determinant is 0.', board: numBoard(M) },
+          dep ? { html: `Here ${how}. ${check}, and the other rows agree the same way.`, board: numBoard(M) }
+            : { html: `No column is a plain multiple or sum of the others, so find the determinant. ${detHow(M)}.`, board: numBoard(M, { bars: 'det' }) },
+          { html: dep ? 'One column is a combination of the others, so <b>yes</b>, they are dependent, and the determinant is 0.' : `The determinant is ${neg(D)}, not 0, so <b>no</b>: no column is a combination of the others, and they are independent.` }
+        ]
       }, seed);
     }
   });
@@ -2727,7 +2762,12 @@
         prompt: `Are these vectors linearly dependent?<div class="sys">${M.map((r, i) => `<div>${xv(i)} = ${vecH(r)}</div>`).join('')}</div>`,
         options: ['Yes: they are linearly dependent', 'No: they are linearly independent'], correct: dep ? 0 : 1, fixed: true, data: { M },
         hint: `${n} vectors of <i>K</i><sub>${n}</sub> are dependent exactly when the determinant with them as rows is 0. Look for a combination first.`,
-        walk: () => [{ html: dep ? `Yes: ${how}. So the determinant with them as rows is 0.` : `No: the determinant with them as rows is ${neg(det(M))}, not 0.`, board: numBoard(M, { bars: 'det' }) }]
+        walk: () => [
+          { html: `${n} vectors of <i>K</i><sub>${n}</sub> are dependent exactly when one of them is a combination of the others. The same test: the determinant with them as rows is 0.`, board: numBoard(M, { bars: 'det' }) },
+          dep ? { html: `Here ${how}: check it entry by entry.` }
+            : { html: `None is a plain multiple or sum of the others, so find the determinant. ${detHow(M)}.` },
+          { html: dep ? 'One vector is a combination of the others, so <b>yes</b>, they are dependent, and the determinant is 0.' : `The determinant is ${neg(det(M))}, not 0, so <b>no</b>: they are independent.` }
+        ]
       }, seed);
     }
   });
@@ -3296,6 +3336,8 @@
         options: SAME, correct: ans, fixed: true, data: { U, V, x0, y0 },
         hint: 'First compare their subspaces: is each direction of one a combination of the other’s? Then ask whether the difference of the starting points lies in that subspace.',
         walk: () => [
+          { html: m === 1 ? 'Two lines are the same or parallel only when they run the same way: they have the same subspace, so their direction vectors are multiples of each other. If they are, also check the starting points.'
+            : 'Two planes are the same or parallel only when they have the same subspace: all four direction vectors lie in one plane through 0, so their rank is 2. If it is, also check the starting points.' },
           { html: m === 1 ? `${vecH(U[0])} and ${vecH(V[0])} ${sameL ? 'are multiples of each other: both lines have the same subspace.' : 'are not multiples of each other: the subspaces differ, so the lines are not parallel.'}`
             : sameL ? `The rank of all four direction vectors is 2: both ${word}s have the same subspace.` : `The rank of all four direction vectors is ${S.rank(U.concat(V))}, more than 2: the subspaces differ, so the ${word}s are not parallel.` },
           ...(sameL ? [{ html: `The starting points differ by ${vecH(diff)}, which ${ans === 0 ? 'lies' : 'does not lie'} in that subspace${ans === 0 ? `, so ${vecH(y0)} is a point of <i>M</i><sub>1</sub> and can start it: the same ${word}` : `, so the ${word}s have no point in common: parallel`}.` }] : [])
@@ -3555,7 +3597,11 @@
         fields: y.map((_, i) => 'y' + (i + 1)), answer: y, answerHTML: `${OM}${vecH(x)} = ${yH}`,
         hint: `Put ${X(0)} = ${neg(x[0])}, ${X(1)} = ${neg(x[1])}, ${X(2)} = ${neg(x[2])} into each entry of the formula.`,
         diagnose: ans => vecWrong(ans, y, i => `${M[i].map((a, j) => `${par(a)}·${par(x[j])}`).join(' + ')} = ${neg(y[i])}`),
-        walk: () => [{ html: `Entry by entry:<div class="sys">${y.map((v, i) => `<div>${M[i].map((a, j) => `${par(a)}·${par(x[j])}`).join(' + ')} = ${neg(v)}</div>`).join('')}</div>So ${OM}${vecH(x)} = ${yH}.` }]
+        walk: () => [
+          { html: `Put ${X(0)} = ${neg(x[0])}, ${X(1)} = ${neg(x[1])}, ${X(2)} = ${neg(x[2])} into the formula. Each entry of the result uses one line of it.` },
+          { html: `Entry by entry:<div class="sys">${y.map((v, i) => `<div>${M[i].map((a, j) => `${par(a)}·${par(x[j])}`).join(' + ')} = ${neg(v)}</div>`).join('')}</div>` },
+          { html: `So ${OM}${vecH(x)} = ${yH}.` }
+        ]
       });
       const list = level === 1 ? `<div class="sys">${cols.map((v, j) => `<div>${OM}${names[j]} = ${vecH(v)}</div>`).join('')}</div>`
         : `<div class="sys">${B.map((f, j) => `<div>${fv(j)} = ${vecH(f)}, &nbsp; ${OM}${fv(j)} = ${vecH(imgs[j])}</div>`).join('')}</div>`;
