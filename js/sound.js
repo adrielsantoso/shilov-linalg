@@ -14,7 +14,7 @@
    <audio> element whose own volume fades it, so a browser that trusts the site (Chrome does, once it has been played
    for a while) starts it as the page opens. Only where that volume can't be set (iPhones) does it go through Web
    Audio instead, which stays silent until the first tap. Elsewhere, after a reload, it waits quietly for the first
-   tap or key. It pauses while the tab is hidden, and the speaker button turns it off with the rest. */
+   tap or key, except in the game installed as an app (manifest.webmanifest), where Chrome lets it start at once. It pauses while the tab is hidden, and the speaker button turns it off with the rest. */
 (function () {
   'use strict';
   const S = window.Shilov || (window.Shilov = {});

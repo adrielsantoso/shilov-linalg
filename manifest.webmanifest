@@ -1,0 +1,16 @@
+{
+  "id": "/",
+  "name": "Shilov Puzzles",
+  "short_name": "Shilov",
+  "description": "A puzzle game for the whole of G. E. Shilov's Linear Algebra, chapter by chapter: play first, read second.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0c1424",
+  "theme_color": "#09101d",
+  "icons": [
+    { "src": "/assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/assets/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
