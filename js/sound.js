@@ -1,11 +1,11 @@
 /* Sound effects: a chime for a solve (a new star included), a soft note for a miss and a fanfare when a run
-   is finished. The files live in assets/audio/ (credits in README.md). Sound is on until the player turns it off
+   is finished, and a stinger when a Boss puzzle appears. The files live in assets/audio/ (credits in README.md). Sound is on until the player turns it off
    with the speaker button in the top bar; that choice is kept in this browser only, never in the save. */
 (function () {
   'use strict';
   const S = window.Shilov || (window.Shilov = {});
   const KEY = 'shilov-sound';
-  const FILES = { correct: 'correct.mp3', wrong: 'wrong.mp3', done: 'lesson_complete.mp3' };
+  const FILES = { correct: 'correct.mp3', wrong: 'wrong.mp3', done: 'lesson_complete.mp3', boss: 'boss.mp3' };
   let store; try { store = window.localStorage; } catch (e) { store = null; }
   let on = true; try { on = !store || store.getItem(KEY) !== 'off'; } catch (e) { /* storage blocked: keep sound on */ }
   const cache = {};

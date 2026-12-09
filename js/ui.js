@@ -522,6 +522,7 @@
     const inst = S.make(f.kindId, f.level, f.seed);
     cur = { f, inst, kind: S.byId[f.kindId], tries: 0, hinted: false, t0: Date.now(), marks: new Set(), a: freshAnswer(inst) };
     sheet = null; view = 'puzzle'; render();
+    if (cur.kind.type === 'boss') S.sound.play('boss');
   }
   function freshAnswer(inst) {
     const t = inst.input.type;
