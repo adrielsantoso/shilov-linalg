@@ -756,10 +756,103 @@ test('§2.3: components rebuild the vector, new bases are real bases, and spans 
   for (let l = 0; l < 2; l++) assert.ok(spread('dim-span', l, p => p.solution, 0.4).size >= 3, 'dimensions vary');
 });
 
-test('Chapter 2’s Unit 1 holds 44 stars', () => {
-  const u1 = S.KINDS.filter(k => ['2.1', '2.2', '2.3'].includes(k.sec));
-  assert.equal(u1.reduce((n, k) => n + k.levels, 0), 44);
-  assert.equal(S.KINDS.reduce((n, k) => n + k.levels, 0), 242, 'the total in the comment above LADDER in js/ui.js');
+const dotT = (a, x) => a.reduce((s, v, i) => s + v * x[i], 0);
+const minus = (p, q) => p.map((v, i) => v - q[i]);
+const put = (v, j, k) => v.map((x, c) => (c === j ? k : x));
+// A vector typed as an answer: a nonzero multiple of the right one passes, anything else fails.
+function multiples(p, w) {
+  assert.ok(p.check(w.map(v => 3 * v)).ok && p.check(w.map(v => -v)).ok, `${p.kindId}: a multiple is accepted`);
+  assert.ok(!p.check(w.map(() => 0)).ok, `${p.kindId}: the zero vector is refused`);
+  const off = w.map((v, i) => (i === 0 ? v + 1 : v));
+  if (O.bigRank([off, w]) === 2) assert.ok(!p.check(off).ok, `${p.kindId}: a vector off the answer is refused`);
+}
+
+test('§2.4: sums and intersections have the right dimensions, meets lie in both, and splits add up', () => {
+  each2('sum-dim', (p, l) => {
+    if (l === 2) {
+      const { a, b1, b2, j } = p.data;
+      assert.notEqual(p.solution[0], 0);
+      return onlyThese(p, p.solution, v => { const w = put(b2, j, v); return O.bigRank(a) + O.bigRank([b1, w]) > O.bigRank([...a, b1, w]); });
+    }
+    const { a, b } = p.data, sum = O.bigRank([...a, ...b]);
+    assert.equal(O.bigRank(a), 2); assert.equal(O.bigRank(b), 2);
+    assert.deepEqual(p.solution, l === 0 ? [sum] : [sum, 4 - sum]);
+  });
+  each2('meet', (p, l) => {
+    const { p: a, q, u, v, u2, v2, w } = p.data, inSpan = (vs, x) => O.bigRank([...vs, x]) === O.bigRank(vs);
+    assert.ok(w.some(x => x !== 0));
+    if (l === 0) { assert.equal(O.bigRank([a, q]), 2, 'two different planes'); assert.equal(dotT(a, w), 0); assert.equal(dotT(q, w), 0); }
+    if (l === 1) { assert.ok(dotT(a, u) !== 0 || dotT(a, v) !== 0, 'two different planes'); assert.equal(dotT(a, w), 0); assert.ok(inSpan([u, v], w)); }
+    if (l === 2) { assert.equal(O.bigRank([u, v, u2, v2]), 3, 'two different planes'); assert.ok(inSpan([u, v], w) && inSpan([u2, v2], w)); }
+    if (p.seed % 10 === 0) multiples(p, w);
+  });
+  each2('split', p => {
+    const { B, x, ask } = p.data, n = B.length, y = p.solution, z = minus(x, y);
+    assert.notEqual(O.bareissDet(B), 0, 'the two subspaces make a direct sum');
+    const [mine, theirs] = ask === 1 ? [B.slice(0, 2), B.slice(2)] : [B.slice(2), B.slice(0, 2)];
+    assert.equal(O.bigRank([...mine, y]), mine.length, 'the answer lies in its subspace');
+    assert.equal(O.bigRank([...theirs, z]), n - mine.length, 'the rest lies in the other');
+  });
+  for (let s = 1; s <= 100; s++) {
+    const p = S.make('b24-formula', 0, s), { a, b } = p.data, r1 = O.bigRank(a), r2 = O.bigRank(b), sum = O.bigRank([...a, ...b]);
+    assert.deepEqual(p.solution, [r1, r2, sum, r1 + r2 - sum]);
+  }
+  spread('sum-dim', 0, p => p.solution, 0.5);
+  for (let l = 0; l < 3; l++) { spread('split', l, p => p.solution); spread('meet', l, p => p.solution); }
+  spread('sum-dim', 2, p => p.solution);
+});
+
+test('§2.5: points lie on their manifolds, and lines and planes are told apart by rank', () => {
+  each2('on-manifold', p => {
+    const { P, dirs, X, j } = p.data;
+    assert.notEqual(p.solution[0], 0);
+    onlyThese(p, p.solution, v => O.bigRank([...dirs, minus(put(X, j, v), P)]) === dirs.length);
+  });
+  const count = [0, 0, 0];
+  each2('same-manifold', p => {
+    const { U, V, x0, y0 } = p.data, m = U.length;
+    assert.equal(O.bigRank(U), m); assert.equal(O.bigRank(V), m);
+    const want = O.bigRank([...U, ...V]) > m ? 2 : O.bigRank([...U, minus(y0, x0)]) === m ? 0 : 1;
+    assert.ok(p.check(want).ok, `same-manifold level ${p.level}: the answer is option ${want + 1}`);
+    count[want]++;
+  });
+  assert.ok(count.every(c => c > 250), `each answer comes up: ${count}`);
+  for (let s = 1; s <= 100; s++) {
+    const p = S.make('b25-system', 0, s), { A, b, n } = p.data, x = [p.solution[1], p.solution[2], ...Array(n - 2).fill(0)];
+    assert.equal(p.solution[0], n - O.bigRank(A));
+    A.forEach((r, i) => assert.equal(dotT(r, x), b[i]));
+  }
+  for (let l = 0; l < 3; l++) spread('on-manifold', l, p => p.solution);
+});
+
+test('§2.6: hyperplanes pass through their points, and each missing number is the only one', () => {
+  each2('plane-through', p => {
+    const { Ps, w } = p.data, n = Ps[0].length;
+    assert.equal(O.bigRank(Ps.slice(1).map(P => minus(P, Ps[0]))), n - 1, 'the points fix one hyperplane');
+    assert.ok(w.slice(0, n).some(x => x !== 0));
+    Ps.forEach(P => assert.equal(dotT(w.slice(0, n), P), w[n]));
+    if (p.seed % 10 === 0) multiples(p, w);
+  });
+  each2('plane-k', (p, l) => {
+    assert.notEqual(p.solution[0], 0);
+    if (l === 0) { const { a, b, P, j } = p.data; return onlyThese(p, p.solution, v => dotT(a, put(P, j, v)) === b); }
+    if (l === 1) { const { a, a2, j } = p.data; return onlyThese(p, p.solution, v => O.bigRank([a, put(a2, j, v)]) === 1); }
+    const { a, uk, j } = p.data;
+    onlyThese(p, p.solution, v => dotT(a, put(uk, j, v)) === 0);
+  });
+  for (let s = 1; s <= 100; s++) {
+    const p = S.make('b26-plane', 0, s), { Ps } = p.data, [al, be, ga] = p.solution;
+    assert.notEqual(O.bareissDet(Ps.map(([x, y]) => [x, y, 1])), 0, 'one plane of that form');
+    Ps.forEach(([x, y, z]) => assert.equal(al * x + be * y + ga, z));
+  }
+  for (let l = 0; l < 3; l++) { spread('plane-through', l, p => p.solution); spread('plane-k', l, p => p.solution); }
+});
+
+test('Chapter 2’s Units 1 and 2 hold 44 and 37 stars', () => {
+  const stars = secs => S.KINDS.filter(k => secs.includes(k.sec)).reduce((n, k) => n + k.levels, 0);
+  assert.equal(stars(['2.1', '2.2', '2.3']), 44);
+  assert.equal(stars(['2.4', '2.5', '2.6']), 37);
+  assert.equal(S.KINDS.reduce((n, k) => n + k.levels, 0), 279, 'the total in the comment above LADDER in js/ui.js');
 });
 
 test('Chapter 2’s cards, prompts, walkthroughs and wrong-answer notes never show NaN or undefined', () => {

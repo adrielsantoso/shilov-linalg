@@ -1,6 +1,6 @@
 # Chapter 2, Linear spaces: the plan
 
-Approved by the user on 2026-12-08, with the defaults below for what the book still has to confirm. Unit 1 is built from this plan.
+Approved by the user on 2026-12-08, with the defaults below for what the book still has to confirm. Unit 1 is built from this plan; Unit 2 was approved and built on 2026-12-09.
 
 ## The chapter, from the book
 
@@ -36,7 +36,7 @@ Chapter 2 runs over pages 31–57, since Chapter 3's §3.1 starts on p. 58.
 - **Review ids:** they use the chapter's number, so none can collide with Chapter 1's (`R4`, `R6`–`R9`) or with the retired ids `R1`, `R2`, `R3`, `R5`.
 - **§2.7 stands alone,** as §1.9 does. It is the bridge to the maps in Chapter 4.
 
-Only Unit 1 is built next. Units 2 and 3 are sketched at the end, to be planned in full later.
+Unit 1 is built. Unit 2 is planned in full below; Unit 3 is sketched at the end.
 
 ## Lessons from Chapter 1, and how this plan handles each
 
@@ -162,23 +162,87 @@ Named *Vectors and their spaces*. It mixes §2.1–§2.3 like the other Unit rev
 
 ---
 
-## Units 2 and 3 (sketch, planned in full later)
+## Unit 2: Spaces inside spaces
 
-**§2.4 Subspaces.**
+Planned in full on 2026-12-09. Vectors are rows of whole numbers in *K*<sub>3</sub> and *K*<sub>4</sub>. Where many answers are right (a vector spanning a line, the coefficients of a plane), the prompt asks for one in whole numbers and `test` accepts any nonzero multiple.
 
-- Cards: subspace; the span of vectors; intersection and sum; dim(*L*<sub>1</sub> + *L*<sub>2</sub>) + dim(*L*<sub>1</sub> ∩ *L*<sub>2</sub>) = dim *L*<sub>1</sub> + dim *L*<sub>2</sub>; direct sums.
-- Generated: is **x** in the span (find k); the dimension of a sum and of an intersection; subspace or not.
-- Proofs: an intersection is a subspace; the dimension formula in short steps.
+### §2.4 Subspaces (pp. 42–49)
 
-**§2.5 Linear Manifolds.**
+**Cards (5)**
 
-- Cards: **x**<sub>0</sub> + *L*; the solutions of a system as a manifold.
-- Generated: find k so a point lies on a manifold; are two manifolds the same?
+1. **A subspace.** A part of a space that is a linear space itself: sums and multiples stay inside. The rows with *x*<sub>3</sub> = 0 are one; {**0**} and the whole space are the two extremes.
+2. **The span is a subspace.** *L*(**x**<sub>1</sub>, …, **x**<sub>k</sub>), all the combinations, is the smallest subspace holding them. Its dimension is the rank (from §2.3).
+3. **Sum and intersection.** *L*<sub>1</sub> + *L*<sub>2</sub> holds every **y** + **z**; *L*<sub>1</sub> ∩ *L*<sub>2</sub> what both share. Two planes of *K*<sub>3</sub> through **0**: a line in common, sum *K*<sub>3</sub>.
+4. **The dimension formula.** dim(*L*<sub>1</sub> + *L*<sub>2</sub>) + dim(*L*<sub>1</sub> ∩ *L*<sub>2</sub>) = dim *L*<sub>1</sub> + dim *L*<sub>2</sub>; the two planes give 3 + 1 = 2 + 2.
+5. **Direct sum.** When *L*<sub>1</sub> ∩ *L*<sub>2</sub> = {**0**}, each vector of the sum splits as **y** + **z** in only one way: *L*<sub>1</sub> ⊕ *L*<sub>2</sub>.
 
-**§2.6 Hyperplanes.**
+**Generated (3 kinds, 3 levels each)**
 
-- Cards: a manifold of dimension n − 1, given by one equation.
-- Generated: the hyperplane through 3 points of *K*<sub>3</sub>, with whole-number coefficients; find b.
+| Kind | Level 1 | Level 2 | Level 3 (deeper) |
+|---|---|---|---|
+| `sum-dim`: Sum and intersection | dim(*L*<sub>1</sub> + *L*<sub>2</sub>) for two spans in *K*<sub>4</sub> | both dim(*L*<sub>1</sub> + *L*<sub>2</sub>) and dim(*L*<sub>1</sub> ∩ *L*<sub>2</sub>), through the formula | backwards: find k so that *L*<sub>1</sub> and *L*<sub>2</sub> share more than **0** (unique k) |
+| `meet`: Find the intersection | two planes of *K*<sub>3</sub> through **0**, given by equations: a vector spanning their line | one plane by an equation, one as a span | both planes as spans |
+| `split`: Split the vector | *K*<sub>3</sub> = plane ⊕ line, the plane *x*<sub>3</sub> = 0: find the part in the line | a general plane ⊕ line (basis of determinant ±1) | *K*<sub>4</sub> = *L*<sub>1</sub> ⊕ *L*<sub>2</sub>, each of dimension 2 |
+
+**Concept (3):** `c24-union` (two lines through **0** together are not a subspace: why?), `c24-meet` (why an intersection of subspaces is one), `c24-direct` (why a direct sum splits each vector only one way).
+
+**Proof (2):** `p24-meet` (`proofOrder`, 5 lines): sums and multiples of vectors in *L*<sub>1</sub> ∩ *L*<sub>2</sub> stay in both. `p24-direct` (`proofNext`): **y** + **z** = **y**′ + **z**′ ⇒ **y** − **y**′ = **z**′ − **z** lies in both, so it is **0**.
+
+**Boss (1):** `b24-formula`: two spans in *K*<sub>4</sub>; give dim *L*<sub>1</sub>, dim *L*<sub>2</sub>, dim of the sum and of the intersection.
+
+### §2.5 Linear manifolds (pp. 49–51)
+
+**Cards (4)**
+
+1. **A manifold.** **x**<sub>0</sub> + *L*: a subspace shifted by a vector. The line (1, 2, 0) + α(1, −1, 1).
+2. **Any point can start it.** If **x**<sub>1</sub> is in **x**<sub>0</sub> + *L*, then **x**<sub>1</sub> + *L* is the same manifold. The difference of two of its points lies in *L*; its dimension is dim *L*.
+3. **Through given points.** The smallest manifold through **x**<sub>0</sub>, …, **x**<sub>k</sub> is **x**<sub>0</sub> + *L*(**x**<sub>1</sub> − **x**<sub>0</sub>, …, **x**<sub>k</sub> − **x**<sub>0</sub>).
+4. **Solutions of a system.** One solution plus every solution of the system with right-hand sides 0: a manifold.
+
+**Generated (2 kinds, 3 levels each)**
+
+| Kind | Level 1 | Level 2 | Level 3 (deeper) |
+|---|---|---|---|
+| `on-manifold`: Is the point on it? | find k so (…, k, …) lies on **x**<sub>0</sub> + *L*(**u**) in *K*<sub>3</sub> | on the line through two given points | on the plane through three given points (a determinant linear in k) |
+| `same-manifold`: Same, parallel or neither | two lines of *K*<sub>3</sub>: the same, parallel but different, or not parallel | two planes of *K*<sub>3</sub> as spans | two planes of *K*<sub>4</sub> |
+
+**Concept (3):** `c25-not-sub` (a manifold missing **0** is no subspace), `c25-start` (any point can serve as **x**<sub>0</sub>), `c25-diff` (the difference of two solutions solves the system with 0 on the right).
+
+**Proof (1):** `p25-start` (`proofOrder`, 5 lines): **x**<sub>1</sub> = **x**<sub>0</sub> + **y**<sub>1</sub> gives **x**<sub>0</sub> + **y** = **x**<sub>1</sub> + (**y** − **y**<sub>1</sub>).
+
+**Boss (1):** `b25-system`: a system of 2 equations in 4 or 5 unknowns. Give the dimension of its manifold of solutions, and the solution whose other unknowns are 0.
+
+### §2.6 Hyperplanes (pp. 51–53)
+
+**Cards (4)**
+
+1. **A hyperplane.** A manifold of dimension n − 1: a line in *K*<sub>2</sub>, a plane in *K*<sub>3</sub>.
+2. **One equation.** *a*<sub>1</sub>*x*<sub>1</sub> + ⋯ + *a*<sub>n</sub>*x*<sub>n</sub> = *b*, the *a*’s not all 0; its subspace is the same with *b* = 0. Multiplying the equation by a number ≠ 0 gives the same hyperplane.
+3. **Through n points.** Put each point into the equation: n equations for the *a*’s and *b*, solved up to a factor.
+4. **Manifolds as intersections.** A manifold of dimension k in *K*<sub>n</sub> is where n − k hyperplanes meet: a line of *K*<sub>3</sub> takes two equations.
+
+**Generated (2 kinds, 3 levels each)**
+
+| Kind | Level 1 | Level 2 | Level 3 (deeper) |
+|---|---|---|---|
+| `plane-through`: The hyperplane through the points | the line of *K*<sub>2</sub> through 2 points: *a*<sub>1</sub>, *a*<sub>2</sub>, *b* (any multiple) | the plane of *K*<sub>3</sub> through 3 points | the hyperplane of *K*<sub>4</sub> through 4 points |
+| `plane-k`: Find the missing number | find k so a point (…, k, …) lies on a plane of *K*<sub>3</sub> | find k so two hyperplanes of *K*<sub>4</sub> are parallel | find k so a line is parallel to a plane: its direction satisfies the equation with 0 on the right |
+
+**Concept (3):** `c26-scale` (2**a**·**x** = 2*b* is the same hyperplane), `c26-zero` (a hyperplane is a subspace exactly when *b* = 0), `c26-count` (how many equations a line of *K*<sub>4</sub> takes).
+
+**Proof (1):** `p26-equation` (`proofOrder`, 5 lines): the solutions of **a**·**x** = *b* are **x**<sub>0</sub> + *L* with *L* = {**a**·**y** = 0} of dimension n − 1.
+
+**Boss (1):** `b26-plane`: the plane through three points of *K*<sub>3</sub>, written *x*<sub>3</sub> = α*x*<sub>1</sub> + β*x*<sub>2</sub> + γ (one answer).
+
+### Unit 2 review, `R2.2`
+
+Named *Spaces inside spaces*, after §2.6, covering §2.4–§2.6.
+
+**Unit 2 adds** 21 Generated stars (7 kinds × 3 levels), 9 Concept, 4 Proof and 3 Boss: **37 stars**. The comment above `LADDER` goes from 242 to 279. Every Concept has 3 versions and every Proof is asked 3 ways (order, wrong line, next line).
+
+---
+
+## Unit 3 (sketch, planned in full later)
 
 **§2.7 Morphisms of Linear Spaces.**
 
