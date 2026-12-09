@@ -450,7 +450,7 @@
   }
   const STEPS = {
     desktop: ['Chrome or Edge on a computer', ['Click the install icon at the right of the address bar.', 'Or open the <b>⋮</b> menu: <b>Cast, save and share › Install page as app</b>.']],
-    android: ['Android', ['Open Chrome’s <b>⋮</b> menu.', 'Tap <b>Add to Home screen</b>, then <b>Install</b>.']],
+    android: ['Android', ['Open Chrome’s <b>⋮</b> menu.', 'Tap <b>Add to Home screen</b>, then choose <b>Install</b>, the first option.']],
     ios: ['iPhone and iPad', ['In Safari, tap <b>Share</b>.', 'Tap <b>Add to Home Screen</b>, then <b>Add</b>.']],
     mac: ['Safari on a Mac', ['Open the <b>File</b> menu.', 'Choose <b>Add to Dock</b>.']],
     firefox: ['Firefox', ['Firefox can’t install sites as apps on a computer.', 'Open this page in Chrome, Edge or Safari instead.']],
