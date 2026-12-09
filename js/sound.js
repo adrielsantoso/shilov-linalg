@@ -8,8 +8,10 @@
    Where Web Audio is missing, or a file hasn't decoded yet, the <audio> element plays it instead.
    Music: a soft piano loop (assets/audio/music.mp3) plays quietly on the pages between runs, and fades out while
    the player reads a Lesson's cards or solves a puzzle (js/ui.js says which page is showing). It streams from an
-   <audio> element, routed through Web Audio for its volume, which phones otherwise ignore. Browsers let it start only
-   after the first tap or key, it pauses while the tab is hidden, and the speaker button turns it off with the rest. */
+   <audio> element whose own volume fades it, so a browser that trusts the site (Chrome does, once it has been played
+   for a while) starts it as the page opens. Only where that volume can't be set (iPhones) does it go through Web
+   Audio instead, which stays silent until the first tap. Elsewhere it waits for the first tap or key too. It pauses
+   while the tab is hidden, and the speaker button turns it off with the rest. */
 (function () {
   'use strict';
   const S = window.Shilov || (window.Shilov = {});
@@ -26,27 +28,38 @@
      pointerdown, Safari and iPhones only a finished tap or click (or a key). So every one of them wakes the audio,
      and starts the music if it should be playing and isn't yet audible: paused, or playing into a context that is
      still suspended. */
-  const musicLive = () => musicEl && !musicEl.paused && (!ctx || ctx.state === 'running');
+  const musicLive = () => musicEl && !musicEl.paused && (!musicGain || ctx.state === 'running');
   ['pointerdown', 'pointerup', 'click', 'touchend', 'keydown', 'keyup'].forEach(t => window.addEventListener(t, () => {
     wake();
     if (on && wantMusic && !musicLive()) { try { musicApply(); } catch (e) { /* never worth an error */ } }
   }, { capture: true, passive: true }));
 
   const MUSIC = 'assets/audio/music.mp3', MUSIC_VOL = 0.14, FADE_IN = 2, FADE_OUT = 0.7;
-  let musicEl = null, musicGain = null, wantMusic = false, musicStop = 0;
+  let musicEl = null, musicGain = null, wantMusic = false, musicStop = 0, musicStep = 0;
   function musicSetup() {
     if (musicEl || typeof Audio !== 'function') return;
     musicEl = new Audio(MUSIC); musicEl.loop = true; musicEl.preload = 'auto';
-    if (ctx) {
+    musicEl.volume = 0.5;
+    const fixed = musicEl.volume !== 0.5; // an iPhone ignores the element's volume
+    musicEl.volume = 0;
+    if (fixed && ctx) {
       try { const src = ctx.createMediaElementSource(musicEl); musicGain = ctx.createGain(); musicGain.gain.value = 0; src.connect(musicGain); musicGain.connect(ctx.destination); }
       catch (e) { musicGain = null; }
     }
-    if (!musicGain) musicEl.volume = MUSIC_VOL;
   }
   function musicFade(to, secs) {
-    if (!musicGain) return;
-    const g = musicGain.gain, t = ctx.currentTime;
-    g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(to, t + secs);
+    if (musicGain) {
+      const g = musicGain.gain, t = ctx.currentTime;
+      g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(to, t + secs);
+      return;
+    }
+    clearInterval(musicStep);
+    const from = musicEl.volume, t0 = Date.now();
+    musicStep = setInterval(() => {
+      const f = Math.min((Date.now() - t0) / (secs * 1000), 1);
+      try { musicEl.volume = from + (to - from) * f; } catch (e) { /* volume can't be set: leave it */ }
+      if (f >= 1) clearInterval(musicStep);
+    }, 40);
   }
   function musicApply() {
     const play = on && wantMusic && !document.hidden;
@@ -60,7 +73,7 @@
       musicFade(MUSIC_VOL, FADE_IN);
     } else {
       musicFade(0, FADE_OUT);
-      musicStop = setTimeout(() => { if (!(on && wantMusic && !document.hidden)) musicEl.pause(); }, musicGain ? FADE_OUT * 1000 + 50 : 0);
+      musicStop = setTimeout(() => { if (!(on && wantMusic && !document.hidden)) musicEl.pause(); }, FADE_OUT * 1000 + 50);
     }
   }
   document.addEventListener('visibilitychange', () => { try { musicApply(); } catch (e) { /* never worth an error */ } });
