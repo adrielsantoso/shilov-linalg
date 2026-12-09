@@ -257,7 +257,7 @@ h2{font:600 26px/1.15 var(--math);margin:0 0 8px}
 .sheet.help .meter{flex:1;min-width:70px;height:10px;border-radius:5px;background:var(--line);overflow:hidden}
 .sheet.help .meter span{display:block;height:100%;background:var(--bar);border-radius:5px}
 .sheet.help .pct{font:600 18px var(--math);color:var(--ok);margin-left:6px}
-.howp{display:flex;align-items:center;gap:2px;margin-top:16px;font-size:14px;color:var(--mute)}.howp:hover{color:var(--ink)}
+.howp{display:flex;align-items:center;gap:2px;margin-top:16px;font-size:14px;color:var(--mute)}
 .sheet.ps-sheet .nextup{display:flex;flex-direction:column;gap:4px;margin:0 0 10px;padding:16px 20px;border:1px solid color-mix(in srgb,var(--pen) 45%,var(--line));border-radius:12px}
 .sheet.ps-sheet .nextup .ptl{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--pen2)}
 .sheet.ps-sheet .nextup b{font:600 18px var(--math)}.sheet.ps-sheet .nextup>span:last-child{font-size:15px;color:var(--mute)}
@@ -366,7 +366,6 @@ button.r.stars{min-height:44px;padding:0 2px;transition:filter .15s}button.r.sta
 .cell .lab{position:relative;z-index:2}
 .cell.on:after,.cell.fx:after{content:"";position:absolute;inset:9%;border:2.5px solid var(--pen);border-radius:50%;z-index:1}
 .cell.fx:after{background:color-mix(in srgb,var(--pen) 22%,transparent)}
-button.cell:hover{background:#0000000d}
 .grid svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
 .grid line{stroke:var(--pen);stroke-width:2.5;stroke-linecap:round;vector-effect:non-scaling-stroke}
 
@@ -490,7 +489,7 @@ button.cell:hover{background:#0000000d}
 /* The logo goes home too, as on most sites, and so does the game's name in the centre of the bar.
    No frame: under the pointer or keyboard focus its coral diagonal brightens and glows. */
 .brand{display:flex;padding:2px;border:0;border-radius:8px;background:none;cursor:pointer}.brand .logo{width:40px;height:40px;overflow:visible}.brand .logo rect{transition:fill .15s,filter .15s}
-.brand:hover .logo .on,.brand:focus-visible .logo .on{fill:var(--or2);filter:drop-shadow(0 0 2px var(--or3)) drop-shadow(0 0 5px color-mix(in srgb,var(--or3) 70%,transparent))}
+.brand:focus-visible .logo .on{fill:var(--or2);filter:drop-shadow(0 0 2px var(--or3)) drop-shadow(0 0 5px color-mix(in srgb,var(--or3) 70%,transparent))}
 .brand:focus-visible{outline:none}
 .node>button .st{color:var(--mute)}.node.next>button .st,.node.go>button .st{color:var(--pen2);font-weight:600}
 .node.later .ring,.node.locked .ring{border-color:transparent;background:var(--desk2)}
@@ -515,8 +514,20 @@ button.cell:hover{background:#0000000d}
   .opt.sel:hover,.lines button.sel:hover{box-shadow:0 0 18px color-mix(in srgb,var(--pen) 55%,transparent)}
   .placed button:hover{border-color:var(--ok);box-shadow:0 0 14px color-mix(in srgb,var(--ok) 40%,transparent)}
   /* The puzzle's stars and their arrow glow on hover, like the pill in the top bar, instead of an underline. */
+  /* Hover only where there is a mouse: on a touch screen a hover stays lit after the tap. */
+  .howp:hover{color:var(--ink)}
+  button.cell:hover{background:#0000000d}
+  .brand:hover .logo .on{fill:var(--or2);filter:drop-shadow(0 0 2px var(--or3)) drop-shadow(0 0 5px color-mix(in srgb,var(--or3) 70%,transparent))}
+  .snd.na:hover{opacity:.8}
   button.r.stars:hover{filter:drop-shadow(0 0 8px color-mix(in srgb,var(--ink) 55%,transparent))}button.r.stars:hover .caret{color:var(--ink)}
 }
+/* Pressed: every button and icon sinks a little and dims while a finger or the mouse is on it, so a tap shows at
+   once (phones have no hover, and the browser's own tap flash is off). `scale` adds to any transform a piece has,
+   and the press is instant, so no piece's own transitions change.
+   Wide rows (a chapter or Lesson on the path) sink less. */
+:is(button,label.btn,[data-act]):not(:disabled):not([aria-disabled=true]):active{scale:.94;filter:brightness(.82)}
+:is(.node>button,.menu [role=menuitem]):not(:disabled):not([aria-disabled=true]):active{scale:.985}
+@media (prefers-reduced-motion:reduce){:is(button,label.btn,[data-act]):active{scale:1}}
 @media (prefers-reduced-motion:reduce){.ring,.btn,.pill,.avbtn,.gbtn,.opt,.key,.x,.seg,.kstep,.lines button,.placed button,.pool button,.top .name,.node>button .ring,.node>button .ring:after,.node>button .t,.node>button .st{transition:none}}
 @media (max-width:380px){body{font-size:16px}.prompt .big,.big{font-size:23px}.key{height:42px}}
 /* phones: boxes keep a little less room inside, so their text keeps its width */
@@ -565,7 +576,7 @@ body:has(#app[data-view]:not([data-view=home])) #fx{opacity:0}
 .sndtip .x{width:30px;height:30px;font-size:15px;color:#4a5568;flex:none}
 @keyframes sndtip{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.sndtip{animation:none}}
-.snd.na{opacity:.45}.snd.na:hover{opacity:.8}
+.snd.na{opacity:.45}
 /* Get the app (#/app) */
 .ga .gawhy{list-style:none;padding:0;margin:6px 0 18px;display:grid;gap:8px}
 .ga .gawhy li{padding:10px 14px;border-radius:10px;background:var(--desk2);border:1px solid var(--line);color:var(--mute)}.ga .gawhy b{color:var(--ink)}
