@@ -528,6 +528,21 @@ body:has(#app[data-view]:not([data-view=home])) #fx{opacity:0}
 .boot .slow{margin:0;font:500 15px var(--ui);color:var(--mute);visibility:hidden;opacity:0;animation:slow .4s 8s forwards}
 .boot .slow a{color:var(--ink)}
 @keyframes slow{to{visibility:visible;opacity:1}}
+/* A new prestige (js/ui.js prestigeUp): like the loading screen, one thing in the middle of the desk, but the page
+   stays in view through a faint wash. The gem's star grows in with a small turn, two rings spread out from it, the
+   name rises in below, and after about three seconds the whole layer fades away. Under reduced motion it only fades. */
+.pup{position:fixed;inset:0;z-index:12;display:grid;place-items:center;background:radial-gradient(circle at 50% 46%,#0c1424d9,#0c142480 40%,#0c142400 72%);cursor:pointer;animation:pupf 3.4s ease-in-out forwards}
+.pup-c{position:relative;display:flex;flex-direction:column;align-items:center;margin-bottom:8vh}
+.pup-s{display:block;font-size:min(34vw,170px);line-height:1;font-style:normal;animation:pups 1s cubic-bezier(.2,1.5,.4,1) both}
+.pup-r{position:absolute;left:50%;top:calc(min(34vw,170px) * .52);width:min(34vw,170px);height:min(34vw,170px);margin:calc(min(34vw,170px) * -.5) 0 0 calc(min(34vw,170px) * -.5);border-radius:50%;border:3px solid var(--ink);opacity:0;animation:pupr 1.3s .25s ease-out both}
+.pup-r.r2{animation-delay:.5s;border-width:2px}
+.pup-k{margin:10px 0 0;font:600 14px var(--ui);letter-spacing:3px;text-transform:uppercase;color:var(--mute);animation:pupt .5s .55s ease-out both}
+.pup-n{margin:2px auto 0;font:700 clamp(34px,8vw,52px)/1.15 var(--ui);animation:pupt .5s .7s ease-out both}
+@keyframes pupf{0%{opacity:0}6%,82%{opacity:1}100%{opacity:0;visibility:hidden}}
+@keyframes pups{0%{transform:scale(.1) rotate(-40deg);opacity:0}60%{opacity:1}100%{transform:none;opacity:1}}
+@keyframes pupr{0%{transform:scale(.5);opacity:.7}100%{transform:scale(2.4);opacity:0}}
+@keyframes pupt{0%{transform:translateY(12px);opacity:0}100%{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.pup-s,.pup-k,.pup-n{animation:none}.pup-r{display:none}}
 /* the game's own tooltip, quicker than the browser's (js/ui.js) */
 .tip{position:fixed;z-index:20;max-width:280px;padding:6px 11px;border-radius:8px;background:#e8edf5;color:var(--desk);font:600 14px/1.35 var(--ui);box-shadow:0 6px 18px #0009;pointer-events:none;animation:tipin .12s ease-out}
 .tip[hidden]{display:none}
@@ -546,8 +561,8 @@ body:has(#app[data-view]:not([data-view=home])) #fx{opacity:0}
 <script src="js/cloud.js?v=107"></script>
 <script src="js/store.js?v=105"></script>
 <script src="js/route.js?v=110"></script>
-<script src="js/sound.js?v=104"></script>
-<script src="js/ui.js?v=131"></script>
+<script src="js/sound.js?v=105"></script>
+<script src="js/ui.js?v=132"></script>
 <script src="js/fx.js?v=106"></script>
 </body>
 </html>

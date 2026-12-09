@@ -633,6 +633,7 @@
     finish(false, res.why);
   }
   function finish(solved, why) {
+    const was = prestige().i;
     const score = !solved || cur.hinted ? 0 : cur.tries === 0 ? 1 : 0.5;
     const ms = Math.min(Date.now() - cur.t0, 4 * 60000);
     const rec = S.record(store.state, cur.kind, { level: cur.f.level, seed: cur.f.seed, score, failed: !solved, mistakeId: cur.f.mistakeId });
@@ -641,8 +642,23 @@
     save();
     const steps = solved ? null : cur.inst.walk(answer());
     sheet = { kind: 'done', solved, score, why, rec, steps, step: 0 };
-    S.sound.play(solved ? 'correct' : 'wrong');
+    const p = prestige(), up = p.i > was;
+    S.sound.play(up ? 'prestige' : solved ? 'correct' : 'wrong');
     render();
+    if (up) prestigeUp(p.now);
+  }
+  /* Reaching a new prestige: the new gem's star grows in the middle of the screen over a see-through layer, rings
+     spread out from it and its name appears, with its own sound; then it all fades by itself. A tap ends it early.
+     It sits outside #app, so a render underneath doesn't cut it short. */
+  function prestigeUp(t) {
+    const old = document.querySelector('.pup'); if (old) old.remove();
+    const el = document.createElement('div');
+    el.className = 'pup'; el.setAttribute('role', 'status');
+    el.innerHTML = `<div class="pup-c"><span class="pup-r" aria-hidden="true"></span><span class="pup-r r2" aria-hidden="true"></span><b class="pup-s" data-tier="${t.id}" aria-hidden="true">★</b><p class="pup-k">New prestige</p><p class="pup-n" data-tier="${t.id}">${t.name}</p></div>`;
+    const end = () => el.remove();
+    el.addEventListener('click', end);
+    el.addEventListener('animationend', e => { if (e.target === el) end(); });
+    document.body.appendChild(el);
   }
   // Asked before leaving partway: what is kept, and what is lost.
   function leaveHTML() {
