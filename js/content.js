@@ -3826,9 +3826,9 @@
         ['7', `(α + β)${bv('x')} = α${bv('x')} + β${bv('x')}`],
         ['8', `α(${bv('x')} + ${bv('y')}) = α${bv('x')} + α${bv('y')}`]])}Puzzles quote them by number, as in “axiom 7”.` },
       { title: 'Adding and scaling', html: `In <i>K</i><sub><i>n</i></sub>, add and scale entry by entry:${show('(1, 2, −1) + 2·(0, 1, 3) = (1, 4, 5)')}Polynomials work coefficient by coefficient:${show('2(1 + <i>x</i>²) − (3 − <i>x</i>) = −1 + <i>x</i> + 2<i>x</i>²')}${rule(`In <i>K</i><sub>3</sub>, ${ZV} = (0, 0, 0) and −(1, 2, −1) = (−1, −2, 1).`)}` },
-      { title: 'Testing a set', html: `A set is a linear space only if sums and multiples stay in it. Try to step outside.${cases([
-        [`${X(0)} + ${X(1)} = 0 ✓`, `(1, −1, 5) + (2, −2, 0) = (3, −3, 5): still ${X(0)} + ${X(1)} = 0`],
-        [`${X(0)} + ${X(1)} = 1 ✗`, '(0, 0, 0) is missing, since 0 + 0 ≠ 1']])}${rule('A linear space always holds the zero vector. A set without it fails at once.')}` },
+      { title: 'Testing a set', html: `Keep only the rows (${X(0)}, ${X(1)}, ${X(2)}) of <i>K</i><sub>3</sub> that obey one rule. They form a linear space only if every sum and multiple obeys it too.${cases([
+        [`${X(0)}&nbsp;+&nbsp;${X(1)}&nbsp;=&nbsp;0 ✓`, `(1,&nbsp;−1,&nbsp;5) + (2,&nbsp;−2,&nbsp;0) = (3,&nbsp;−3,&nbsp;5) and 3·(1,&nbsp;−1,&nbsp;5) = (3,&nbsp;−3,&nbsp;15): each still has ${X(0)}&nbsp;+&nbsp;${X(1)}&nbsp;=&nbsp;0`],
+        [`${X(0)}&nbsp;+&nbsp;${X(1)}&nbsp;=&nbsp;1 ✗`, `(1,&nbsp;0,&nbsp;0) and (0,&nbsp;1,&nbsp;0) obey it, but their sum (1,&nbsp;1,&nbsp;0) has ${X(0)}&nbsp;+&nbsp;${X(1)}&nbsp;=&nbsp;2`]])}${rule(`A quick check: a space holds the zero vector (0,&nbsp;0,&nbsp;0). It obeys ${X(0)}&nbsp;+&nbsp;${X(1)}&nbsp;=&nbsp;0, but not ${X(0)}&nbsp;+&nbsp;${X(1)}&nbsp;=&nbsp;1, since 0&nbsp;+&nbsp;0&nbsp;≠&nbsp;1.`)}` },
       { title: 'What the axioms force', html: `Two facts that no axiom states, but every space obeys:${show(`0·${bv('x')} = ${ZV}`)}${show(`(−1)·${bv('x')} = −${bv('x')}`)}${rule('A space has only one zero vector, and each vector has only one negative.')}` }
     ] },
     { sec: '2.2', title: 'Linear dependence', pages: '36–38', cards: [
