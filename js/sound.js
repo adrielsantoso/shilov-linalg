@@ -1,7 +1,10 @@
 /* Sound effects: a chime for a solve (a new star included), a soft note for a miss and a fanfare when a run
    is finished, a stinger when a Boss puzzle appears, and a rising bell chord when the player reaches a new prestige
-   (made here with Web Audio, so it needs no file). The files live in assets/audio/ (credits in README.md). Sound is on until the player turns it off
-   with the speaker button in the top bar; that choice is kept in this browser only, never in the save.
+   (made here with Web Audio, so it needs no file). The files live in assets/audio/ (credits in README.md).
+   Sound starts off until the player turns it on with the speaker button in the top bar, which a bubble beside it
+   points out (js/ui.js) until they turn it on or close the bubble. Browsers allow sound only after a click anyway, and
+   the click that turns it on is that click. The choice is kept in this browser only, never in the save; a player
+   who turned sound on keeps it on.
    The files are fetched once and decoded into memory, and played through Web Audio. An <audio> element left alone
    for minutes (a long Boss puzzle, say) can drop its buffered data and take seconds to load it again; a decoded
    buffer starts at once. Every tap or key also wakes the audio context, so it is running before the sound is due.
@@ -10,16 +13,18 @@
    the player reads a Lesson's cards or solves a puzzle (js/ui.js says which page is showing). It streams from an
    <audio> element whose own volume fades it, so a browser that trusts the site (Chrome does, once it has been played
    for a while) starts it as the page opens. Only where that volume can't be set (iPhones) does it go through Web
-   Audio instead, which stays silent until the first tap. Elsewhere it waits for the first tap or key too. It pauses
-   while the tab is hidden, and the speaker button turns it off with the rest. */
+   Audio instead, which stays silent until the first tap. Elsewhere, after a reload, it waits quietly for the first
+   tap or key. It pauses while the tab is hidden, and the speaker button turns it off with the rest. */
 (function () {
   'use strict';
   const S = window.Shilov || (window.Shilov = {});
-  const KEY = 'shilov-sound';
+  const KEY = 'shilov-sound', TIP = 'shilov-sound-tip';
   const FILES = { correct: 'correct.mp3', wrong: 'wrong.mp3', done: 'lesson_complete.mp3', boss: 'boss.mp3' };
   const VOLUME = 0.5;
   let store; try { store = window.localStorage; } catch (e) { store = null; }
-  let on = true; try { on = !store || store.getItem(KEY) !== 'off'; } catch (e) { /* storage blocked: keep sound on */ }
+  const read = k => { try { return store ? store.getItem(k) : null; } catch (e) { return null; } };
+  let on = read(KEY) === 'on'; // off until the player turns it on
+  let tip = read(KEY) === null && read(TIP) === null; // the bubble, until sound is turned on or the bubble closed
 
   const AC = window.AudioContext || window.webkitAudioContext;
   let ctx = null; try { ctx = AC ? new AC() : null; } catch (e) { ctx = null; }
@@ -31,32 +36,19 @@
   const musicLive = () => musicEl && !musicEl.paused && (!musicGain || ctx.state === 'running');
   ['pointerdown', 'pointerup', 'click', 'touchend', 'keydown', 'keyup'].forEach(t => window.addEventListener(t, () => {
     wake();
-    if (on && wantMusic && !musicLive()) {
-      if (waiting) freedAt = Date.now(); // this click frees the held-back music; see started()
-      try { musicApply(); } catch (e) { /* never worth an error */ }
-    }
+    if (on && wantMusic && !musicLive()) { try { musicApply(); } catch (e) { /* never worth an error */ } }
   }, { capture: true, passive: true }));
-  let freedAt = 0;
 
   const MUSIC = 'assets/audio/music.mp3', MUSIC_VOL = 0.14, FADE_IN = 2, FADE_OUT = 0.7;
-  let musicEl = null, musicGain = null, wantMusic = false, musicStop = 0, musicStep = 0, waiting = false;
-  /* Waiting: the music should be playing but the browser is holding it back until the first click (Chrome does on
-     every load). js/ui.js hears 'shilov-music-wait' and makes the speaker pulse, with a hint to click anywhere. */
-  function checkWait() {
-    const w = !!(on && wantMusic && !document.hidden && musicEl && !musicLive());
-    if (w === waiting) return;
-    waiting = w;
-    try { window.dispatchEvent(new Event('shilov-music-wait')); } catch (e) { /* the speaker catches up on the next render */ }
-  }
+  let musicEl = null, musicGain = null, wantMusic = false, musicStop = 0, musicStep = 0;
   function musicSetup() {
     if (musicEl || typeof Audio !== 'function') return;
     musicEl = new Audio(MUSIC); musicEl.loop = true; musicEl.preload = 'auto';
-    ['play', 'playing', 'pause'].forEach(t => musicEl.addEventListener(t, checkWait));
     musicEl.volume = 0.5;
     const fixed = musicEl.volume !== 0.5; // an iPhone ignores the element's volume
     musicEl.volume = 0;
     if (fixed && ctx) {
-      try { const src = ctx.createMediaElementSource(musicEl); musicGain = ctx.createGain(); musicGain.gain.value = 0; src.connect(musicGain); musicGain.connect(ctx.destination); ctx.addEventListener('statechange', checkWait); }
+      try { const src = ctx.createMediaElementSource(musicEl); musicGain = ctx.createGain(); musicGain.gain.value = 0; src.connect(musicGain); musicGain.connect(ctx.destination); }
       catch (e) { musicGain = null; }
     }
   }
@@ -82,22 +74,21 @@
     clearTimeout(musicStop);
     if (play) {
       wake();
-      const p = musicEl.play(); if (p && p.then) p.then(checkWait, checkWait); // refused before the first tap: the next one starts it
+      const p = musicEl.play(); if (p && p.catch) p.catch(() => {}); // refused before the first tap: the next one starts it
       musicFade(MUSIC_VOL, FADE_IN);
-      checkWait();
     } else {
       musicFade(0, FADE_OUT);
       musicStop = setTimeout(() => { if (!(on && wantMusic && !document.hidden)) musicEl.pause(); }, FADE_OUT * 1000 + 50);
-      checkWait();
     }
   }
   document.addEventListener('visibilitychange', () => { try { musicApply(); } catch (e) { /* never worth an error */ } });
   /* The speaker's choice holds in every open tab of the game: when another tab turns sound off or on, this one
      follows at once, and tells js/ui.js to redraw its speaker. */
   window.addEventListener('storage', e => {
-    if (e.key !== KEY) return;
-    const now = e.newValue !== 'off';
-    if (now === on) return;
+    if (e.key !== KEY && e.key !== TIP) return;
+    tip = read(KEY) === null && read(TIP) === null;
+    const now = read(KEY) === 'on';
+    if (now === on) { try { window.dispatchEvent(new Event('shilov-sound')); } catch (err) { /* next render */ } return; }
     on = now;
     try { musicApply(); } catch (err) { /* never worth an error */ }
     try { window.dispatchEvent(new Event('shilov-sound')); } catch (err) { /* the speaker redraws on the next render */ }
@@ -151,15 +142,17 @@
   S.sound = {
     on: () => on,
     toggle() {
-      on = !on;
+      on = !on; tip = false;
       try { if (store) store.setItem(KEY, on ? 'on' : 'off'); } catch (e) { /* the choice lasts this visit only */ }
       try { musicApply(); } catch (e) { /* never worth an error */ }
       return on;
     },
-    waiting: () => waiting,
-    // True just after a click freed music the browser was holding back: that click was for the music, so a click on
-    // the pulsing speaker starts it rather than turning sound off.
-    started: () => Date.now() - freedAt < 1000,
+    // The bubble beside the speaker: shown until the player turns sound on (or off) or closes it, in every tab.
+    tip: () => tip,
+    closeTip() {
+      tip = false;
+      try { if (store) store.setItem(TIP, 'closed'); } catch (e) { /* closed for this visit only */ }
+    },
     // Told by js/ui.js on every render: true on the pages between runs, false on a Lesson's cards and in a puzzle.
     music(want) {
       if (want === wantMusic) return;

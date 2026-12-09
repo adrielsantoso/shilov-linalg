@@ -146,14 +146,15 @@
         <button role="menuitem" data-act="backup">Backup</button>
         <button role="menuitem" data-act="signout">Sign out</button></div>` : ''}`;
   }
-  const sndTitle = (on, wait) => (wait ? 'Click anywhere for music' : on ? 'Sound on' : 'Sound off');
   // The speaker in the top bar: sound effects and music on or off (js/sound.js), kept in this browser.
   const SPK = '<path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor"/>';
   function soundHTML() {
-    const on = S.sound.on(), wait = S.sound.waiting();
-    return `<button class="snd${wait ? ' wait' : ''}" data-act="sound" aria-pressed="${on}" aria-label="Sound effects and music" title="${sndTitle(on, wait)}"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">${SPK}${on
+    const on = S.sound.on();
+    /* Sound starts off; until the player turns it on or closes it, a bubble under the speaker says so. */
+    const tip = S.sound.tip() ? `<span class="sndtip" role="note"><span>Click here to turn on music and sounds</span><button class="x" data-act="sndtip" aria-label="Close" title="Close">✕</button></span>` : '';
+    return `<span class="sndw"><button class="snd" data-act="sound" aria-pressed="${on}" aria-label="Sound effects and music" title="${on ? 'Sound on' : 'Sound off'}"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">${SPK}${on
       ? '<path d="M15.5 8.5a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>'
-      : '<path d="M16 9l6 6M22 9l-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>'}</svg></button>`;
+      : '<path d="M16 9l6 6M22 9l-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>'}</svg></button>${tip}</span>`;
   }
   function topHTML() {
     const crumb = { chapter: 'Chapter ' + chap, backup: 'Backup', account: 'Account' }[view], p = prestige();
@@ -975,7 +976,8 @@
     if (menu && !e.target.closest('.menu') && !e.target.closest('[data-act="menu"]')) { menu = false; paintWhere(); popClosed(); }
     const b = e.target.closest('[data-act]'); if (!b || b.disabled) return;
     const act = b.dataset.act, i = +b.dataset.i;
-    if (act === 'sound') { if (!S.sound.started()) S.sound.toggle(); const b = document.querySelector('.snd'); if (b) b.outerHTML = soundHTML(); const nb = document.querySelector('.snd'); if (nb) nb.focus(); return; }
+    if (act === 'sound') { S.sound.toggle(); redrawSound(); const nb = document.querySelector('.snd'); if (nb) nb.focus(); return; }
+    if (act === 'sndtip') { S.sound.closeTip(); redrawSound(); const nb = document.querySelector('.snd'); if (nb) nb.focus(); return; }
     if (act === 'menu') { menu = !menu; paintWhere(); return menu ? popOpened() : popClosed(); }
     if (act === 'account') { openAccount(); return moved('push'); }
     if (act === 'code2') {
@@ -1240,15 +1242,9 @@
   ['pointerdown', 'keydown', 'scroll'].forEach(t => document.addEventListener(t, tipOff, true));
 
   // Another tab turned sound off or on (js/sound.js): redraw the speaker here to match.
-  window.addEventListener('shilov-sound', () => { const b = document.querySelector('.snd'); if (b) b.outerHTML = soundHTML(); });
-  /* The browser started or held back the music: pulse the speaker while it waits for a click. Only its class and
-     hint change, never the button itself, as this can happen in the middle of a click on it. */
-  window.addEventListener('shilov-music-wait', () => {
-    const b = document.querySelector('.snd'); if (!b) return;
-    const wait = S.sound.waiting(), t = sndTitle(S.sound.on(), wait);
-    b.classList.toggle('wait', wait);
-    if (b.dataset.tip !== undefined) b.dataset.tip = t; else b.setAttribute('title', t);
-  });
+  // The speaker and its bubble, redrawn in place: after a click on them, or when another tab changes sound (js/sound.js).
+  function redrawSound() { const w = document.querySelector('.sndw'); if (w) w.outerHTML = soundHTML(); }
+  window.addEventListener('shilov-sound', redrawSound);
 
   // ---------- start ----------
   function start(hot) {
