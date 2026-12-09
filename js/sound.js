@@ -36,11 +36,38 @@
   const musicLive = () => musicEl && !musicEl.paused && (!musicGain || ctx.state === 'running');
   ['pointerdown', 'pointerup', 'click', 'touchend', 'keydown', 'keyup'].forEach(t => window.addEventListener(t, () => {
     wake();
+    if (!lead && !document.hidden) claim(); // the window being used takes the music
     if (on && wantMusic && !musicLive()) { try { musicApply(); } catch (e) { /* never worth an error */ } }
   }, { capture: true, passive: true }));
 
+  /* One player at a time. With the game open twice (the installed app and a browser tab, say), only one window plays
+     the music: the one most recently opened, shown, focused or clicked. It says so on a BroadcastChannel and the
+     others fade out; when it is hidden or closed it lets go, and another visible window takes over. A tie goes to
+     the later claim. Browsers without BroadcastChannel simply play in every window, as before. */
+  const ME = Math.random().toString(36).slice(2);
+  let lead = true, leadAt = Date.now(), bc = null;
+  try { bc = typeof BroadcastChannel === 'function' ? new BroadcastChannel('shilov-music') : null; } catch (e) { bc = null; }
+  function claim() {
+    lead = true; leadAt = Date.now();
+    if (bc) try { bc.postMessage({ claim: ME, at: leadAt }); } catch (e) { /* alone, then */ }
+  }
+  function letGo() {
+    if (!lead) return;
+    lead = false;
+    if (bc) try { bc.postMessage({ free: ME }); } catch (e) { /* nobody to tell */ }
+  }
+  if (bc) bc.onmessage = e => {
+    const d = e.data || {};
+    if (d.claim && d.claim !== ME && lead && (d.at > leadAt || (d.at === leadAt && d.claim > ME))) { lead = false; try { musicApply(); } catch (err) { /* never worth an error */ } }
+    else if (d.free && !lead && !document.hidden && on && wantMusic) { claim(); try { musicApply(); } catch (err) { /* never worth an error */ } }
+  };
+  if (!document.hidden) claim();
+  window.addEventListener('focus', () => { if (!document.hidden && !lead) { claim(); try { musicApply(); } catch (e) { /* never worth an error */ } } });
+  window.addEventListener('pagehide', letGo);
+
   const MUSIC = 'assets/audio/music.mp3', MUSIC_VOL = 0.14, FADE_IN = 2, FADE_OUT = 0.7;
   let musicEl = null, musicGain = null, wantMusic = false, musicStop = 0, musicStep = 0;
+  const playing = () => on && wantMusic && !document.hidden && lead;
   function musicSetup() {
     if (musicEl || typeof Audio !== 'function') return;
     musicEl = new Audio(MUSIC); musicEl.loop = true; musicEl.preload = 'auto';
@@ -67,7 +94,7 @@
     }, 40);
   }
   function musicApply() {
-    const play = on && wantMusic && !document.hidden;
+    const play = playing();
     if (!play && !musicEl) return;
     musicSetup();
     if (!musicEl) return;
@@ -78,10 +105,13 @@
       musicFade(MUSIC_VOL, FADE_IN);
     } else {
       musicFade(0, FADE_OUT);
-      musicStop = setTimeout(() => { if (!(on && wantMusic && !document.hidden)) musicEl.pause(); }, FADE_OUT * 1000 + 50);
+      musicStop = setTimeout(() => { if (!playing()) musicEl.pause(); }, FADE_OUT * 1000 + 50);
     }
   }
-  document.addEventListener('visibilitychange', () => { try { musicApply(); } catch (e) { /* never worth an error */ } });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) letGo(); else claim();
+    try { musicApply(); } catch (e) { /* never worth an error */ }
+  });
   /* The speaker's choice holds in every open tab of the game: when another tab turns sound off or on, this one
      follows at once, and tells js/ui.js to redraw its speaker. */
   window.addEventListener('storage', e => {
