@@ -13,6 +13,7 @@
    for minutes (a long Boss puzzle, say) can drop its buffered data and take seconds to load it again; a decoded
    buffer starts at once. Every tap or key also wakes the audio context, so it is running before the sound is due.
    Where Web Audio is missing, or a file hasn't decoded yet, the <audio> element plays it instead.
+   During a Lesson an inaudible signal keeps Bluetooth headphones awake, so a sound isn't late (see stayAwake).
    The music plays quietly on the pages between runs, and fades out while the player reads a Lesson's cards or
    solves a puzzle (js/ui.js says which page is showing). It streams from an <audio> element whose own volume fades
    it; only where that volume can't be set (iPhones) does it go through Web Audio, which waits for the first tap.
@@ -122,7 +123,7 @@
      once, and tells js/ui.js to redraw its buttons. */
   window.addEventListener('storage', e => {
     if (e.key !== KEY && e.key !== MKEY && e.key !== TIP) return;
-    on = read(KEY) !== 'off'; musicOn = read(MKEY) === 'on'; tip = tipNow();
+    on = read(KEY) !== 'off'; musicOn = read(MKEY) === 'on'; tip = tipNow(); stayAwake();
     try { musicApply(); } catch (err) { /* never worth an error */ }
     try { window.dispatchEvent(new Event('shilov-sound')); } catch (err) { /* the buttons redraw on the next render */ }
   });
@@ -142,6 +143,24 @@
       .catch(() => audio(name)); // can't decode here: fall back to the <audio> element
   }
   Object.keys(FILES).forEach(load);
+
+  /* Bluetooth headphones and speakers. When a page's Web Audio has been silent for a while, Chrome stops sending
+     sound to the device, and a wireless one then takes a second or two to wake for the next sound: the chime for a
+     solve came late. So while a Lesson is open (its cards and puzzles) and sound effects are on, a constant signal
+     far too quiet to hear (1/10000 of full scale, steady, so no tone) keeps the output awake. It stops between
+     runs, when effects are off and while the window is hidden. */
+  let awake = null, wantAwake = false;
+  function stayAwake() {
+    const want = !!(on && wantAwake && ctx && ctx.createConstantSource && !document.hidden);
+    if (want && !awake) {
+      try { awake = ctx.createConstantSource(); awake.offset.value = 0.0001; awake.connect(ctx.destination); awake.start(); }
+      catch (e) { awake = null; }
+    } else if (!want && awake) {
+      try { awake.stop(); awake.disconnect(); } catch (e) { /* already stopped */ }
+      awake = null;
+    }
+  }
+  document.addEventListener('visibilitychange', stayAwake);
 
   function fromBuffer(name) {
     wake();
@@ -176,7 +195,7 @@
   S.sound = {
     on: () => on,
     toggle() {
-      on = !on; keep(KEY, on);
+      on = !on; keep(KEY, on); stayAwake();
       return on;
     },
     app: () => app,
@@ -196,6 +215,7 @@
     },
     // Told by js/ui.js on every render: true on the pages between runs, false on a Lesson's cards and in a puzzle.
     music(want) {
+      if (wantAwake !== !want) { wantAwake = !want; stayAwake(); } // in a Lesson: keep Bluetooth output awake
       if (want === wantMusic) return;
       wantMusic = want;
       try { musicApply(); } catch (e) { /* never worth an error */ }
