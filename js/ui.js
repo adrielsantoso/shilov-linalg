@@ -10,7 +10,7 @@
   const neg = S.html.neg;
 
   // leaving: false, or the question "Leave this run?" asked by its ✕ ('x') or by Back or Forward ('moved').
-  let view = 'home', base = 'home', chap = 1, run = null, cur = null, intro = null, sheet = null, wipe = false, bkmsg = '', starHelp = false, pathHelp = false, leaving = false;
+  let view = 'home', base = 'home', chap = 1, run = null, cur = null, intro = null, sheet = null, wipe = false, bkmsg = '', starHelp = false, pathHelp = false, streakHelp = false, leaving = false;
   let downloads = null; // the artifact's file-saving permission, when the page runs on claude.ai
   let db = null, uid = null, where = 'device', writing = false, again = false, timer = null;
   let cloud = null, notice = ''; // cloud: Google sign-in through Supabase, on the public site only
@@ -375,7 +375,8 @@
       <section class="mainc"><ol class="path chapters">${S.CHAPTERS.map(chapterNode).join('')}</ol></section>
       <aside class="side">
         <div class="panel today"><span class="ptl">Today</span><span><b>${Math.round(d.ms / 60000)} min</b> · <b>${d.solved}</b> solved</span>
-        ${due ? `<button class="btn due wide" data-act="mistakes">${due} mistake${due === 1 ? '' : 's'} due: review them</button>` : `<span class="note">No mistakes due</span>`}</div>
+        ${due ? `<button class="btn due wide" data-act="mistakes">${due} mistake${due === 1 ? '' : 's'} due: review them</button>` : `<span class="note">No mistakes due</span>`}
+        <button class="howp" data-act="streak" aria-haspopup="dialog">Daily streak${CARET}</button></div>
         ${signedIn() ? '' : `<div class="panel bkrow"><span>${backupAge()}</span><button class="btn sm" data-act="backup">Back up</button></div>`}
         ${S.sound.app() || inClaude ? '' : `<div class="panel bkrow"><span>Play it as an app, with music</span><button class="btn sm" data-act="getapp">Get the app</button></div>`}
       </aside></div></div></div>`;
@@ -782,6 +783,30 @@
   }
   /* How the path opens up: the rules for moving on, what to do next, and which stars belong to what. Stars live
      on puzzles, puzzles in Lessons, Lessons in units, units in the chapter; reviews only draw on them. */
+  /* Daily streak: days in a row with some play, ending today (or yesterday, before today's first puzzle),
+     and the time played on each of the last seven days, as bars. */
+  const played = k => { const d = store.state.days[k]; return !!d && (d.ms > 0 || d.solved > 0); };
+  function streaks() {
+    let now = 0, k = played(today()) ? today() : S.addDays(today(), -1);
+    while (played(k)) { now++; k = S.addDays(k, -1); }
+    let best = 0, run = 0, prev = null;
+    for (const d of Object.keys(store.state.days).filter(played).sort()) { run = prev && S.daysBetween(prev, d) === 1 ? run + 1 : 1; best = Math.max(best, run); prev = d; }
+    return { now, best };
+  }
+  const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+  const short = m => (m < 60 ? `${m}m` : `${Math.floor(m / 60)}h${m % 60 ? ` ${m % 60}m` : ''}`); // above a bar, where room is short
+  const playTime = m => (m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}`);
+  function streakHTML() {
+    const { now, best } = streaks(), days = [6, 5, 4, 3, 2, 1, 0].map(i => S.addDays(today(), -i));
+    const mins = days.map(k => Math.round(((store.state.days[k] || {}).ms || 0) / 60000)), top = Math.max(...mins, 1), week = mins.reduce((s, m) => s + m, 0);
+    const letter = k => { const [y, m, d] = k.split('-').map(Number); return 'SMTWTFS'[new Date(y, m - 1, d).getDay()]; };
+    const bar = (k, i) => `<div class="d${k === today() ? ' now' : ''}"><span class="v">${mins[i] ? short(mins[i]) : ''}</span><span class="bw"><i style="height:${mins[i] ? Math.max(4, Math.round(100 * mins[i] / top)) : 0}%"></i></span><b>${letter(k)}</b></div>`;
+    return `<div class="sheet help streak"><div class="in" role="dialog" aria-modal="true" aria-labelledby="dst"><button class="x close" data-act="closehelp" aria-label="Close" title="Close">✕</button><h3 id="dst">Daily streak</h3>
+      <div class="stats"><div class="stat"><b>${plural(now, 'day')}</b><span>in a row${now && !played(today()) ? ': play today to keep it' : ''}</span></div><div class="stat"><b>${plural(best, 'day')}</b><span>your longest streak</span></div></div>
+      <p class="ptl">Time played, last seven days</p>
+      <figure class="wk" role="img" aria-label="${days.map((k, i) => `${letter(k)}: ${playTime(mins[i])}`).join(', ')}">${days.map(bar).join('')}</figure>
+      <p class="foot">${playTime(week)} this week. A day counts toward the streak once you play in it.</p></div></div>`;
+  }
   function pathHelpHTML() {
     const secs = S.chapterSecs(chap), ns = nextStep(), units = S.chapterReviews(chap).filter(r => r.type === 'unit'), whole = S.chapterReviews(chap).find(r => r.type === 'chapter');
     const why = () => {
@@ -928,7 +953,7 @@
       if (leaving === 'moved') leaving = false;
       popsFrom(st); render(); return syncEntry();
     }
-    if (view === 'puzzle' && !leaving && asks()) { leaving = 'moved'; starHelp = pathHelp = menu = false; return render(); }
+    if (view === 'puzzle' && !leaving && asks()) { leaving = 'moved'; starHelp = pathHelp = streakHelp = menu = false; return render(); }
     openAddress();
   }
   /* The ‹ in the bar: the last puzzle again, as it was left (its result, the answer and the walkthrough), to read.
@@ -959,8 +984,8 @@
     if (away) moved('push'); // the run's address again, over the page Back went to
   }
   // Pop-ups follow the history step: Back closes one, Forward opens it again.
-  function popsFrom(st) { starHelp = st.pop === 'stars'; pathHelp = st.pop === 'path'; menu = st.pop === 'menu'; }
-  const popOpen = () => (starHelp ? 'stars' : pathHelp ? 'path' : menu ? 'menu' : null);
+  function popsFrom(st) { starHelp = st.pop === 'stars'; pathHelp = st.pop === 'path'; streakHelp = st.pop === 'streak'; menu = st.pop === 'menu'; }
+  const popOpen = () => (starHelp ? 'stars' : pathHelp ? 'path' : streakHelp ? 'streak' : menu ? 'menu' : null);
   function popOpened() {
     if (!routed || held() || leaving === 'moved') return;
     const st = entry(), next = Object.assign({}, st, { pop: popOpen() });
@@ -1004,6 +1029,7 @@
     document.title = pageTitle();
     if (starHelp) app.insertAdjacentHTML('beforeend', starHelpHTML());
     else if (pathHelp) app.insertAdjacentHTML('beforeend', pathHelpHTML());
+    else if (streakHelp) app.insertAdjacentHTML('beforeend', streakHTML());
     const qr = document.getElementById('qr'); if (qr && acct && acct.enroll) qr.src = acct.enroll.qr; // a data: URL, set directly rather than quoted into HTML
     if (cloud && cloud.needsCode) { app.insertAdjacentHTML('beforeend', codeHTML()); document.getElementById('code2').focus(); }
     else if (cloud && cloud.needsSetup) {
@@ -1020,7 +1046,7 @@
   }
   app.addEventListener('click', e => {
     // A help pop-up closes on its ✕ or on any tap outside it, the button that opened it included; that tap does nothing else.
-    if ((starHelp || pathHelp) && (!e.target.closest('.sheet.help .in') || e.target.closest('[data-act="closehelp"]'))) { starHelp = pathHelp = false; render(); return popClosed(); }
+    if ((starHelp || pathHelp || streakHelp) && (!e.target.closest('.sheet.help .in') || e.target.closest('[data-act="closehelp"]'))) { starHelp = pathHelp = streakHelp = false; render(); return popClosed(); }
     if (menu && !e.target.closest('.menu') && !e.target.closest('[data-act="menu"]')) { menu = false; paintWhere(); popClosed(); }
     const b = e.target.closest('[data-act]'); if (!b || b.disabled) return;
     const act = b.dataset.act, i = +b.dataset.i;
@@ -1076,6 +1102,7 @@
     }
     if (act === 'stars') { starHelp = true; render(); return popOpened(); }
     if (act === 'path') { pathHelp = true; render(); return popOpened(); }
+    if (act === 'streak') { streakHelp = true; render(); return popOpened(); }
     if (act === 'up' && view === 'puzzle' && asks() && !leaving) { leaving = 'x'; return render(); }
     if (act === 'stay') return stay();
     if (act === 'up' || act === 'leave') return leave();
@@ -1195,7 +1222,7 @@
     }
     if (e.key === 'Escape' && menu) { menu = false; paintWhere(); return popClosed(); }
     if (starHelp) { if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); starHelp = false; render(); popClosed(); } return; }
-    if (pathHelp) { if (e.key === 'Escape') { e.preventDefault(); pathHelp = false; render(); popClosed(); } return; }
+    if (pathHelp || streakHelp) { if (e.key === 'Escape') { e.preventDefault(); pathHelp = streakHelp = false; render(); popClosed(); } return; }
     if (view !== 'puzzle' || !cur || e.target.tagName === 'TEXTAREA') return;
     if (leaving) { if (e.key === 'Escape' || e.key === 'Enter') { e.preventDefault(); stay(); } return; }
     if (e.key === 'Escape') { e.preventDefault(); if (run && run.peek) return unpeek(); const x = app.querySelector('.bar .x'); if (x) x.click(); return; }

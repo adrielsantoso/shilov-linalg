@@ -275,6 +275,17 @@ h2{font:600 26px/1.15 var(--math);margin:0 0 8px}
 .sheet.help .meter span{display:block;height:100%;background:var(--bar);border-radius:5px}
 .sheet.help .pct{font:600 18px var(--math);color:var(--ok);margin-left:6px}
 .howp{display:flex;align-items:center;gap:2px;margin-top:16px;font-size:14px;color:var(--mute)}
+.panel.today .howp{margin-top:4px}
+/* Daily streak: seven bars of time played, roomy, each with its weekday's letter below. */
+.sheet.streak .stats{margin:0 0 22px}
+.sheet.streak .ptl{margin:0 0 12px;font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.sheet.streak .wk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:clamp(12px,4%,28px);height:220px;margin:0 0 18px;padding:0 4px}
+.sheet.streak .d{display:flex;flex-direction:column;align-items:center;gap:8px;min-width:0}
+.sheet.streak .d .v{display:flex;align-items:flex-end;justify-content:center;height:30px;font-size:12px;line-height:1.15;text-align:center;color:var(--mute)}
+.sheet.streak .d .bw{flex:1;display:flex;align-items:flex-end;justify-content:center;width:100%;border-bottom:2px solid var(--line)}
+.sheet.streak .d .bw i{display:block;width:min(100%,38px);border-radius:7px 7px 0 0;background:var(--bar)}
+.sheet.streak .d.now .bw i{background:var(--pen)}
+.sheet.streak .d b{font:700 14px var(--ui);color:var(--mute)}.sheet.streak .d.now b{color:var(--ink)}
 .sheet.ps-sheet .nextup{display:flex;flex-direction:column;gap:4px;margin:0 0 10px;padding:16px 20px;border:1px solid color-mix(in srgb,var(--pen) 45%,var(--line));border-radius:12px}
 .sheet.ps-sheet .nextup .ptl{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--pen2)}
 .sheet.ps-sheet .nextup b{font:600 18px var(--math)}.sheet.ps-sheet .nextup>span:last-child{font-size:15px;color:var(--mute)}
@@ -622,7 +633,7 @@ body:has(#app[data-view]:not([data-view=home])) #fx{opacity:0}
 <script src="js/store.js?v=105"></script>
 <script src="js/route.js?v=111"></script>
 <script src="js/sound.js?v=116"></script>
-<script src="js/ui.js?v=156"></script>
+<script src="js/ui.js?v=157"></script>
 <script src="js/fx.js?v=106"></script>
 </body>
 </html>
