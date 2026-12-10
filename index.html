@@ -145,14 +145,14 @@ input.code:focus{border-color:var(--glow);outline:none}
 .stp .stend{grid-column:1/-1;margin-top:4px;padding-top:8px;border-top:1px solid var(--line);font:600 14px var(--ui)}
 .stp.ok .stend{color:var(--ok)}.stp.bad .stend{color:var(--pen)}
 @media (max-width:620px){.st{grid-template-columns:1fr}.stp .stv{font-size:16px}}
-.card .rule{background:var(--desk);border-left:3px solid var(--pen2);border-radius:0 10px 10px 0;padding:10px 16px;margin:14px 0;line-height:1.5}.card .rule b{color:var(--ink)}
-.card .cases{display:grid;grid-template-columns:max-content 1fr;gap:10px 16px;align-items:center;margin:14px 0}
-.card .cases .ck{font-weight:600;color:var(--ink)}
+:is(.card,.walk) .rule{background:var(--desk);border-left:3px solid var(--pen2);border-radius:0 10px 10px 0;padding:10px 16px;margin:14px 0;line-height:1.5}:is(.card,.walk) .rule b{color:var(--ink)}
+:is(.card,.walk) .cases{display:grid;grid-template-columns:max-content 1fr;gap:10px 16px;align-items:center;margin:14px 0}
+:is(.card,.walk) .cases .ck{font-weight:600;color:var(--ink)}
 /* A kind of the row above sits indented under it, joined by a thin elbow. */
-.card .cases .ck.sub{align-self:stretch;display:flex;align-items:center;padding-left:28px;position:relative}
-.card .cases .ck.sub:before{content:"";position:absolute;left:8px;top:-10px;width:12px;height:calc(50% + 10px);border:solid var(--line);border-width:0 0 2px 2px;border-radius:0 0 0 6px}
-.card .cases .ck.sub:has(+ .cv + .ck.sub):after{content:"";position:absolute;left:8px;top:50%;bottom:-10px;border-left:2px solid var(--line)}.card .cases .cv{color:var(--mute)}.card .cases .sys{margin:0 0 4px;color:var(--ink)}
-@media (max-width:620px){.card .cases{grid-template-columns:1fr;gap:2px}.card .cases .cv{margin:0 0 10px}.card .cases .ck.sub+.cv{padding-left:28px}.card .cases .ck.sub:before,.card .cases .ck.sub:after{display:none}.card .cases .ck.sub{padding-left:28px}}
+:is(.card,.walk) .cases .ck.sub{align-self:stretch;display:flex;align-items:center;padding-left:28px;position:relative}
+:is(.card,.walk) .cases .ck.sub:before{content:"";position:absolute;left:8px;top:-10px;width:12px;height:calc(50% + 10px);border:solid var(--line);border-width:0 0 2px 2px;border-radius:0 0 0 6px}
+:is(.card,.walk) .cases .ck.sub:has(+ .cv + .ck.sub):after{content:"";position:absolute;left:8px;top:50%;bottom:-10px;border-left:2px solid var(--line)}:is(.card,.walk) .cases .cv{color:var(--mute)}:is(.card,.walk) .cases .sys{margin:0 0 4px;color:var(--ink)}
+@media (max-width:620px){:is(.card,.walk) .cases{grid-template-columns:1fr;gap:2px}:is(.card,.walk) .cases .cv{margin:0 0 10px}:is(.card,.walk) .cases .ck.sub+.cv{padding-left:28px}:is(.card,.walk) .cases .ck.sub:before,:is(.card,.walk) .cases .ck.sub:after{display:none}:is(.card,.walk) .cases .ck.sub{padding-left:28px}}
 .ax .n{flex:none;display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--line);font:600 12px var(--ui);color:var(--ink)}
 @media (max-width:620px){.ax{column-gap:8px}.ax .axf{font-size:15px;padding:8px 9px;gap:7px}.ax .axf.both{min-width:0;justify-self:stretch}}
 .note.scratch{font-size:14px;margin:10px 0 0;text-align:center}
@@ -616,7 +616,7 @@ body:has(#app[data-view]:not([data-view=home])) #fx{opacity:0}
 <canvas id="fx" aria-hidden="true"></canvas>
 <div id="app"><div class="boot" role="status" aria-label="Loading the puzzles"><div class="idm" aria-hidden="true"><b class="d"></b><b></b><b></b><b></b><b class="d d2"></b><b></b><b></b><b></b><b class="d d3"></b></div><p class="slow">Taking longer than usual. <a href="">Reload the page</a></p></div></div>
 <script src="js/core.js?v=108"></script>
-<script src="js/content.js?v=130"></script>
+<script src="js/content.js?v=131"></script>
 <script src="js/config.js?v=107"></script>
 <script src="js/cloud.js?v=109"></script>
 <script src="js/store.js?v=105"></script>

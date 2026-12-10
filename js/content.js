@@ -4045,8 +4045,11 @@
         explain: 'If <i>c</i> is a solution, so is <i>t</i><i>c</i> for every <i>t</i> in <i>K</i>: every left side is multiplied by <i>t</i>, and <i>t</i>·0 = 0. Different <i>t</i> give different solutions.' }
     ] },
     'c12-many': { more: [
-      { prompt: 'Both (1, 2) and (3, 5) solve a system in two unknowns. Which of these solves it too?', options: ['(5, 8)', '(4, 7)', '(2, 3)', '(3, 10)'], correct: 0,
-        explain: 'The solutions (1, 2) + <i>t</i>(2, 3) all work; <i>t</i> = 2 gives (5, 8). The sum (4, 7) is not among them: adding two solutions doubles every right-hand side.' },
+      { prompt: 'Both (1, 2) and (3, 5) solve a system in two unknowns. Which of these must solve it too?', options: ['(5, 8)', '(4, 7)', '(2, 3)', '(3, 10)'], correct: 0,
+        explain: `Every (1, 2) + <i>t</i>(2, 3) is a solution, whatever <i>t</i> is.${cases([
+          ['<i>t</i> = 0, 1', '(1, 2) and (3, 5), the two you have'],
+          ['<i>t</i> = 2', '(5, 8)'],
+          ['(4, 7)', 'needs 1 + 2<i>t</i> = 4 and 2 + 3<i>t</i> = 7: <i>t</i> = 3/2 and 5/3 at once, so no <i>t</i> works']])}${rule('(4, 7) is the sum of the two, and a sum doubles every right-hand side.')}` },
       { prompt: 'Can a system of linear equations with real coefficients have exactly three solutions?', options: ['No: two different solutions already give infinitely many', 'Yes, if it has three equations', 'Yes, if it has three unknowns'], correct: 0,
         explain: 'With two different solutions, every point of the line through them is a solution too.' }
     ] },
