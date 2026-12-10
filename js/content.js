@@ -3951,7 +3951,7 @@
       { title: 'Direct sum', html: `If ${L1} ∩ ${L2} = ${ZS}, the sum is <b>direct</b>, written ${L1} ⊕ ${L2}: each of its vectors splits as ${bv('y')} + ${bv('z')} in only one way.${show(`<i>K</i><sub>3</sub> = {${X(2)} = 0} ⊕ <i>L</i>((0, 0, 1)): &nbsp;(2, 5, 3) = (2, 5, 0) + (0, 0, 3)`)}${rule(`Two splits would differ by a vector of both ${L1} and ${L2}, and only ${ZV} is.`)}` }
     ] },
     { sec: '2.5', title: 'Linear manifolds', pages: '49–51', cards: [
-      { title: 'A manifold', html: `A <b>linear manifold</b> is a subspace <i>L</i> shifted by a vector: all ${bv('x')}<sub>0</sub> + ${bv('y')}, with ${bv('y')} in <i>L</i>. It is written ${bv('x')}<sub>0</sub> + <i>L</i>.${show('(1, 2, 0) + α(1, −1, 1)')}${rule(`A line that misses ${ZV}: the multiples of (1, −1, 1), moved to start at (1, 2, 0).`)}` },
+      { title: 'A manifold', html: `A <b>linear manifold</b> is a subspace <i>L</i> shifted by a vector: all ${bv('x')}<sub>0</sub> + ${bv('y')}, with ${bv('y')} in <i>L</i>. It is written ${bv('x')}<sub>0</sub> + <i>L</i>. Most books today call it an <b>affine subspace</b>.${show('(1, 2, 0) + α(1, −1, 1)')}${rule(`A line that misses ${ZV}: the multiples of (1, −1, 1), moved to start at (1, 2, 0).`)}` },
       { title: 'Any point can start it', html: `If ${bv('x')}<sub>1</sub> lies on ${bv('x')}<sub>0</sub> + <i>L</i>, then ${bv('x')}<sub>1</sub> + <i>L</i> is the same manifold.${show('(1, 2, 0) + α(1, −1, 1) = (2, 1, 1) + α(1, −1, 1)')}${cases([
         ['Difference', 'of any two of its points lies in <i>L</i>'],
         ['Dimension', 'that of <i>L</i>'],
