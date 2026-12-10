@@ -887,10 +887,10 @@ test('Chapter 2’s Units 1, 2 and 3 hold 44, 37 and 15 stars, and its Chapter r
   assert.ok(S.REVIEWS.filter(r => r.ch === 2 && r.type === 'unit').every(r => r.name), 'every unit has a name');
 });
 
-test('Chapters 2 and 3: cards, prompts, walkthroughs and wrong-answer notes never show NaN or undefined', () => {
-  const bad = /NaN|undefined|\[object/;
-  for (const l of S.LESSONS.filter(l => [2, 3].includes(S.chapterOf(l.sec)))) for (const c of l.cards) assert.ok(!bad.test(c.title + c.html), `§${l.sec} card ${c.title}`);
-  for (const k of S.KINDS.filter(k => [2, 3].includes(S.chapterOf(k.sec)))) for (let l = 0; l < k.levels; l++) for (let s = 1; s <= 100; s++) {
+test('Chapters 2, 3 and 4: cards, prompts, walkthroughs and wrong-answer notes never show NaN or undefined', () => {
+  const bad = /NaN|undefined|\[object|Infinity/;
+  for (const l of S.LESSONS.filter(l => [2, 3, 4].includes(S.chapterOf(l.sec)))) for (const c of l.cards) assert.ok(!bad.test(c.title + c.html), `§${l.sec} card ${c.title}`);
+  for (const k of S.KINDS.filter(k => [2, 3, 4].includes(S.chapterOf(k.sec)))) for (let l = 0; l < k.levels; l++) for (let s = 1; s <= 100; s++) {
     const p = S.make(k.id, l, s), text = [p.prompt, p.hint, p.answerHTML, ...(p.input.options || []), ...p.walk(p.solution).map(w => w.html)];
     if (p.input.type === 'keypad') for (const d of [1, -1]) text.push(p.check(p.solution.map(v => v + d)).why);
     if (p.input.type === 'choice' && !p.input.multi) p.input.options.forEach((_, i) => text.push(p.check(i).why));
@@ -975,7 +975,6 @@ test('Chapter 3’s Units 1 and 2 hold 33 stars each, and its Chapter review fol
   const stars = secs => S.KINDS.filter(k => secs.includes(k.sec)).reduce((n, k) => n + k.levels, 0);
   assert.equal(stars(['3.1', '3.2', '3.3']), 33);
   assert.equal(stars(['3.4', '3.5', '3.6']), 33);
-  assert.equal(S.KINDS.reduce((n, k) => n + k.levels, 0), 360, 'the total in the comment above LADDER in js/ui.js');
   const r1 = S.REVIEWS.find(x => x.id === 'R3.1'), r2 = S.REVIEWS.find(x => x.id === 'R3.2'), whole = S.REVIEWS.find(x => x.id === 'R3.C');
   assert.deepEqual(r1.covers, ['3.1', '3.2', '3.3']);
   assert.deepEqual(r2.covers, ['3.4', '3.5', '3.6']);
@@ -1111,4 +1110,115 @@ test('§3.6: elimination, elementary operations and bordering minors match an in
   assert.ok(spread('border', 1, p => p.solution, 0.7).size === 2, 'ranks 2 and 3 both come up');
   assert.ok(spread('echelon-rank', 0, p => p.solution.vals, 0.7).size === 2, 'ranks 2 and 3 both come up');
   spread('border', 0, p => p.solution);
+});
+
+// ---------- Chapter 4 ----------
+const col = v => v.map(x => [x]);
+const flat = M => M.map(r => r[0]);
+const pVal = (c, x) => c.reduce((s, v, i) => s + v * x ** i, 0);
+const pDer = c => c.slice(1).map((v, i) => v * (i + 1));
+const randP = (s, n) => [...Array(n)].map((_, i) => ((s * (i + 3) * 7 + i * 11) % 9) - 4);
+const D2 = (a, b, p) => { const d = pDer(p), dd = pDer(d); return p.map((v, i) => (dd[i] || 0) + a * (d[i] || 0) + b * v); };
+
+test('Chapter 4’s Unit 1 holds 33 stars, its later Lessons wait, and it has no Chapter review yet', () => {
+  const stars = secs => S.KINDS.filter(k => secs.includes(k.sec)).reduce((n, k) => n + k.levels, 0);
+  assert.equal(stars(['4.1', '4.2', '4.3']), 33);
+  assert.equal(S.KINDS.reduce((n, k) => n + k.levels, 0), 393, 'the total in the comment above LADDER in js/ui.js');
+  const r1 = S.REVIEWS.find(x => x.id === 'R4.1');
+  assert.deepEqual(r1.covers, ['4.1', '4.2', '4.3']);
+  assert.ok(r1.name && r1.ch === 4 && r1.unit === 1);
+  assert.deepEqual(S.chapterSecs(4), ['4.1', '4.2', '4.3']);
+  assert.deepEqual(S.LESSONS.filter(l => l.later && S.chapterOf(l.sec) === 4).map(l => l.sec), ['4.4', '4.5', '4.6', '4.7', '4.8', '4.9']);
+  assert.ok(!S.REVIEWS.some(x => x.ch === 4 && x.type === 'chapter'));
+  assert.equal(S.CHAPTERS.find(c => c.ch === 4).pages, '75–117');
+});
+
+test('§4.1: coefficients of forms and vectors they send to 0 match an independent calculation', () => {
+  each2('form-coeffs', (p, l) => {
+    if (l === 2) { const { F, v } = p.data; return assert.ok(O.solves(F, v, p.solution), 'L(f_j) = a·f_j'); }
+    const { al, be, r, s } = p.data.spec;
+    for (let k = 1; k <= 5; k++) { const q = randP(k + p.seed, 3); assert.equal(al * pVal(q, r) + be * pVal(pDer(q), s), q.reduce((t, v, i) => t + v * p.solution[i], 0)); }
+  });
+  each2('form-null', (p, l) => {
+    const a = p.data.a, at = x => flat(O.matMul([a], col(x)))[0];
+    if (l === 0) { for (const o of p.data.opts) assert.equal(o.ok, at(o.x) === 0); return assert.ok(p.data.opts.some(o => o.ok) && p.data.opts.some(o => !o.ok), 'a mix'); }
+    if (l === 1) { const { x, j } = p.data; return onlyThese(p, p.solution, v => at(x.map((y, i) => (i === j ? v : y))) === 0); }
+    const b = p.data.b, w = p.solution;
+    assert.ok(w.some(v => v) && at(w) === 0 && flat(O.matMul([b], col(w)))[0] === 0);
+    assert.ok(p.check(w.map(v => -2 * v)).ok, 'any nonzero multiple is right');
+    assert.ok(!p.check([0, 0, 0]).ok);
+  });
+  for (let s = 1; s <= 200; s++) {
+    const p = S.make('b41-values', 0, s), [a, b, c] = p.solution, tv = p.data.tv;
+    for (let k = 1; k <= 5; k++) { const q = randP(k + s, 3); assert.equal(a * pVal(q, -1) + b * pVal(q, 0) + c * pVal(q, 1), q.reduce((t, v, i) => t + v * tv[i], 0)); }
+  }
+  for (let l = 0; l < 2; l++) spread('form-coeffs', l, p => p.solution);
+  spread('form-null', 1, p => p.solution);
+});
+
+test('§4.2: matrices of operators, projections and images match an independent calculation', () => {
+  const DEF = {
+    d: () => (c, x) => pVal(pDer(c), x),
+    shift: a => (c, x) => pVal(c, x + a),
+    xd: () => (c, x) => x * pVal(pDer(c), x),
+    pd: a => (c, x) => pVal(c, x) + a * pVal(pDer(c), x),
+    scale: a => (c, x) => pVal(c, a * x),
+    xad: a => (c, x) => (x + a) * pVal(pDer(c), x)
+  };
+  each2('op-matrix', (p, l) => {
+    if (l === 0) {
+      const { op, j } = p.data, f = DEF[op.id](op.a), e = [0, 1, 2].map(i => (i === j ? 1 : 0));
+      for (let x = -3; x <= 3; x++) assert.ok(pVal(p.solution, x) === f(e, x), `${op.id}: column ${j + 1} at x = ${x}`);
+      return;
+    }
+    const { F, G, M } = p.data;
+    F.forEach((f, j) => assert.deepEqual(flat(O.matMul(M, col(f))), G[j], 'the matrix sends f_j to Af_j'));
+    if (l === 1) assert.deepEqual(p.solution, M.flat());
+    else assert.deepEqual(p.solution, M.map(r => r[p.data.k]));
+  });
+  each2('op-apply', (p, l) => {
+    if (l === 0) return assert.deepEqual(p.solution, flat(O.matMul(p.data.M, col(p.data.c))));
+    if (l === 1) {
+      const { F: [u, w] } = p.data, P = [p.solution.slice(0, 2), p.solution.slice(2)];
+      assert.deepEqual(O.matMul(P, P), P, 'P² = P');
+      assert.deepEqual(flat(O.matMul(P, col(u))), u, 'P keeps L1');
+      assert.deepEqual(flat(O.matMul(P, col(w))), [0, 0], 'P sends L2 to 0');
+      return;
+    }
+    const { M, x, y, i, j } = p.data;
+    onlyThese(p, p.solution, v => O.solves(M.map((r, a) => r.map((m, b) => (a === i && b === j ? v : m))), y, x));
+  });
+  for (let s = 1; s <= 200; s++) {
+    const p = S.make('b42-proj', 0, s), { F, plane, M } = p.data;
+    assert.deepEqual(O.matMul(M, M), M, 'P² = P');
+    F.forEach((f, j) => assert.deepEqual(flat(O.matMul(M, col(f))), (plane ? j < 2 : j === 2) ? f : [0, 0, 0]));
+    assert.deepEqual(p.solution, [0, 1].flatMap(m => M.map(r => r[m])));
+  }
+  spread('op-matrix', 0, p => p.solution);
+  for (let l = 1; l < 3; l++) spread('op-apply', l, p => p.solution);
+});
+
+test('§4.3: sums, products and commuting operators match an independent calculation', () => {
+  each2('op-combo', (p, l) => {
+    if (l === 2) return assert.deepEqual(p.solution, D2(p.data.a, p.data.b, p.data.p));
+    const { A, B, al, be } = p.data, N = A.map((r, i) => r.map((v, j) => al * v + be * B[i][j]));
+    if (l === 0) assert.deepEqual(p.solution, flat(O.matMul(N, col(p.data.x))));
+    else assert.deepEqual(p.solution, N.flat());
+  });
+  each2('op-compose', (p, l) => {
+    const { A, B } = p.data;
+    if (l === 2) {
+      const { i, j } = p.data, at = v => A.map((r, a) => r.map((m, b) => (a === i && b === j ? v : m)));
+      return onlyThese(p, p.solution, v => JSON.stringify(O.matMul(at(v), B)) === JSON.stringify(O.matMul(B, at(v))));
+    }
+    const ab = flat(O.matMul(A, O.matMul(B, col(p.data.x)))), ba = flat(O.matMul(B, O.matMul(A, col(p.data.x))));
+    assert.deepEqual(p.solution, l === 0 ? ab : ab.concat(ba));
+    if (l === 1) assert.notDeepEqual(ab, ba);
+  });
+  for (let s = 1; s <= 200; s++) {
+    const p = S.make('b43-undo', 0, s), { a, b, q } = p.data;
+    assert.deepEqual(D2(a, b, p.solution), q);
+    for (const d of [1, -1]) assert.ok(!p.check(p.solution.map(v => v + d)).ok);
+  }
+  spread('op-compose', 2, p => p.solution);
 });

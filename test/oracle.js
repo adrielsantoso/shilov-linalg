@@ -54,4 +54,6 @@ function minorRank(M) {
 }
 // Whether x solves A·x = b, in BigInt.
 const solves = (A, b, x) => A.every((r, i) => r.reduce((s, v, j) => s + BigInt(v) * BigInt(x[j]), 0n) === BigInt(b[i]));
-module.exports = { bubbleSwaps, cycleSign, bareissDet, bigRank, classify, minorRank, solves };
+// The product of two matrices, worked in BigInt (a vector is a matrix of one column).
+const matMul = (A, B) => A.map(r => B[0].map((_, j) => Number(r.reduce((s, v, k) => s + BigInt(v) * BigInt(B[k][j]), 0n))));
+module.exports = { bubbleSwaps, cycleSign, bareissDet, bigRank, classify, minorRank, solves, matMul };
