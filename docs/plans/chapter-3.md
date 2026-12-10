@@ -1,6 +1,6 @@
 # Chapter 3, Systems of linear equations: the plan
 
-Approved by the user on 2026-12-10. Unit 1 is planned in full below and is built. Unit 2 is outlined, and is planned in full before it is built. Until then §3.4–§3.6 sit on the Path as Lessons not built yet, and Chapter 3 has no Chapter review.
+Approved by the user on 2026-12-10. Both units are planned in full below and built, with the Chapter review `R3.C`.
 
 ## The chapter, from the book
 
@@ -134,10 +134,88 @@ Each Lesson has 2 kinds × 3 levels, 3 Concepts, 1 Proof and 1 Boss: 11 stars. U
 
 ---
 
-## Unit 2: All the solutions (outline)
+## Unit 2: All the solutions
 
-- **§3.4 The General Solution of a Linear System:** basic and free unknowns; solve for the basic ones through the basis minor; one solution plus all solutions of the homogeneous system.
-- **§3.5 Geometric Properties of the Solution Space:** the solutions of a homogeneous system form a subspace of dimension *n* − *r*; a fundamental system of solutions; the solutions of a compatible system form a linear manifold (an affine subspace) of the same dimension.
-- **§3.6 Methods for Calculating the Rank of a Matrix:** elementary row and column operations keep the rank; bordering minors.
+Systems still have whole-number coefficients and at most 4 or 5 unknowns. Every generated system is built from its answer, so its solutions are whole: one solution plus whole-number vectors with 1 in one free place.
 
-Then the Chapter review `R3.C` over §3.1–§3.6, opened by `R3.2`.
+### §3.4 The General Solution of a Linear System (pp. 63–65)
+
+**Cards (4)**
+
+1. **Basic and free unknowns.** The unknowns of a basis minor are basic, the others free: *x*<sub>1</sub> + *x*<sub>2</sub> + *x*<sub>3</sub> = 3, *x*<sub>1</sub> − *x*<sub>2</sub> + 3*x*<sub>3</sub> = 1.
+2. **Solve for the basic ones.** Move the free unknowns to the right; equations outside the basis minor can be dropped.
+3. **The general solution.** (2, 1, 0) + *x*<sub>3</sub>(−2, 1, 1).
+4. **One plus the homogeneous.** Every solution is one solution plus a solution with 0 on the right.
+
+**Terms:** basic and free unknowns, general solution.
+
+**Generated (2 kinds, 3 levels each)**
+
+| Kind | Level 1 | Level 2 | Level 3 (deeper) |
+|---|---|---|---|
+| `free-unknowns`: Choose the free unknowns | 2 equations in 3 unknowns: the solution with *x*<sub>3</sub> given | 3 equations (one a combination) in 4: the solution with *x*<sub>3</sub>, *x*<sub>4</sub> given | structure: tap every pair of unknowns that can be basic (its minor isn't 0) |
+| `general-solution`: The general solution | two solutions given: find a third | write *x*<sub>1</sub> = *a* + *bx*<sub>3</sub>, *x*<sub>2</sub> = *c* + *dx*<sub>3</sub> | backwards: a whole line solves α*x*<sub>1</sub> + β*x*<sub>2</sub> + *kx*<sub>3</sub> = *m*; find *k* and *m* |
+
+**Concept (3):** `c34-one` (one solution means rank *n*), `c34-drop` (why an equation outside the basis minor can go), `c34-free` (how many unknowns are free).
+
+**Proof (1):** `p34-general` (`proofOrder`): two solutions differ by a solution of the homogeneous system.
+
+**Boss (1):** `b34-general`: 3 equations in 4 unknowns of rank 2; write the general solution with *x*<sub>3</sub>, *x*<sub>4</sub> free (six coefficients).
+
+### §3.5 Geometric Properties of the Solution Space (pp. 65–67)
+
+**Cards (4)**
+
+1. **A subspace of solutions.** Sums and multiples of solutions of a homogeneous system are solutions.
+2. **Its dimension.** Rank *r* in *n* unknowns gives dimension *n* − *r*, one for each free unknown.
+3. **A fundamental system.** Each free unknown at 1, the others at 0: a basis of the solutions.
+4. **With constants.** A compatible system's solutions are **x**<sub>0</sub> + *L*, a linear manifold of dimension *n* − *r*.
+
+**Terms:** solution space, fundamental system of solutions; linear manifold (from §2.5).
+
+**Generated (2 kinds, 3 levels each)**
+
+| Kind | Level 1 | Level 2 | Level 3 (deeper) |
+|---|---|---|---|
+| `solution-dim`: How big is the solution space? | a homogeneous system in 4 or 5 unknowns: the dimension of its solutions | a compatible system with constants: the dimension of its linear manifold | backwards: the *k* for which the solutions form a plane |
+| `fundamental`: A fundamental system | the solution with *x*<sub>3</sub> = 1, *x*<sub>4</sub> = 0 | both vectors of the fundamental system | structure: tap every pair that is a fundamental system (dependent pairs, a vector that isn't a solution and a lone vector mixed in) |
+
+**Concept (3):** `c35-dim` (rank 3 in 5 unknowns), `c35-manifold` (why *x*<sub>1</sub> + *x*<sub>2</sub> = 1 has no subspace of solutions), `c35-count` (the rank from the size of a fundamental system).
+
+**Proof (1):** `p35-basis` (`proofLine`): a fundamental system is a basis; the wrong line claims every solution of a homogeneous system is 0.
+
+**Boss (1):** `b35-lambda`: λ on the diagonal of a 4 × 4 system with every other coefficient *a*. Find both λ with nonzero solutions and their dimensions (λ = *a*: 3; λ = −3*a*: 1).
+
+### §3.6 Methods for Calculating the Rank of a Matrix (pp. 67–71)
+
+**Cards (4)**
+
+1. **Elementary operations.** Swap, scale by a number that isn't 0, add a multiple of another row; the same on columns.
+2. **They keep the rank.** Old and new rows span the same subspace; columns by transposing.
+3. **Echelon form.** A 3 × 4 matrix cleared to two rows that aren't zeros: rank 2.
+4. **Bordering minors.** Check only the minors of order *r* + 1 that contain a nonzero minor of order *r*.
+
+**Terms:** elementary operation, echelon form, bordering minor.
+
+**Generated (2 kinds, 3 levels each)**
+
+| Kind | Level 1 | Level 2 | Level 3 (deeper) |
+|---|---|---|---|
+| `echelon-rank`: Rank by elimination | 3 × 4 on the row-Moves board: clear, then give the rank | 4 × 5 | structure: tap every change that keeps the rank (elementary ones, and others that here change it) |
+| `border`: Bordering minors | 3 × 4 with a nonzero minor in rows 1, 2 and columns 1, 2: find its two bordering minors | 3 × 5: find the rank by bordering | counting: how many minors border a minor of order *r*, against all minors of order *r* + 1 |
+
+The row-Moves board, square until now, takes a wide matrix when it asks for a rank (`goal: 'rank'`), drawn as a matrix rather than a determinant.
+
+**Concept (3):** `c36-zero` (a row times 0 isn't elementary), `c36-cols` (column operations keep the rank), `c36-echelon` (the rank of an echelon form).
+
+**Proof (1):** `p36-keep` (`proofNext`): adding a multiple of one row to another keeps the span of the rows, so the rank.
+
+**Boss (1):** `b36-reduce`: a 5 × 5 matrix of rank 3 or 4 on the row-Moves board, needing a swap and 7 or more Moves.
+
+### Unit and Chapter reviews
+
+`R3.2`, named "All the solutions", mixes §3.4–§3.6 and opens when §3.6 is done. The Chapter review `R3.C` mixes §3.1–§3.6 and opens after `R3.2`.
+
+### Stars
+
+Each Lesson again has 11 stars. Unit 2 adds 33, so Chapter 3 holds 66 and the game 360.

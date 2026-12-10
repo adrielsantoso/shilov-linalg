@@ -971,12 +971,144 @@ test('§3.3: compatibility matches rank A = rank B, by an independent calculatio
   for (let l = 0; l < 3; l++) spread('compat-k', l, p => p.solution);
 });
 
-test('Chapter 3’s Unit 1 holds 33 stars, and its Unit review covers §3.1–§3.3', () => {
+test('Chapter 3’s Units 1 and 2 hold 33 stars each, and its Chapter review follows Unit 2', () => {
   const stars = secs => S.KINDS.filter(k => secs.includes(k.sec)).reduce((n, k) => n + k.levels, 0);
   assert.equal(stars(['3.1', '3.2', '3.3']), 33);
-  assert.equal(S.KINDS.reduce((n, k) => n + k.levels, 0), 327, 'the total in the comment above LADDER in js/ui.js');
-  const r = S.REVIEWS.find(x => x.id === 'R3.1');
-  assert.deepEqual(r.covers, S.chapterSecs(3));
-  assert.ok(r.name && r.ch === 3 && r.unit === 1);
+  assert.equal(stars(['3.4', '3.5', '3.6']), 33);
+  assert.equal(S.KINDS.reduce((n, k) => n + k.levels, 0), 360, 'the total in the comment above LADDER in js/ui.js');
+  const r1 = S.REVIEWS.find(x => x.id === 'R3.1'), r2 = S.REVIEWS.find(x => x.id === 'R3.2'), whole = S.REVIEWS.find(x => x.id === 'R3.C');
+  assert.deepEqual(r1.covers, ['3.1', '3.2', '3.3']);
+  assert.deepEqual(r2.covers, ['3.4', '3.5', '3.6']);
+  assert.ok(r1.name && r2.name && r2.ch === 3 && r2.unit === 2);
+  assert.deepEqual(whole.covers, S.chapterSecs(3));
+  assert.equal(whole.needs, 'R3.2');
 });
 
+test('every kind of puzzle has its own id', () => {
+  const ids = S.KINDS.map(k => k.id);
+  assert.deepEqual(ids.filter((x, i) => ids.indexOf(x) !== i), []);
+});
+
+// ---------- Chapter 3, Unit 2 ----------
+const zeros = A => A.map(() => 0);
+// Plays a row-Moves solution and returns the board it leaves.
+const played = p => p.solution.moves.reduce((M, mv) => S.rowMove(M, mv).M, p.input.M);
+const echelon = M => { let last = -1, zero = false; for (const r of M) { const c = r.findIndex(v => v !== 0); if (c < 0) { zero = true; continue; } if (zero || c <= last) return false; last = c; } return true; };
+
+test('§3.4: free unknowns and general solutions match an independent calculation', () => {
+  each2('free-unknowns', (p, l) => {
+    if (l === 2) {
+      const { A, pairs } = p.data;
+      assert.equal(O.bigRank(A), 2);
+      pairs.forEach((pq, i) => assert.equal(p.solution.includes(i), O.bareissDet(A.map(r => pq.map(j => r[j]))) !== 0, `${pq}`));
+      return assert.ok(p.solution.length >= 1 && p.solution.length < pairs.length, 'a mix');
+    }
+    const { A, b, free, sol } = p.data;
+    assert.ok(O.solves(A, b, sol));
+    assert.deepEqual(sol.slice(2), free, 'the free unknowns are as asked');
+    assert.equal(O.bigRank(A), 2, 'so x₁, x₂ follow from the free ones');
+    assert.deepEqual(p.solution, sol.slice(0, 2));
+  });
+  each2('general-solution', (p, l) => {
+    if (l === 0) {
+      const { A, b, x, x2 } = p.data;
+      assert.ok(O.solves(A, b, x) && O.solves(A, b, x2));
+      assert.ok(!p.check(x).ok && !p.check(x2).ok, 'the given solutions don’t count');
+      const d = x.map((v, i) => v - x2[i]);
+      for (const t of [-2, 2, 3]) assert.ok(p.check(x.map((v, i) => v + t * d[i])).ok, 'any other point of the line does');
+      return assert.ok(!p.check(p.solution.map((v, i) => (i ? v : v + 1))).ok);
+    }
+    if (l === 1) {
+      const { A, b } = p.data, [a, bb, c, d] = p.solution;
+      assert.equal(O.bigRank(A), 2);
+      assert.ok(O.solves(A, b, [a, c, 0]), 'x₃ = 0 gives a solution');
+      return assert.ok(O.solves(A, zeros(A), [bb, d, 1]), 'one step in x₃ changes nothing on the left');
+    }
+    const { al, be, x0, y } = p.data, [k, m] = p.solution;
+    for (let t = -3; t <= 3; t++) assert.ok(O.solves([[al, be, k]], [m], x0.map((v, i) => v + t * y[i])), 'the whole line solves it');
+    assert.notEqual(k, 0);
+  });
+  for (let s = 1; s <= 200; s++) {
+    const p = S.make('b34-general', 0, s), { A, b } = p.data, [a, c1, c2, d, e1, e2] = p.solution;
+    assert.equal(O.bigRank(A), 2);
+    assert.ok(O.solves(A, b, [a, d, 0, 0]) && O.solves(A, zeros(A), [c1, e1, 1, 0]) && O.solves(A, zeros(A), [c2, e2, 0, 1]));
+  }
+  for (let l = 0; l < 3; l++) spread('general-solution', l, p => p.solution);
+  for (let l = 0; l < 2; l++) spread('free-unknowns', l, p => p.solution);
+});
+
+test('§3.5: the solutions’ dimension and fundamental systems match an independent calculation', () => {
+  each2('solution-dim', (p, l) => {
+    if (l === 2) {
+      const { A, i, kc } = p.data;
+      assert.ok(A[0].every((_, j) => A.some(r => r[j] !== 0)), 'every unknown shows in the system');
+      return onlyThese(p, p.solution, v => 4 - O.bigRank(putAt(A, [[i, kc]], v)) === 2);
+    }
+    const { A, b } = p.data;
+    assert.ok(A[0].every((_, j) => A.some(r => r[j] !== 0)), 'every unknown shows in the system');
+    assert.notEqual(O.classify(A, b), 'incompatible');
+    if (l === 0) assert.ok(b.every(v => v === 0));
+    assert.equal(p.solution[0], A[0].length - O.minorRank(A));
+  });
+  each2('fundamental', (p, l) => {
+    const { A } = p.data;
+    assert.equal(O.bigRank(A), 2);
+    if (l === 2) {
+      for (const [i, x] of p.data.sets.entries()) {
+        const fund = x.vs.length === 2 && x.vs.every(v => O.solves(A, zeros(A), v)) && O.bigRank(x.vs) === 2;
+        assert.equal(p.solution.includes(i), fund, JSON.stringify(x.vs));
+      }
+      return;
+    }
+    const ws = l === 0 ? [[...p.solution, 1, 0]] : [[p.solution[0], p.solution[1], 1, 0], [p.solution[2], p.solution[3], 0, 1]];
+    for (const w of ws) assert.ok(O.solves(A, zeros(A), w));
+  });
+  for (let s = 1; s <= 200; s++) {
+    const p = S.make('b35-lambda', 0, s), { a } = p.data, A = v => [0, 1, 2, 3].map(i => [0, 1, 2, 3].map(j => (i === j ? v : a)));
+    const [l1, d1, l2, d2] = p.solution;
+    for (let v = -30; v <= 30; v++) assert.equal(O.bigRank(A(v)) < 4, v === l1 || v === l2, `λ = ${v}`);
+    assert.ok(!p.check([l1 + 1, d1, l2, d2]).ok && p.check([l1 + 1, d1, l2, d2]).why, 'a wrong λ is told what it gives');
+    assert.ok(/There is a second/.test(p.check([l1, d1, l1, d1]).why), 'a value typed twice is told there is a second');
+    assert.equal(d1, 4 - O.bigRank(A(l1)));
+    assert.equal(d2, 4 - O.bigRank(A(l2)));
+    assert.ok(p.check([l2, d2, l1, d1]).ok, 'either order');
+    assert.ok(!p.check([l1, d1 + 1, l2, d2]).ok, 'the dimension is checked');
+  }
+  spread('solution-dim', 2, p => p.solution);
+  for (let l = 0; l < 2; l++) spread('fundamental', l, p => p.solution);
+});
+
+test('§3.6: elimination, elementary operations and bordering minors match an independent calculation', () => {
+  each2('echelon-rank', (p, l) => {
+    if (l === 2) {
+      const r0 = O.minorRank(p.data.M);
+      p.data.opts.forEach((o, i) => assert.equal(p.solution.includes(i), O.minorRank(o.N) === r0, o.text));
+      return;
+    }
+    const end = played(p), r = O.minorRank(p.input.M);
+    assert.ok(echelon(end), 'the Moves end in echelon form');
+    assert.equal(end.filter(row => row.some(v => v)).length, r);
+    assert.deepEqual(p.solution.vals, [r]);
+    assert.ok(p.solution.moves.every(mv => mv.type === 'swap' || (Math.abs(mv.k) <= 9 && mv.k !== 0)), 'every Move fits the multiplier buttons');
+  });
+  for (let s = 1; s <= 200; s++) {
+    const p = S.make('b36-reduce', 0, s), end = played(p);
+    assert.ok(echelon(end));
+    assert.deepEqual(p.solution.vals, [O.minorRank(p.input.M)]);
+  }
+  each2('border', (p, l) => {
+    if (l === 2) {
+      const { m, n, r } = p.data, pick = (N, k, f = 0) => (k === 0 ? [[]] : [...Array(Math.max(0, N - f))].flatMap((_, d) => pick(N, k - 1, f + d + 1).map(x => [f + d, ...x])));
+      const R = [...Array(r).keys()], all = pick(m, r + 1).length * pick(n, r + 1).length;
+      const borders = pick(m, r + 1).filter(x => R.every(i => x.includes(i))).length * pick(n, r + 1).filter(x => R.every(i => x.includes(i))).length;
+      return assert.deepEqual(p.solution, [borders, all]);
+    }
+    const { M } = p.data;
+    assert.notEqual(O.bareissDet([M[0].slice(0, 2), M[1].slice(0, 2)]), 0);
+    if (l === 0) assert.deepEqual(p.solution, [2, 3].map(j => O.bareissDet(M.map(r => [r[0], r[1], r[j]]))));
+    else assert.deepEqual(p.solution, [O.minorRank(M)]);
+  });
+  assert.ok(spread('border', 1, p => p.solution, 0.7).size === 2, 'ranks 2 and 3 both come up');
+  assert.ok(spread('echelon-rank', 0, p => p.solution.vals, 0.7).size === 2, 'ranks 2 and 3 both come up');
+  spread('border', 0, p => p.solution);
+});

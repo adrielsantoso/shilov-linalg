@@ -44,4 +44,14 @@ function classify(A, b) {
   if (rAb > rA) return 'incompatible';
   return rA === A[0].length ? 'determinate' : 'indeterminate';
 }
-module.exports = { bubbleSwaps, cycleSign, bareissDet, bigRank, classify };
+// Rank as the largest order of a minor that isn't 0, trying every minor: no elimination at all.
+function minorRank(M) {
+  const rows = M.length, cols = M[0].length;
+  const pick = (n, k, from = 0) => (k === 0 ? [[]] : [...Array(Math.max(0, n - from))].flatMap((_, d) => pick(n, k - 1, from + d + 1).map(s => [from + d, ...s])));
+  for (let k = Math.min(rows, cols); k > 0; k--)
+    for (const R of pick(rows, k)) for (const C of pick(cols, k)) if (bareissDet(R.map(i => C.map(j => M[i][j]))) !== 0) return k;
+  return 0;
+}
+// Whether x solves A·x = b, in BigInt.
+const solves = (A, b, x) => A.every((r, i) => r.reduce((s, v, j) => s + BigInt(v) * BigInt(x[j]), 0n) === BigInt(b[i]));
+module.exports = { bubbleSwaps, cycleSign, bareissDet, bigRank, classify, minorRank, solves };

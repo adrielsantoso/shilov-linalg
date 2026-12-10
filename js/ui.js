@@ -350,7 +350,7 @@
   /* Prestige: the colour of all your stars, set by how many you have in the whole book. A fixed ladder whose steps
      widen as it climbs. The gems go once round the colour wheel: deep red, coral red, yellow, green, ice blue, deep
      blue, violet; then Rainbow, every colour at once, at 2,000: about all the stars the whole book holds (Chapter 1's
-     198 × 11 chapters). Built so far: 327 stars, Chapter 1's 198, Chapter 2's 96 and Chapter 3's 33. Rainbow is the goal, so the stars in How stars work are drawn in it too. */
+     198 × 11 chapters). Built so far: 360 stars, Chapter 1's 198, Chapter 2's 96 and Chapter 3's 66. Rainbow is the goal, so the stars in How stars work are drawn in it too. */
   const LADDER = [['Stone', 0], ['Ruby', 100], ['Topaz', 200], ['Citrine', 400], ['Jade', 700], ['Diamond', 1000],
     ['Sapphire', 1300], ['Amethyst', 1600], ['Rainbow', 2000]];
   const prestiges = () => LADDER.map(([name, at]) => ({ name, at, id: name.toLowerCase() }));
@@ -638,8 +638,9 @@
     return '';
   }
   // The row-Move board: tap a row, then another. Add puts k times the first onto the second; Swap exchanges them.
+  // A board asking for the rank (goal 'rank') may be wider than tall, and is a matrix, so it has no determinant bars.
   function rowsHTML() {
-    const inp = cur.inst.input, a = cur.a, n = a.M.length;
+    const inp = cur.inst.input, a = cur.a, n = a.M[0].length, rank = inp.goal === 'rank';
     const size = Math.min(wide() ? 70 : 60, Math.floor((colW() - 32 - 52 - 40 - 48) / n));
     const fs = Math.round(size * (Math.max(...a.M.flat().map(v => String(Math.abs(v)).length)) > 2 ? 0.32 : 0.4));
     let cells = '';
@@ -650,8 +651,8 @@
     const status = inp.goal === 'zero' && zr >= 0 ? `R${zr + 1} is all zeros. Press Check.` : a.pick === null
       ? (a.mode === 'add' ? 'Tap the row to add from.' : 'Tap the first of two rows to swap.')
       : (a.mode === 'add' ? `Now tap the row that gets ${k} × R${a.pick + 1} added.` : `Now tap the row to swap with R${a.pick + 1}.`);
-    const factor = a.sgn < 0 ? ' · sign flipped' : '';
-    return `<div class="boardwrap rm"><div class="rhs">${handles}</div><div class="board"><div class="bars"><div class="grid" style="--n:${n};--c:${size}px;--fs:${fs}px">${cells}</div></div></div></div>
+    const factor = a.sgn < 0 && !rank ? ' · sign flipped' : '';
+    return `<div class="boardwrap rm"><div class="rhs">${handles}</div><div class="board"><div class="${rank ? 'bars mat' : 'bars'}"><div class="grid" style="--n:${n};--c:${size}px;--fs:${fs}px">${cells}</div></div></div></div>
       <div class="rmbar"><div class="seg"><button class="${a.mode === 'add' ? 'on' : ''}" data-act="rmmode" data-m="add">Add</button><button class="${a.mode === 'swap' ? 'on' : ''}" data-act="rmmode" data-m="swap">Swap</button></div>
       ${a.mode === 'add' ? `<div class="kstep"><button data-act="kdown" aria-label="smaller multiplier">−</button><span>× ${k}</span><button data-act="kup" aria-label="larger multiplier">+</button></div>` : ''}</div>
       <p class="note rmst" role="status">${status}</p>
@@ -665,7 +666,7 @@
       const frac = !!inp.fraction, ks = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '−', '0', '⌫'].concat(frac ? ['/'] : []);
       const keyName = k => (k === '⌫' ? 'delete' : k === '−' ? 'minus' : k === '/' ? 'over: a fraction bar' : k);
       pad = `<p class="dk whole">${frac ? 'Whole numbers or fractions, such as 7, −2 or 3/4. No decimals.' : 'Whole numbers only, such as 7 or −2. No fractions or decimals.'}</p><div class="fields">${inp.fields.map((f, i) => `<button class="fld${a.act === i ? ' act' : ''}" data-act="field" data-i="${i}"><span class="lab">${fieldLabel(f)} =</span><span class="val">${esc(a.vals[i] || '')}</span></button>`).join('')}</div>
-        ${keys ? `<div class="keys">${ks.map(k => `<button class="key${k === '/' ? ' over' : ''}" data-act="key" data-k="${k}" aria-label="${keyName(k)}">${k}</button>`).join('')}</div>` : '<p class="note keyhint">Tap det = when you are ready to answer.</p>'}`;
+        ${keys ? `<div class="keys">${ks.map(k => `<button class="key${k === '/' ? ' over' : ''}" data-act="key" data-k="${k}" aria-label="${keyName(k)}">${k}</button>`).join('')}</div>` : `<p class="note keyhint">Tap ${fieldLabel(inp.fields[0])} = when you are ready to answer.</p>`}`;
     }
     const kb = inp.fields && wide() ? `<p class="dk">Keyboard: digits, minus${inp.fraction ? ', / for a fraction' : ''}, Backspace, Tab for the next box, Enter to check.</p>` : '';
     return `<div class="dock">${pad}${kb}<div class="acts"><button class="btn" data-act="hint" ${cur.hinted ? 'disabled' : ''}>Hint</button><button class="btn pri" data-act="check" ${ready() ? '' : 'disabled'}>Check</button></div></div>`;

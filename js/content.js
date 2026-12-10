@@ -4288,6 +4288,568 @@
   });
 
   // =====================================================================
+  // §3.4 The general solution of a linear system
+  // =====================================================================
+  // An affine expression c₀ + c₁·name₁ + …, such as 2 − 3x₃.
+  function affH(c0, cs, names) {
+    let s = c0 ? neg(c0) : '';
+    cs.forEach((c, j) => {
+      if (c === 0) return;
+      const k = Math.abs(c) === 1 ? '' : Math.abs(c);
+      s += s ? (c < 0 ? ' − ' : ' + ') + k + names[j] : (c < 0 ? '−' : '') + k + names[j];
+    });
+    return s || '0';
+  }
+  const addAll = (x0, cs, ys) => x0.map((v, i) => v + cs.reduce((s, c, j) => s + c * ys[j][i], 0));
+  /* A system of rank 2 in n unknowns, m equations, whose solutions are whole: x0 + x₃·y₁ + x₄·y₂ + …, where yⱼ has 1 in
+     free place j + 2 and 0 in the other free places. Basic unknowns x₁, x₂; the rows are built so that A·yⱼ = 0.
+     Two rows are the basis rows (basis, their positions after the shuffle); any others are combinations of them (deps). */
+  function freeSystem(t, n, m, homog) {
+    for (;;) {
+      const ys = [...Array(n - 2)].map((_, j) => { const y = [t.int(-3, 3), t.int(-3, 3)].concat(Array(n - 2).fill(0)); y[2 + j] = 1; return y; });
+      const x0 = homog ? Array(n).fill(0) : [t.int(-4, 4), t.int(-4, 4)].concat(Array(n - 2).fill(0));
+      const row = () => { const a = t.int(-3, 3), b = t.int(-3, 3); return [a, b].concat(ys.map(y => -(a * y[0] + b * y[1]))); };
+      const r1 = row(), r2 = row();
+      if (det([r1.slice(0, 2), r2.slice(0, 2)]) === 0) continue;
+      const rows = [{ v: r1, src: 0 }, { v: r2, src: 1 }];
+      while (rows.length < m) rows.push({ v: lcV([t.nz(-2, 2), t.nz(-2, 2)], [r1, r2]), how: null });
+      const order = t.shuffle([...Array(m).keys()]), A = order.map(i => rows[i].v), b = mulMV(A, x0);
+      if (A.flat().some(v => Math.abs(v) > 12) || b.some(v => Math.abs(v) > 20) || A.some(r => r.every(v => v === 0))) continue;
+      if (columns(A).some(c => c.every(v => v === 0)) || ys.some(y => y[0] === 0 && y[1] === 0) || (!homog && x0[0] === 0 && x0[1] === 0)) continue;
+      const basis = [order.indexOf(0), order.indexOf(1)].sort((p, q) => p - q);
+      const deps = A.map((r, i) => i).filter(i => !basis.includes(i)).map(i => ({ i, co: comboOf(A[basis[0]], A[basis[1]], A[i]) }));
+      return { A, b, x0, ys, basis, deps };
+    }
+  }
+  // The α, β with α·p + β·q = w, for independent p, q: solved in two entries where their minor isn't 0.
+  function comboOf(p, q, w) {
+    const [a, b] = subsets(p.length, 2).find(([i, j]) => p[i] * q[j] - p[j] * q[i] !== 0), d = p[a] * q[b] - p[b] * q[a];
+    return [(w[a] * q[b] - w[b] * q[a]) / d, (p[a] * w[b] - p[b] * w[a]) / d];
+  }
+  // Where a vector fails a system: "equation 2 gives 5, not 3", or '' if it solves it.
+  function eqMiss(A, b, v) {
+    const i = A.findIndex((r, k) => dot(r, v) !== b[k]);
+    return i < 0 ? '' : `equation ${i + 1} gives ${neg(dot(A[i], v))}, not ${neg(b[i])}`;
+  }
+  // Cramer's rule on two equations in x₁, x₂, said with the numbers: "x₁ = −6/(−2) = 3 and x₂ = …".
+  function cramer2(P, r) {
+    const D = det(P), D1 = det([[r[0], P[0][1]], [r[1], P[1][1]]]), D2 = det([[P[0][0], r[0]], [P[1][0], r[1]]]);
+    return { x: [D1 / D, D2 / D], html: `Cramer’s rule: <i>D</i> = ${neg(D)}, so ${X(0)} = ${neg(D1)}/${par(D)} = ${neg(D1 / D)} and ${X(1)} = ${neg(D2)}/${par(D)} = ${neg(D2 / D)}.` };
+  }
+  // The two basis equations, with the free unknowns set and moved to the right.
+  function basisAt(A, b, basis, free) {
+    const P = basis.map(i => A[i].slice(0, 2)), r = basis.map(i => b[i] - A[i].slice(2).reduce((s, v, j) => s + v * free[j], 0));
+    return { P, r, html: sys(P, r) };
+  }
+  const dropLine = (deps, basis) => `Equation ${deps[0].i + 1} = ${lineCombo([[deps[0].co[0], basis[0]], [deps[0].co[1], basis[1]]], 'equation')}, constants too, so drop it.`;
+
+  kind({
+    id: 'free-unknowns', sec: '3.4', type: 'gen', name: 'Choose the free unknowns', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      if (level === 2) { // which pairs can be the basic unknowns: those whose minor isn't 0
+        for (;;) {
+          const ca = [t.nz(-3, 3), t.int(-3, 3)], cc = [t.int(-3, 3), t.nz(-3, 3)], m1 = t.pick([2, -1, -2, 3]), m2 = t.pick([2, -1, -2, 3]);
+          if (ca[0] * cc[1] - ca[1] * cc[0] === 0) continue;
+          const place = t.perm(4), cols = [];
+          cols[place[0]] = ca; cols[place[1]] = ca.map(v => m1 * v); cols[place[2]] = cc; cols[place[3]] = cc.map(v => m2 * v);
+          const A = [0, 1].map(i => cols.map(c => c[i])), x0 = [t.int(-2, 2), t.int(-2, 2), t.int(-2, 2), t.int(-2, 2)], b = mulMV(A, x0);
+          if (A.flat().some(v => Math.abs(v) > 12) || A.some(r => r.filter(v => v).length < 3)) continue;
+          const pairs = t.shuffle(subsets(4, 2)).slice(0, 4), minor = ([p, q]) => det(subM(A, [0, 1], [p, q]));
+          if (!pairs.some(pq => minor(pq) === 0) || !pairs.some(pq => minor(pq) !== 0)) continue;
+          const name = ([p, q]) => `${X(p)} and ${X(q)}`;
+          const why = pq => `the minor in ${name(pq)} is ${par(A[0][pq[0]])}·${par(A[1][pq[1]])} − ${par(A[0][pq[1]])}·${par(A[1][pq[0]])} = ${neg(minor(pq))}`;
+          return choice({
+            prompt: 'Which pairs of unknowns can be the basic ones, with the other two free? Pick every one.' + sys(A, b), multi: true, fixed: true,
+            options: pairs.map(name), correct: pairs.map((pq, i) => (minor(pq) !== 0 ? i : -1)).filter(i => i >= 0), data: { A, pairs },
+            diagnose: p => { const pq = pairs.find((x, i) => (minor(x) !== 0) !== p.includes(i)); return pq ? `${upper(name(pq))}: ${why(pq)}, so they ${minor(pq) ? 'can' : 'can’t'} be basic.` : ''; },
+            hint: 'Basic unknowns need a basis minor in their columns: a 2 × 2 minor that isn’t 0.',
+            walk: () => [{ html: 'The basic unknowns are the unknowns of a basis minor. The rank is 2, so a pair can be basic exactly when its 2 × 2 minor isn’t 0.' }]
+              .concat(pairs.map(pq => ({ html: `<b>${name(pq)}</b>: ${why(pq)}, so ${minor(pq) ? 'they can be basic' : 'they can’t'}.` })))
+          }, seed);
+        }
+      }
+      const n = level === 0 ? 3 : 4, { A, b, x0, ys, basis, deps } = freeSystem(t, n, n - 1);
+      const free = [...Array(n - 2)].map(() => t.nz(-3, 3)), sol = addAll(x0, free, ys), names = free.map((_, j) => X(j + 2));
+      const at = basisAt(A, b, basis, free), cr = cramer2(at.P, at.r), set = free.map((v, j) => `${names[j]} = ${neg(v)}`).join(', ');
+      const minorD = det(at.P);
+      return keypad({
+        data: { A, b, free, sol }, prompt: `${n === 3 ? `Take ${X(2)} as the free unknown.` : `Take ${X(2)} and ${X(3)} as the free unknowns.`} Find the solution with ${set}.${sys(A, b)}`,
+        fields: ['x1', 'x2'], answer: sol.slice(0, 2), answerHTML: vecH(sol),
+        hint: `${deps.length ? `One equation is a combination of the other two, so it can go. ` : ''}Put in ${set}, move ${n === 3 ? 'it' : 'them'} to the right, and solve for ${X(0)} and ${X(1)}.`,
+        diagnose: ans => failingEq(A, b, ans.concat(free)),
+        walk: () => [
+          { html: `The basic unknowns are those of a basis minor: here ${X(0)}, ${X(1)}, whose minor in equations ${setText(basis)} is ${neg(minorD)}.${deps.length ? ' ' + dropLine(deps, basis) : ''} Move the free ${n === 3 ? 'unknown' : 'unknowns'} to the right.` },
+          { html: `With ${set}:${at.html}` },
+          { html: `${cr.html} The solution is ${vecH(sol)}.` }
+        ]
+      });
+    }
+  });
+
+  kind({
+    id: 'general-solution', sec: '3.4', type: 'gen', name: 'The general solution', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      if (level === 2) { // backwards: the whole line solves the equation, so find its missing coefficient and constant
+        for (;;) {
+          const al = t.nz(-4, 4), be = t.nz(-4, 4), y = [t.nz(-3, 3), t.nz(-3, 3), 1], x0 = [t.int(-3, 3), t.int(-3, 3), t.nz(-3, 3)];
+          const k = -(al * y[0] + be * y[1]), m = al * x0[0] + be * x0[1] + k * x0[2];
+          if (k === 0 || Math.abs(k) > 12 || Math.abs(m) > 30 || m === 0) continue;
+          const T = '<i>t</i>', M = '<i>m</i>';
+          return keypad({
+            data: { al, be, x0, y }, prompt: `Every vector ${vecH(x0)} + ${T}${vecH(y)} solves this equation. Find ${KK} and ${M}.<div class="sys"><div>${linH([al, be, KK])} = ${M}</div></div>`,
+            fields: ['k', 'm'], answer: [k, m], answerHTML: `${KK} = ${neg(k)}, ${M} = ${neg(m)}`,
+            hint: `At ${T} = 0 the vector ${vecH(x0)} solves it. Each step in ${T} adds ${vecH(y)}, which mustn’t change the left side.`,
+            diagnose: ans => ans[0] !== k ? `Each step in ${T} adds ${vecH(y)}, so ${par(al)}·${par(y[0])} + ${par(be)}·${par(y[1])} + ${KK}·1 must be 0: ${KK} = ${neg(k)}.` : `${T} = 0 gives ${vecH(x0)}: ${par(al)}·${par(x0[0])} + ${par(be)}·${par(x0[1])} + ${par(k)}·${par(x0[2])} = ${neg(m)}, not ${neg(ans[1])}.`,
+            walk: () => [
+              { html: `A general solution is one solution plus solutions of the equation with 0 on the right. So ${vecH(x0)} solves the equation, and ${vecH(y)} solves it with 0 on the right.` },
+              { html: `${vecH(y)} with 0 on the right: ${par(al)}·${par(y[0])} + ${par(be)}·${par(y[1])} + ${KK}·1 = 0, so ${KK} = ${neg(k)}.` },
+              { html: `${vecH(x0)}: ${M} = ${par(al)}·${par(x0[0])} + ${par(be)}·${par(x0[1])} + ${par(k)}·${par(x0[2])} = ${neg(m)}. The equation is ${linH([al, be, k])} = ${neg(m)}.` }
+            ]
+          });
+        }
+      }
+      const { A, b, x0, ys, basis } = freeSystem(t, 3, level === 0 ? t.pick([2, 3]) : 2), y = ys[0];
+      if (level === 0) { // two solutions given: find a third
+        let t1, t2;
+        do { t1 = t.int(-2, 2); t2 = t.int(-2, 2); } while (t1 === t2);
+        const x = addAll(x0, [t1], ys), x2 = addAll(x0, [t2], ys), d = subV(x, x2), third = addV(x, d);
+        const given = v => [x, x2].some(w => w.every((u, i) => u === v[i])), P = `${bv('x')}′`;
+        return keypad({
+          data: { A, b, x, x2 }, prompt: `${bv('x')} = ${vecH(x)} and ${P} = ${vecH(x2)} both solve this system. Find another solution, in whole numbers.${sys(A, b)}`,
+          fields: ['x1', 'x2', 'x3'], answer: third, answerHTML: vecH(third),
+          test: ans => given(ans) ? { ok: false, why: 'That is one of the two solutions given. Find a new one.' } : satisfies(A, b, ans) ? { ok: true, why: '' } : { ok: false, why: failingEq(A, b, ans) },
+          hint: `${bv('x')} − ${P} solves the system with 0 on the right. Add it to ${bv('x')}.`,
+          walk: () => [
+            { html: `Two solutions differ by a solution of the homogeneous system, the same left sides with 0 on the right. Adding one of those to a solution gives another solution.` },
+            { html: `${bv('x')} − ${P} = ${vecH(d)} gives 0 on every left side. So ${bv('x')} + (${bv('x')} − ${P}) = ${vecH(third)} is a solution.` },
+            { html: `Check equation 1: ${A[0].map((a, j) => `${par(a)}·${par(third[j])}`).join(' + ')} = ${neg(dot(A[0], third))} ✓. Any ${bv('x')} + <i>t</i>(${bv('x')} − ${P}) works, too.` }
+          ]
+        });
+      }
+      const at0 = basisAt(A, b, basis, [0]), atY = { P: at0.P, r: basis.map(i => -A[i][2]) }, ans = [x0[0], y[0], x0[1], y[1]];
+      const shape = `<div class="sys"><div>${X(0)} = <i>a</i> + <i>b</i>${X(2)}</div><div>${X(1)} = <i>c</i> + <i>d</i>${X(2)}</div></div>`;
+      return keypad({
+        data: { A, b, x0, y }, prompt: `Write the general solution of this system with ${X(2)} free:${sys(A, b)}in this form:${shape}`,
+        fields: ['a', 'b', 'c', 'd'], answer: ans, answerHTML: `${X(0)} = ${affH(x0[0], [y[0]], [X(2)])}, ${X(1)} = ${affH(x0[1], [y[1]], [X(2)])}`,
+        hint: `Put ${X(2)} = 0 to find <i>a</i> and <i>c</i>. Then <i>b</i>, <i>d</i> are what one step in ${X(2)} adds: (<i>b</i>, <i>d</i>, 1) solves the system with 0 on the right.`,
+        diagnose: a2 => { const v = [a2[0], a2[2], 0], w = [a2[1], a2[3], 1], miss = eqMiss(A, b, v); return miss ? `${X(2)} = 0 must give a solution, but for ${vecH(v)} ${miss}.` : `${vecH(w)} must give 0 on every left side, but ${eqMiss(A, A.map(() => 0), w)}.`; },
+        walk: () => [
+          { html: `The minor in ${X(0)}, ${X(1)} is ${neg(det(at0.P))}, so they are basic. Every solution is one solution plus a solution with 0 on the right: find the one at ${X(2)} = 0, then what one step in ${X(2)} adds.` },
+          { html: `${X(2)} = 0:${at0.html}${cramer2(at0.P, at0.r).html}` },
+          { html: `${X(2)} = 1, with 0 on the right:${sys(atY.P, atY.r)}${cramer2(atY.P, atY.r).html}` },
+          { html: `So ${X(0)} = ${affH(x0[0], [y[0]], [X(2)])} and ${X(1)} = ${affH(x0[1], [y[1]], [X(2)])}: every solution is ${vecH(x0)} + ${X(2)}${vecH(y)}.` }
+        ]
+      });
+    }
+  });
+
+  concept({
+    id: 'c34-one', sec: '3.4', name: 'Exactly one solution',
+    prompt: 'A compatible system in 4 unknowns has exactly one solution. What is the rank of <i>A</i>?',
+    options: ['4: no unknown is free', '1', '0', 'It can’t be told'],
+    correct: 0, explain: 'Rank <i>r</i> leaves 4 − <i>r</i> free unknowns, and each free unknown gives infinitely many solutions. Exactly one means none is free: <i>r</i> = 4.'
+  });
+  concept({
+    id: 'c34-drop', sec: '3.4', name: 'Dropping an equation',
+    prompt: 'In a compatible system, the left side of equation 3 is equation 1 + equation 2. Why can equation 3 be dropped?',
+    options: ['Its constant is the sum of theirs too, since rank <i>B</i> = rank <i>A</i>, so every solution of 1 and 2 solves it', 'It can’t: every equation must be kept', 'Only if its constant is 0', 'Only if the system is homogeneous'],
+    correct: 0, explain: 'Compatible means rank <i>B</i> = rank <i>A</i>, so the constants follow the same combination. Then equations 1 and 2 hold, and adding them gives equation 3.'
+  });
+  concept({
+    id: 'c34-free', sec: '3.4', name: 'How many free?',
+    prompt: 'A compatible system in 5 unknowns has rank 2. How many unknowns can be chosen freely?',
+    options: ['3', '2', '5', '0'],
+    correct: 0, explain: 'The 2 unknowns of a basis minor are basic, found from the others. The other 5 − 2 = 3 are free.'
+  });
+  proofOrder({
+    id: 'p34-general', sec: '3.4', name: 'One solution plus the homogeneous',
+    prompt: `Put the lines in order to prove that every solution ${bv('x')} of a system is ${bv('x')}<sub>0</sub> + ${bv('y')}, where ${bv('x')}<sub>0</sub> is one solution and ${bv('y')} solves the homogeneous system.`,
+    steps: [
+      [`${bv('x')}<sub>0</sub> and ${bv('x')} both solve the system`, 'assumed'],
+      [`Put ${bv('y')} = ${bv('x')} − ${bv('x')}<sub>0</sub>`, 'the difference'],
+      [`Left side <i>i</i> at ${bv('y')} = left side <i>i</i> at ${bv('x')} − left side <i>i</i> at ${bv('x')}<sub>0</sub>`, 'each left side is a combination of the unknowns'],
+      ['= <i>b<sub>i</sub></i> − <i>b<sub>i</sub></i> = 0', `${bv('x')} and ${bv('x')}<sub>0</sub> both give <i>b<sub>i</sub></i>`],
+      [`${bv('y')} solves the homogeneous system, and ${bv('x')} = ${bv('x')}<sub>0</sub> + ${bv('y')}`, 'every left side gives 0; add back']
+    ],
+    alts: [[0, 1, 2, 3, 4], [1, 0, 2, 3, 4]],
+    hint: 'Take the difference of two solutions, and look at one left side.',
+    explain: 'Each left side is linear, so it turns a difference of solutions into <i>b<sub>i</sub></i> − <i>b<sub>i</sub></i> = 0.'
+  });
+  kind({
+    id: 'b34-general', sec: '3.4', type: 'boss', name: 'Two free unknowns', levels: 1,
+    make(level, seed) {
+      const t = tools(seed), { A, b, x0, ys, basis, deps } = freeSystem(t, 4, 3), names = [X(2), X(3)];
+      const ans = [x0[0], ys[0][0], ys[1][0], x0[1], ys[0][1], ys[1][1]], at0 = basisAt(A, b, basis, [0, 0]);
+      const hom = j => ({ P: at0.P, r: basis.map(i => -A[i][2 + j]) });
+      const L = ['a', 'b', 'c', 'd', 'e', 'f'].map(c => `<i>${c}</i>`);
+      const shape = `<div class="sys"><div>${X(0)} = ${L[0]} + ${L[1]}${X(2)} + ${L[2]}${X(3)}</div><div>${X(1)} = ${L[3]} + ${L[4]}${X(2)} + ${L[5]}${X(3)}</div></div>`;
+      const formula = `${X(0)} = ${affH(ans[0], [ans[1], ans[2]], names)}, ${X(1)} = ${affH(ans[3], [ans[4], ans[5]], names)}`;
+      return keypad({
+        data: { A, b, x0, ys }, prompt: `Write the general solution of this system with ${X(2)}, ${X(3)} free:${sys(A, b)}in this form:${shape}`,
+        fields: ['a', 'b', 'c', 'd', 'e', 'f'], answer: ans, answerHTML: formula,
+        hint: `One equation follows from the others. Then ${X(2)} = ${X(3)} = 0 gives <i>a</i>, <i>d</i>; each free unknown at 1 alone, with 0 on the right, gives its coefficients.`,
+        diagnose: a2 => { const v = [a2[0], a2[3], 0, 0]; if (eqMiss(A, b, v)) return `${X(2)} = ${X(3)} = 0 must give a solution, but for ${vecH(v)} ${eqMiss(A, b, v)}.`; for (const j of [0, 1]) { const w = [a2[1 + j], a2[4 + j], 1 - j, j], miss = eqMiss(A, A.map(() => 0), w); if (miss) return `One step in ${names[j]} mustn’t change the left sides, so ${vecH(w)} must give 0, but ${miss}.`; } return ''; },
+        walk: () => [
+          { html: `${dropLine(deps, basis)} In equations ${setText(basis)} the minor in ${X(0)}, ${X(1)} is ${neg(det(at0.P))}, so ${X(0)}, ${X(1)} are basic and ${X(2)}, ${X(3)} free.` },
+          { html: `${X(2)} = ${X(3)} = 0:${at0.html}${cramer2(at0.P, at0.r).html}` },
+          { html: `${X(2)} = 1, ${X(3)} = 0, with 0 on the right:${sys(hom(0).P, hom(0).r)}${cramer2(hom(0).P, hom(0).r).html}` },
+          { html: `${X(2)} = 0, ${X(3)} = 1, with 0 on the right:${sys(hom(1).P, hom(1).r)}${cramer2(hom(1).P, hom(1).r).html}` },
+          { html: `So ${formula}: every solution is ${vecH(x0)} + ${X(2)}${vecH(ys[0])} + ${X(3)}${vecH(ys[1])}.` }
+        ]
+      });
+    }
+  });
+
+  // =====================================================================
+  // §3.5 Geometric properties of the solution space
+  // =====================================================================
+  // The rank of rows made by rankRows, said with a basis minor and the rows that are combinations.
+  function rankSaid(rows, r) {
+    const M = rows.map(x => x.v), at = baseAt(rows), R = at.slice().sort((p, q) => p - q), bm = basisMinor(M, r, R);
+    const deps = rows.map((x, i) => [x, i]).filter(([x]) => x.how).map(([x, i]) => `equation ${i + 1} = ${lineCombo(x.how.map((c, j) => [c, at[j]]), 'equation')}`);
+    return `The minor in equations ${setText(bm.R)} and the columns of ${bm.C.map(X).join(', ')} is ${neg(bm.d)}, not 0${deps.length ? `, and on the left ${deps.join(', ')}` : ''}: the rank is ${r}.`;
+  }
+  kind({
+    id: 'solution-dim', sec: '3.5', type: 'gen', name: 'How big is the solution space?', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      if (level === 2) { // backwards: the k that drops the rank to 2, so the solutions form a plane
+        for (;;) {
+          const { rows } = rankRows(t, 4, 3, 2, -3, 3), A = rows.map(x => x.v.slice()), i = rows.findIndex(x => x.how), kc = t.int(0, 3);
+          const others = [0, 1, 2].filter(j => j !== i), k0 = A[i][kc], keep = [0, 1, 2, 3].filter(c => c !== kc);
+          const at = v => A.map((r, a) => r.map((x, c) => (a === i && c === kc ? v : x)));
+          if (k0 === 0 || S.rank(subM(A, others, keep)) < 2 || S.rank(at(k0 + 1)) !== 3 || columns(A).some(c => c.every(v => v === 0))) continue;
+          const shown = A.map((r, a) => r.map((x, c) => (a === i && c === kc ? KK : x)));
+          const sub = others.map(j => keep.map(c => A[j][c])), co = comboOf(sub[0], sub[1], keep.map(c => A[i][c]));
+          return keypad({
+            data: { A, i, kc }, prompt: `For which ${KK} do the solutions of this system form a plane, a subspace of dimension 2?${homogK(shown)}`,
+            fields: ['k'], answer: [k0],
+            test: ans => ans[0] === k0 ? { ok: true, why: '' } : { ok: false, why: `With ${KK} = ${neg(ans[0])} the rank is ${S.rank(at(ans[0]))}, so the solutions have dimension 4 − ${S.rank(at(ans[0]))} = ${4 - S.rank(at(ans[0]))}.` },
+            hint: `Dimension 2 in 4 unknowns needs rank 2: the equation with ${KK} must be a combination of the other two.`,
+            walk: () => [
+              { html: `The solutions have dimension 4 − rank. Dimension 2 needs rank 2, so equation ${i + 1} must be α·equation ${others[0] + 1} + β·equation ${others[1] + 1}.` },
+              { html: `The coefficients without ${KK}:${entryEqs(sub, ['α', 'β'], keep.map(c => A[i][c]))}They give α = ${neg(co[0])}, β = ${neg(co[1])}.` },
+              { html: `Then the coefficient of ${X(kc)}: ${KK} = ${par(co[0])}·${par(A[others[0]][kc])} + ${par(co[1])}·${par(A[others[1]][kc])} = ${neg(k0)}. Any other ${KK} gives rank 3, a line.` }
+            ]
+          });
+        }
+      }
+      const n = t.pick([4, 5]), m = level === 0 ? 3 : t.pick([3, 4]), r = t.int(1, 3);
+      let rows; // every unknown shows: no column is all zeros
+      do rows = rankRows(t, n, m, r, -3, 3).rows; while (columns(rows.map(x => x.v)).some(c => c.every(v => v === 0)));
+      const A = rows.map(x => x.v);
+      const x0 = [...Array(n)].map(() => t.int(-2, 2)), b = level === 0 ? A.map(() => 0) : mulMV(A, x0);
+      return keypad({
+        data: { A, b }, prompt: level === 0 ? `The solutions of this system form a subspace of <i>K</i><sub>${n}</sub>. Find its dimension.${homog(A)}` : `This system is compatible, and its solutions form a linear manifold in <i>K</i><sub>${n}</sub>. Find its dimension.${sys(A, b)}`,
+        fields: ['dim'], answer: [n - r],
+        hint: `Find the rank <i>r</i> of <i>A</i>. The dimension is the number of free unknowns, ${n} − <i>r</i>.`,
+        diagnose: ans => `The rank is ${r}, so ${n} − ${r} = ${n - r} unknowns are free${ans[0] === r ? ': the rank counts the basic unknowns, not the free ones' : ''}.`,
+        walk: () => [
+          { html: level === 0 ? `The solutions of a homogeneous system form a subspace of dimension <i>n</i> − <i>r</i>: one for each free unknown.` : `The solutions are ${bv('x')}<sub>0</sub> + <i>L</i>, where <i>L</i> holds the solutions with 0 on the right. Its dimension is that of <i>L</i>: <i>n</i> − <i>r</i>.` },
+          { html: rankSaid(rows, r) },
+          { html: `So ${n} − ${r} = ${n - r} unknowns are free, and the dimension is ${n - r}.` }
+        ]
+      });
+    }
+  });
+
+  kind({
+    id: 'fundamental', sec: '3.5', type: 'gen', name: 'A fundamental system', levels: 3,
+    make(level, seed) {
+      const t = tools(seed), { A, ys, basis, deps } = freeSystem(t, 4, level === 0 ? 2 : t.pick([2, 3]), true), [y1, y2] = ys;
+      const yv = j => `${bv('y')}<sub>${j + 1}</sub>`, P0 = basis.map(i => A[i].slice(0, 2));
+      const hom = j => ({ P: P0, r: basis.map(i => -A[i][2 + j]) });
+      const dropped = deps.length ? ' ' + dropLine(deps, basis) : '';
+      const rule = `${X(0)}, ${X(1)} are basic: their minor in equations ${setText(basis)} is ${neg(det(P0))}.${dropped} A fundamental system sets one free unknown to 1 and the other to 0.`;
+      if (level === 2) { // which pairs are fundamental systems
+        for (;;) {
+          const c = t.nz(-2, 2), e = t.pick([2, -1, -2, 3]), bump = [0, 0, 0, 0];
+          bump[t.int(0, 1)] = t.nz(-2, 2);
+          const pool = t.shuffle([
+            { vs: [y1, y2], ok: true, why: 'both solve it, and they are independent' },
+            { vs: [addV(y1, y2.map(v => c * v)), y2], ok: true, why: 'both solve it (sums and multiples of solutions do), and they are independent' },
+            { vs: [y1, y1.map(v => e * v)], ok: false, why: `the second is ${neg(e)} times the first: dependent, so they span only a line` },
+            { vs: [addV(y1, bump), y2], ok: false, why: '' },
+            { vs: [addV(y1, y2)], ok: false, why: 'one vector spans only a line, and the solutions form a plane' }
+          ]).slice(0, 4);
+          if (!pool.some(x => x.ok) || pool.every(x => x.ok)) continue;
+          for (const x of pool) if (!x.ok && !x.why) { const k = A.findIndex(r => dot(r, x.vs[0]) !== 0); x.why = `${vecH(x.vs[0])} gives ${neg(dot(A[k], x.vs[0]))} in equation ${k + 1}, not 0: it isn’t a solution`; }
+          if (pool.some(x => x.vs.flat().some(v => Math.abs(v) > 12))) continue;
+          const opt = x => x.vs.map(vecH).join(', ');
+          return choice({
+            prompt: `The solutions of this system form a plane. Which of these are fundamental systems of solutions? Pick every one.${homog(A)}`, multi: true, fixed: true,
+            options: pool.map(opt), correct: pool.map((x, i) => (x.ok ? i : -1)).filter(i => i >= 0), data: { A, sets: pool },
+            diagnose: p => { const x = pool.find((y, i) => y.ok !== p.includes(i)); return x ? `${opt(x)}: ${x.why}.` : ''; },
+            hint: 'A fundamental system is a basis of the solutions: 2 vectors here, each a solution, not multiples of each other.',
+            walk: () => [{ html: `The rank is 2 in 4 unknowns, so the solutions form a plane. A fundamental system is a basis of it: 2 independent solutions.` }]
+              .concat(pool.map(x => ({ html: `<b>${opt(x)}</b>: ${x.why}, so ${x.ok ? 'yes' : 'no'}.` })))
+          }, seed);
+        }
+      }
+      const shape = level === 0 ? '' : `<div class="sys"><div>${yv(0)} = (<i>a</i><sub>1</sub>, <i>b</i><sub>1</sub>, 1, 0)</div><div>${yv(1)} = (<i>a</i><sub>2</sub>, <i>b</i><sub>2</sub>, 0, 1)</div></div>`;
+      const steps = (level === 0 ? [0] : [0, 1]).map(j => ({ html: `${X(2)} = ${1 - j}, ${X(3)} = ${j}:${sys(hom(j).P, hom(j).r)}${cramer2(hom(j).P, hom(j).r).html} So ${yv(j)} = ${vecH(ys[j])}.` }));
+      return keypad({
+        data: { A, ys }, prompt: level === 0 ? `Find the solution of this system with ${X(2)} = 1 and ${X(3)} = 0.${homog(A)}` : `Find the fundamental system of solutions of this system, with ${X(2)}, ${X(3)} the free unknowns:${homog(A)}in this form:${shape}`,
+        fields: level === 0 ? ['x1', 'x2'] : ['a1', 'b1', 'a2', 'b2'], answer: level === 0 ? y1.slice(0, 2) : [y1[0], y1[1], y2[0], y2[1]],
+        answerHTML: level === 0 ? vecH(y1) : `${yv(0)} = ${vecH(y1)}, ${yv(1)} = ${vecH(y2)}`,
+        hint: `Put the free unknowns in, move them to the right, and solve two equations for ${X(0)}, ${X(1)}.`,
+        diagnose: ans => { const ws = level === 0 ? [[ans[0], ans[1], 1, 0]] : [[ans[0], ans[1], 1, 0], [ans[2], ans[3], 0, 1]]; const w = ws.find(v => mulMV(A, v).some(x => x !== 0)); if (!w) return ''; const k = A.findIndex(r => dot(r, w) !== 0); return `${vecH(w)} gives ${neg(dot(A[k], w))} in equation ${k + 1}, not 0.`; },
+        walk: () => [{ html: rule }].concat(steps, level ? [{ html: `Every solution is ${X(2)}${yv(0)} + ${X(3)}${yv(1)}: the solutions form a plane with basis ${yv(0)}, ${yv(1)}.` }] : [])
+      });
+    }
+  });
+
+  concept({
+    id: 'c35-dim', sec: '3.5', name: 'What the solutions form',
+    prompt: 'A homogeneous system in 5 unknowns has rank 3. What do its solutions form?',
+    options: ['A subspace of dimension 2', 'A subspace of dimension 3', 'A linear manifold that misses 0', 'Only the zero vector'],
+    correct: 0, explain: 'The 3 basic unknowns follow from the 5 − 3 = 2 free ones, so the solutions form a subspace of dimension 2.'
+  });
+  concept({
+    id: 'c35-manifold', sec: '3.5', name: 'Not a subspace',
+    prompt: `Do the solutions of ${X(0)} + ${X(1)} = 1 form a subspace of <i>K</i><sub>2</sub>?`,
+    options: ['No: 0 isn’t a solution. They form a line that misses 0, a linear manifold', 'Yes: a line', 'Yes: the whole plane', 'No: there are no solutions'],
+    correct: 0, explain: `A subspace holds 0, but 0 + 0 ≠ 1. The solutions are (1, 0) + <i>t</i>(−1, 1): a line through (1, 0), parallel to the solutions of ${X(0)} + ${X(1)} = 0.`
+  });
+  concept({
+    id: 'c35-count', sec: '3.5', name: 'Counting a fundamental system',
+    prompt: 'A fundamental system of a homogeneous system in 6 unknowns holds 2 vectors. What is the rank?',
+    options: ['4', '2', '6', '3'],
+    correct: 0, explain: 'A fundamental system has <i>n</i> − <i>r</i> vectors: 6 − <i>r</i> = 2, so <i>r</i> = 4.'
+  });
+  const yj = j => `${bv('y')}<sub>${j}</sub>`, nr = '<i>n</i> − <i>r</i>';
+  proofLine({
+    id: 'p35-basis', sec: '3.5', name: 'A fundamental system is a basis',
+    prompt: `This proof that a homogeneous system of rank <i>r</i> in <i>n</i> unknowns has solutions of dimension ${nr} has one wrong line. Tap it.`,
+    lines: [
+      [`${yj(1)}, …, ${yj('<i>n</i>−<i>r</i>')} solve the system, ${yj('<i>j</i>')} with free unknown <i>j</i> at 1 and the others at 0`, 'choose the free unknowns, and the basic ones follow'],
+      ['They are independent', 'in the free places each has its 1 where the others have 0'],
+      [`For a solution ${bv('x')} with free values <i>c</i><sub>1</sub>, …, <i>c</i><sub><i>n</i>−<i>r</i></sub>, ${bv('z')} = ${bv('x')} − <i>c</i><sub>1</sub>${yj(1)} − ⋯ solves the system`, 'the solutions form a subspace'],
+      [`Every free unknown of ${bv('z')} is 0`, 'the <i>c</i>’s were taken off exactly'],
+      [`${bv('z')} = ${ZV}`, 'every solution of a homogeneous system is 0'],
+      [`${bv('x')} = <i>c</i><sub>1</sub>${yj(1)} + ⋯, so the ${bv('y')}’s are a basis of ${nr} vectors`, 'they are independent, and every solution is a combination of them']
+    ], wrong: 4, hint: 'Which line claims more than a homogeneous system gives?',
+    explain: `A homogeneous system can have other solutions: that is the point. ${bv('z')} = ${ZV} because its free unknowns are 0, and then the basic ones solve a system with <i>D</i> ≠ 0 and 0 on the right.`
+  });
+  kind({
+    id: 'b35-lambda', sec: '3.5', type: 'boss', name: 'A line or a space?', levels: 1,
+    make(level, seed) {
+      const t = tools(seed), a = t.pick([1, 2, -1]), L = 'λ', rows = [0, 1, 2, 3].map(i => [0, 1, 2, 3].map(j => (i === j ? L : a)));
+      const at = v => rows.map(r => r.map(x => (x === L ? v : x))), D = v => (v - a) ** 3 * (v + 3 * a), pairs = [[a, 3], [-3 * a, 1]];
+      const fac = r => `(${L} ${r < 0 ? '+' : '−'} ${Math.abs(r)})`;
+      return keypad({
+        data: { a, pairs }, prompt: `For two values of ${L} this system has solutions other than all zeros. Find them, λ<sub>1</sub> and λ<sub>2</sub>, with the dimensions <i>d</i><sub>1</sub> and <i>d</i><sub>2</sub> of their solutions.<div class="sys">${rows.map(r => `<div>${linH(r)} = 0</div>`).join('')}</div>`,
+        fields: ['l1', 'd1', 'l2', 'd2'], answer: [a, 3, -3 * a, 1], answerHTML: `${L} = ${neg(a)}, dimension 3; ${L} = ${neg(-3 * a)}, dimension 1`,
+        test: ans => {
+          const got = [[ans[0], ans[1]], [ans[2], ans[3]]];
+          for (const [v, d] of got) {
+            const p = pairs.find(q => q[0] === v);
+            if (!p) return { ok: false, why: `With ${L} = ${neg(v)}, <i>D</i> = ${neg(D(v))}, not 0: only all zeros solves it.` };
+            if (d !== p[1]) return { ok: false, why: `At ${L} = ${neg(v)} the rank is ${4 - p[1]}, so the dimension is 4 − ${4 - p[1]} = ${p[1]}.` };
+          }
+          return got[0][0] === got[1][0] ? { ok: false, why: 'That is one of the values. There is a second.' } : { ok: true, why: '' };
+        },
+        hint: `Other solutions need <i>D</i> = 0: add every row of <i>D</i> to row 1 to factor it. Then the dimension is 4 − rank.`,
+        walk: () => [
+          { html: `Other solutions exist when <i>D</i> = 0, and then they have dimension 4 − rank. Add rows 2, 3, 4 to row 1: every entry is ${L} + ${neg(3 * a)}. Take it out and subtract:${show(`<i>D</i> = ${fac(-3 * a)}${fac(a)}³`)}` },
+          { html: `${L} = ${neg(a)}: every row is ${neg(a)}·(1, 1, 1, 1), so the rank is 1 and the dimension 4 − 1 = 3.` },
+          { html: `${L} = ${neg(-3 * a)}: the minor in rows 1–3 and columns 1–3 is ${neg(det(subM(at(-3 * a), [0, 1, 2], [0, 1, 2])))}, not 0, and <i>D</i> = 0, so the rank is 3 and the dimension 4 − 3 = 1.` }
+        ]
+      });
+    }
+  });
+
+  // =====================================================================
+  // §3.6 Methods for calculating the rank of a matrix
+  // =====================================================================
+  // Row Moves that bring M to echelon form using only ±1 leading entries: { moves, M }, or null if some leading entry isn't ±1.
+  function echelonMoves(M) {
+    let cur = M.map(r => r.slice()), row = 0; const moves = [];
+    for (let c = 0; c < cur[0].length && row < cur.length; c++) {
+      const p = cur.findIndex((r, i) => i >= row && Math.abs(r[c]) === 1);
+      if (p < 0) { if (cur.some((r, i) => i >= row && r[c] !== 0)) return null; continue; }
+      if (p !== row) { const mv = { type: 'swap', i: row, j: p }; moves.push(mv); cur = S.rowMove(cur, mv).M; }
+      for (let i = row + 1; i < cur.length; i++) if (cur[i][c]) { const mv = { type: 'add', from: row, to: i, k: -cur[i][c] * cur[row][c] }; if (Math.abs(mv.k) > 9) return null; moves.push(mv); cur = S.rowMove(cur, mv).M; }
+      row++;
+    }
+    return { moves, M: cur };
+  }
+  // An m × n matrix of rank r that clears to echelon form in whole-number Moves.
+  function reducible(t, m, n, r, swap, least = r) {
+    for (;;) {
+      const piv = [0].concat(t.shuffle([...Array(n - 1)].map((_, i) => i + 1)).slice(0, r - 1).sort((p, q) => p - q));
+      const E = [...Array(m)].map((_, i) => [...Array(n)].map((_, c) => (i >= r || c < piv[i] ? 0 : c === piv[i] ? t.pick([1, -1]) : t.int(-3, 3))));
+      const Lm = [...Array(m)].map((_, i) => [...Array(m)].map((_, j) => (i === j ? 1 : j < i ? t.int(-2, 2) : 0)));
+      let M = Lm.map(row => E[0].map((_, c) => row.reduce((s, v, k) => s + v * E[k][c], 0)));
+      if (swap) { const s = t.int(1, m - 1); [M[0], M[s]] = [M[s], M[0]]; }
+      const red = echelonMoves(M);
+      if (!red || M.flat().some(v => Math.abs(v) > 12) || M.some(x => x.every(v => v === 0)) || columns(M).some(c => c.every(v => v === 0))) continue;
+      if (red.moves.length < least || red.M.filter(x => x.some(v => v)).length !== r) continue;
+      return { M, red };
+    }
+  }
+  const isEchelon = M => { let last = -1, zero = false; for (const r of M) { const c = r.findIndex(v => v !== 0); if (c < 0) { zero = true; continue; } if (zero || c <= last) return false; last = c; } return true; };
+  function rankByMoves(M, red, r, boss) {
+    return {
+      prompt: `${boss ? `Find the rank of this ${M.length} × ${M[0].length} matrix.` : 'Find the rank of this matrix.'} Use Moves to clear the entries below each leading entry, then count the rows that aren’t all zeros.`,
+      input: { type: 'rows', M, goal: 'rank', fields: ['r'] }, data: { M },
+      hint: 'Use a leading entry of 1 or −1 to clear the entries below it, then go to the next column. Moves never change the rank.',
+      check(ans) {
+        const ok = ans.vals[0] === r;
+        if (ok) return { ok, why: '' };
+        return { ok, why: isEchelon(ans.M) ? 'Your board is in echelon form. Count its rows that aren’t all zeros: the Moves kept the rank.' : 'Keep going: clear below each leading entry, then count the rows that aren’t all zeros.' };
+      },
+      answerHTML: `rank = ${r}`, solution: { moves: red.moves, vals: [r] },
+      walk: () => {
+        let cur = M; const out = [{ html: `Moves never change the rank, and in echelon form the rank is the number of rows that aren’t all zeros.<div class="pair">${mini(M)}</div>` }];
+        // One step per leading entry: a swap, or the Moves that clear below one row.
+        const groups = [];
+        red.moves.forEach(mv => { const from = mv.type === 'swap' ? -1 : mv.from, g = groups[groups.length - 1]; if (!g || from < 0 || g.from !== from) groups.push({ from, mvs: [] }); groups[groups.length - 1].mvs.push(mv); });
+        for (const g of groups) { g.mvs.forEach(mv => { cur = S.rowMove(cur, mv).M; }); out.push({ html: `${g.mvs.map(mvText).join(', ')}:<div class="pair">${mini(cur)}</div>` }); }
+        out.push({ html: `Echelon form, with ${plural(r, 'row')} that ${r === 1 ? 'isn’t' : 'aren’t'} all zeros: the rank is ${r}.` });
+        return out;
+      }
+    };
+  }
+  kind({
+    id: 'echelon-rank', sec: '3.6', type: 'gen', name: 'Rank by elimination', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      if (level === 2) { // which changes keep the rank
+        for (;;) {
+          const { rows } = rankRows(t, 4, 3, 2, -3, 3), M = rows.map(x => x.v), r0 = S.rank(M);
+          const [i, j] = t.shuffle([0, 1, 2]), c = t.pick([2, 3, -1, -2]), [p, q] = t.shuffle([0, 1, 2, 3]);
+          const keep = t.shuffle([
+            { text: `Swap rows ${i + 1} and ${j + 1}`, N: S.rowMove(M, { type: 'swap', i, j }).M, why: 'a swap is elementary' },
+            { text: `Multiply row ${i + 1} by ${neg(c)}`, N: M.map((x, k) => (k === i ? x.map(v => v * c) : x)), why: `${neg(c)} isn’t 0, so this is elementary` },
+            { text: `Add ${lineCombo([[c, i]], 'row')} to row ${j + 1}`, N: S.rowMove(M, { type: 'add', from: i, to: j, k: c }).M, why: 'adding a multiple of another row is elementary' },
+            { text: `Swap columns ${p + 1} and ${q + 1}`, N: M.map(x => { const y = x.slice(); [y[p], y[q]] = [y[q], y[p]]; return y; }), why: 'a swap of columns is elementary' },
+            { text: `Add ${lineCombo([[c, p]], 'column')} to column ${q + 1}`, N: M.map(x => x.map((v, k) => (k === q ? v + c * x[p] : v))), why: 'adding a multiple of another column is elementary' }
+          ]).slice(0, 2);
+          const change = t.shuffle([
+            { text: `Multiply row ${i + 1} by 0`, N: M.map((x, k) => (k === i ? x.map(() => 0) : x)) },
+            { text: `Add 1 to every entry of row ${i + 1}`, N: M.map((x, k) => (k === i ? x.map(v => v + 1) : x)) },
+            { text: `Copy row ${i + 1} over row ${j + 1}`, N: M.map((x, k) => (k === j ? M[i].slice() : x)) },
+            { text: `Add 1 to the entry in row ${i + 1}, column ${p + 1}`, N: M.map((x, k) => (k === i ? x.map((v, l) => (l === p ? v + 1 : v)) : x)) }
+          ]).filter(o => S.rank(o.N) !== r0).slice(0, 2);
+          if (change.length < 2) continue;
+          change.forEach(o => { o.why = `it isn’t elementary, and here the rank becomes ${S.rank(o.N)}`; });
+          const opts = t.shuffle(keep.map(o => Object.assign(o, { ok: true })).concat(change.map(o => Object.assign(o, { ok: false }))));
+          return choice({
+            prompt: `This matrix has rank ${r0}. Which of these changes keep its rank? Pick every one.<div class="pair">${mini(M)}</div>`, multi: true, fixed: true,
+            options: opts.map(o => o.text), correct: opts.map((o, k) => (o.ok ? k : -1)).filter(k => k >= 0), data: { M, opts },
+            diagnose: pk => { const o = opts.find((x, k) => x.ok !== pk.includes(k)); return o ? `${o.text}: ${o.why}.` : ''; },
+            hint: 'Elementary operations keep the rank: swap, multiply by a number that isn’t 0, add a multiple of another row, and the same on columns.',
+            walk: () => [{ html: 'Elementary operations keep the rank: swapping two rows, multiplying one by a number that isn’t 0, adding a multiple of one to another, and the same three on columns. Other changes may not.' }]
+              .concat(opts.map(o => ({ html: `<b>${o.text}</b>: ${o.ok ? `${o.why}, so the rank stays ${r0}` : o.why}.` })))
+          }, seed);
+        }
+      }
+      const m = level === 0 ? 3 : 4, n = level === 0 ? 4 : 5, r = level === 0 ? t.pick([2, 3]) : t.pick([2, 3, 3]);
+      const { M, red } = reducible(t, m, n, r, t.r() < 0.3);
+      return rankByMoves(M, red, r);
+    }
+  });
+
+  const choose = (n, k) => (k < 0 || k > n ? 0 : k === 0 ? 1 : (choose(n - 1, k - 1) * n) / k);
+  kind({
+    id: 'border', sec: '3.6', type: 'gen', name: 'Bordering minors', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      if (level === 2) { // counting: the bordering minors against all minors of the next order
+        const m = t.pick([3, 4, 5]), n = t.pick([4, 5, 6]), r = t.int(1, Math.min(2, m - 1)), b1 = (m - r) * (n - r), b2 = choose(m, r + 1) * choose(n, r + 1);
+        return keypad({
+          data: { m, n, r }, prompt: `A ${m} × ${n} matrix has a minor of order ${r} that isn’t 0. How many minors of order ${r + 1} border it (<i>n</i><sub>1</sub>), and how many minors of order ${r + 1} does the matrix have in all (<i>n</i><sub>2</sub>)?`,
+          fields: ['n1', 'n2'], answer: [b1, b2],
+          hint: `A bordering minor adds one row and one column that the minor doesn’t use. Any minor of order ${r + 1} picks ${r + 1} of the ${m} rows and ${r + 1} of the ${n} columns.`,
+          diagnose: ans => ans[0] !== b1 ? `There are ${m} − ${r} = ${m - r} rows and ${n} − ${r} = ${n - r} columns to add, one of each: ${m - r}·${n - r} = ${b1}.` : `${r + 1} of ${m} rows can be picked in ${choose(m, r + 1)} ways, and ${r + 1} of ${n} columns in ${choose(n, r + 1)}: ${choose(m, r + 1)}·${choose(n, r + 1)} = ${b2}.`,
+          walk: () => [
+            { html: `A bordering minor keeps the minor’s ${r} rows and ${r} columns and adds one more of each. Any minor of order ${r + 1} picks ${r + 1} rows and ${r + 1} columns.` },
+            { html: `Bordering: ${m - r} rows to add, times ${n - r} columns: ${b1}. All: ${choose(m, r + 1)} ways to pick the rows, times ${choose(n, r + 1)} for the columns: ${b2}.` },
+            { html: `So bordering checks ${b1} minors instead of ${b2}. If all ${b1} are 0, the rank is ${r}.` }
+          ]
+        });
+      }
+      for (;;) {
+        const n = level === 0 ? 4 : 5, top = [nzRow(t, n, -3, 3), nzRow(t, n, -3, 3)], d = det(subM(top, [0, 1], [0, 1]));
+        if (d === 0) continue;
+        const low = t.r() < (level === 0 ? 0.15 : 0.5), third = low ? lcV([t.nz(-2, 2), t.nz(-2, 2)], top) : [...Array(n)].map(() => t.int(-3, 3));
+        const M = [top[0], top[1], third], r = S.rank(M);
+        if (low !== (r === 2) || M.flat().some(v => Math.abs(v) > 12) || third.every(v => v === 0)) continue;
+        const bs = [...Array(n - 2)].map((_, j) => det(subM(M, [0, 1, 2], [0, 1, j + 2])));
+        if (level === 1 && r === 3 && bs[0] !== 0 && t.r() < 0.5) continue; // often the first border is 0, so all must be checked
+        const given = `The minor in rows 1, 2 and columns 1, 2 is ${neg(d)}, not 0.`;
+        const bwalk = bs.map((v, j) => `adding row 3 and column ${j + 3}: ${neg(v)}`).join('; ');
+        const verdict = r === 2 ? 'Every bordering minor is 0, so the rank is 2.' : `A bordering minor isn’t 0, so the rank is 3, as large as 3 rows allow.`;
+        if (level === 0) return keypad({
+          data: { M, bs }, prompt: `${given} Find its two bordering minors of order 3: <i>D</i><sub>1</sub> adds row 3 and column 3, <i>D</i><sub>2</sub> adds row 3 and column 4.<div class="pair">${mini(M)}</div>`,
+          fields: ['D1', 'D2'], answer: bs,
+          hint: 'Each is a 3 × 3 determinant: columns 1, 2 and one more, all three rows.',
+          diagnose: ans => { const j = ans.findIndex((v, k) => v !== bs[k]); return `<i>D</i><sub>${j + 1}</sub> is the determinant of columns 1, 2, ${j + 3}: ${neg(bs[j])}.`; },
+          walk: () => [
+            { html: `A bordering minor adds one row and one column to the minor. Here the only row left is row 3, and the columns left are 3 and 4.` },
+            { html: `<i>D</i><sub>1</sub>, columns 1, 2, 3:<div class="pair">${mini(subM(M, [0, 1, 2], [0, 1, 2]))}<span>= ${neg(bs[0])}</span></div><i>D</i><sub>2</sub>, columns 1, 2, 4:<div class="pair">${mini(subM(M, [0, 1, 2], [0, 1, 3]))}<span>= ${neg(bs[1])}</span></div>` },
+            { html: verdict }
+          ]
+        });
+        return keypad({
+          data: { M, bs }, prompt: `${given} Find the rank by checking only the minors that border it.<div class="pair">${mini(M)}</div>`,
+          fields: ['r'], answer: [r],
+          hint: 'The bordering minors use rows 1, 2, 3, columns 1, 2 and one more column. If all of them are 0, the rank is 2.',
+          diagnose: () => `The bordering minors are ${bs.map(neg).join(', ')}. ${verdict}`,
+          walk: () => [
+            { html: 'If every minor bordering a nonzero minor of order 2 is 0, the rank is 2. Here they add row 3 and one of columns 3, 4, 5.' },
+            { html: `The bordering minors: ${bwalk}.` },
+            { html: verdict }
+          ]
+        });
+      }
+    }
+  });
+
+  concept({
+    id: 'c36-zero', sec: '3.6', name: 'Times 0',
+    prompt: 'Is multiplying a row by 0 an elementary operation?',
+    options: ['No: the number must not be 0, or the step can’t be undone and the rank can drop', 'Yes: any number will do', 'Yes, but only for the last row', 'Only in a square matrix'],
+    correct: 0, explain: 'A row times 0 is lost for good, and with it maybe an independent row: the rank can fall. Multiplying by <i>c</i> ≠ 0 is undone by multiplying by 1/<i>c</i>.'
+  });
+  concept({
+    id: 'c36-cols', sec: '3.6', name: 'Columns too',
+    prompt: 'Do elementary operations on columns keep the rank too?',
+    options: ['Yes: they are row operations on the transpose, which has the same rank', 'No: only row operations do', 'Only swaps do', 'Only in a square matrix'],
+    correct: 0, explain: 'Transposing keeps the rank, and turns column operations into row operations, which keep it.'
+  });
+  concept({
+    id: 'c36-echelon', sec: '3.6', name: 'Reading the echelon form',
+    prompt: 'An echelon form of a 4 × 6 matrix has 3 rows that aren’t all zeros. What is the rank?',
+    options: ['3', '4', '6', 'It can’t be told without the entries'],
+    correct: 0, explain: 'The 3 leading entries make a triangular minor of order 3 with nothing 0 on its diagonal, and with a zero row every minor of order 4 is 0. The Moves kept the rank, so it is 3.'
+  });
+  const rowI = '<i>i</i>', rowJ = '<i>j</i>';
+  proofNext({
+    id: 'p36-keep', sec: '3.6', name: 'Adding a row keeps the rank',
+    prompt: `Claim: adding <i>c</i> times row ${rowJ} to row ${rowI} keeps the rank. So far:${sofar([
+      [`Row ${rowI} becomes row ${rowI} + <i>c</i>·row ${rowJ}, and every other row stays`, 'the operation'],
+      ['Every new row is a combination of the old rows', 'line 1'],
+      ['Every old row is a combination of the new rows', `row ${rowI} = (row ${rowI} + <i>c</i>·row ${rowJ}) − <i>c</i>·row ${rowJ}`]])}Which line comes next?`,
+    options: [
+      ['The old rows and the new rows span the same subspace', 'each span holds the other'],
+      ['The new rows are independent', 'line 2'],
+      ['The rows are unchanged', 'only row <i>i</i> moved']
+    ], correct: 0, hint: 'Lines 2 and 3 go both ways. What do they say about the spans?',
+    explain: 'Each set of rows is made of combinations of the other, so they span the same subspace. Its dimension is the rank, so the rank is unchanged.'
+  });
+  kind({
+    id: 'b36-reduce', sec: '3.6', type: 'boss', name: 'A big elimination', levels: 1,
+    make(level, seed) {
+      const t = tools(seed), r = t.pick([3, 4]), { M, red } = reducible(t, 5, 5, r, true, 7);
+      return rankByMoves(M, red, r, true);
+    }
+  });
+
+  // =====================================================================
   // Lessons and their worked examples
   // =====================================================================
   const LESSONS = [
@@ -4506,9 +5068,42 @@
         ['rank <i>A</i>', '1: the left sides are the same'],
         ['rank <i>B</i>', '2: the minor in columns 2, 3 of <i>B</i> is 1·3 − 1·1 = 2']])}${rule('One more column raises the rank by at most 1, so rank <i>B</i> is rank <i>A</i> or rank <i>A</i> + 1.')}` }
     ] },
-    { sec: '3.4', title: 'The general solution of a linear system', pages: '63–65', later: true, cards: [] },
-    { sec: '3.5', title: 'Geometric properties of the solution space', pages: '65–67', later: true, cards: [] },
-    { sec: '3.6', title: 'Methods for calculating the rank of a matrix', pages: '67–71', later: true, cards: [] }
+    { sec: '3.4', title: 'The general solution of a linear system', pages: '63–65', cards: [
+      { title: 'Basic and free unknowns', html: `The unknowns of a basis minor are <b>basic</b>. The others are <b>free</b>.${sys([[1, 1, 1], [1, -1, 3]], [3, 1])}${cases([
+        ['Basic', `${X(0)}, ${X(1)}: their minor is 1·(−1) − 1·1 = −2`],
+        ['Free', X(2)]])}` },
+      { title: 'Solve for the basic ones', html: `Move the free unknowns to the right, and solve:<div class="sys"><div>${X(0)} + ${X(1)} = 3 − ${X(2)}</div><div>${X(0)} − ${X(1)} = 1 − 3${X(2)}</div></div>${show(`${X(0)} = 2 − 2${X(2)}, &nbsp; ${X(1)} = 1 + ${X(2)}`)}${rule('In a compatible system, equations outside the basis minor follow from the others: drop them.')}` },
+      { title: 'The general solution', html: `Each value of the free unknown gives one solution, and every solution comes this way:${show(`(${X(0)}, ${X(1)}, ${X(2)}) = (2, 1, 0) + ${X(2)}·(−2, 1, 1)`)}This is the <b>general solution</b>.` },
+      { title: 'One plus the homogeneous', html: `${rule('Every solution = one solution + a solution of the homogeneous system.')}${cases([
+        ['(2, 1, 0)', 'one solution'],
+        [`${X(2)}·(−2, 1, 1)`, 'every solution with 0 on the right']])}Two solutions differ by a solution with 0 on the right.` }
+    ] },
+    { sec: '3.5', title: 'Geometric properties of the solution space', pages: '65–67', cards: [
+      { title: 'A subspace of solutions', html: `The solutions of a homogeneous system form a subspace of <i>K<sub>n</sub></i>:${cases([
+        ['Sums', 'each left side gives 0 + 0 = 0'],
+        ['Multiples', 'each left side gives α·0 = 0']])}` },
+      { title: 'Its dimension', html: `${rule('Rank <i>r</i> in <i>n</i> unknowns: the solutions have dimension <i>n</i> − <i>r</i>, one for each free unknown.')}${sys([[1, 1, 1, 1], [1, -1, 1, -1]], [0, 0])}${cases([
+        ['Rank', `2: the minor in ${X(0)}, ${X(1)} is −2`],
+        ['Dimension', '4 − 2 = 2: a plane']])}` },
+      { title: 'A fundamental system', html: `In the last card’s system, set one free unknown to 1 and the others to 0. The <i>n</i> − <i>r</i> solutions are a basis, a <b>fundamental system</b>:${cases([
+        [`${X(2)} = 1, ${X(3)} = 0`, `${bv('y')}<sub>1</sub> = (−1, 0, 1, 0)`],
+        [`${X(2)} = 0, ${X(3)} = 1`, `${bv('y')}<sub>2</sub> = (0, −1, 0, 1)`]])}${show(`every solution = ${X(2)}${bv('y')}<sub>1</sub> + ${X(3)}${bv('y')}<sub>2</sub>`)}` },
+      { title: 'With constants', html: `${rule(`A compatible system’s solutions are ${bv('x')}<sub>0</sub> + <i>L</i>: a linear manifold of dimension <i>n</i> − <i>r</i>.`)}${cases([
+        [`${bv('x')}<sub>0</sub>`, 'one solution'],
+        ['<i>L</i>', 'the solutions with 0 on the right']])}Unless every constant is 0, it misses 0.` }
+    ] },
+    { sec: '3.6', title: 'Methods for calculating the rank of a matrix', pages: '67–71', cards: [
+      { title: 'Elementary operations', html: `Three operations on rows are <b>elementary</b>:${cases([
+        ['Swap', 'two rows'],
+        ['Scale', 'a row, by a number that isn’t 0'],
+        ['Add', 'a multiple of one row to another']])}The same three on columns are elementary too.` },
+      { title: 'They keep the rank', html: `${rule('Elementary operations never change the rank.')}${cases([
+        ['Rows', 'the new rows are combinations of the old, and the old of the new: the same span'],
+        ['Columns', 'row operations on the transpose']])}` },
+      { title: 'Echelon form', html: `Clear the entries below each leading entry. The rank is the number of rows that aren’t all zeros:<div class="pair">${mini([[1, 2, 1, 0], [2, 4, 3, 1], [3, 6, 4, 1]])}<span>→</span>${mini([[1, 2, 1, 0], [0, 0, 1, 1], [0, 0, 0, 0]])}</div>${rule('R2 − 2·R1, R3 − 3·R1, then R3 − R2: rank 2.')}` },
+      { title: 'Bordering minors', html: `A minor of order <i>r</i> isn’t 0? Check only the minors of order <i>r</i> + 1 that contain it, its <b>bordering</b> minors.${rule('If every bordering minor is 0, the rank is <i>r</i>.')}${cases([
+        ['3 × 4, a minor of order 2', '2 bordering minors, not all 4 of order 3']])}` }
+    ] }
 
   ];
 
@@ -5041,7 +5636,79 @@
         [`Every column of <i>B</i>, ${bv('b')} too, is a combination of the basis columns of <i>A</i>`, 'the columns of <i>A</i> are, and so is a combination of them'],
         ['Every minor of <i>B</i> of order <i>r</i> + 1 is 0', 'its columns are combinations of only <i>r</i> columns, so they are dependent'],
         ['rank <i>B</i> = <i>r</i> = rank <i>A</i>', 'the basis minor of <i>A</i> is a nonzero minor of <i>B</i> of order <i>r</i>']],
-        wrong: 1, explain: 'Adding the equations gives one equation, not this. The column equation holds because equation <i>i</i> is its entry <i>i</i>.' }] }
+        wrong: 1, explain: 'Adding the equations gives one equation, not this. The column equation holds because equation <i>i</i> is its entry <i>i</i>.' }] },
+    // ---------- §3.4 ----------
+    'c34-one': { more: [
+      { prompt: 'A compatible system in 3 unknowns has rank 2. How many solutions does it have?', options: ['Infinitely many: one for each value of the free unknown', 'Exactly one', 'Exactly two', 'None'], correct: 0,
+        explain: 'Rank 2 in 3 unknowns leaves 1 free unknown. Each of its values gives a different solution.' },
+      { prompt: 'A compatible system has more unknowns than equations. Can it have exactly one solution?', options: ['No: the rank is below the number of unknowns, so some unknown is free', 'Yes, if <i>D</i> ≠ 0', 'Yes, always', 'Only if it is homogeneous'], correct: 0,
+        explain: 'The rank is at most the number of equations, so it is less than the number of unknowns. That leaves a free unknown, and infinitely many solutions.' }
+    ] },
+    'c34-drop': { more: [
+      { prompt: 'A system has rank <i>A</i> = rank <i>B</i> = 2 and 4 equations. How many equations does solving it need?', options: ['2: those through a basis minor', 'All 4', '1', '3'], correct: 0,
+        explain: 'The two equations of a basis minor decide everything. The other two are combinations of them, constants included, since the ranks are equal.' },
+      { prompt: `${X(0)} + ${X(1)} = 2, &nbsp;2${X(0)} + 2${X(1)} = 5. Can the second equation be dropped?`, options: ['No: its constant isn’t 2·2, so the system is incompatible', 'Yes: its left side is twice the first', 'Yes: it has the same unknowns', 'Only if 5 were 0'], correct: 0,
+        explain: 'An equation can be dropped only when its constant follows the same combination as its left side. Here 2·2 = 4 ≠ 5: rank <i>B</i> = 2 > rank <i>A</i> = 1.' }
+    ] },
+    'c34-free': { more: [
+      { prompt: `In a system of rank 2 in ${X(0)}, ${X(1)}, ${X(2)}, ${X(3)}, the minor in ${X(0)}, ${X(2)} isn’t 0. Which unknowns can be free?`, options: [`${X(1)} and ${X(3)}`, `${X(0)} and ${X(2)}`, `Only ${X(3)}`, 'None'], correct: 0,
+        explain: `The unknowns of a nonzero minor of order 2 can be the basic ones: ${X(0)}, ${X(2)}. The other two are then free.` },
+      { prompt: 'Can different unknowns be free in the same system?', options: ['Yes: any basis minor gives its own basic unknowns', 'No: the free unknowns are always the last ones', 'No: the basis minor is unique', 'Only if the system is homogeneous'], correct: 0,
+        explain: 'A system can have several basis minors. Each picks its own basic unknowns, and the solutions are the same set, written another way.' }
+    ] },
+    'p34-general': { claim: `every solution ${bv('x')} of a system is ${bv('x')}<sub>0</sub> + ${bv('y')}, with ${bv('x')}<sub>0</sub> one solution and ${bv('y')} a solution of the homogeneous system`,
+      slip: [3, ['= <i>b<sub>i</sub></i> + <i>b<sub>i</sub></i> = 2<i>b<sub>i</sub></i>', `${bv('x')} and ${bv('x')}<sub>0</sub> both give <i>b<sub>i</sub></i>`], `A difference takes one <i>b<sub>i</sub></i> from the other: <i>b<sub>i</sub></i> − <i>b<sub>i</sub></i> = 0, which is why ${bv('y')} solves the homogeneous system.`] },
+    // ---------- §3.5 ----------
+    'c35-dim': { more: [
+      { prompt: 'A homogeneous system in 3 unknowns has rank 1. What do its solutions form?', options: ['A plane through 0', 'A line through 0', 'Only the point 0', 'All of <i>K</i><sub>3</sub>'], correct: 0,
+        explain: '3 − 1 = 2 unknowns are free, so the solutions form a subspace of dimension 2: a plane through 0.' },
+      { prompt: 'The solutions of a homogeneous system in 4 unknowns are all of <i>K</i><sub>4</sub>. What is the system?', options: ['Every coefficient is 0', 'It has 4 equations', 'Its <i>D</i> isn’t 0', 'It can’t be'], correct: 0,
+        explain: 'Dimension 4 − <i>r</i> = 4 means <i>r</i> = 0, and only the zero matrix has rank 0.' }
+    ] },
+    'c35-manifold': { more: [
+      { prompt: `${bv('x')}<sub>0</sub> solves a compatible system, whose homogeneous system has solutions <i>L</i> of dimension 2. What are all its solutions?`, options: [`${bv('x')}<sub>0</sub> + <i>L</i>: a plane, not always through 0`, '<i>L</i> itself', `Only ${bv('x')}<sub>0</sub>`, `${bv('x')}<sub>0</sub> and 0`], correct: 0,
+        explain: `Every solution is ${bv('x')}<sub>0</sub> plus a solution with 0 on the right, so the solutions are the linear manifold ${bv('x')}<sub>0</sub> + <i>L</i>, of dimension 2.` },
+      { prompt: 'When do the solutions of a compatible system form a subspace?', options: ['When every constant term is 0', 'Always', 'Never', 'When it has one solution'], correct: 0,
+        explain: 'A subspace holds 0, and 0 is a solution only when every constant is 0. Then the system is homogeneous.' }
+    ] },
+    'c35-count': { more: [
+      { prompt: 'A homogeneous system in 5 unknowns has rank 2. How many vectors are in a fundamental system?', options: ['3', '2', '5', '1'], correct: 0,
+        explain: 'One for each free unknown: 5 − 2 = 3.' },
+      { prompt: 'Is a fundamental system of solutions unique?', options: ['No: any basis of the solutions is one', 'Yes', 'Only for square systems', 'Only when it has one vector'], correct: 0,
+        explain: 'A fundamental system is a basis of the solution space, and a subspace of dimension 1 or more has many bases. Other free unknowns give another.' }
+    ] },
+    'p35-basis': { claim: `a homogeneous system of rank <i>r</i> in <i>n</i> unknowns has solutions of dimension ${nr}`,
+      fix: [`${bv('z')} = ${ZV}`, 'its free unknowns are 0, so its basic ones solve a system with <i>D</i> ≠ 0 and 0 on the right'],
+      alts: [[0, 1, 2, 3, 4, 5], [0, 2, 1, 3, 4, 5], [0, 2, 3, 1, 4, 5], [0, 2, 3, 4, 1, 5]] },
+    // ---------- §3.6 ----------
+    'c36-zero': { more: [
+      { prompt: 'Is adding 1 to every entry of a row an elementary operation?', options: ['No: it isn’t a swap, a scaling or adding a multiple of another row', 'Yes', 'Only in the first row', 'Only if the row has no zeros'], correct: 0,
+        explain: 'And it can change the rank. The rows (1, 2) and (2, 4) have rank 1. Add 1 to the first: (2, 3) and (2, 4), whose minor is 2·4 − 3·2 = 2, so rank 2.' },
+      { prompt: 'Is adding row 2 to itself an elementary operation?', options: ['It is the same as multiplying row 2 by 2, which is one', 'No, never', 'Yes, but it changes the rank', 'Only in a square matrix'], correct: 0,
+        explain: 'Row 2 + row 2 = 2·row 2, a scaling by 2 ≠ 0, which can be undone by scaling by 1/2.' }
+    ] },
+    'c36-cols': { more: [
+      { prompt: 'You swap two columns of a matrix. Can its rank change?', options: ['No: a swap of columns is elementary', 'Yes: the columns move', 'Only if the columns are equal', 'Only in a square matrix'], correct: 0,
+        explain: 'Every minor of the new matrix is a minor of the old with two columns swapped, so it is 0 exactly when the old one was.' },
+      { prompt: 'Can elementary operations turn a matrix of rank 2 into one of rank 3?', options: ['No: they never change the rank', 'Yes, with enough of them', 'Only column operations can', 'Only swaps can'], correct: 0,
+        explain: 'Each operation keeps the rank, so any number of them does too.' }
+    ] },
+    'c36-echelon': { more: [
+      { prompt: 'A 3 × 5 matrix in echelon form has leading entries in columns 1, 2 and 4. What is its rank?', options: ['3', '2', '5', '4'], correct: 0,
+        explain: 'Three leading entries, so three rows aren’t zero, and columns 1, 2, 4 give a triangular minor of order 3 that isn’t 0.' },
+      { prompt: 'Why is the rank of an echelon form easy to read?', options: ['The leading entries give a triangular minor that isn’t 0, and the zero rows add nothing', 'Every minor in it is 0', 'Its rows are all equal', 'Its rank is always the number of columns'], correct: 0,
+        explain: 'The rows with leading entries and their leading columns make a triangular minor whose diagonal has no 0. Any larger minor uses a zero row.' }
+    ] },
+    'p36-keep': { claim: 'adding <i>c</i> times row <i>j</i> to row <i>i</i> keeps the rank',
+      steps: [
+        ['Row <i>i</i> becomes row <i>i</i> + <i>c</i>·row <i>j</i>, and every other row stays', 'the operation'],
+        ['Every new row is a combination of the old rows', 'line 1'],
+        ['Every old row is a combination of the new rows', 'row <i>i</i> = (row <i>i</i> + <i>c</i>·row <i>j</i>) − <i>c</i>·row <i>j</i>'],
+        ['The old rows and the new rows span the same subspace', 'each span holds the other'],
+        ['The rank stays the same', 'the rank is the dimension of the span of the rows']],
+      alts: [[0, 1, 2, 3, 4], [0, 2, 1, 3, 4]],
+      slip: [3, ['The old rows and the new rows span the same subspace', 'every new row is a combination of the old'], 'One way round only puts the new span inside the old. The spans are equal because each holds the other: lines 2 and 3 together.'],
+      about: 'Each set of rows is made of combinations of the other, so both span the same subspace, whose dimension is the rank.' }
   });
 
   /* Unit and Chapter reviews on the path. A chapter is cut into units; each ends with a Unit review, which opens
@@ -5062,8 +5729,10 @@
     { id: 'R2.2', ch: 2, type: 'unit', unit: 2, name: 'Spaces inside spaces', after: '2.6', title: 'Unit review: §2.4–§2.6', covers: ['2.4', '2.5', '2.6'] },
     { id: 'R2.3', ch: 2, type: 'unit', unit: 3, name: 'Maps between spaces', after: '2.7', title: 'Unit review: §2.7', covers: ['2.7'] },
     { id: 'R3.1', ch: 3, type: 'unit', unit: 1, name: 'When a system has solutions', after: '3.3', title: 'Unit review: §3.1–§3.3', covers: ['3.1', '3.2', '3.3'] },
+    { id: 'R3.2', ch: 3, type: 'unit', unit: 2, name: 'All the solutions', after: '3.6', title: 'Unit review: §3.4–§3.6', covers: ['3.4', '3.5', '3.6'] },
     { id: 'R4', ch: 1, type: 'chapter', after: '1.9', needs: 'R9', title: 'Chapter review', covers: ['1.1', '1.2', '1.3', '1.4', '1.5', '1.6', '1.7', '1.8', '1.9'] },
-    { id: 'R2.C', ch: 2, type: 'chapter', after: '2.7', needs: 'R2.3', title: 'Chapter review', covers: ['2.1', '2.2', '2.3', '2.4', '2.5', '2.6', '2.7'] }
+    { id: 'R2.C', ch: 2, type: 'chapter', after: '2.7', needs: 'R2.3', title: 'Chapter review', covers: ['2.1', '2.2', '2.3', '2.4', '2.5', '2.6', '2.7'] },
+    { id: 'R3.C', ch: 3, type: 'chapter', after: '3.6', needs: 'R3.2', title: 'Chapter review', covers: ['3.1', '3.2', '3.3', '3.4', '3.5', '3.6'] }
   ];
 
   /* The book's chapters, in order, as the Book home lists them. A chapter opens when it has a Lesson that is not
