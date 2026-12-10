@@ -606,8 +606,10 @@
   function tagHTML() {
     const k = cur.kind, l = lessonOf(k.sec);
     const what = { gen: k.name, concept: 'Concept puzzle', proof: 'Proof puzzle', boss: k.name }[k.type];
-    // A Boss gets a badge of its own above the line, so it can't be missed.
-    return `${k.type === 'boss' ? '<span class="bossb">Boss puzzle</span>' : ''}${cur.f.mistakeId ? '<b>From your mistakes</b> · ' : ''}${what} · §${k.sec} ${l ? l.title : ''}`;
+    // A Boss gets a badge of its own above the line, so it can't be missed. It pops in on the puzzle's first
+    // draw only: every tap redraws the screen, and the badge would pop in again each time.
+    const pop = k.type === 'boss' && !cur.bossShown; if (pop) cur.bossShown = true;
+    return `${k.type === 'boss' ? `<span class="bossb${pop ? ' pop' : ''}">Boss puzzle</span>` : ''}${cur.f.mistakeId ? '<b>From your mistakes</b> · ' : ''}${what} · §${k.sec} ${l ? l.title : ''}`;
   }
   function widgetHTML() {
     const inp = cur.inst.input, a = cur.a;
