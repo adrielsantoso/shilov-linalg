@@ -1,5 +1,5 @@
 /* The desk's texture: a transformed grid, drawn on #fx behind the home page (other pages hide it, and it stops drawing). The plane's own grid stays put across the
-   page. In the empty lower-right corner, fading out before it reaches any text, the same grid after a matrix A acts
+   page. Under the home page's side panels, centred on them and fading out before it reaches them or any text, the same grid after a matrix A acts
    on it, in azure, with A's columns Ae₁ (coral) and Ae₂ (azure) drawn from the origin. A eases slowly through a gentle
    shear, a small rotation with a stretch, two general maps and back to the identity, holding each. Below 960px wide,
    where the page is one column with no empty corner, only the plain grid is drawn. It runs at 30 frames a second,
@@ -49,14 +49,23 @@
 
   function frame(t) {
     const [a, b, c, d] = matrix(t), clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
-    // The origin sits in the empty lower-right corner, and the moving grid fades out around it, so it never
-    // reaches the page's text: radius R on wide screens, the bottom strip on phones.
-    const u = phone ? 40 : 84;
-    const ox = Math.round(phone ? W * 0.72 : W - clamp(W * 0.2, 200, 300)) + 0.5, oy = Math.round(phone ? H - 90 : H - clamp(H * 0.24, 170, 240)) + 0.5;
-    const R = phone ? W * 0.45 : clamp(Math.min(W, H) * 0.34, 200, 320);
+    // The origin sits in the empty space under the home page's side panels, centred on their width, and the
+    // moving grid fades out around it before it reaches them: radius R. With no panels, the lower-right corner.
+    const u = phone ? 40 : 84, side = !phone && W >= 960 && shown() && document.querySelector('#app .side');
+    let ox, oy, R, room = true;
+    if (side) {
+      const b = side.getBoundingClientRect(), top = b.bottom + 16;
+      room = H - top >= 1.7 * u;   // too little room below the panels: leave the plain grid only
+      ox = Math.round(b.left + b.width / 2) + 0.5;
+      oy = Math.round(clamp((top + H) / 2 + 0.4 * u, top + 1.4 * u, H - 60)) + 0.5;
+      R = clamp(Math.min(oy - b.bottom + 70, b.width / 2 + 90), 150, 320);
+    } else {
+      ox = Math.round(phone ? W * 0.72 : W - clamp(W * 0.2, 200, 300)) + 0.5; oy = Math.round(phone ? H - 90 : H - clamp(H * 0.24, 170, 240)) + 0.5;
+      R = phone ? W * 0.45 : clamp(Math.min(W, H) * 0.34, 200, 320);
+    }
     cx.globalCompositeOperation = 'source-over';
     cx.clearRect(0, 0, W, H);
-    if (W < 960) { plain(ox, oy, u); return; }   // below 960px the page is one column with no empty corner
+    if (W < 960 || !room) { plain(ox, oy, u); return; }   // below 960px the page is one column with no empty space
     // The grid after A: lines k·Ae₁ + s·Ae₂ and k·Ae₂ + s·Ae₁. Screen y points down, so y is flipped.
     const e1 = [a * u, -c * u], e2 = [b * u, -d * u], N = 14, L = 20;
     for (let k = -N; k <= N; k++) {
@@ -80,10 +89,11 @@
     cx.fillStyle = ink(CORAL, 0.85); cx.fillText('Ae₁', ox + e1[0] + 12, oy + e1[1] + 6);
     cx.fillStyle = ink(AZURE, 0.9); cx.fillText('Ae₂', ox + e2[0] + 12, oy + e2[1] - 8);
     cx.textAlign = 'right'; cx.fillStyle = ink(WHITE, 0.4);
+    const rx = side ? Math.round(side.getBoundingClientRect().right) : W - 24;
     const f = v => (v < 0 ? '−' : ' ') + Math.abs(v).toFixed(2);
-    cx.fillText('A = [' + f(a) + ' ' + f(b) + ' ]', W - 24, H - 56);
-    cx.fillText('    [' + f(c) + ' ' + f(d) + ' ]', W - 24, H - 40);
-    cx.fillStyle = ink(WHITE, 0.28); cx.fillText('det A = ' + (a * d - b * c).toFixed(2), W - 24, H - 22);
+    cx.fillText('A = [' + f(a) + ' ' + f(b) + ' ]', rx, H - 56);
+    cx.fillText('    [' + f(c) + ' ' + f(d) + ' ]', rx, H - 40);
+    cx.fillStyle = ink(WHITE, 0.28); cx.fillText('det A = ' + (a * d - b * c).toFixed(2), rx, H - 22);
   }
 
   const app = document.getElementById('app'), shown = () => !app || !app.dataset.view || app.dataset.view === 'home';
@@ -91,6 +101,8 @@
   function start() { if (!still && !raf && !document.hidden) raf = requestAnimationFrame(loop); }
   function stop() { cancelAnimationFrame(raf); raf = 0; }
   size(); frame(still ? 3 * (MOVE + HOLD) + MOVE : 0);
+  // The panels move when the page scrolls; a still frame has to follow them.
+  document.addEventListener('scroll', () => { if (still || !raf) frame(still ? 3 * (MOVE + HOLD) + MOVE : last / 1000); }, { capture: true, passive: true });
   addEventListener('resize', () => { size(); frame(still ? 3 * (MOVE + HOLD) + MOVE : last / 1000); });
   document.addEventListener('visibilitychange', () => (document.hidden ? stop() : start()));
   start();
