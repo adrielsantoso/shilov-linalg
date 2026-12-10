@@ -42,7 +42,7 @@
   const cases = rows => `<div class="cases">${rows.map(([k, v, sub]) => `<div class="ck${sub ? ' sub' : ''}">${k}</div><div class="cv">${v}</div>`).join('')}</div>`;
   /* Testing a set, side by side: for each rule, rows of the set and rows made from them, each with the value
      the rule looks at (headed col) and whether it lands inside. sets: [{ rule, col, rows: [[how, vector, value, inside]], verdict, ok }] */
-  const setTest = sets => `<div class="st">${sets.map(x => `<div class="stp ${x.ok ? 'ok' : 'bad'}"><b class="sth">Rule: ${x.rule}</b><span class="sthow"></span><span class="stcap">row</span><span class="stcap r">${x.col}</span>${x.rows.map(([how, v, val, inside]) => `<span class="sthow">${how}</span><span class="stv">${v}</span><span class="stval ${inside ? 'in' : 'out'}">${val} ${inside ? '✓' : '✗'}</span>`).join('')}<span class="stend">${x.verdict}</span></div>`).join('')}</div>`;
+  const setTest = sets => `<div class="sets">${sets.map(x => `<div class="stp ${x.ok ? 'ok' : 'bad'}"><b class="sth">Rule: ${x.rule}</b><span class="sthow"></span><span class="stcap">row</span><span class="stcap r">${x.col}</span>${x.rows.map(([how, v, val, inside]) => `<span class="sthow">${how}</span><span class="stv">${v}</span><span class="stval ${inside ? 'in' : 'out'}">${val} ${inside ? '✓' : '✗'}</span>`).join('')}<span class="stend">${x.verdict}</span></div>`).join('')}</div>`;
   const cellsOf = p => p.map((r, c) => [r, c]);                        // rows by column -> cells
   const negSegs = p => inversionPairs(p).map(([i, j]) => [[p[i], i], [p[j], j]]);
   const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');

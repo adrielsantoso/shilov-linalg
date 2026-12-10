@@ -135,7 +135,7 @@ input.code:focus{border-color:var(--glow);outline:none}
 .ct .ctc{font:18px var(--math);text-align:center;background:var(--desk);border:1px solid var(--line);border-radius:8px;padding:4px 0}
 .ct .ctx{font:17px var(--math);color:var(--ink);white-space:nowrap}
 @media (max-width:620px){.ct{gap:6px}.ct .ctk{font-size:12px}.ct .ctx{font-size:15px}}
-.st{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0 16px}
+.sets{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0 16px}
 .stp{display:grid;grid-template-columns:max-content 1fr max-content;align-items:center;gap:7px 12px;background:var(--desk);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
 .stp .sth{grid-column:1/-1;font:600 15px var(--ui);color:var(--ink);margin-bottom:2px}
 .stp .stcap{font:600 11px var(--ui);letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}.stp .stcap.r{text-align:right;text-transform:none;letter-spacing:0;font-size:13px}
@@ -144,7 +144,7 @@ input.code:focus{border-color:var(--glow);outline:none}
 .stp .stval{font:600 16px var(--ui);text-align:right;white-space:nowrap}.stp .stval.in{color:var(--ok)}.stp .stval.out{color:var(--pen)}
 .stp .stend{grid-column:1/-1;margin-top:4px;padding-top:8px;border-top:1px solid var(--line);font:600 14px var(--ui)}
 .stp.ok .stend{color:var(--ok)}.stp.bad .stend{color:var(--pen)}
-@media (max-width:620px){.st{grid-template-columns:1fr}.stp .stv{font-size:16px}}
+@media (max-width:620px){.sets{grid-template-columns:1fr}.stp .stv{font-size:16px}}
 :is(.card,.walk) .rule{background:var(--desk);border-left:3px solid var(--pen2);border-radius:0 10px 10px 0;padding:10px 16px;margin:14px 0;line-height:1.5}:is(.card,.walk) .rule b{color:var(--ink)}
 :is(.card,.walk) .cases{display:grid;grid-template-columns:max-content 1fr;gap:10px 16px;align-items:center;margin:14px 0}
 :is(.card,.walk) .cases .ck{font-weight:600;color:var(--ink)}
@@ -627,7 +627,7 @@ body:has(#app[data-view]:not([data-view=home])) #fx{opacity:0}
 <canvas id="fx" aria-hidden="true"></canvas>
 <div id="app"><div class="boot" role="status" aria-label="Loading the puzzles"><div class="idm" aria-hidden="true"><b class="d"></b><b></b><b></b><b></b><b class="d d2"></b><b></b><b></b><b></b><b class="d d3"></b></div><p class="slow">Taking longer than usual. <a href="">Reload the page</a></p></div></div>
 <script src="js/core.js?v=108"></script>
-<script src="js/content.js?v=133"></script>
+<script src="js/content.js?v=134"></script>
 <script src="js/config.js?v=107"></script>
 <script src="js/cloud.js?v=109"></script>
 <script src="js/store.js?v=105"></script>
