@@ -6,7 +6,7 @@ Play it at https://shilovpuzzles.vercel.app.
 
 ## The book
 
-The home screen lists all eleven chapters. Each one opens when its Path is built.
+The home screen lists all eleven chapters. Each one opens once its Path is built and every Lesson of the chapter before it is done.
 
 | Chapter | | Status |
 |---|---|---|

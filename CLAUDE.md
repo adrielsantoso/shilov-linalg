@@ -1,6 +1,6 @@
 # Shilov Puzzles
 
-A puzzle game for the whole of Shilov's *Linear Algebra*, built chapter by chapter: every chapter is on the home screen and opens when its Path is built (`README.md` has the status of each). Read `GLOSSARY.md` before anything else, and use its words in code, docs and commit messages. `SECURITY.md` says how progress is kept safe; keep every change inside it.
+A puzzle game for the whole of Shilov's *Linear Algebra*, built chapter by chapter: every chapter is on the home screen, and once its Path is built it opens when the chapter before it is done (`README.md` has the status of each). Read `GLOSSARY.md` before anything else, and use its words in code, docs and commit messages. `SECURITY.md` says how progress is kept safe; keep every change inside it.
 
 ## Checks
 

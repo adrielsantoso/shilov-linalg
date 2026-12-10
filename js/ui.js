@@ -267,11 +267,14 @@
   const done = sec => !!(store.state.lessons[sec] && store.state.lessons[sec].done);
   // A Lesson opens when the one before it is done and, if a unit ended there, its Unit review is done too.
   // A Lesson already done stays open, so saves from before Unit reviews gated anything lose nothing.
-  // Each chapter is its own Path: its first Lesson is open from the start, whatever the other chapters hold.
+  // A chapter opens when every Lesson of the built chapter before it is done. One already started stays open,
+  // so a save from when every chapter was open from the start loses nothing.
   const unitReviewAfter = sec => S.REVIEWS.find(r => r.type === 'unit' && r.after === sec);
+  const chapterBefore = ch => S.CHAPTERS.map(c => c.ch).filter(c => c < ch && S.chapterSecs(c).length).pop();
+  const chapterOpen = ch => { const before = chapterBefore(ch); return !before || S.chapterSecs(before).every(done) || S.chapterSecs(ch).some(done); };
   const unlocked = sec => {
     const secs = S.chapterSecs(S.chapterOf(sec)), i = secs.indexOf(sec), prev = secs[i - 1];
-    if (i <= 0) return i === 0;
+    if (i <= 0) return i === 0 && chapterOpen(S.chapterOf(sec));
     const r = unitReviewAfter(prev);
     return done(prev) && (!r || done(r.id) || done(sec));
   };
@@ -366,9 +369,9 @@
     const chapterNode = c => {
       const secs = S.chapterSecs(c.ch);
       if (!secs.length) return `<li class="node later"><div><span class="ring">${c.ch}</span><span><span class="t">${c.title}</span></span><span class="st">Not built yet</span></div></li>`;
-      const all = S.mastery(store.state, chapterKinds(c.ch)), started = secs.some(done);
-      const pp = (c.pages ? `Pages ${c.pages} <i class="sep">·</i> ` : '') + `${secs.filter(done).length} of ${secs.length} Lessons`;
-      return `<li class="node ${started ? 'open go' : 'next'}"><button data-act="chapter" data-ch="${c.ch}"><span class="ring">${c.ch}</span><span><span class="tl"><span class="t">${c.title}</span>${starTag(all)}</span><span class="pp">${pp}</span><span class="mbar" title="${all.got} of ${all.of} stars"><i style="width:${all.pct}%"></i></span></span><span class="st">${started ? 'Continue' : 'Start'}</span></button></li>`;
+      const all = S.mastery(store.state, chapterKinds(c.ch)), started = secs.some(done), open = chapterOpen(c.ch);
+      const pp = (c.pages ? `Pages ${c.pages} <i class="sep">·</i> ` : '') + (open ? `${secs.filter(done).length} of ${secs.length} Lessons` : `Finish Chapter ${chapterBefore(c.ch)} to open it`);
+      return `<li class="node ${started ? 'open go' : open ? 'next' : 'locked'}"><button data-act="chapter" data-ch="${c.ch}"><span class="ring">${c.ch}</span><span><span class="tl"><span class="t">${c.title}</span>${starTag(all)}</span><span class="pp">${pp}</span><span class="mbar" title="${all.got} of ${all.of} stars"><i style="width:${all.pct}%"></i></span></span><span class="st">${started ? 'Continue' : open ? 'Start' : 'Locked'}</span></button></li>`;
     };
     return `<div class="scroll"><div class="wrap"><div class="cols">
       <header class="ph"><h1>Linear Algebra as interactive bite-size lessons.</h1></header>
@@ -421,6 +424,7 @@
     // Two-line buttons: a small label, then the thing itself, so a long title wraps under its label.
     const go = nextSec ? `<button class="btn pri wide go" data-act="lesson" data-sec="${nextSec}"><small>Next</small><span>§${nextSec} ${lessonOf(nextSec).title}</span></button>`
       : ns ? `<button class="btn pri wide go" data-act="review" data-id="${ns.review.id}"><small>Next</small><span>${ns.review.title}</span></button>`
+      : !chapterOpen(chap) ? `<button class="btn pri wide go" data-act="chapter" data-ch="${chapterBefore(chap)}"><small>First finish</small><span>Chapter ${chapterBefore(chap)}: ${chapterInfo(chapterBefore(chap)).title}</span></button>`
       : `<p class="lvl">${loose.length ? 'More Lessons are on the way' : 'Chapter finished'}</p>`;
     const m = S.mastery(store.state, chapterKinds(chap));
     return `<div class="scroll"><div class="wrap"><div class="cols">
@@ -810,6 +814,7 @@
   function pathHelpHTML() {
     const secs = S.chapterSecs(chap), ns = nextStep(), units = S.chapterReviews(chap).filter(r => r.type === 'unit'), whole = S.chapterReviews(chap).find(r => r.type === 'chapter');
     const why = () => {
+      if (!ns && !chapterOpen(chap)) return `Finish every Lesson of Chapter ${chapterBefore(chap)} to open this chapter.`;
       if (!ns) return whole && done(whole.id) ? `Chapter ${chap} is finished. Play anything again to earn the stars you’re missing.` : whole ? '' : 'More Lessons are on the way. Play anything again to earn the stars you’re missing.';
       if (ns.review) return ns.review.type === 'chapter' ? `Finish it to finish Chapter ${chap}.`
         : secs[secs.indexOf(ns.review.after) + 1] ? `Finish it to open Unit ${ns.review.unit + 1}, starting with §${secs[secs.indexOf(ns.review.after) + 1]}.`
@@ -817,7 +822,7 @@
       const sec = ns.lesson.sec, after = secs[secs.indexOf(sec) + 1], r = unitReviewAfter(sec);
       return r ? `Finish it to open the Unit ${r.unit} review.` : after ? `Finish it to open §${after}.` : whole ? 'Finish it to open the Chapter review.' : '';
     };
-    const nextLine = ns ? `<b>${ns.lesson ? `§${ns.lesson.sec} ${ns.lesson.title}` : ns.review.title}</b><span>${why()}</span>` : `<b>Nothing locked</b><span>${why()}</span>`;
+    const nextLine = ns ? `<b>${ns.lesson ? `§${ns.lesson.sec} ${ns.lesson.title}` : ns.review.title}</b><span>${why()}</span>` : `<b>${chapterOpen(chap) ? 'Nothing locked' : `Chapter ${chapterBefore(chap)} first`}</b><span>${why()}</span>`;
     const tag = st => `<span class="ps ${st}">${{ done: 'Done', next: 'Next', open: 'Open', locked: 'Locked' }[st]}</span>`;
     const lessonSt = sec => done(sec) ? 'done' : ns && ns.lesson && ns.lesson.sec === sec ? 'next' : unlocked(sec) ? 'open' : 'locked';
     const reviewSt = r => done(r.id) ? 'done' : ns && ns.review === r ? 'next' : reviewOpen(r) ? 'open' : 'locked';
