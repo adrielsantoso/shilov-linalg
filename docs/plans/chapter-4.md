@@ -1,6 +1,6 @@
 # Chapter 4, Linear functions of a vector argument: the plan
 
-Units 1 and 2 are planned in full below and built. Unit 3 is outlined; its Lessons show as "Not built yet".
+All three units are planned in full below and built, with the Chapter review.
 
 ## The chapter, from the book
 
@@ -34,8 +34,8 @@ Chapter 4 runs over pages 75–117, since Chapter 5's §5.1 starts on p. 118.
 |---|---|---|---|
 | 1 | Forms and operators | §4.1, §4.2, §4.3 | `R4.1` |
 | 2 | Operators as matrices | §4.4, §4.5, §4.6 | `R4.2` |
-| 3 | Operators on one space | §4.7, §4.8, §4.9 | `R4.3` (planned) |
-| | Chapter review | §4.1–§4.9 | `R4.C` (once Unit 3 is built) |
+| 3 | Operators on one space | §4.7, §4.8, §4.9 | `R4.3` |
+| | Chapter review | §4.1–§4.9 | `R4.C` |
 
 The rules learned in Chapters 1–3 (short cards, terms first, fair whole-number answers, a deeper top level, tests against `test/oracle.js`, a browser check of every kind) all apply; see `docs/plans/chapter-2.md`. *P*<sub>2</sub> below is the polynomials of degree at most 2, with the basis 1, *x*, *x*².
 
@@ -150,6 +150,41 @@ From here on a matrix is drawn between double bars ‖ ‖, as Shilov does, so i
 
 **Concept (3):** `c46-range`, `c46-null`, `c46-product`. **Proof:** `p46-rank` (`proofNext`): rank *AB* ≤ rank *A*. **Boss:** `b46-powers`: the ranks of *A*, *A*², *A*³ for a 4 × 4 matrix.
 
-## Unit 3: Operators on one space (outline)
+## Unit 3: Operators on one space
 
-§4.7 operators of *K<sub>n</sub>* into itself: invertible exactly when det ≠ 0, the inverse matrix; §4.8 invariant subspaces; §4.9 eigenvectors and eigenvalues, the characteristic polynomial.
+### §4.7 Linear Operators Mapping a Space K<sub>n</sub> into Itself (pp. 98–106)
+
+**Cards (4):** the inverse exists exactly when det *A* ≠ 0; the inverse matrix by cofactors, and the 2 × 2 rule; (*AB*)<sup>−1</sup> = *B*<sup>−1</sup>*A*<sup>−1</sup>; a new basis gives *C*<sup>−1</sup>*AC*, with the determinant and the trace kept.
+
+| Kind | Level 1 | Level 2 | Level 3 (deeper) |
+|---|---|---|---|
+| `inverse`: The inverse matrix | the inverse of a 2 × 2 of determinant ±1 | one entry of the inverse of a 3 × 3, by a cofactor | the *k* that leaves *A* with no inverse |
+| `basis-change`: A new basis | the matrix *C*<sup>−1</sup>*AC* of a 2 × 2 | one column of the new matrix of a 3 × 3 | backwards: the standard matrix from the one in a new basis |
+
+**Concept (3):** `c47-invertible`, `c47-product`, `c47-similar`. **Proof:** `p47-inverse` (`proofOrder`): (*AB*)<sup>−1</sup> = *B*<sup>−1</sup>*A*<sup>−1</sup>. **Boss:** `b47-inverse`: the whole inverse of a 3 × 3 of determinant ±1.
+
+### §4.8 Invariant Subspaces (pp. 106–108)
+
+**Cards (4):** invariant subspaces, with {0}, the whole space, the null space and the range; a line is invariant exactly when *A***v** = λ**v**; in a basis that starts inside an invariant subspace, zeros sit below it; *D* on *P*<sub>2</sub>.
+
+| Kind | Level 1 | Level 2 | Level 3 (deeper) |
+|---|---|---|---|
+| `invariant-line`: Lines that stay | which lines are invariant (pick every one) | the *k* that makes a second line of a triangular matrix invariant | the *k* that keeps the plane *x*<sub>1</sub> + *x*<sub>2</sub> + *x*<sub>3</sub> = 0, through equal column sums |
+| `invariant-basis`: A basis that starts inside | which subspaces of *P*<sub>2</sub> an operator keeps (pick every one) | the triangular matrix in a basis that starts on an invariant line | *A***f**<sub>1</sub> = *u*<sub>1</sub>**f**<sub>1</sub> + *u*<sub>2</sub>**f**<sub>2</sub> inside an invariant plane |
+
+**Concept (3):** `c48-def`, `c48-line`, `c48-block`. **Proof:** `p48-commute` (`proofLine`): if *AB* = *BA*, *A* keeps the null space of *B*. **Boss:** `b48-flag`: the triangular matrix of a 3 × 3 in a basis whose line and plane are invariant.
+
+### §4.9 Eigenvectors and Eigenvalues (pp. 108–113)
+
+**Cards (4):** eigenvectors and eigenvalues; the characteristic equation det(*A* − λ*E*) = 0; eigenvectors from (*A* − λ*E*)**x** = **0**; eigenvectors of different eigenvalues are independent, and in a basis of them the matrix is diagonal.
+
+| Kind | Level 1 | Level 2 | Level 3 (deeper) |
+|---|---|---|---|
+| `eigenvalues`: Eigenvalues | the two eigenvalues of a 2 × 2 (either order) | the coefficients of det(*A* − λ*E*) for a 3 × 3 | backwards: the entry *k* that makes a given number an eigenvalue |
+| `eigenvector`: Eigenvectors | which vectors are eigenvectors (pick every one) | an eigenvector for a given eigenvalue (any multiple is accepted) | *A<sup>n</sup>***x**, by splitting **x** along two eigenvectors |
+
+**Concept (3):** `c49-char`, `c49-indep`, `c49-count`. **Proof:** `p49-indep` (`proofNext`): eigenvectors with different eigenvalues are independent. **Boss:** `b49-eigen3`: the three eigenvalues of a 3 × 3, from its cubic.
+
+### Chapter review
+
+`R4.C` follows `R4.3` and mixes §4.1–§4.9.

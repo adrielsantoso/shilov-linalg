@@ -1120,20 +1120,26 @@ const pDer = c => c.slice(1).map((v, i) => v * (i + 1));
 const randP = (s, n) => [...Array(n)].map((_, i) => ((s * (i + 3) * 7 + i * 11) % 9) - 4);
 const D2 = (a, b, p) => { const d = pDer(p), dd = pDer(d); return p.map((v, i) => (dd[i] || 0) + a * (d[i] || 0) + b * v); };
 
-test('Chapter 4’s Units 1 and 2 hold 33 stars each, its later Lessons wait, and it has no Chapter review yet', () => {
+test('Chapter 4’s Units 1, 2 and 3 hold 33 stars each, and its Chapter review follows Unit 3', () => {
   const stars = secs => S.KINDS.filter(k => secs.includes(k.sec)).reduce((n, k) => n + k.levels, 0);
   assert.equal(stars(['4.1', '4.2', '4.3']), 33);
   assert.equal(stars(['4.4', '4.5', '4.6']), 33);
-  assert.equal(S.KINDS.reduce((n, k) => n + k.levels, 0), 426, 'the total in the comment above LADDER in js/ui.js');
+  assert.equal(stars(['4.7', '4.8', '4.9']), 33);
+  assert.equal(S.KINDS.reduce((n, k) => n + k.levels, 0), 459, 'the total in the comment above LADDER in js/ui.js');
   const r1 = S.REVIEWS.find(x => x.id === 'R4.1');
   assert.deepEqual(r1.covers, ['4.1', '4.2', '4.3']);
   assert.ok(r1.name && r1.ch === 4 && r1.unit === 1);
   const r2 = S.REVIEWS.find(x => x.id === 'R4.2');
   assert.deepEqual(r2.covers, ['4.4', '4.5', '4.6']);
   assert.ok(r2.name && r2.ch === 4 && r2.unit === 2);
-  assert.deepEqual(S.chapterSecs(4), ['4.1', '4.2', '4.3', '4.4', '4.5', '4.6']);
-  assert.deepEqual(S.LESSONS.filter(l => l.later && S.chapterOf(l.sec) === 4).map(l => l.sec), ['4.7', '4.8', '4.9']);
-  assert.ok(!S.REVIEWS.some(x => x.ch === 4 && x.type === 'chapter'));
+  const r3 = S.REVIEWS.find(x => x.id === 'R4.3');
+  assert.deepEqual(r3.covers, ['4.7', '4.8', '4.9']);
+  assert.ok(r3.name && r3.ch === 4 && r3.unit === 3);
+  assert.deepEqual(S.chapterSecs(4), ['4.1', '4.2', '4.3', '4.4', '4.5', '4.6', '4.7', '4.8', '4.9']);
+  assert.ok(!S.LESSONS.some(l => l.later && S.chapterOf(l.sec) === 4), 'every Lesson of Chapter 4 is built');
+  const rc = S.REVIEWS.find(x => x.id === 'R4.C');
+  assert.ok(rc && rc.type === 'chapter' && rc.needs === 'R4.3' && rc.after === '4.9');
+  assert.deepEqual(rc.covers, S.chapterSecs(4));
   assert.equal(S.CHAPTERS.find(c => c.ch === 4).pages, '75–117');
 });
 
@@ -1317,4 +1323,123 @@ test('§4.6: ranges and ranks of products match an independent calculation', () 
   assert.equal(spread('rank-product', 0, p => p.solution, 0.6).size, 2, 'ranks 1 and 2 both come up');
   spread('rank-product', 1, p => p.solution, 0.4);
   assert.equal(spread('rank-product', 2, p => p.solution, 0.6).size, 2, 'ranks 1 and 2 both come up');
+});
+
+// ---------- Chapter 4, Unit 3 ----------
+const E_ = n => [...Array(n)].map((_, i) => [...Array(n)].map((_, j) => +(i === j)));
+const isE = M => JSON.stringify(M) === JSON.stringify(E_(M.length));
+const subLam = (A, l) => A.map((r, i) => r.map((v, j) => v - (i === j ? l : 0)));
+const isEigen = (A, v) => !v.every(x => x === 0) && O.bigRank([v, O.matMul(A, v.map(x => [x])).map(r => r[0])]) < 2;
+const putK = (A, i, j, v) => A.map((r, a) => r.map((w, b) => (a === i && b === j ? v : w)));
+const inv2 = C => { const d = C[0][0] * C[1][1] - C[0][1] * C[1][0]; return [[C[1][1] / d, -C[0][1] / d], [-C[1][0] / d, C[0][0] / d]].map(r => r.map(v => v + 0)); };
+
+test('§4.7: inverses and new bases match an independent calculation', () => {
+  each2('inverse', (p, l) => {
+    const { A } = p.data;
+    if (l === 0) return assert.ok(isE(O.matMul(A, [p.solution.slice(0, 2), p.solution.slice(2)])), 'A times the answer is E');
+    if (l === 1) {
+      // Cramer's rule: entry (i, j) of A⁻¹ is x_i in A x = e_j, that is det(A with column i replaced by e_j) / det A
+      const { i, j } = p.data, d = O.bareissDet(A), ej = [0, 1, 2].map(r => +(r === j));
+      const col = [0, 1, 2].map(c => O.bareissDet(A.map((r, a) => r.map((w, b) => (b === c ? ej[a] : w)))) / d);
+      return assert.equal(p.solution[0], col[i]);
+    }
+    const { i, j } = p.data;
+    onlyThese(p, p.solution, v => O.bareissDet(putK(A, i, j, v)) === 0);
+  });
+  each2('basis-change', (p, l) => {
+    const { A, C } = p.data;
+    if (l === 1) { const { j } = p.data, f = C.map(r => r[j]), Af = O.matMul(A, f.map(x => [x])).map(r => r[0]); return assert.ok(O.solves(C, Af, p.solution), 'C·column = A f_j'); }
+    const M = [p.solution.slice(0, 2), p.solution.slice(2)];
+    if (l === 0) return assert.deepEqual(O.matMul(C, M).map(r => r.map(v => v + 0)), O.matMul(A, C).map(r => r.map(v => v + 0)), 'C·B = A·C');
+    assert.deepEqual(M, A);
+    assert.deepEqual(O.matMul(M, C), O.matMul(C, O.matMul(inv2(C), O.matMul(M, C))));
+  });
+  for (let s = 1; s <= 200; s++) {
+    const p = S.make('b47-inverse', 0, s), V = [0, 3, 6].map(k => p.solution.slice(k, k + 3));
+    assert.ok(isE(O.matMul(p.data.A, V)) && isE(O.matMul(V, p.data.A)));
+  }
+  spread('inverse', 1, p => p.solution);
+  spread('inverse', 2, p => p.solution);
+});
+
+test('§4.8: invariant lines, planes and subspaces match an independent calculation', () => {
+  each2('invariant-line', (p, l) => {
+    const { A } = p.data;
+    if (l === 0) { for (const o of p.data.opts) assert.equal(o.ok, isEigen(A, o.v), JSON.stringify(o.v)); return assert.ok(p.data.opts.some(o => o.ok) && p.data.opts.some(o => !o.ok)); }
+    if (l === 1) return onlyThese(p, p.solution, v => isEigen(A, p.data.up ? [v, 1] : [1, v]));
+    const { i, j } = p.data;
+    // the plane holds (1, −1, 0) and (0, 1, −1): it is invariant when both images add up to 0
+    onlyThese(p, p.solution, v => { const B = putK(A, i, j, v); return [[1, -1, 0], [0, 1, -1]].every(x => O.matMul(B, x.map(y => [y])).reduce((t, r) => t + r[0], 0) === 0); });
+  });
+  each2('invariant-basis', (p, l) => {
+    if (l === 0) {
+      // apply the operator to many polynomials of each subspace and see whether the result stays inside
+      const { op } = p.data, ev = { d: c => [c[1], 2 * c[2], 0], shift: c => [c[0] + c[1] * op.a + c[2] * op.a * op.a, c[1] + 2 * op.a * c[2], c[2]], pd: c => [c[0] + op.a * c[1], c[1] + 2 * op.a * c[2], c[2]], xad: c => [op.a * c[1], c[1] + 2 * op.a * c[2], 2 * c[2]], rev: c => [c[2], c[1], c[0]] }[op.id];
+      for (const x of p.data.subs) {
+        let stays = true;
+        for (let k = 0; k < 20; k++) { const c = [0, 1, 2].map(i => (x.ks.includes(i) ? ((k * 7 + i * 3) % 5) - 2 : 0)); if (ev(c).some((v, i) => v && !x.ks.includes(i))) stays = false; }
+        assert.equal(x.ok, stays, `${op.id} on ${x.ks}`);
+      }
+      return;
+    }
+    const { A, B } = p.data;
+    if (l === 1) {
+      const { C } = p.data, M = [p.solution.slice(0, 2), p.solution.slice(2)];
+      assert.equal(M[1][0], 0, 'a 0 below the invariant line');
+      return assert.deepEqual(O.matMul(C, M).map(r => r.map(v => v + 0)), O.matMul(A, C).map(r => r.map(v => v + 0)));
+    }
+    const { F } = p.data, f1 = F.map(r => r[0]), f2 = F.map(r => r[1]);
+    const Af1 = O.matMul(A, f1.map(x => [x])).map(r => r[0]);
+    assert.deepEqual(Af1.map(v => v + 0), f1.map((v, i) => p.solution[0] * v + p.solution[1] * f2[i] + 0));
+    void B;
+  });
+  for (let s = 1; s <= 200; s++) {
+    const p = S.make('b48-flag', 0, s), { A, F } = p.data, [a, b, c, d, e, f] = p.solution, M = [[a, b, c], [0, d, e], [0, 0, f]];
+    assert.deepEqual(O.matMul(F, M).map(r => r.map(v => v + 0)), O.matMul(A, F).map(r => r.map(v => v + 0)), 'F·M = A·F');
+  }
+  spread('invariant-line', 2, p => p.solution);
+  spread('invariant-basis', 2, p => p.solution);
+});
+
+test('§4.9: eigenvalues and eigenvectors match an independent calculation', () => {
+  each2('eigenvalues', (p, l) => {
+    const { A } = p.data;
+    if (l === 0) {
+      for (const r of p.data.roots) assert.equal(O.bareissDet(subLam(A, r)), 0);
+      assert.notEqual(p.data.roots[0], p.data.roots[1]);
+      assert.ok(p.check(p.solution.slice().reverse()).ok, 'either order');
+      return assert.ok(!p.check([p.solution[0], p.solution[0]]).ok, 'one root twice');
+    }
+    if (l === 1) {
+      for (let v = -4; v <= 4; v++) assert.equal(O.bareissDet(subLam(A, v)), -(v ** 3) + p.solution[0] * v * v + p.solution[1] * v + p.solution[2]);
+      return;
+    }
+    const { i, j, l: lam } = p.data;
+    onlyThese(p, p.solution, v => O.bareissDet(subLam(putK(A, i, j, v), lam)) === 0);
+  });
+  each2('eigenvector', (p, l) => {
+    const { A } = p.data;
+    if (l === 0) { for (const o of p.data.opts) assert.equal(o.ok, isEigen(A, o.v), JSON.stringify(o.v)); return assert.ok(p.data.opts.some(o => o.ok) && p.data.opts.some(o => !o.ok)); }
+    if (l === 1) {
+      const { l: lam } = p.data, Av = O.matMul(A, p.solution.map(x => [x])).map(r => r[0]);
+      assert.deepEqual(Av.map(v => v + 0), p.solution.map(x => lam * x + 0));
+      assert.equal(O.bigRank(subLam(A, lam)), 2, 'one line of eigenvectors');
+      for (const c of [2, -1, -3]) assert.ok(p.check(p.solution.map(x => c * x)).ok, 'any multiple');
+      return assert.ok(!p.check([0, 0, 0]).ok, 'never 0');
+    }
+    // build A from its eigenvectors and apply it n times
+    const { v1, v2, ls, n, ab } = p.data, C = [[v1[0], v2[0]], [v1[1], v2[1]]], Ci = inv2(C), D = [[ls[0], 0], [0, ls[1]]], M = O.matMul(O.matMul(C, D), Ci);
+    let x = [[ab[0] * v1[0] + ab[1] * v2[0]], [ab[0] * v1[1] + ab[1] * v2[1]]];
+    for (let k = 0; k < n; k++) x = O.matMul(M, x);
+    assert.deepEqual(x.map(r => r[0] + 0), p.solution);
+  });
+  for (let s = 1; s <= 200; s++) {
+    const p = S.make('b49-eigen3', 0, s), { A } = p.data;
+    for (const v of p.solution) assert.equal(O.bareissDet(subLam(A, v)), 0);
+    assert.equal(new Set(p.solution).size, 3);
+    assert.ok(p.check(p.solution.slice().reverse()).ok, 'any order');
+  }
+  spread('eigenvalues', 1, p => p.solution);
+  spread('eigenvalues', 2, p => p.solution);
+  spread('eigenvector', 2, p => p.solution);
 });
