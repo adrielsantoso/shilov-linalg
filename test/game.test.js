@@ -881,20 +881,102 @@ test('Chapter 2’s Units 1, 2 and 3 hold 44, 37 and 15 stars, and its Chapter r
   assert.equal(stars(['2.1', '2.2', '2.3']), 44);
   assert.equal(stars(['2.4', '2.5', '2.6']), 37);
   assert.equal(stars(['2.7']), 15);
-  assert.equal(S.KINDS.reduce((n, k) => n + k.levels, 0), 294, 'the total in the comment above LADDER in js/ui.js');
-  const whole = S.REVIEWS.find(r => r.type === 'chapter' && r.ch === 2);
+    const whole = S.REVIEWS.find(r => r.type === 'chapter' && r.ch === 2);
   assert.deepEqual(whole.covers, S.chapterSecs(2));
   assert.equal(whole.needs, 'R2.3');
   assert.ok(S.REVIEWS.filter(r => r.ch === 2 && r.type === 'unit').every(r => r.name), 'every unit has a name');
 });
 
-test('Chapter 2’s cards, prompts, walkthroughs and wrong-answer notes never show NaN or undefined', () => {
+test('Chapters 2 and 3: cards, prompts, walkthroughs and wrong-answer notes never show NaN or undefined', () => {
   const bad = /NaN|undefined|\[object/;
-  for (const l of S.LESSONS.filter(l => S.chapterOf(l.sec) === 2)) for (const c of l.cards) assert.ok(!bad.test(c.title + c.html), `§${l.sec} card ${c.title}`);
-  for (const k of S.KINDS.filter(k => S.chapterOf(k.sec) === 2)) for (let l = 0; l < k.levels; l++) for (let s = 1; s <= 100; s++) {
+  for (const l of S.LESSONS.filter(l => [2, 3].includes(S.chapterOf(l.sec)))) for (const c of l.cards) assert.ok(!bad.test(c.title + c.html), `§${l.sec} card ${c.title}`);
+  for (const k of S.KINDS.filter(k => [2, 3].includes(S.chapterOf(k.sec)))) for (let l = 0; l < k.levels; l++) for (let s = 1; s <= 100; s++) {
     const p = S.make(k.id, l, s), text = [p.prompt, p.hint, p.answerHTML, ...(p.input.options || []), ...p.walk(p.solution).map(w => w.html)];
     if (p.input.type === 'keypad') for (const d of [1, -1]) text.push(p.check(p.solution.map(v => v + d)).why);
     if (p.input.type === 'choice' && !p.input.multi) p.input.options.forEach((_, i) => text.push(p.check(i).why));
     for (const x of text) assert.ok(!bad.test(String(x)), `${k.id} level ${l} seed ${s}: ${x}`);
   }
 });
+
+// ---------- Chapter 3 ----------
+const mulT = (M, x) => M.map(r => r.reduce((s, v, j) => s + v * x[j], 0));
+const augT = (A, b) => A.map((r, i) => [...r, b[i]]);
+const putAt = (M, cells, v) => M.map((r, i) => r.map((x, j) => (cells.some(([a, b]) => a === i && b === j) ? v : x)));
+
+test('§3.1: ranks of wide matrices and combinations through the basis minor match an independent calculation', () => {
+  each2('wide-rank', (p, l) => {
+    assert.equal(p.solution[0], O.bigRank(p.data.M));
+    if (l === 2) assert.deepEqual(p.data.M, [0, 1, 2, 3].map(i => lc(p.data.us.map(u => u[i]), p.data.vs)), 'the rows are built from the fixed rows');
+  });
+  each2('through-basis', (p, l) => {
+    const M = p.data.M, cs = M[0].map((_, j) => M.map(r => r[j]));
+    assert.equal(O.bigRank(M), 2);
+    assert.notEqual(O.bareissDet([M[0].slice(0, 2), M[1].slice(0, 2)]), 0, 'rows 1, 2 and columns 1, 2 hold a basis minor');
+    if (l === 0) assert.deepEqual(lc(p.solution, [M[0], M[1]]), M[2]);
+    if (l === 1) assert.deepEqual(lc(p.solution, [cs[0], cs[1]]), cs[3]);
+    if (l === 2) onlyThese(p, p.solution, v => O.bigRank(putAt(M, [[2, 3]], v)) === 2);
+  });
+  for (let s = 1; s <= 200; s++) { const p = S.make('b31-formula', 0, s); assert.equal(p.solution[0], O.bigRank(p.data.M)); }
+  for (let l = 0; l < 3; l++) spread('through-basis', l, p => p.solution);
+  assert.ok(spread('wide-rank', 0, p => p.solution, 0.5).size >= 3, 'ranks vary');
+  assert.ok(spread('wide-rank', 2, p => p.solution, 0.5).size === 3, 'ranks 1, 2 and 3 all come up');
+});
+
+test('§3.2: homogeneous systems have another solution exactly when the rank is below the unknowns', () => {
+  each2('nontrivial-or-not', p => {
+    const { sets } = p.data;
+    for (const x of sets) assert.equal(!!x.nt, O.bigRank(x.A) < x.A[0].length);
+    assert.ok(sets.some(x => x.nt) && sets.some(x => !x.nt), 'a mix');
+  });
+  each2('homog-k', (p, l) => {
+    if (l === 2) {
+      const { A, sol } = p.data;
+      assert.equal(O.bigRank(A), 2);
+      assert.deepEqual(mulT(A, sol), [0, 0, 0]);
+      return;
+    }
+    const { A, i, js } = p.data, cells = js.map(j => [i, j]);
+    assert.notEqual(p.solution[0], 0);
+    onlyThese(p, p.solution, v => O.bigRank(putAt(A, cells, v)) < A.length);
+  });
+  for (let s = 1; s <= 200; s++) {
+    const p = S.make('b32-lambda', 0, s), { a, b, c } = p.data, at = v => [[a - v, b], [b, c - v]];
+    onlyThese(p, p.data.roots, v => O.bigRank(at(v)) < 2);
+  }
+  for (let l = 0; l < 3; l++) spread('homog-k', l, p => p.solution);
+});
+
+test('§3.3: compatibility matches rank A = rank B, by an independent calculation', () => {
+  each2('two-ranks', (p, l) => {
+    if (l === 2) {
+      for (const x of p.data.sets) assert.equal(x.ok, O.classify(x.A, x.b) !== 'incompatible');
+      return assert.ok(p.data.sets.some(x => x.ok) && p.data.sets.some(x => !x.ok), 'a mix');
+    }
+    const { A, b } = p.data;
+    assert.deepEqual(p.solution, [O.bigRank(A), O.bigRank(augT(A, b))]);
+  });
+  each2('compat-k', (p, l) => {
+    if (l === 2) {
+      const { p: a, q, m, c2, s } = p.data, A = v => [[m * a, v], [a, q]], b = v => [v + s, c2];
+      return onlyThese(p, p.solution, v => O.classify(A(v), b(v)) === 'incompatible');
+    }
+    const { A, i, nums } = p.data;
+    onlyThese(p, p.solution, v => O.bigRank(augT(A, nums.map((x, j) => (j === i ? v : x)))) === O.bigRank(A));
+  });
+  for (let s = 1; s <= 200; s++) {
+    const p = S.make('b33-lambda', 0, s), { a, b } = p.data, A = v => [[v, a, a], [a, v, a], [a, a, v]];
+    onlyThese(p, p.solution, v => O.classify(A(v), b) === 'incompatible');
+  }
+  assert.ok(spread('two-ranks', 1, p => p.solution, 0.4).size >= 4, 'rank pairs vary');
+  for (let l = 0; l < 3; l++) spread('compat-k', l, p => p.solution);
+});
+
+test('Chapter 3’s Unit 1 holds 33 stars, and its Unit review covers §3.1–§3.3', () => {
+  const stars = secs => S.KINDS.filter(k => secs.includes(k.sec)).reduce((n, k) => n + k.levels, 0);
+  assert.equal(stars(['3.1', '3.2', '3.3']), 33);
+  assert.equal(S.KINDS.reduce((n, k) => n + k.levels, 0), 327, 'the total in the comment above LADDER in js/ui.js');
+  const r = S.REVIEWS.find(x => x.id === 'R3.1');
+  assert.deepEqual(r.covers, S.chapterSecs(3));
+  assert.ok(r.name && r.ch === 3 && r.unit === 1);
+});
+
