@@ -13,7 +13,7 @@ The home screen lists all eleven chapters. Each one opens once its Path is built
 | 1 | Determinants | Playable: Lessons §1.1–§1.9, four Unit reviews and a Chapter review | — |
 | 2 | Linear spaces | Playable: Lessons §2.1–§2.7, three Unit reviews and a Chapter review | [plan](docs/plans/chapter-2.md) |
 | 3 | Systems of linear equations | Playable: Lessons §3.1–§3.6, two Unit reviews and a Chapter review | [plan](docs/plans/chapter-3.md) |
-| 4 | Linear functions of a vector argument | Playable: Lessons §4.1–§4.3 and a Unit review; §4.4–§4.9 not built yet | [plan](docs/plans/chapter-4.md) |
+| 4 | Linear functions of a vector argument | Playable: Lessons §4.1–§4.6 and two Unit reviews; §4.7–§4.9 not built yet | [plan](docs/plans/chapter-4.md) |
 | 5 | Coordinate transformations | Not built yet | — |
 | 6 | The canonical form of the matrix of a linear operator | Not built yet | — |
 | 7 | Bilinear and quadratic forms | Not built yet | — |

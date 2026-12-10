@@ -1120,15 +1120,19 @@ const pDer = c => c.slice(1).map((v, i) => v * (i + 1));
 const randP = (s, n) => [...Array(n)].map((_, i) => ((s * (i + 3) * 7 + i * 11) % 9) - 4);
 const D2 = (a, b, p) => { const d = pDer(p), dd = pDer(d); return p.map((v, i) => (dd[i] || 0) + a * (d[i] || 0) + b * v); };
 
-test('Chapter 4’s Unit 1 holds 33 stars, its later Lessons wait, and it has no Chapter review yet', () => {
+test('Chapter 4’s Units 1 and 2 hold 33 stars each, its later Lessons wait, and it has no Chapter review yet', () => {
   const stars = secs => S.KINDS.filter(k => secs.includes(k.sec)).reduce((n, k) => n + k.levels, 0);
   assert.equal(stars(['4.1', '4.2', '4.3']), 33);
-  assert.equal(S.KINDS.reduce((n, k) => n + k.levels, 0), 393, 'the total in the comment above LADDER in js/ui.js');
+  assert.equal(stars(['4.4', '4.5', '4.6']), 33);
+  assert.equal(S.KINDS.reduce((n, k) => n + k.levels, 0), 426, 'the total in the comment above LADDER in js/ui.js');
   const r1 = S.REVIEWS.find(x => x.id === 'R4.1');
   assert.deepEqual(r1.covers, ['4.1', '4.2', '4.3']);
   assert.ok(r1.name && r1.ch === 4 && r1.unit === 1);
-  assert.deepEqual(S.chapterSecs(4), ['4.1', '4.2', '4.3']);
-  assert.deepEqual(S.LESSONS.filter(l => l.later && S.chapterOf(l.sec) === 4).map(l => l.sec), ['4.4', '4.5', '4.6', '4.7', '4.8', '4.9']);
+  const r2 = S.REVIEWS.find(x => x.id === 'R4.2');
+  assert.deepEqual(r2.covers, ['4.4', '4.5', '4.6']);
+  assert.ok(r2.name && r2.ch === 4 && r2.unit === 2);
+  assert.deepEqual(S.chapterSecs(4), ['4.1', '4.2', '4.3', '4.4', '4.5', '4.6']);
+  assert.deepEqual(S.LESSONS.filter(l => l.later && S.chapterOf(l.sec) === 4).map(l => l.sec), ['4.7', '4.8', '4.9']);
   assert.ok(!S.REVIEWS.some(x => x.ch === 4 && x.type === 'chapter'));
   assert.equal(S.CHAPTERS.find(c => c.ch === 4).pages, '75–117');
 });
@@ -1221,4 +1225,96 @@ test('§4.3: sums, products and commuting operators match an independent calcula
     for (const d of [1, -1]) assert.ok(!p.check(p.solution.map(v => v + d)).ok);
   }
   spread('op-compose', 2, p => p.solution);
+});
+
+// ---------- Chapter 4, Unit 2 ----------
+const sameT = (P, Q) => JSON.stringify(P) === JSON.stringify(Q);
+
+test('§4.4: products of matrices and of operators match an independent calculation', () => {
+  each2('mat-product', (p, l) => {
+    const { A, B } = p.data;
+    if (l === 0) return assert.equal(p.solution[0], O.matMul(A, B)[p.data.i][p.data.j]);
+    if (l === 1) return assert.deepEqual(p.solution, O.matMul(A, B).flat());
+    const { i, j, m, c } = p.data;
+    onlyThese(p, p.solution, v => O.matMul(A.map((r, a) => r.map((x, b) => (a === i && b === m ? v : x))), B)[i][j] === c);
+  });
+  const ev = (id, a, c, x) => ({ d: pVal(pDer(c), x), shift: pVal(c, x + a), xd: x * pVal(pDer(c), x), pd: pVal(c, x) + a * pVal(pDer(c), x), scale: pVal(c, a * x), xad: (x + a) * pVal(pDer(c), x) }[id]);
+  each2('op-to-matrix', (p, l) => {
+    if (l === 0) return assert.deepEqual(p.solution, O.matMul(p.data.A, p.data.B).flat());
+    if (l === 1) {
+      // A(B(x^j)) at many points: B(x^j) is a polynomial of degree at most 2, found from three of its values
+      const { a, b, j } = p.data, e = [0, 1, 2].map(i => (i === j ? 1 : 0));
+      const v = [-1, 0, 1].map(x => ev(b.id, b.a, e, x)), mid = [v[1], (v[2] - v[0]) / 2, (v[2] + v[0]) / 2 - v[1]];
+      for (let x = -3; x <= 3; x++) assert.ok(pVal(p.solution, x) === ev(a.id, a.a, mid, x) + 0, `${a.id} after ${b.id} at ${x}`);
+      return;
+    }
+    const { a, k } = p.data;
+    for (let x = -3; x <= 3; x++) assert.equal(pVal(p.solution, x), (x + k * a) ** 2);
+  });
+  for (let s = 1; s <= 200; s++) {
+    const p = S.make('b44-chain', 0, s), { A, B, C } = p.data;
+    assert.deepEqual(p.solution, O.matMul(O.matMul(A, B), C).flat(), '(AB)C, grouped the other way from the walkthrough');
+  }
+  spread('mat-product', 0, p => p.solution);
+  spread('mat-product', 2, p => p.solution);
+  spread('op-to-matrix', 1, p => p.solution);
+  spread('op-to-matrix', 2, p => p.solution);
+});
+
+test('§4.5: determinants of products, commutators and powers match an independent calculation', () => {
+  each2('det-product', (p, l) => {
+    const { A, B } = p.data;
+    if (l === 0) return assert.equal(p.solution[0], O.bareissDet(O.matMul(A, B)));
+    if (l === 1) return assert.equal(p.solution[0], O.bareissDet(O.matMul(O.matMul(A, A), B)));
+    const { i, j, D } = p.data;
+    onlyThese(p, p.solution, v => O.bareissDet(O.matMul(A.map((r, a) => r.map((x, b) => (a === i && b === j ? v : x))), B)) === D);
+  });
+  each2('commute', (p, l) => {
+    const { A } = p.data;
+    if (l === 0) { const { B } = p.data, AB = O.matMul(A, B), BA = O.matMul(B, A); return assert.deepEqual(p.solution, AB.flat().map((v, k) => v - BA.flat()[k])); }
+    if (l === 1) return assert.deepEqual(p.solution, O.matMul(O.matMul(A, A), A).flat());
+    for (const o of p.data.cands) assert.equal(o.ok, sameT(O.matMul(A, o.M), O.matMul(o.M, A)));
+    assert.ok(p.data.cands.some(o => o.ok) && p.data.cands.some(o => !o.ok), 'a mix');
+  });
+  for (let s = 1; s <= 200; s++) {
+    const p = S.make('b45-power', 0, s), { a, b, n } = p.data, A = [[a, b], [0, a]];
+    let P = [[1, 0], [0, 1]];
+    for (let k = 0; k < n; k++) P = O.matMul(P, A);
+    assert.deepEqual(p.solution, P.flat());
+  }
+  spread('det-product', 1, p => p.solution);
+  spread('det-product', 2, p => p.solution);
+});
+
+test('§4.6: ranges and ranks of products match an independent calculation', () => {
+  each2('range-in', (p, l) => {
+    const { A } = p.data, inRange = y => O.bigRank(A.map((r, i) => [...r, y[i]])) === O.bigRank(A);
+    assert.equal(O.bigRank(A), 2);
+    assert.equal(O.bigRank([A.map(r => r[0]), A.map(r => r[1])]), 2, 'columns 1 and 2 are a basis of the range');
+    if (l === 0) { for (const o of p.data.opts) assert.equal(o.ok, inRange(o.y)); return assert.ok(p.data.opts.some(o => o.ok) && p.data.opts.some(o => !o.ok), 'a mix'); }
+    if (l === 1) { const { y, i } = p.data; return onlyThese(p, p.solution, v => inRange(y.map((w, a) => (a === i ? v : w)))); }
+    const { y } = p.data;
+    assert.ok(O.solves(A, y, p.solution));
+    // any other solution is right too: add a vector of the null space
+    for (let s = -3; s <= 3; s++) for (let u = -3; u <= 3; u++) for (let w = -3; w <= 3; w++) {
+      const x = [s, u, w], ok = O.solves(A, y, x);
+      assert.equal(p.check(x).ok, ok);
+    }
+  });
+  each2('rank-product', (p, l) => {
+    if (l === 1) {
+      const { n, r1, r2 } = p.data;
+      return assert.deepEqual(p.solution, [Math.max(0, r1 + r2 - n), Math.min(r1, r2)]);
+    }
+    assert.equal(p.solution[0], O.bigRank(O.matMul(p.data.A, p.data.B)));
+    assert.equal(p.solution[0], O.minorRank(O.matMul(p.data.A, p.data.B)));
+  });
+  for (let s = 1; s <= 200; s++) {
+    const p = S.make('b46-powers', 0, s), { A } = p.data, A2 = O.matMul(A, A), A3 = O.matMul(A2, A);
+    assert.deepEqual(p.solution, [A, A2, A3].map(O.bigRank));
+    assert.ok(p.solution[0] >= p.solution[1] && p.solution[1] >= p.solution[2], 'powers lose rank');
+  }
+  assert.equal(spread('rank-product', 0, p => p.solution, 0.6).size, 2, 'ranks 1 and 2 both come up');
+  spread('rank-product', 1, p => p.solution, 0.4);
+  assert.equal(spread('rank-product', 2, p => p.solution, 0.6).size, 2, 'ranks 1 and 2 both come up');
 });

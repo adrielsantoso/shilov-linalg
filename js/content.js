@@ -4871,6 +4871,8 @@
   const tr = M => M[0].map((_, j) => M.map(r => r[j]));
   const matField = (i, j) => `a${i + 1}${j + 1}`;
   const formH = row => `${LF}(${bv('x')}) = ${linH(row)}`;
+  // A matrix, between double bars as in the book; a determinant keeps the single bars of mini.
+  const matx = M => mini(M).replace('class="mini', 'class="mini mat');
 
   kind({
     id: 'form-coeffs', sec: '4.1', type: 'gen', name: 'A form in a basis', levels: 3,
@@ -5091,13 +5093,13 @@
         const how0 = { html: `Column <i>k</i> of the matrix is ${OA}${bv('e')}<sub><i>k</i></sub>. Write each ${bv('e')}<sub><i>k</i></sub> through ${F.map((_, j) => fv(j)).join(', ')}; ${OA} keeps sums and multiples.` };
         if (level === 1) return keypad({
           data: { F, G, M }, prompt: `A linear operator ${OA} on <i>K</i><sub>2</sub> sends the basis ${fv(0)}, ${fv(1)} as below. Find its matrix in the standard basis ${ev(0)}, ${ev(1)}.${list}`,
-          fields: ['a11', 'a12', 'a21', 'a22'], answer: M.flat(), answerHTML: `<div class="pair">${mini(M)}</div>`,
+          fields: ['a11', 'a12', 'a21', 'a22'], answer: M.flat(), answerHTML: `<div class="pair">${matx(M)}</div>`,
           hint: `Column 1 is ${OA}${ev(0)}. First write ${ev(0)} = (1, 0) as a combination of ${fv(0)} and ${fv(1)}.`,
           diagnose: ans => { const m = [0, 1].find(c => ans[c] !== M[0][c] || ans[2 + c] !== M[1][c]); return m === undefined ? '' : `${ev(m)} = ${eAs(m)}, so ${imgOf(m)}: column ${m + 1}.`; },
           walk: () => [how0,
             { html: `${ev(0)} = ${eAs(0)}, so ${imgOf(0)}.` },
             { html: `${ev(1)} = ${eAs(1)}, so ${imgOf(1)}.` },
-            { html: `The images are the columns:<div class="pair">${mini(M)}</div>` }]
+            { html: `The images are the columns:<div class="pair">${matx(M)}</div>` }]
         });
         return keypad({
           data: { F, G, M, k }, prompt: `A linear operator ${OA} on <i>K</i><sub>3</sub> sends the basis ${fv(0)}, ${fv(1)}, ${fv(2)} as below. Find column ${k + 1} of its matrix in the standard basis.${list}`,
@@ -5122,7 +5124,7 @@
           if (columns(M).some(isZero) || c.filter(v => v).length < 2 || y.filter(v => v).length < 2) continue;
           const row = i => `${M[i].map((a, j) => `${par(a)}·${par(c[j])}`).join(' + ')} = ${neg(y[i])}`;
           return keypad({
-            data: { M, c, y }, prompt: `A linear operator ${OA} on ${P2DEF}, has this matrix in the basis 1, <i>x</i>, <i>x</i>². Find ${OA}(<i>p</i>) = ${qk(0)} + ${qk(1)}<i>x</i> + ${qk(2)}<i>x</i>² for <i>p</i> = ${polyH(c)}.<div class="pair">${mini(M)}</div>`,
+            data: { M, c, y }, prompt: `A linear operator ${OA} on ${P2DEF}, has this matrix in the basis 1, <i>x</i>, <i>x</i>². Find ${OA}(<i>p</i>) = ${qk(0)} + ${qk(1)}<i>x</i> + ${qk(2)}<i>x</i>² for <i>p</i> = ${polyH(c)}.<div class="pair">${matx(M)}</div>`,
             fields: ['q0', 'q1', 'q2'], answer: y, answerHTML: `${OA}(<i>p</i>) = ${polyH(y)}`,
             hint: `The components of <i>p</i> are ${vecH(c)}. Each component of ${OA}(<i>p</i>) is a row of the matrix times them.`,
             diagnose: ans => { const i = y.findIndex((v, k) => ans[k] !== v); return i < 0 ? '' : `${qk(i)} is row ${i + 1} times ${vecH(c)}: ${row(i)}.`; },
@@ -5141,13 +5143,13 @@
           const [u, w] = F, part = m => `${ev(m)} = ${lcH(C.map(r => r[m]), ['<b>u</b>', '<b>w</b>'])}, so ${OP}${ev(m)} = ${lcH([C[0][m]], ['<b>u</b>'])} = ${vecH(M.map(r => r[m]))}`;
           return keypad({
             data: { F, M }, prompt: `<i>K</i><sub>2</sub> = ${L1} ⊕ ${L2}, with ${L1} spanned by <b>u</b> = ${vecH(u)} and ${L2} by <b>w</b> = ${vecH(w)}. ${OP} projects onto ${L1} along ${L2}. Find its matrix in the standard basis.`,
-            fields: ['a11', 'a12', 'a21', 'a22'], answer: M.flat(), answerHTML: `<div class="pair">${mini(M)}</div>`,
+            fields: ['a11', 'a12', 'a21', 'a22'], answer: M.flat(), answerHTML: `<div class="pair">${matx(M)}</div>`,
             hint: `Column 1 is ${OP}${ev(0)}: split ${ev(0)} = (1, 0) as α<b>u</b> + β<b>w</b>, and keep α<b>u</b>.`,
             diagnose: ans => { const m = [0, 1].find(c => ans[c] !== M[0][c] || ans[2 + c] !== M[1][c]); return m === undefined ? '' : `${part(m)}: column ${m + 1}.`; },
             walk: () => [
               { html: `${OP} keeps the part of a vector in ${L1} and drops the part in ${L2}. Column <i>k</i> is ${OP}${bv('e')}<sub><i>k</i></sub>.` },
               { html: `${part(0)}.` }, { html: `${part(1)}.` },
-              { html: `The columns:<div class="pair">${mini(M)}</div>` }
+              { html: `The columns:<div class="pair">${matx(M)}</div>` }
             ]
           });
         }
@@ -5160,7 +5162,7 @@
         if (y.some(v => Math.abs(v) > 25)) continue;
         const rest = y[i] - k * x[j], at = v => rest + v * x[j];
         return keypad({
-          data: { M, x, y, i, j }, prompt: `A linear operator ${OA} on <i>K</i><sub>3</sub> has the matrix below, with one entry ${KK}. It sends ${vecH(x)} to ${vecH(y)}. Find ${KK}.<div class="pair">${mini(shown)}</div>`,
+          data: { M, x, y, i, j }, prompt: `A linear operator ${OA} on <i>K</i><sub>3</sub> has the matrix below, with one entry ${KK}. It sends ${vecH(x)} to ${vecH(y)}. Find ${KK}.<div class="pair">${matx(shown)}</div>`,
           fields: ['k'], answer: [k],
           test: ans => ans[0] === k ? { ok: true, why: '' } : { ok: false, why: `With ${KK} = ${neg(ans[0])}, row ${i + 1} times ${vecH(x)} is ${neg(at(ans[0]))}, not ${neg(y[i])}.` },
           hint: `Only row ${i + 1} holds ${KK}. Row ${i + 1} times ${vecH(x)} must give component ${i + 1} of the image.`,
@@ -5430,6 +5432,525 @@
   });
 
   // =====================================================================
+  // =====================================================================
+  // §4.4 Corresponding operations on matrices. Matrices are drawn between double bars (matx), determinants between single ones.
+  // =====================================================================
+  const cij = (i, j) => `<i>c</i><sub>${i + 1}${j + 1}</sub>`;
+  const colOf = (M, j) => M.map(r => r[j]);
+  const rowCol = (A, B, i, j) => `${A[i].map((a, k) => `${par(a)}·${par(B[k][j])}`).join(' + ')} = ${neg(dotV(A[i], colOf(B, j)))}`;
+  const named = (pairs) => `<div class="pair">${pairs.map(([n, M]) => `<span>${n} =</span>${typeof M === 'string' ? M : matx(M)}`).join('')}</div>`;
+  const randMat = (t, m, n, lo = -3, hi = 3) => [...Array(m)].map(() => [...Array(n)].map(() => t.int(lo, hi)));
+  const prodCases = (A, B) => cases(mulMM(A, B).flatMap((r, i) => r.map((_, j) => [cij(i, j), rowCol(A, B, i, j)])));
+  const IA = '<i>A</i>', IB = '<i>B</i>', IC = '<i>C</i>';
+  kind({
+    id: 'mat-product', sec: '4.4', type: 'gen', name: 'Row times column', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        if (level === 0) {
+          const A = randMat(t, 3, 3), B = randMat(t, 3, 3), i = t.int(0, 2), j = t.int(0, 2), c = mulMM(A, B)[i][j];
+          if (c === 0 || A[i].filter(v => v).length < 2 || colOf(B, j).filter(v => v).length < 2) continue;
+          return keypad({
+            data: { A, B, i, j }, prompt: `Find ${cij(i, j)}, the entry of <i>C</i> = <i>AB</i> in row ${i + 1} and column ${j + 1}.${named([[IA, A], [IB, B]])}`,
+            fields: [`c${i + 1}${j + 1}`], answer: [c],
+            hint: `Row ${i + 1} of ${IA} times column ${j + 1} of ${IB}: multiply entry by entry, then add.`,
+            diagnose: () => `${cij(i, j)} = ${rowCol(A, B, i, j)}.`,
+            walk: () => [
+              { html: `Entry (${i + 1}, ${j + 1}) of ${IA}${IB} is row ${i + 1} of ${IA} times column ${j + 1} of ${IB}.` },
+              { html: `Row ${vecH(A[i])} times column ${vecH(colOf(B, j))}: ${rowCol(A, B, i, j)}.` },
+              { html: `So ${cij(i, j)} = ${neg(c)}.` }
+            ]
+          });
+        }
+        if (level === 1) {
+          const A = randMat(t, 2, 3), B = randMat(t, 3, 2), C = mulMM(A, B);
+          if (A.some(isZero) || columns(B).some(isZero) || C.flat().filter(v => v).length < 3 || C.flat().some(v => Math.abs(v) > 20)) continue;
+          return keypad({
+            data: { A, B }, prompt: `${IA} is 2 × 3 and ${IB} is 3 × 2. Find their product <i>C</i> = ${IA}${IB}, a 2 × 2 matrix.${named([[IA, A], [IB, B]])}`,
+            fields: ['c11', 'c12', 'c21', 'c22'], answer: C.flat(), answerHTML: named([[`${IA}${IB}`, C]]),
+            hint: `Entry (<i>i</i>, <i>j</i>) is row <i>i</i> of ${IA} times column <i>j</i> of ${IB}: three products each.`,
+            diagnose: ans => { const f = C.flat().findIndex((v, k) => ans[k] !== v); return f < 0 ? '' : `${cij(f >> 1, f & 1)} = ${rowCol(A, B, f >> 1, f & 1)}.`; },
+            walk: () => [
+              { html: `Entry (<i>i</i>, <i>j</i>) of ${IA}${IB} is row <i>i</i> of ${IA} times column <i>j</i> of ${IB}.` },
+              { html: prodCases(A, B) },
+              { html: `So ${named([[`${IA}${IB}`, C]])}` }
+            ]
+          });
+        }
+        // backwards: the entry k of A that gives one entry of AB
+        const A = randMat(t, 3, 3), B = randMat(t, 3, 3), i = t.int(0, 2), j = t.int(0, 2), m = t.int(0, 2);
+        if (B[m][j] === 0 || colOf(B, j).filter(v => v).length < 2) continue;
+        A[i][m] = t.nz(-6, 6);
+        const k = A[i][m], c = mulMM(A, B)[i][j], rest = c - k * B[m][j];
+        if (Math.abs(c) > 30) continue;
+        const shown = A.map((r, a) => r.map((v, b) => (a === i && b === m ? KK : v))), at = v => rest + v * B[m][j];
+        return keypad({
+          data: { A, B, i, j, m, c }, prompt: `One entry of ${IA} is ${KK}, and the entry ${cij(i, j)} of ${IA}${IB} is ${neg(c)}. Find ${KK}.${named([[IA, shown], [IB, B]])}`,
+          fields: ['k'], answer: [k],
+          test: ans => (ans[0] === k ? { ok: true, why: '' } : { ok: false, why: `With ${KK} = ${neg(ans[0])}, row ${i + 1} times column ${j + 1} is ${neg(at(ans[0]))}, not ${neg(c)}.` }),
+          hint: `${cij(i, j)} is row ${i + 1} of ${IA}, which holds ${KK}, times column ${j + 1} of ${IB}.`,
+          walk: () => [
+            { html: `${cij(i, j)} is row ${i + 1} of ${IA} times column ${j + 1} of ${IB}.` },
+            { html: `${shown[i].map((a, b) => `${typeof a === 'string' ? a : par(a)}·${par(B[b][j])}`).join(' + ')} = ${neg(c)}, that is ${rest ? `${neg(rest)} ${plusK(B[m][j], KK)}` : kc(B[m][j]) + KK} = ${neg(c)}.` },
+            { html: `So ${KK} = ${neg(k)}.` }
+          ]
+        });
+      }
+    }
+  });
+
+  kind({
+    id: 'op-to-matrix', sec: '4.4', type: 'gen', name: 'The matrix of a product', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      if (level === 0) { // the formula of AB on K₂ is the product of the two formulas' matrices
+        for (;;) {
+          const A = opPair(t), B = opPair(t), C = mulMM(A, B);
+          if (C.flat().filter(v => v).length < 3 || C.flat().some(v => Math.abs(v) > 20)) continue;
+          return keypad({
+            data: { A, B }, prompt: `Write ${OA}${OB} as a formula:<div class="big">(${OA}${OB})(${X(0)}, ${X(1)}) = (<i>c</i><sub>11</sub>${X(0)} + <i>c</i><sub>12</sub>${X(1)}, <i>c</i><sub>21</sub>${X(0)} + <i>c</i><sub>22</sub>${X(1)})</div><div class="sys"><div>${opH(OA, A)}</div><div>${opH(OB, B)}</div></div>`,
+            fields: ['c11', 'c12', 'c21', 'c22'], answer: C.flat(), answerHTML: opH(`(${OA}${OB})`, C),
+            hint: `The matrix of ${OA}${OB} is the matrix of ${OA} times the matrix of ${OB}, in that order. Each matrix holds its formula’s coefficients.`,
+            diagnose: ans => { const f = C.flat().findIndex((v, k) => ans[k] !== v); return f < 0 ? '' : `${cij(f >> 1, f & 1)} = ${rowCol(A, B, f >> 1, f & 1)}: row ${(f >> 1) + 1} of ${OA}’s matrix times column ${(f & 1) + 1} of ${OB}’s.`; },
+            walk: () => [
+              { html: `The matrix of ${OA}${OB} is (matrix of ${OA})(matrix of ${OB}). The matrices hold the coefficients:${named([[OA, A], [OB, B]])}` },
+              { html: prodCases(A, B) },
+              { html: `So ${opH(`(${OA}${OB})`, C)}.` }
+            ]
+          });
+        }
+      }
+      if (level === 1) { // two operators on P₂: a column of the matrix of AB is A(B(x^j))
+        for (;;) {
+          const a = t.pick(POLY_OPS)(t), b = t.pick(POLY_OPS)(t), j = t.pick([1, 2, 2]);
+          if (a.id === b.id) continue;
+          const mid = b.f(E3[j]).map(v => v + 0), col = a.f(mid).map(v => v + 0);
+          if (col.filter(v => v).length < 1 || isZero(mid)) continue;
+          return keypad({
+            data: { a: { id: a.id, a: a.a }, b: { id: b.id, a: b.a }, j, col }, prompt: `Two linear operators on ${P2DEF}:<div class="sys"><div>${OA}: ${a.s}</div><div>${OB}: ${b.s}</div></div>Find column ${j + 1} of the matrix of ${OA}${OB} in the basis 1, <i>x</i>, <i>x</i>².`,
+            fields: [0, 1, 2].map(i => `c${i + 1}${j + 1}`), answer: col, answerHTML: `column ${j + 1} = ${vecH(col)}`,
+            hint: `Column ${j + 1} holds the components of (${OA}${OB})(${PX[j]}) = ${OA}(${OB}(${PX[j]})): ${OB} first.`,
+            diagnose: () => `${OB}(${PX[j]}) = ${polyH(mid)}, and ${OA} sends that to ${polyH(col)}.`,
+            walk: () => [
+              { html: `Column ${j + 1} of the matrix of ${OA}${OB} holds the components of (${OA}${OB})(${PX[j]}) = ${OA}(${OB}(${PX[j]})).` },
+              { html: cases([[`${OB}(${PX[j]})`, polyH(mid)], [`${OA}(${polyH(mid)})`, polyH(col)]]) },
+              { html: `So column ${j + 1} is ${vecH(col)}. Multiplying the two matrices gives the same column.` }
+            ]
+          });
+        }
+      }
+      const a = t.nz(-3, 3), k = t.int(2, 4), s = k * a, col = [s * s, 2 * s, 1]; // T shifts by a; T^k shifts by ka
+      return keypad({
+        data: { a, k, col }, prompt: `<i>T</i>: <i>p</i>(<i>x</i>) ↦ <i>p</i>${sh(a)} is a linear operator on ${P2DEF}. Find column 3 of the matrix of <i>T</i><sup>${k}</sup> = ${Array(k).fill('<i>T</i>').join('')} in the basis 1, <i>x</i>, <i>x</i>².`,
+        fields: ['c13', 'c23', 'c33'], answer: col, answerHTML: `column 3 = ${vecH(col)}`,
+        hint: `Each <i>T</i> adds ${neg(a)} to <i>x</i>. What does applying it ${k} times do?`,
+        diagnose: () => `<i>T</i><sup>${k}</sup> shifts by ${k}·${par(a)} = ${neg(s)}: <i>x</i>² ↦ ${sh(s)}² = ${polyH(col)}.`,
+        walk: () => [
+          { html: `Column 3 holds the components of <i>T</i><sup>${k}</sup>(<i>x</i>²). Each <i>T</i> replaces <i>x</i> by ${sh(a)}, so ${k} of them replace it by ${sh(s)}.` },
+          { html: `<i>T</i><sup>${k}</sup>(<i>x</i>²) = ${sh(s)}² = ${polyH(col)}.` },
+          { html: `So column 3 is ${vecH(col)}. Multiplying the matrix of <i>T</i> by itself ${k} times gives the same.` }
+        ]
+      });
+    }
+  });
+
+  concept({
+    id: 'c44-size', sec: '4.4', name: 'The size of a product',
+    prompt: `${IA} is 2 × 3 and ${IB} is 3 × 4. What size is ${IA}${IB}?`,
+    options: ['2 × 4', '3 × 3', '2 × 3', `It isn’t defined`],
+    correct: 0, explain: `A row of ${IA} has 3 entries and a column of ${IB} has 3, so they multiply. ${IA}${IB} has a row for each row of ${IA} and a column for each column of ${IB}: 2 × 4.`
+  });
+  concept({
+    id: 'c44-order', sec: '4.4', name: 'Which matrix goes first',
+    prompt: `The matrix of ${OA}${OB}, which applies ${OB} first, is which product of their matrices?`,
+    options: [`(matrix of ${OA})(matrix of ${OB})`, `(matrix of ${OB})(matrix of ${OA})`, 'Either: they are equal', 'Neither: it is their sum'],
+    correct: 0, explain: `The products keep the same order: the matrix of ${OA}${OB} is the matrix of ${OA} times the matrix of ${OB}, though ${OB} acts first on a vector.`
+  });
+  concept({
+    id: 'c44-identity', sec: '4.4', name: 'The identity matrix',
+    prompt: `<i>E</i> has 1 down the diagonal and 0 elsewhere. What is ${IA}<i>E</i>, for a square ${IA} of the same size?`,
+    options: [IA, '<i>E</i>', 'The zero matrix', `${IA} with its diagonal set to 1`],
+    correct: 0, explain: `Column <i>j</i> of <i>E</i> has a 1 only in place <i>j</i>, so row <i>i</i> of ${IA} times it picks out <i>a</i><sub><i>ij</i></sub>. Every entry stays: ${IA}<i>E</i> = ${IA}, and <i>E</i>${IA} = ${IA} the same way.`
+  });
+  const aik = '<i>a</i><sub><i>ik</i></sub>';
+  proofOrder({
+    id: 'p44-entry', sec: '4.4', name: 'Why row times column',
+    prompt: `Put the lines in order to prove that the matrix of ${OA}${OB} has entries <i>c</i><sub><i>ij</i></sub> = <i>a</i><sub><i>i</i>1</sub><i>b</i><sub>1<i>j</i></sub> + ⋯ + <i>a</i><sub><i>in</i></sub><i>b</i><sub><i>nj</i></sub>.`,
+    steps: [
+      [`${OB}${bv('e')}<sub><i>j</i></sub> = <i>b</i><sub>1<i>j</i></sub>${ev(0)} + ⋯ + <i>b</i><sub><i>nj</i></sub>${ein}`, `column <i>j</i> of the matrix of ${OB}`],
+      [`(${OA}${OB})${bv('e')}<sub><i>j</i></sub> = <i>b</i><sub>1<i>j</i></sub>${OA}${ev(0)} + ⋯ + <i>b</i><sub><i>nj</i></sub>${OA}${ein}`, `${OA} keeps sums and multiples`],
+      [`${OA}${ekI} = <i>a</i><sub>1<i>k</i></sub>${ev(0)} + ⋯ + <i>a</i><sub><i>nk</i></sub>${ein}`, `column <i>k</i> of the matrix of ${OA}`],
+      [`Component <i>i</i> of (${OA}${OB})${bv('e')}<sub><i>j</i></sub> is <i>a</i><sub><i>i</i>1</sub><i>b</i><sub>1<i>j</i></sub> + ⋯ + <i>a</i><sub><i>in</i></sub><i>b</i><sub><i>nj</i></sub>`, `put line 3 into line 2, and keep the terms of ${bv('e')}<sub><i>i</i></sub>`],
+      ['That is <i>c</i><sub><i>ij</i></sub>: row <i>i</i> of the first matrix times column <i>j</i> of the second', `column <i>j</i> of the matrix of ${OA}${OB} holds (${OA}${OB})${bv('e')}<sub><i>j</i></sub>`]
+    ],
+    alts: [[0, 1, 2, 3, 4], [0, 2, 1, 3, 4], [2, 0, 1, 3, 4]],
+    hint: `Start from where ${OB} sends ${bv('e')}<sub><i>j</i></sub>, then let ${OA} act.`,
+    explain: `${OB} sends ${bv('e')}<sub><i>j</i></sub> to a combination of the ${ekI}, with the numbers of column <i>j</i> of ${OB}. ${OA} sends each ${ekI} to column <i>k</i> of ${OA}. Collecting ${bv('e')}<sub><i>i</i></sub> multiplies row <i>i</i> of ${OA} by column <i>j</i> of ${OB}.`
+  });
+  kind({
+    id: 'b44-chain', sec: '4.4', type: 'boss', name: 'A chain of three', levels: 1,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        const A = randMat(t, 2, 3, -2, 2), B = randMat(t, 3, 3, -2, 2), C = randMat(t, 3, 2, -2, 2), BC = mulMM(B, C), D = mulMM(A, BC);
+        if ([A, B].some(M => M.some(isZero)) || columns(C).some(isZero) || D.flat().filter(v => v).length < 3 || D.flat().some(v => Math.abs(v) > 30) || BC.flat().some(v => Math.abs(v) > 12)) continue;
+        return keypad({
+          data: { A, B, C }, prompt: `Find the 2 × 2 matrix ${IA}${IB}${IC}.${named([[IA, A], [IB, B], [IC, C]])}`,
+          fields: ['c11', 'c12', 'c21', 'c22'], answer: D.flat(), answerHTML: named([[`${IA}${IB}${IC}`, D]]),
+          hint: `Find ${IB}${IC} first, a 3 × 2 matrix. Then multiply ${IA} by it.`,
+          diagnose: ans => { const f = D.flat().findIndex((v, k) => ans[k] !== v); return f < 0 ? '' : `With ${IB}${IC} found first, ${cij(f >> 1, f & 1)} = ${rowCol(A, BC, f >> 1, f & 1)}.`; },
+          walk: () => [
+            { html: `A product of three can be grouped either way. Take ${IB}${IC} first: 3 × 3 times 3 × 2 is 3 × 2.${named([[`${IB}${IC}`, BC]])}` },
+            { html: `Then ${IA}(${IB}${IC}), row times column:${prodCases(A, BC)}` },
+            { html: `So ${named([[`${IA}${IB}${IC}`, D]])}` }
+          ]
+        });
+      }
+    }
+  });
+
+  // =====================================================================
+  // §4.5 Further properties of matrix multiplication
+  // =====================================================================
+  const detOf = M => `det ${M}`;
+  kind({
+    id: 'det-product', sec: '4.5', type: 'gen', name: 'Determinant of a product', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        if (level === 0) {
+          const A = randMat(t, 2, 2, -4, 4), B = randMat(t, 2, 2, -4, 4), dA = det(A), dB = det(B);
+          if (!dA || !dB || Math.abs(dA * dB) > 99) continue;
+          return keypad({
+            data: { A, B }, prompt: `Find det ${IA}${IB}.${named([[IA, A], [IB, B]])}`,
+            fields: ['det'], answer: [dA * dB],
+            hint: `There is no need to multiply the matrices: det ${IA}${IB} = det ${IA} · det ${IB}.`,
+            diagnose: () => `det ${IA} = ${det2Text(A)} and det ${IB} = ${det2Text(B)}.`,
+            walk: () => [
+              { html: `The determinant of a product is the product of the determinants: det ${IA}${IB} = det ${IA} · det ${IB}.` },
+              { html: cases([[`det ${IA}`, det2Text(A)], [`det ${IB}`, det2Text(B)]]) },
+              { html: `So det ${IA}${IB} = ${par(dA)}·${par(dB)} = ${neg(dA * dB)}.` }
+            ]
+          });
+        }
+        if (level === 1) {
+          const A = randMat(t, 3, 3, -2, 2), B = randMat(t, 3, 3, -2, 2), dA = det(A), dB = det(B);
+          if (!dA || !dB || Math.abs(dA) > 4 || Math.abs(dB) > 6) continue;
+          const ans = dA * dA * dB;
+          return keypad({
+            data: { A, B }, prompt: `Find det ${IA}²${IB}, that is det ${IA}${IA}${IB}.${named([[IA, A], [IB, B]])}`,
+            fields: ['det'], answer: [ans],
+            hint: `det ${IA}${IA}${IB} = det ${IA} · det ${IA} · det ${IB}. Two 3 × 3 determinants are enough.`,
+            diagnose: a2 => (a2[0] === dA * dB ? `That is det ${IA}${IB}. ${IA} comes in twice.` : `det ${IA} = ${neg(dA)} and det ${IB} = ${neg(dB)}.`),
+            walk: () => [
+              { html: `det ${IA}${IA}${IB} = det ${IA} · det ${IA} · det ${IB}, one factor for each matrix in the product.` },
+              { html: cases([[`det ${IA}`, exp3(A)], [`det ${IB}`, exp3(B)]]) },
+              { html: `So det ${IA}²${IB} = ${par(dA)}²·${par(dB)} = ${neg(ans)}.` }
+            ]
+          });
+        }
+        // backwards: one entry k of A, and det AB given
+        const A = randMat(t, 2, 2, -4, 4), B = randMat(t, 2, 2, -4, 4), i = t.int(0, 1), j = t.int(0, 1), dB = det(B);
+        A[i][j] = t.nz(-6, 6);
+        const k = A[i][j], cof = cofSign(i, j) * A[1 - i][1 - j], dA = det(A), D = dA * dB;
+        if (!dB || !cof || !dA || Math.abs(D) > 120) continue;
+        const rest = dA - cof * k, shown = A.map((r, a) => r.map((v, b) => (a === i && b === j ? KK : v)));
+        const at = v => (rest + cof * v) * dB;
+        return keypad({
+          data: { A, B, i, j, D }, prompt: `One entry of ${IA} is ${KK}, and det ${IA}${IB} = ${neg(D)}. Find ${KK}.${named([[IA, shown], [IB, B]])}`,
+          fields: ['k'], answer: [k],
+          test: ans => (ans[0] === k ? { ok: true, why: '' } : { ok: false, why: `With ${KK} = ${neg(ans[0])}, det ${IA} = ${neg(rest + cof * ans[0])}, and det ${IA}${IB} = ${neg(rest + cof * ans[0])}·${par(dB)} = ${neg(at(ans[0]))}.` }),
+          hint: `det ${IA}${IB} = det ${IA} · det ${IB}. Find det ${IB}, then what det ${IA} must be.`,
+          walk: () => [
+            { html: `det ${IA}${IB} = det ${IA} · det ${IB}, and det ${IB} = ${det2Text(B)}. So det ${IA} = ${neg(D)} / ${par(dB)} = ${neg(dA)}.` },
+            { html: `det ${IA} = ${rest ? `${neg(rest)} ${plusK(cof, KK)}` : kc(cof) + KK} = ${neg(dA)}.` },
+            { html: `So ${KK} = ${neg(k)}.` }
+          ]
+        });
+      }
+    }
+  });
+
+  const sameM = (P, Q) => P.every((r, i) => r.every((v, j) => v === Q[i][j]));
+  kind({
+    id: 'commute', sec: '4.5', type: 'gen', name: 'Order and powers', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        if (level === 0) {
+          const A = randMat(t, 2, 2), B = randMat(t, 2, 2), AB = mulMM(A, B), BA = mulMM(B, A), C = AB.map((r, i) => r.map((v, j) => v - BA[i][j]));
+          if (A.some(isZero) || B.some(isZero) || C.flat().filter(v => v).length < 3) continue;
+          return keypad({
+            data: { A, B }, prompt: `Find ${IA}${IB} − ${IB}${IA}.${named([[IA, A], [IB, B]])}`,
+            fields: ['c11', 'c12', 'c21', 'c22'], answer: C.flat(), answerHTML: named([[`${IA}${IB} − ${IB}${IA}`, C]]),
+            hint: `Find ${IA}${IB} and ${IB}${IA}, row times column, then subtract entry by entry.`,
+            diagnose: ans => (isZero(ans) ? `${IA}${IB} and ${IB}${IA} differ here: the order matters.` : `${IA}${IB} has rows ${AB.map(vecH).join(', ')}, and ${IB}${IA} has rows ${BA.map(vecH).join(', ')}.`),
+            walk: () => [
+              { html: `Matrix products depend on the order. Find both, row times column:${named([[`${IA}${IB}`, AB], [`${IB}${IA}`, BA]])}` },
+              { html: `Subtract entry by entry:${named([[`${IA}${IB} − ${IB}${IA}`, C]])}` }
+            ]
+          });
+        }
+        if (level === 1) {
+          const A = randMat(t, 2, 2, -2, 2), A2 = mulMM(A, A), A3 = mulMM(A2, A);
+          if (A.flat().filter(v => v).length < 3 || A3.flat().some(v => Math.abs(v) > 40) || A3.flat().filter(v => v).length < 3) continue;
+          return keypad({
+            data: { A }, prompt: `Find ${IA}³ = ${IA}${IA}${IA}.${named([[IA, A]])}`,
+            fields: ['c11', 'c12', 'c21', 'c22'], answer: A3.flat(), answerHTML: named([[`${IA}³`, A3]]),
+            hint: `Find ${IA}² = ${IA}${IA} first, then ${IA}²·${IA}. Powers are not taken entry by entry.`,
+            diagnose: ans => (ans.every((v, k) => v === A.flat()[k] ** 3) ? `Cubing each entry isn’t ${IA}³: it is ${IA}${IA}${IA}, row times column.` : `${IA}² has rows ${A2.map(vecH).join(', ')}; multiply it by ${IA} once more.`),
+            walk: () => [
+              { html: `${IA}³ = (${IA}${IA})${IA}: grouping doesn’t matter, so square first.${named([[`${IA}²`, A2]])}` },
+              { html: `Then ${IA}²·${IA}, row times column:${prodCases(A2, A)}` },
+              { html: `So ${named([[`${IA}³`, A3]])}` }
+            ]
+          });
+        }
+        // which matrices commute with A? Pick every one.
+        const A = randMat(t, 2, 2), p = t.nz(-2, 2), q = t.int(-3, 3), E2 = [[1, 0], [0, 1]];
+        if (A[0][1] === 0 && A[1][0] === 0 || A.flat().filter(v => v).length < 3) continue;
+        const cands = t.shuffle([
+          { M: A.map((r, i) => r.map((v, j) => p * v + (i === j ? q : 0))), how: `${kc(p)}${IA} ${q ? plusK(q, '<i>E</i>') : ''}`.trim() },
+          { M: mulMM(A, A), how: `${IA}²` },
+          { M: tr(A), how: `${IA}ᵀ, the transpose` },
+          { M: randMat(t, 2, 2), how: 'another matrix' },
+          { M: [[0, 1], [1, 0]], how: 'the swap matrix' },
+          { M: [[1, 0], [0, 0]], how: 'a projection' }
+        ]).slice(0, 4);
+        cands.forEach(o => { o.ok = sameM(mulMM(A, o.M), mulMM(o.M, A)); });
+        if (!cands.some(o => o.ok) || cands.every(o => o.ok) || new Set(cands.map(o => JSON.stringify(o.M))).size < 4) continue;
+        return choice({
+          prompt: `Which of these matrices <i>M</i> commute with ${IA}, so that ${IA}<i>M</i> = <i>M</i>${IA}? Pick every one.${named([[IA, A]])}`, multi: true, fixed: true,
+          options: cands.map(o => matx(o.M)), correct: cands.map((o, k) => (o.ok ? k : -1)).filter(k => k >= 0), data: { A, cands },
+          diagnose: pk => { const o = cands.find((c, k) => c.ok !== pk.includes(k)); return o ? `${matx(o.M)}: ${o.ok ? `it is ${o.how}, and ${IA} commutes with its own powers and with <i>E</i>` : `${IA}<i>M</i> and <i>M</i>${IA} differ`}.` : ''; },
+          hint: `${IA} commutes with itself, its powers and <i>E</i>, so with any combination of them. Check the others by multiplying both ways.`,
+          walk: () => [{ html: `${IA} commutes with ${IA}, ${IA}² and <i>E</i>, so with every combination of them. Any other matrix has to be checked both ways.` }]
+            .concat(cands.map(o => ({ html: `${matx(o.M)}: ${o.ok ? 'commutes' : 'doesn’t commute'}. ${IA}<i>M</i> = ${matx(mulMM(A, o.M))}, <i>M</i>${IA} = ${matx(mulMM(o.M, A))}.` })))
+        }, seed);
+      }
+    }
+  });
+
+  concept({
+    id: 'c45-assoc', sec: '4.5', name: 'Grouping a product',
+    prompt: `Is (${IA}${IB})${IC} = ${IA}(${IB}${IC}) for matrices of fitting sizes?`,
+    options: [`Yes: both are the matrix of the operator that applies ${IC}, then ${IB}, then ${IA}`, 'Only for square matrices', 'Only if they commute', 'No'],
+    correct: 0, explain: `Applying ${IC}, then ${IB}, then ${IA} is one operator, however the steps are grouped. Its matrix is both products.`
+  });
+  concept({
+    id: 'c45-transpose', sec: '4.5', name: 'Transposing a product',
+    prompt: `What is (${IA}${IB})ᵀ, the transpose of a product?`,
+    options: [`${IB}ᵀ${IA}ᵀ`, `${IA}ᵀ${IB}ᵀ`, `${IA}${IB}`, `${IB}${IA}`],
+    correct: 0, explain: `Entry (<i>i</i>, <i>j</i>) of (${IA}${IB})ᵀ is row <i>j</i> of ${IA} times column <i>i</i> of ${IB}: that is row <i>i</i> of ${IB}ᵀ times column <i>j</i> of ${IA}ᵀ. The order reverses.`
+  });
+  concept({
+    id: 'c45-det', sec: '4.5', name: 'Determinants multiply',
+    prompt: `det ${IA} = 3 and det ${IB} = −2, both 3 × 3. What is det ${IA}${IB}?`,
+    options: ['−6', '1', '−8', 'It depends on the entries'],
+    correct: 0, explain: `det ${IA}${IB} = det ${IA} · det ${IB} = 3·(−2) = −6, whatever the entries.`
+  });
+  const IAT = `${IA}ᵀ`, IBT = `${IB}ᵀ`;
+  const P45 = [
+    [`Entry (<i>i</i>, <i>j</i>) of (${IA}${IB})ᵀ is entry (<i>j</i>, <i>i</i>) of ${IA}${IB}`, 'transposing swaps rows and columns'],
+    [`= <i>a</i><sub><i>j</i>1</sub><i>b</i><sub>1<i>i</i></sub> + ⋯ + <i>a</i><sub><i>jn</i></sub><i>b</i><sub><i>ni</i></sub>`, `row <i>j</i> of ${IA} times column <i>i</i> of ${IB}`],
+    [`= <i>b</i><sub>1<i>i</i></sub><i>a</i><sub><i>j</i>1</sub> + ⋯ + <i>b</i><sub><i>ni</i></sub><i>a</i><sub><i>jn</i></sub>`, 'numbers commute'],
+    [`= row <i>i</i> of ${IBT} times column <i>j</i> of ${IAT}`, `row <i>i</i> of ${IBT} is column <i>i</i> of ${IB}, and column <i>j</i> of ${IAT} is row <i>j</i> of ${IA}`],
+    [`= entry (<i>i</i>, <i>j</i>) of ${IBT}${IAT}`, 'row times column']
+  ];
+  proofLine({
+    id: 'p45-transpose', sec: '4.5', name: 'The transpose of a product',
+    prompt: `This proof that (${IA}${IB})ᵀ = ${IBT}${IAT} has one wrong line. Tap it.`,
+    lines: P45.map((s, i) => (i === 3 ? [`= row <i>i</i> of ${IAT} times column <i>j</i> of ${IBT}`, `row <i>i</i> of ${IAT} is column <i>i</i> of ${IA}`] : s)),
+    wrong: 3, hint: `Check which matrix each row and column in line 4 comes from.`,
+    explain: `The numbers <i>b</i><sub>1<i>i</i></sub>, …, <i>b</i><sub><i>ni</i></sub> are column <i>i</i> of ${IB}, which is row <i>i</i> of ${IBT}, not of ${IAT}. That is why the order reverses.`
+  });
+  kind({
+    id: 'b45-power', sec: '4.5', type: 'boss', name: 'A high power', levels: 1,
+    make(level, seed) {
+      const t = tools(seed), a = t.pick([1, -1, 2, -2]), b = t.nz(-3, 3), n = Math.abs(a) === 1 ? t.int(6, 12) : t.int(4, 6);
+      const an = a ** n, top = n * b * a ** (n - 1), P = [[an, top], [0, an]], A = [[a, b], [0, a]];
+      return keypad({
+        data: { a, b, n, P }, prompt: `Find ${IA}<sup>${n}</sup>.${named([[IA, A]])}`,
+        fields: ['c11', 'c12', 'c21', 'c22'], answer: P.flat(), answerHTML: named([[`${IA}<sup>${n}</sup>`, P]]),
+        hint: `Write ${IA} = ${neg(a)}<i>E</i> + <i>N</i>, with <i>N</i> holding only the ${neg(b)}. What is <i>N</i>²? And <i>E</i> commutes with everything.`,
+        diagnose: ans => (ans[1] === b * a ** (n - 1) || ans[1] === b * an ? `The corner gathers one term for each of the ${n} places <i>N</i> can stand: ${n}·${par(b)}·${par(a)}<sup>${n - 1}</sup> = ${neg(top)}.` : `The diagonal is ${par(a)}<sup>${n}</sup> = ${neg(an)}, and the corner ${n}·${par(b)}·${par(a)}<sup>${n - 1}</sup> = ${neg(top)}.`),
+        walk: () => [
+          { html: `${IA} = ${neg(a)}<i>E</i> + <i>N</i> with ${named([['<i>N</i>', [[0, b], [0, 0]]]])} <i>N</i>² is the zero matrix, and ${neg(a)}<i>E</i> commutes with <i>N</i>.` },
+          { html: `So the binomial rule holds, and every term with <i>N</i>² or more is 0: ${IA}<sup>${n}</sup> = ${par(a)}<sup>${n}</sup><i>E</i> + ${n}·${par(a)}<sup>${n - 1}</sup><i>N</i>.` },
+          { html: `${par(a)}<sup>${n}</sup> = ${neg(an)} and ${n}·${par(a)}<sup>${n - 1}</sup>·${par(b)} = ${neg(top)}:${named([[`${IA}<sup>${n}</sup>`, P]])}` }
+        ]
+      });
+    }
+  });
+
+  // =====================================================================
+  // §4.6 The range and null space of a linear operator. T(A) is the range, N(A) the null space.
+  // =====================================================================
+  const TA = '<i>T</i>(<i>A</i>)', NA = '<i>N</i>(<i>A</i>)';
+  const rank2 = t => { for (;;) { const { rows } = rankRows(t, 3, 3, 2, -3, 3), M = tr(rows.map(r => r.v)); if (!columns(M).some(isZero) && !M.some(isZero)) return M; } };
+  kind({
+    id: 'range-in', sec: '4.6', type: 'gen', name: 'In the range?', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        const A = rank2(t), cs = columns(A), inRange = y => S.rank(cs.concat([y])) === 2;
+        if (S.rank([cs[0], cs[1]]) < 2) continue; // the walkthroughs use columns 1 and 2 as a basis of the range
+        if (level === 0) {
+          const nGood = t.int(1, 3), opts = [];
+          for (let tries = 0; tries < 300 && opts.length < 4; tries++) {
+            const good = opts.filter(o => o.ok).length < nGood;
+            const y = good ? mulMV(A, nzRow(t, 3, -2, 2)) : nzRow(t, 3, -4, 4);
+            if (isZero(y) || y.some(v => Math.abs(v) > 15) || inRange(y) !== good || opts.some(o => vecH(o.y) === vecH(y))) continue;
+            opts.push({ y, ok: good });
+          }
+          if (opts.length < 4) continue;
+          const sh4 = t.shuffle(opts);
+          return choice({
+            prompt: `${IA} has rank 2, so its range is a plane in <i>K</i><sub>3</sub>. Which vectors lie in the range? Pick every one.${named([[IA, A]])}`, multi: true, fixed: true,
+            options: sh4.map(o => vecH(o.y)), correct: sh4.map((o, k) => (o.ok ? k : -1)).filter(k => k >= 0), data: { A, opts: sh4 },
+            diagnose: pk => { const o = sh4.find((x, k) => x.ok !== pk.includes(k)); return o ? `${vecH(o.y)}: with columns 1 and 2 its determinant is ${neg(det(tr([cs[0], cs[1], o.y])))}, so it ${o.ok ? 'is' : 'isn’t'} in the range.` : ''; },
+            hint: 'The range is spanned by the columns. A vector is in it when it adds nothing new: two independent columns and the vector have determinant 0.',
+            walk: () => [{ html: `The range is spanned by the columns of ${IA}. Columns 1 and 2 are independent, so a vector lies in the plane exactly when it, column 1 and column 2 have determinant 0.` }]
+              .concat(sh4.map(o => ({ html: `${vecH(o.y)}: the determinant with columns 1, 2 is ${neg(det(tr([cs[0], cs[1], o.y])))}, so ${o.ok ? 'in the range' : 'not in the range'}.` })))
+          }, seed);
+        }
+        if (level === 1) {
+          const y = lcV([t.nz(-2, 2), t.nz(-2, 2)], [cs[0], cs[1]]), i = t.int(0, 2), k = y[i];
+          const Dk = v => det(tr([cs[0], cs[1], y.map((w, a) => (a === i ? v : w))]));
+          const cof = Dk(1) - Dk(0);
+          if (!cof || !k || Math.abs(k) > 15 || y.some(v => Math.abs(v) > 15)) continue;
+          const shown = y.map((v, a) => (a === i ? KK : neg(v)));
+          return keypad({
+            data: { A, y, i }, prompt: `For which ${KK} is (${shown.join(', ')}) in the range of ${IA}?${named([[IA, A]])}`,
+            fields: ['k'], answer: [k],
+            test: ans => (ans[0] === k ? { ok: true, why: '' } : { ok: false, why: `With ${KK} = ${neg(ans[0])}, the vector and columns 1, 2 have determinant ${neg(Dk(ans[0]))}, not 0: it leaves the plane.` }),
+            hint: `${IA} has rank 2: its range is the plane of columns 1 and 2. The vector lies in it when the three have determinant 0.`,
+            walk: () => [
+              { html: `The range is spanned by the columns, and columns 1 and 2 are a basis of it. The vector is in the range when it, column 1 and column 2 have determinant 0.` },
+              { html: `That determinant is ${kPoly([Dk(0), cof])}, which is 0 for ${KK} = ${neg(k)}.` }
+            ]
+          });
+        }
+        const x = nzRow(t, 3, -3, 3), y = mulMV(A, x);
+        if (y.some(v => Math.abs(v) > 20) || y.filter(v => v).length < 2) continue;
+        return keypad({
+          data: { A, x, y }, prompt: `${bv('y')} = ${vecH(y)} is in the range of ${IA}. Find one ${bv('x')} with ${IA}${bv('x')} = ${bv('y')}, in whole numbers.${named([[IA, A]])}`,
+          fields: ['x1', 'x2', 'x3'], answer: x, answerHTML: `${vecH(x)}, or any other ${bv('x')} with ${IA}${bv('x')} = ${bv('y')}`,
+          test: ans => { const got = mulMV(A, ans); return got.every((v, i) => v === y[i]) ? { ok: true, why: '' } : { ok: false, why: `${IA}${vecH(ans)} = ${vecH(got)}, not ${vecH(y)}.` }; },
+          hint: `${IA}${bv('x')} = ${bv('y')} says ${bv('y')} = ${X(0)}·column 1 + ${X(1)}·column 2 + ${X(2)}·column 3. ${IA} has rank 2, so one unknown can be chosen freely.`,
+          walk: () => [
+            { html: `${IA}${bv('x')} = ${bv('y')} is a system with rank 2 in 3 unknowns, so its solutions are a line: one solution plus the null space.${sys(A, y)}` },
+            { html: `One solution is ${vecH(x)}. Check row by row: ${A.map((r, i) => `${r.map((a, j) => `${par(a)}·${par(x[j])}`).join(' + ')} = ${neg(y[i])}`).join('; ')}.` },
+            { html: `Adding any vector of the null space gives another.` }
+          ]
+        });
+      }
+    }
+  });
+
+  kind({
+    id: 'rank-product', sec: '4.6', type: 'gen', name: 'Rank of a product', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      if (level === 1) {
+        const n = t.int(3, 6), r1 = t.int(1, n), r2 = t.int(1, n), lo = Math.max(0, r1 + r2 - n), hi = Math.min(r1, r2);
+        return keypad({
+          data: { n, r1, r2 }, prompt: `${IA} and ${IB} are ${n} × ${n} matrices with rank ${IA} = ${r1} and rank ${IB} = ${r2}. What is the smallest rank ${IA}${IB} can have (<i>m</i><sub>1</sub>), and the largest (<i>m</i><sub>2</sub>)?`,
+          fields: ['m1', 'm2'], answer: [lo, hi],
+          hint: `rank ${IA}${IB} ≤ rank ${IA} and ≤ rank ${IB}. And ${IB} loses only <i>n</i> − rank ${IA} more dimensions when ${IA} follows.`,
+          diagnose: ans => (ans[1] !== hi ? `The range of ${IA}${IB} lies in the range of ${IA}, and ${IA}${IB} kills all ${IB} kills: rank ${IA}${IB} ≤ min(${r1}, ${r2}) = ${hi}.` : `rank ${IA}${IB} ≥ rank ${IA} + rank ${IB} − ${n} = ${r1 + r2 - n}${r1 + r2 - n < 0 ? ', and a rank is never below 0' : ''}.`),
+          walk: () => [
+            { html: `The largest: rank ${IA}${IB} ≤ rank ${IA} and rank ${IA}${IB} ≤ rank ${IB}, so at most min(${r1}, ${r2}) = ${hi}.` },
+            { html: `The smallest: ${IB} sends <i>K</i><sub>${n}</sub> onto a space of dimension ${r2}, and ${IA} kills at most ${n} − ${r1} = ${n - r1} dimensions of it. So rank ${IA}${IB} ≥ ${r2} − ${n - r1} = ${r1 + r2 - n}${r1 + r2 - n < 0 ? `, which says nothing: the least is 0` : ''}.` },
+            { html: `Both can happen, so <i>m</i><sub>1</sub> = ${lo} and <i>m</i><sub>2</sub> = ${hi}.` }
+          ]
+        });
+      }
+      const want = t.pick([1, 2]); // the rank to build, so both come up about equally
+      for (;;) {
+        let A, B;
+        if (level === 0) { A = randMat(t, 3, 2); B = randMat(t, 2, 3); if (t.r() < 0.4) { const c = t.nz(-2, 2); A = A.map(r => [r[0], c * r[0]]); } }
+        else { A = rank2(t); B = rank2(t); }
+        const C = mulMM(A, B), r = S.rank(C);
+        if (isZero(C.flat()) || C.flat().some(v => Math.abs(v) > 20) || A.some(isZero) || columns(B).some(isZero)) continue;
+        if (r !== want) continue;
+        if (level === 0 && S.rank(B) < 2) continue;
+        const rA = S.rank(A), rB = S.rank(B), cap = Math.min(rA, rB);
+        return keypad({
+          data: { A, B }, prompt: `Find the rank of ${IA}${IB}.${named([[IA, A], [IB, B]])}`,
+          fields: ['r'], answer: [r],
+          hint: level === 0 ? `rank ${IA}${IB} is at most rank ${IA} and at most rank ${IB}. Then find ${IA}${IB} and check its minors.` : `Both have rank 2, so ${IA}${IB} has rank at most 2. Find ${IA}${IB} and check its minors of order 2.`,
+          diagnose: ans => (ans[0] > cap ? `rank ${IA}${IB} ≤ min(rank ${IA}, rank ${IB}) = ${cap}.` : `${IA}${IB} has rank ${r}: ${r === 1 ? 'its rows are multiples of one row' : 'a minor of order 2 isn’t 0'}.`),
+          walk: () => [
+            { html: `rank ${IA} = ${rA} and rank ${IB} = ${rB}, so rank ${IA}${IB} ≤ ${cap}.` },
+            { html: `Row times column:${named([[`${IA}${IB}`, C]])}` },
+            { html: r === 1 ? `Every row of ${IA}${IB} is a multiple of one row, and it isn’t all zeros: rank 1.` : `A minor of order 2 isn’t 0, and the rank can’t pass 2: rank 2.` }
+          ]
+        });
+      }
+    }
+  });
+
+  concept({
+    id: 'c46-range', sec: '4.6', name: 'What spans the range',
+    prompt: `${IA} is a linear operator on <i>K</i><sub><i>n</i></sub>. What spans its range ${TA}, the set of all ${IA}${bv('x')}?`,
+    options: [`The columns of its matrix`, 'The rows of its matrix', `The vectors ${IA} sends to 0`, 'The standard basis'],
+    correct: 0, explain: `${IA}${bv('x')} = ${X(0)}·column 1 + ⋯ + <i>x<sub>n</sub></i>·column <i>n</i>, so the range is all combinations of the columns. Its dimension is the rank.`
+  });
+  concept({
+    id: 'c46-null', sec: '4.6', name: 'How big is the null space',
+    prompt: `${IA} on <i>K</i><sub>5</sub> has rank 3. What is the dimension of its null space ${NA}?`,
+    options: ['2', '3', '5', '8'],
+    correct: 0, explain: `dim ${TA} + dim ${NA} = 5, and dim ${TA} is the rank, 3. So dim ${NA} = 5 − 3 = 2.`
+  });
+  concept({
+    id: 'c46-product', sec: '4.6', name: 'A product can’t gain rank',
+    prompt: `Why is rank ${IA}${IB} ≤ rank ${IA}?`,
+    options: [`Every (${IA}${IB})${bv('x')} = ${IA}(${IB}${bv('x')}) lies in the range of ${IA}`, `Because ${IA}${IB} = ${IB}${IA}`, `Because rank ${IA}${IB} = rank ${IA} · rank ${IB}`, 'It isn’t: a product can have more rank'],
+    correct: 0, explain: `The range of ${IA}${IB} is a subspace of the range of ${IA}, so its dimension is no larger.`
+  });
+  proofNext({
+    id: 'p46-rank', sec: '4.6', name: 'A product loses rank',
+    prompt: `Claim: rank ${IA}${IB} ≤ rank ${IA}. So far:${sofar([
+      [`(${IA}${IB})${bv('x')} = ${IA}(${IB}${bv('x')})`, 'the product applies ' + IB + ', then ' + IA],
+      [`(${IA}${IB})${bv('x')} lies in ${TA} for every ${bv('x')}`, `it is ${IA} of the vector ${IB}${bv('x')}`]])}Which line comes next?`,
+    options: [
+      [`<i>T</i>(${IA}${IB}) is a subspace of ${TA}`, 'line 2 holds for every vector of it'],
+      [`<i>T</i>(${IA}${IB}) = ${TA}`, 'line 2'],
+      [`${IB}${bv('x')} lies in ${TA}`, 'line 1']
+    ], correct: 0, hint: 'Line 2 is about every vector of the range of AB. What does that say about the two ranges?',
+    explain: `Line 2 puts every vector of <i>T</i>(${IA}${IB}) inside ${TA}, so one range sits in the other, and its dimension, the rank, is no larger. They need not be equal.`
+  });
+  kind({
+    id: 'b46-powers', sec: '4.6', type: 'boss', name: 'Powers lose rank', levels: 1,
+    make(level, seed) {
+      const t = tools(seed), shapes = [[[4]], [[3], [1]], [[2], [2]], [[3], 1], [[2], 1], [[2], [1], 1], [[2], 1, -1]];
+      for (;;) {
+        const shape = t.pick(shapes), J = [...Array(4)].map(() => [0, 0, 0, 0]);
+        let at = 0;
+        for (const b of shape) {
+          if (Array.isArray(b)) { for (let k = 0; k < b[0] - 1; k++) J[at + k][at + k + 1] = 1; at += b[0]; } // a chain: e₁ ← e₂ ← …
+          else { J[at][at] = b; at += 1; }                                                                     // an entry ±1 on the diagonal
+        }
+        if (at !== 4) continue;
+        const P = unimod(t, 4, 3), A = mulMM(mulMM(P, J), invU(P));
+        if (A.flat().some(v => Math.abs(v) > 12) || A.flat().filter(v => v).length < 8) continue;
+        const A2 = mulMM(A, A), A3 = mulMM(A2, A), rs = [A, A2, A3].map(S.rank);
+        return keypad({
+          data: { A, rs }, prompt: `Find the ranks of ${IA}, ${IA}² and ${IA}³ (<i>r</i><sub>1</sub>, <i>r</i><sub>2</sub>, <i>r</i><sub>3</sub>).${named([[IA, A]])}`,
+          fields: ['r1', 'r2', 'r3'], answer: rs,
+          hint: `The range of ${IA}² lies in the range of ${IA}, so the ranks can only fall. Find ${IA}², then ${IA}³ = ${IA}²·${IA}, and reduce each.`,
+          diagnose: ans => { const k = rs.findIndex((v, i) => ans[i] !== v); return k < 0 ? '' : `${IA}${k ? `<sup>${k + 1}</sup>` : ''} has rank ${rs[k]}.`; },
+          walk: () => [
+            { html: `rank ${IA}: reduce ${IA} with Moves, or find its largest minor that isn’t 0. It is ${rs[0]}.` },
+            { html: `${named([[`${IA}²`, A2]])} rank ${rs[1]}.` },
+            { html: `${named([[`${IA}³`, A3]])} rank ${rs[2]}. Each range sits inside the one before: ${TA} ⊇ <i>T</i>(${IA}²) ⊇ <i>T</i>(${IA}³), so ${rs.join(' ≥ ')}.` }
+          ]
+        });
+      }
+    }
+  });
+
   // Lessons and their worked examples
   // =====================================================================
   const LESSONS = [
@@ -5696,7 +6217,7 @@
     { sec: '4.2', title: 'Linear operators', pages: '77–82', cards: [
       { title: 'Linear operators', html: `A <b>linear operator</b> ${OA} sends each vector of one space to a vector of another, and keeps sums and multiples: the morphisms of Chapter 2.${show(`${OA}(${bv('x')} + ${bv('y')}) = ${OA}${bv('x')} + ${OA}${bv('y')}, &nbsp; ${OA}(α${bv('x')}) = α${OA}${bv('x')}`)}${rule(`The derivative ${OD}<i>p</i> = <i>p</i>′ is one on ${P2}.`)}` },
       { title: 'Its matrix', html: `${rule(`Column <i>k</i> of the <b>matrix</b> of ${OA} holds the components of ${OA}${ekI}.`)}${OD} in the basis 1, <i>x</i>, <i>x</i>²:${cases([
-        [`${OD}(1), ${OD}(<i>x</i>), ${OD}(<i>x</i>²)`, '0, 1, 2<i>x</i>']])}<div class="pair">${mini([[0, 1, 0], [0, 0, 2], [0, 0, 0]])}</div>` },
+        [`${OD}(1), ${OD}(<i>x</i>), ${OD}(<i>x</i>²)`, '0, 1, 2<i>x</i>']])}<div class="pair">${matx([[0, 1, 0], [0, 0, 2], [0, 0, 0]])}</div>` },
       { title: 'Using the matrix', html: `${rule(`Component <i>i</i> of ${OA}${bv('x')} is row <i>i</i> times the components of ${bv('x')}.`)}${OD}(3 + 5<i>x</i> + <i>x</i>²), components (3, 5, 1):${cases([
         ['Row 1', '0·3 + 1·5 + 0·1 = 5'],
         ['Row 2', '0·3 + 0·5 + 2·1 = 2'],
@@ -5720,9 +6241,32 @@
         ['Associative', `${OA}(${OB}<i>C</i>) = (${OA}${OB})<i>C</i>`],
         ['Identity', `${OA}${OE} = ${OE}${OA} = ${OA}`]])}` }
     ] },
-    { sec: '4.4', title: 'Corresponding operations on matrices', pages: '84–88', later: true, cards: [] },
-    { sec: '4.5', title: 'Further properties of matrix multiplication', pages: '88–93', later: true, cards: [] },
-    { sec: '4.6', title: 'The range and null space of a linear operator', pages: '93–98', later: true, cards: [] },
+    { sec: '4.4', title: 'Corresponding operations on matrices', pages: '84–88', cards: [
+      { title: 'Sums and multiples', html: `In a basis, the matrix of ${OA} + ${OB} is the sum of their matrices, entry by entry, and the matrix of α${OA} is α times every entry:<div class="pair">${matx([[1, 2], [0, 1]])}<span>+</span>${matx([[3, 0], [1, 1]])}<span>=</span>${matx([[4, 2], [1, 2]])}</div>A matrix is drawn between double bars, a determinant between single ones.` },
+      { title: 'The product', html: `${rule(`The matrix of ${OA}${OB} is the product of their matrices: entry (<i>i</i>, <i>j</i>) is row <i>i</i> of the first times column <i>j</i> of the second.`)}<div class="pair">${matx([[1, 2], [3, 4]])}${matx([[5, 0], [1, 2]])}<span>=</span>${matx([[7, 4], [19, 8]])}</div>${cases([[cij(0, 0), '1·5 + 2·1 = 7']])}` },
+      { title: 'Sizes', html: `${rule('A row of the first must be as long as a column of the second.')}${cases([
+        ['(<i>m</i> × <i>n</i>)(<i>n</i> × <i>p</i>)', '<i>m</i> × <i>p</i>'],
+        ['(2 × 3)(3 × 4)', '2 × 4'],
+        ['(2 × 3)(2 × 3)', 'not defined']])}` },
+      { title: 'The identity', html: `<i>E</i>, with 1 down the diagonal and 0 elsewhere, is the matrix of the identity operator in any basis:${show(`${IA}<i>E</i> = <i>E</i>${IA} = ${IA}`)}${rule('Any matrices of fitting sizes multiply this way, with or without operators.')}` }
+    ] },
+    { sec: '4.5', title: 'Further properties of matrix multiplication', pages: '88–93', cards: [
+      { title: 'Grouping', html: `${rule(`(${IA}${IB})${IC} = ${IA}(${IB}${IC}): both are the matrix of applying ${IC}, then ${IB}, then ${IA}.`)}So ${IA}${IB}${IC} needs no brackets, and powers ${IA}² = ${IA}${IA}, ${IA}³ = ${IA}${IA}${IA} make sense.` },
+      { title: 'Order matters', html: `${rule(`${IA}${IB} and ${IB}${IA} may differ.`)}<div class="pair">${matx([[1, 1], [0, 1]])}${matx([[1, 0], [1, 1]])}<span>=</span>${matx([[2, 1], [1, 1]])}</div><div class="pair">${matx([[1, 0], [1, 1]])}${matx([[1, 1], [0, 1]])}<span>=</span>${matx([[1, 1], [1, 2]])}</div>` },
+      { title: 'Transposing a product', html: `${rule(`(${IA}${IB})ᵀ = ${IB}ᵀ${IA}ᵀ: transposing reverses the order.`)}${cases([
+        [`Entry (<i>i</i>, <i>j</i>) of (${IA}${IB})ᵀ`, `row <i>j</i> of ${IA} times column <i>i</i> of ${IB}`],
+        ['', `= row <i>i</i> of ${IB}ᵀ times column <i>j</i> of ${IA}ᵀ`]])}` },
+      { title: 'Determinants multiply', html: `${rule(`det ${IA}${IB} = det ${IA} · det ${IB}, for square matrices of one size.`)}On the second card: det ${IA} = 1, det ${IB} = 1, and det ${IA}${IB} = 2·1 − 1·1 = 1.` }
+    ] },
+    { sec: '4.6', title: 'The range and null space of a linear operator', pages: '93–98', cards: [
+      { title: 'The range', html: `The <b>range</b> ${TA} is every ${IA}${bv('x')}: the image of Chapter 2.${show(`${IA}${bv('x')} = ${X(0)}·column 1 + ⋯ + <i>x<sub>n</sub></i>·column <i>n</i>`)}${rule('The range is spanned by the columns, and its dimension is the rank.')}` },
+      { title: 'The null space', html: `The <b>null space</b> ${NA} is every ${bv('x')} with ${IA}${bv('x')} = ${ZV}: the kernel of Chapter 2. It is the solutions of a homogeneous system.${rule(`On <i>K<sub>n</sub></i>, dim ${TA} + dim ${NA} = <i>n</i>.`)}` },
+      { title: 'An example', html: `${named([[IA, [[1, 2, 0], [2, 4, 0], [0, 0, 1]]]])}${cases([
+        ['Rank', '2: row 2 is twice row 1'],
+        [TA, 'the plane spanned by (1, 2, 0) and (0, 0, 1)'],
+        [NA, 'the line through (2, −1, 0): 2 + 1 = 3']])}` },
+      { title: 'The rank of a product', html: `${rule(`rank ${IA}${IB} ≤ rank ${IA} and rank ${IA}${IB} ≤ rank ${IB}.`)}The range of ${IA}${IB} lies in the range of ${IA}, and ${IA}${IB} sends to ${ZV} all that ${IB} does. On <i>K<sub>n</sub></i> it can’t fall too far either:${show(`rank ${IA}${IB} ≥ rank ${IA} + rank ${IB} − <i>n</i>`)}` }
+    ] },
     { sec: '4.7', title: 'Linear operators mapping a space Kₙ into itself', pages: '98–106', later: true, cards: [] },
     { sec: '4.8', title: 'Invariant subspaces', pages: '106–108', later: true, cards: [] },
     { sec: '4.9', title: 'Eigenvectors and eigenvalues', pages: '108–113', later: true, cards: [] }
@@ -6404,7 +6948,78 @@
         [`${OA}${OB} is linear`, 'it keeps sums and multiples']],
       alts: [[0, 1, 2, 3, 4, 5], [3, 4, 0, 1, 2, 5]],
       slip: [4, [`= (${OB}${OA})(α${bv('x')})`, `${OA} is linear`], `${OA} brings α out in front: ${OA}(α${OB}${bv('x')}) = α${OA}(${OB}${bv('x')}) = α(${OA}${OB})${bv('x')}. Linearity never swaps the operators.`],
-      about: 'Each operator in turn passes sums and multiples through, so their product does too.' }
+      about: 'Each operator in turn passes sums and multiples through, so their product does too.' },
+    // ---------- §4.4 ----------
+    'c44-size': { more: [
+      { prompt: `${IA} is 3 × 2 and ${IB} is 3 × 2. Is ${IA}${IB} defined?`, options: ['No: a row of A has 2 entries, a column of B has 3', 'Yes: it is 3 × 2', 'Yes: it is 3 × 3', 'Yes: it is 2 × 2'], correct: 0,
+        explain: 'Row times column needs them equally long. Here 2 and 3 differ, so the product isn’t defined. B’s transpose would fit.' },
+      { prompt: `${IA} is 1 × 3 and ${IB} is 3 × 1. What size is ${IB}${IA}?`, options: ['3 × 3', '1 × 1', '3 × 1', 'It isn’t defined'], correct: 0,
+        explain: `A row of ${IB} has 1 entry and a column of ${IA} has 1, so it is defined: 3 rows from ${IB}, 3 columns from ${IA}. ${IA}${IB} would be 1 × 1.` }
+    ] },
+    'c44-order': { more: [
+      { prompt: `What is the matrix of ${OA} + ${OB}?`, options: ['The sum of their matrices, entry by entry', 'Their product', 'The larger of the two', 'It depends on the order'], correct: 0,
+        explain: `Column <i>k</i> holds (${OA} + ${OB})${ekI} = ${OA}${ekI} + ${OB}${ekI}: the sum of the two columns.` },
+      { prompt: `Column <i>j</i> of ${IA}${IB} is what?`, options: [`${IA} times column <i>j</i> of ${IB}`, `${IB} times column <i>j</i> of ${IA}`, `Column <i>j</i> of ${IA} times column <i>j</i> of ${IB}`, `Row <i>j</i> of ${IA}`], correct: 0,
+        explain: `Each entry of column <i>j</i> is a row of ${IA} times column <i>j</i> of ${IB}: all together, ${IA} applied to that column.` }
+    ] },
+    'c44-identity': { more: [
+      { prompt: `<i>O</i> is the zero matrix. What is ${IA}<i>O</i>?`, options: ['<i>O</i>', IA, '<i>E</i>', 'It isn’t defined'], correct: 0,
+        explain: 'Every column of O is 0, and any row times 0 is 0.' },
+      { prompt: 'What is the matrix of the identity operator in a basis?', options: ['<i>E</i>: 1 down the diagonal, 0 elsewhere', 'All 1s', 'It depends on the basis', 'The zero matrix'], correct: 0,
+        explain: `The identity sends ${ekI} to ${ekI}, whose components are 1 in place <i>k</i> and 0 elsewhere: column <i>k</i> of <i>E</i>.` }
+    ] },
+    'p44-entry': { claim: `the matrix of ${OA}${OB} has entries <i>c</i><sub><i>ij</i></sub> = <i>a</i><sub><i>i</i>1</sub><i>b</i><sub>1<i>j</i></sub> + ⋯ + <i>a</i><sub><i>in</i></sub><i>b</i><sub><i>nj</i></sub>`,
+      slip: [1, [`(${OA}${OB})${bv('e')}<sub><i>j</i></sub> = <i>b</i><sub>1<i>j</i></sub>${OA}${ev(0)} + ⋯ + <i>b</i><sub><i>nj</i></sub>${OA}${ein}`, `${OB} keeps sums and multiples`], `Here ${OA} acts on the combination ${OB}${bv('e')}<sub><i>j</i></sub>, so it is ${OA} that must keep sums and multiples, not ${OB}.`] },
+    // ---------- §4.5 ----------
+    'c45-assoc': { more: [
+      { prompt: `Is ${IA}${IB} = ${IB}${IA} for all square matrices of one size?`, options: ['No: ‖1 1; 0 1‖ and ‖1 0; 1 1‖ give different products', 'Yes', 'Yes, if both are 2 × 2', 'Only their determinants differ'], correct: 0,
+        explain: 'The two products are ‖2 1; 1 1‖ and ‖1 1; 1 2‖. Their determinants agree, 1 each, but the matrices don’t.' },
+      { prompt: `Is (${IA} + ${IB})² = ${IA}² + 2${IA}${IB} + ${IB}²?`, options: [`Only when ${IA}${IB} = ${IB}${IA}`, 'Always', 'Never', 'Only for 2 × 2'], correct: 0,
+        explain: `(${IA} + ${IB})² = ${IA}² + ${IA}${IB} + ${IB}${IA} + ${IB}². The middle is 2${IA}${IB} only when ${IB}${IA} = ${IA}${IB}.` }
+    ] },
+    'c45-transpose': { more: [
+      { prompt: `What is (${IA}${IB}${IC})ᵀ?`, options: [`${IC}ᵀ${IB}ᵀ${IA}ᵀ`, `${IA}ᵀ${IB}ᵀ${IC}ᵀ`, `${IB}ᵀ${IA}ᵀ${IC}ᵀ`, `${IC}${IB}${IA}`], correct: 0,
+        explain: `(${IA}(${IB}${IC}))ᵀ = (${IB}${IC})ᵀ${IA}ᵀ = ${IC}ᵀ${IB}ᵀ${IA}ᵀ: the order reverses, one pair at a time.` },
+      { prompt: `${IA} is 2 × 3. What size is ${IA}${IA}ᵀ?`, options: ['2 × 2', '3 × 3', '2 × 3', 'It isn’t defined'], correct: 0,
+        explain: `${IA}ᵀ is 3 × 2, so (2 × 3)(3 × 2) is 2 × 2. ${IA}ᵀ${IA} would be 3 × 3.` }
+    ] },
+    'c45-det': { more: [
+      { prompt: `${IA} is 3 × 3 with det ${IA} = 2. What is det 2${IA}?`, options: ['16', '4', '8', '2'], correct: 0,
+        explain: `2${IA} doubles each of 3 rows, and each row brings a factor 2: 2³·2 = 16. It is also det(2<i>E</i>)·det ${IA} = 8·2.` },
+      { prompt: `det ${IA}${IB} = 0. What follows?`, options: [`det ${IA} = 0 or det ${IB} = 0`, `${IA} or ${IB} is the zero matrix`, `${IA}${IB} = ${IB}${IA}`, 'Nothing'], correct: 0,
+        explain: `det ${IA} · det ${IB} = 0, and a product of numbers is 0 only when a factor is. The matrices themselves need not be zero.` }
+    ] },
+    'p45-transpose': { claim: `(${IA}${IB})ᵀ = ${IBT}${IAT}`, fix: P45[3],
+      also: [{ lines: P45.map((s, i) => (i === 0 ? [`Entry (<i>i</i>, <i>j</i>) of (${IA}${IB})ᵀ is entry (<i>i</i>, <i>j</i>) of ${IA}${IB}`, 'transposing keeps each entry'] : s)), wrong: 0,
+        explain: 'Transposing moves entry (j, i) to place (i, j). It keeps the numbers, but not their places.' }] },
+    // ---------- §4.6 ----------
+    'c46-range': { more: [
+      { prompt: `${IA} is a 3 × 3 matrix of rank 2. What is its range?`, options: ['A plane through 0 in K₃', 'A line', 'All of K₃', 'Two vectors'], correct: 0,
+        explain: 'The range is spanned by the columns, and its dimension is the rank: 2, a plane through 0.' },
+      { prompt: `When is ${bv('y')} in the range of ${IA}?`, options: [`When ${IA}${bv('x')} = ${bv('y')} has a solution`, `When ${IA}${bv('y')} = ${ZV}`, `When ${bv('y')} is a row of ${IA}`, 'Always'], correct: 0,
+        explain: `The range is all ${IA}${bv('x')}. So ${bv('y')} is in it exactly when some ${bv('x')} gives ${IA}${bv('x')} = ${bv('y')}: when the system is compatible.` }
+    ] },
+    'c46-null': { more: [
+      { prompt: `${IA} on <i>K</i><sub>4</sub> has null space {${ZV}}. What is its rank?`, options: ['4', '0', '3', '1'], correct: 0,
+        explain: `dim ${TA} + dim ${NA} = 4 with dim ${NA} = 0, so the rank is 4.` },
+      { prompt: `${IA} is a 2 × 3 matrix, sending <i>K</i><sub>3</sub> to <i>K</i><sub>2</sub>. Can its null space be {${ZV}}?`, options: ['No: its rank is at most 2, so the null space has dimension at least 1', 'Yes, if its rows are independent', 'Yes, always', 'Only if it is zero'], correct: 0,
+        explain: `The rank is at most 2, the number of rows, so dim ${NA} = 3 − rank ≥ 1.` }
+    ] },
+    'c46-product': { more: [
+      { prompt: `Why is rank ${IA}${IB} ≤ rank ${IB}?`, options: [`${IA}${IB} sends to ${ZV} every vector ${IB} does, so its null space is at least as big`, `Because ${IA}${IB} = ${IB}${IA}`, `Because ${IB} acts last`, 'It isn’t'], correct: 0,
+        explain: `If ${IB}${bv('x')} = ${ZV} then ${IA}${IB}${bv('x')} = ${ZV}. A larger null space means a smaller rank, as dimensions add to <i>n</i>.` },
+      { prompt: `${IB} is square with det ${IB} ≠ 0. How does rank ${IA}${IB} compare with rank ${IA}?`, options: ['They are equal', 'rank AB is smaller', 'rank AB is larger', 'It can be anything'], correct: 0,
+        explain: `${IB} sends <i>K<sub>n</sub></i> onto all of <i>K<sub>n</sub></i>, so ${IA}${IB} has the same range as ${IA}. The rank bounds agree: rank ${IA} + <i>n</i> − <i>n</i> ≤ rank ${IA}${IB} ≤ rank ${IA}.` }
+    ] },
+    'p46-rank': { claim: `rank ${IA}${IB} ≤ rank ${IA}`,
+      steps: [
+        [`(${IA}${IB})${bv('x')} = ${IA}(${IB}${bv('x')})`, `the product applies ${IB}, then ${IA}`],
+        [`(${IA}${IB})${bv('x')} lies in ${TA} for every ${bv('x')}`, `it is ${IA} of the vector ${IB}${bv('x')}`],
+        [`<i>T</i>(${IA}${IB}) is a subspace of ${TA}`, 'line 2 holds for every vector of it'],
+        [`dim <i>T</i>(${IA}${IB}) ≤ dim ${TA}`, 'a subspace has no larger dimension'],
+        [`rank ${IA}${IB} ≤ rank ${IA}`, 'the rank is the dimension of the range']],
+      slip: [2, [`<i>T</i>(${IA}${IB}) = ${TA}`, 'line 2 holds for every vector of it'], `Line 2 only puts <i>T</i>(${IA}${IB}) inside ${TA}. It can be smaller: with ${IB} the zero matrix, it is {${ZV}}.`],
+      about: `The range of ${IA}${IB} sits inside the range of ${IA}, so its dimension, the rank, is no larger.` }
   });
 
   /* Unit and Chapter reviews on the path. A chapter is cut into units; each ends with a Unit review, which opens
@@ -6427,6 +7042,7 @@
     { id: 'R3.1', ch: 3, type: 'unit', unit: 1, name: 'When a system has solutions', after: '3.3', title: 'Unit review: §3.1–§3.3', covers: ['3.1', '3.2', '3.3'] },
     { id: 'R3.2', ch: 3, type: 'unit', unit: 2, name: 'All the solutions', after: '3.6', title: 'Unit review: §3.4–§3.6', covers: ['3.4', '3.5', '3.6'] },
     { id: 'R4.1', ch: 4, type: 'unit', unit: 1, name: 'Forms and operators', after: '4.3', title: 'Unit review: §4.1–§4.3', covers: ['4.1', '4.2', '4.3'] },
+    { id: 'R4.2', ch: 4, type: 'unit', unit: 2, name: 'Operators as matrices', after: '4.6', title: 'Unit review: §4.4–§4.6', covers: ['4.4', '4.5', '4.6'] },
     { id: 'R4', ch: 1, type: 'chapter', after: '1.9', needs: 'R9', title: 'Chapter review', covers: ['1.1', '1.2', '1.3', '1.4', '1.5', '1.6', '1.7', '1.8', '1.9'] },
     { id: 'R2.C', ch: 2, type: 'chapter', after: '2.7', needs: 'R2.3', title: 'Chapter review', covers: ['2.1', '2.2', '2.3', '2.4', '2.5', '2.6', '2.7'] },
     { id: 'R3.C', ch: 3, type: 'chapter', after: '3.6', needs: 'R3.2', title: 'Chapter review', covers: ['3.1', '3.2', '3.3', '3.4', '3.5', '3.6'] }

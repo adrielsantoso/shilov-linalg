@@ -303,7 +303,7 @@
     if (f === 'Mc') return '<span class="ov"><i>M</i></span>';
     const dj = /^([Dl])(\d)$/.exec(f);
     if (dj) return `${dj[1] === 'D' ? '<i>D</i>' : 'λ'}<sub>${dj[2]}</sub>`;
-    const mc = /^([MAa])(\d)(\d)$/.exec(f); // a minor, a cofactor, or a matrix entry a₁₂
+    const mc = /^([MAac])(\d)(\d)$/.exec(f); // a minor, a cofactor, or a matrix entry a₁₂ or c₁₂
     if (mc) return `<i>${mc[1]}</i><sub>${mc[2]}${mc[3]}</sub>`;
     const m = /^x(\d)$/.exec(f);
     if (m) return `<i>x</i><sub>${m[1]}</sub>`;
@@ -350,7 +350,7 @@
   /* Prestige: the colour of all your stars, set by how many you have in the whole book. A fixed ladder whose steps
      widen as it climbs. The gems go once round the colour wheel: deep red, coral red, yellow, green, ice blue, deep
      blue, violet; then Rainbow, every colour at once, at 2,000: about all the stars the whole book holds (Chapter 1's
-     198 × 11 chapters). Built so far: 393 stars, Chapter 1's 198, Chapter 2's 96, Chapter 3's 66 and Chapter 4's 33. Rainbow is the goal, so the stars in How stars work are drawn in it too. */
+     198 × 11 chapters). Built so far: 426 stars, Chapter 1's 198, Chapter 2's 96, Chapter 3's 66 and Chapter 4's 66. Rainbow is the goal, so the stars in How stars work are drawn in it too. */
   const LADDER = [['Stone', 0], ['Ruby', 100], ['Topaz', 200], ['Citrine', 400], ['Jade', 700], ['Diamond', 1000],
     ['Sapphire', 1300], ['Amethyst', 1600], ['Rainbow', 2000]];
   const prestiges = () => LADDER.map(([name, at]) => ({ name, at, id: name.toLowerCase() }));

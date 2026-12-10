@@ -1,6 +1,6 @@
 # Chapter 4, Linear functions of a vector argument: the plan
 
-Unit 1 is planned in full below and built. Units 2 and 3 are outlined; their Lessons show as "Not built yet".
+Units 1 and 2 are planned in full below and built. Unit 3 is outlined; its Lessons show as "Not built yet".
 
 ## The chapter, from the book
 
@@ -33,7 +33,7 @@ Chapter 4 runs over pages 75–117, since Chapter 5's §5.1 starts on p. 118.
 | Unit | Name | Lessons | Review id |
 |---|---|---|---|
 | 1 | Forms and operators | §4.1, §4.2, §4.3 | `R4.1` |
-| 2 | Operators as matrices | §4.4, §4.5, §4.6 | `R4.2` (planned) |
+| 2 | Operators as matrices | §4.4, §4.5, §4.6 | `R4.2` |
 | 3 | Operators on one space | §4.7, §4.8, §4.9 | `R4.3` (planned) |
 | | Chapter review | §4.1–§4.9 | `R4.C` (once Unit 3 is built) |
 
@@ -111,9 +111,44 @@ The rules learned in Chapters 1–3 (short cards, terms first, fair whole-number
 
 ---
 
-## Unit 2: Operators as matrices (outline)
+## Unit 2: Operators as matrices
 
-§4.4 the matrix of a sum, a multiple and a product (matrix multiplication, row times column); §4.5 its rules (associative, not commutative, the transpose of a product, the determinant of a product); §4.6 the range and the null space of an operator, rank + nullity = *n*, the inverse operator.
+From here on a matrix is drawn between double bars ‖ ‖, as Shilov does, so it can't be mistaken for a determinant between single bars. Chapter 4 draws every matrix that way, Unit 1 included.
+
+### §4.4 Corresponding Operations on Matrices (pp. 84–88)
+
+**Cards (4):** sums and multiples entry by entry; the product, row times column; sizes (*m* × *n*)(*n* × *p*) = *m* × *p*; the identity matrix *E*.
+
+| Kind | Level 1 | Level 2 | Level 3 (deeper) |
+|---|---|---|---|
+| `mat-product`: Row times column | one entry of a 3 × 3 product | a 2 × 3 times a 3 × 2 | backwards: the entry *k* of *A* that gives an entry of *AB* |
+| `op-to-matrix`: The matrix of a product | the formula of *AB* on *K*<sub>2</sub> | a column of the matrix of *AB* for two operators on *P*<sub>2</sub> | a column of the matrix of *T<sup>k</sup>*, *T* a shift |
+
+**Concept (3):** `c44-size`, `c44-order` (the matrix of *AB* is (matrix of *A*)(matrix of *B*)), `c44-identity`. **Proof:** `p44-entry` (`proofOrder`): why *c<sub>ij</sub>* is row *i* times column *j*. **Boss:** `b44-chain`: a product *ABC* of three matrices.
+
+### §4.5 Further Properties of Matrix Multiplication (pp. 88–93)
+
+**Cards (4):** associative; not commutative; (*AB*)ᵀ = *B*ᵀ*A*ᵀ; det *AB* = det *A* · det *B*.
+
+| Kind | Level 1 | Level 2 | Level 3 (deeper) |
+|---|---|---|---|
+| `det-product`: Determinant of a product | det *AB* for 2 × 2 | det *A*²*B* for 3 × 3 | backwards: the entry *k* that gives det *AB* |
+| `commute`: Order and powers | *AB* − *BA* | *A*³ | which matrices commute with *A* (pick every one) |
+
+**Concept (3):** `c45-assoc`, `c45-transpose`, `c45-det`. **Proof:** `p45-transpose` (`proofLine`). **Boss:** `b45-power`: a high power of ‖*a* *b*; 0 *a*‖, through *aE* + *N* with *N*² = 0.
+
+### §4.6 The Range and Null Space of a Linear Operator (pp. 93–98)
+
+**Cards (4):** the range, spanned by the columns; the null space; dim *T* + dim *N* = *n*; the rank of a product.
+
+§2.7's `kernel-dim` already asks for the two dimensions, so these puzzles ask about vectors in the range and the rank of products.
+
+| Kind | Level 1 | Level 2 | Level 3 (deeper) |
+|---|---|---|---|
+| `range-in`: In the range? | which vectors are in the range (pick every one) | the *k* that puts a vector in the range | an **x** with *A***x** = **y** (any one is accepted) |
+| `rank-product`: Rank of a product | rank of a 3 × 2 times a 2 × 3 | the smallest and largest rank *AB* can have | rank *AB* for two 3 × 3 matrices of rank 2 |
+
+**Concept (3):** `c46-range`, `c46-null`, `c46-product`. **Proof:** `p46-rank` (`proofNext`): rank *AB* ≤ rank *A*. **Boss:** `b46-powers`: the ranks of *A*, *A*², *A*³ for a 4 × 4 matrix.
 
 ## Unit 3: Operators on one space (outline)
 
