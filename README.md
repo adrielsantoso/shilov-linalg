@@ -8,19 +8,19 @@ Play it at https://shilovpuzzles.vercel.app.
 
 The home screen lists all eleven chapters. Each one opens once its Path is built and every Lesson of the chapter before it is done.
 
-| Chapter | | Status |
-|---|---|---|
-| 1 | Determinants | Playable: Lessons §1.1–§1.9, four Unit reviews and a Chapter review |
-| 2 | Linear spaces | Playable: Lessons §2.1–§2.7, three Unit reviews and a Chapter review ([plan](docs/plans/chapter-2.md)) |
-| 3 | Systems of linear equations | Playable: Lessons §3.1–§3.6, two Unit reviews and a Chapter review ([plan](docs/plans/chapter-3.md)) |
-| 4 | Linear functions of a vector argument | Playable: Lessons §4.1–§4.3 and a Unit review; §4.4–§4.9 not built yet ([plan](docs/plans/chapter-4.md)) |
-| 5 | Coordinate transformations | Not built yet |
-| 6 | The canonical form of the matrix of a linear operator | Not built yet |
-| 7 | Bilinear and quadratic forms | Not built yet |
-| 8 | Euclidean spaces | Not built yet |
-| 9 | Unitary spaces | Not built yet |
-| 10 | Quadratic forms in Euclidean and unitary spaces | Not built yet |
-| 11 | Finite-dimensional algebras and their representations | Not built yet |
+| Chapter | | Status | Plan |
+|---|---|---|---|
+| 1 | Determinants | Playable: Lessons §1.1–§1.9, four Unit reviews and a Chapter review | — |
+| 2 | Linear spaces | Playable: Lessons §2.1–§2.7, three Unit reviews and a Chapter review | [plan](docs/plans/chapter-2.md) |
+| 3 | Systems of linear equations | Playable: Lessons §3.1–§3.6, two Unit reviews and a Chapter review | [plan](docs/plans/chapter-3.md) |
+| 4 | Linear functions of a vector argument | Playable: Lessons §4.1–§4.3 and a Unit review; §4.4–§4.9 not built yet | [plan](docs/plans/chapter-4.md) |
+| 5 | Coordinate transformations | Not built yet | — |
+| 6 | The canonical form of the matrix of a linear operator | Not built yet | — |
+| 7 | Bilinear and quadratic forms | Not built yet | — |
+| 8 | Euclidean spaces | Not built yet | — |
+| 9 | Unitary spaces | Not built yet | — |
+| 10 | Quadratic forms in Euclidean and unitary spaces | Not built yet | — |
+| 11 | Finite-dimensional algebras and their representations | Not built yet | — |
 
 A new chapter follows the same pattern as Chapter 1. Its Lessons (sections N.1, N.2, …) and puzzle kinds go in `js/content.js`, each puzzle's answer is checked against `test/oracle.js`, and its Path takes Unit reviews and a Chapter review, each marked with the chapter (`ch: N`) and numbered from Unit 1. The chapter opens on the home screen, at `#/chapter/N`, as soon as it has a Lesson; nothing else in `js/ui.js` or `js/route.js` changes.
 
