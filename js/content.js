@@ -6719,7 +6719,7 @@
       { title: 'When there is another', html: `${rule('A homogeneous system in <i>n</i> unknowns has a nontrivial solution exactly when its rank is less than <i>n</i>.')}${cases([
         ['<i>n</i> equations', 'exactly when <i>D</i> = 0'],
         ['Fewer than <i>n</i> equations', 'always: the rank is at most the number of equations']])}` },
-      { title: 'Why it works', html: `A column outside the basis minor is a combination of the basis columns. In the system above:${show('column 3 = −3·column 1 + 2·column 2')}Move it over: −3·column 1 + 2·column 2 − column 3 = 0, so${show('(<i>x</i><sub>1</sub>, <i>x</i><sub>2</sub>, <i>x</i><sub>3</sub>) = (−3, 2, −1)')}${rule('The coefficients, with −1 for the moved column, are a nontrivial solution.')}` }
+      { title: 'Why it works', html: `Take the system from the first card:${sys([[1, 1, -1], [1, 2, 1]], [0, 0])}Columns 1 and 2 give a basis minor (1·2 − 1·1 = 1), so column 3 is a combination of them:${show('column 3 = −3·column 1 + 2·column 2')}Move it over: −3·column 1 + 2·column 2 − column 3 = 0, so${show('(<i>x</i><sub>1</sub>, <i>x</i><sub>2</sub>, <i>x</i><sub>3</sub>) = (−3, 2, −1)')}${rule('The coefficients, with −1 for the moved column, are a nontrivial solution.')}` }
     ] },
     { sec: '3.3', title: 'The compatibility condition for a general linear system', pages: '61–63', cards: [
       { title: 'The augmented matrix', html: `<i>A</i> holds the coefficients of a system. The <b>augmented matrix</b> <i>B</i> adds the constant terms as one more column:${sys([[1, 1], [1, -1]], [3, 1])}<div class="pair"><span><i>A</i> =</span>${mini([[1, 1], [1, -1]])}<span><i>B</i> =</span>${mini([[1, 1, 3], [1, -1, 1]])}</div>` },
