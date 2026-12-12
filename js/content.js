@@ -34,7 +34,7 @@
   const numBoard = (M, extra = {}) => Object.assign({ n: M.length, cells: M.map(r => r.map(neg)) }, extra);
   // The field axioms in two columns, + and ×: rows are [words, [number, formula], [number, formula]?].
   // A narrow screen may break a formula only before its = sign.
-  const axioms = rows => `<div class="ax"><b class="axc">Addition +</b><b class="axc">Multiplication ×</b>${rows.map(([words, ...fs]) => `<p class="axl">${words}</p>${fs.map(([n, f]) => `<span class="axf${fs.length === 1 ? ' both' : ''}"><span class="n">${n}</span><span>${f.split(' = ').map((x, i) => `<span class="nw">${i ? '= ' : ''}${x}</span>`).join(' ')}</span></span>`).join('')}`).join('')}</div>`;
+  const axioms = rows => `<div class="ax"><b class="axc">Addition +</b><b class="axc">Multiplication ×</b>${rows.map(([words, ...fs]) => `<p class="axl">${words}</p>${fs.map(f => `<span class="axf${fs.length === 1 ? ' both' : ''}"><span>${f.split(' = ').map((x, i) => `<span class="nw">${i ? '= ' : ''}${x}</span>`).join(' ')}</span></span>`).join('')}`).join('')}</div>`;
   // Card layout: a highlighted key line, a display line, and short labelled rows (label, then what it says).
   const rule = t => `<div class="rule">${t}</div>`;
   const show = t => `<div class="pair"><span>${t}</span></div>`;
@@ -139,11 +139,11 @@
       { s: 'All rational numbers', f: 1, why: 'sums, differences, products and quotients of fractions are fractions' },
       { s: 'All real numbers', f: 1, why: 'this is the field R' },
       { s: 'All complex numbers', f: 1, why: 'this is the field C' },
-      { s: 'All integers', f: 0, why: '2 has no reciprocal: 1/2 is not an integer (axiom 8)' },
+      { s: 'All integers', f: 0, why: '2 has no reciprocal: 1/2 is not an integer (multiplicative inverse)' },
       { s: 'The natural numbers 1, 2, 3, …', f: 0, why: 'there is no 0, and 1 − 2 = −1 is missing' },
       { s: 'All positive rational numbers', f: 0, why: 'there is no 0, and 1 − 2 = −1 is missing' },
-      { s: 'The even integers', f: 0, why: '1 is odd, so there is no 1 (axiom 7)' },
-      { s: 'The multiples of 3', f: 0, why: '1 is not a multiple of 3, so there is no 1 (axiom 7)' },
+      { s: 'The even integers', f: 0, why: '1 is odd, so there is no 1 (multiplicative identity)' },
+      { s: 'The multiples of 3', f: 0, why: '1 is not a multiple of 3, so there is no 1 (multiplicative identity)' },
       { s: 'The odd integers', f: 0, why: '1 + 1 = 2 is even, so a sum leaves the set, and there is no 0' },
       { s: 'All negative real numbers', f: 0, why: 'there is no 0 or 1, and (−1) · (−1) = 1 is positive' },
       { s: 'All irrational numbers', f: 0, why: `${R2} − ${R2} = 0 and ${R2} · ${R2} = 2 are rational, so they fall outside` }
@@ -152,12 +152,12 @@
       { s: `${I_('a')} + ${I_('b')}${R2}, with ${I_('a')}, ${I_('b')} rational`, f: 1, why: `products stay in, and 1/(${I_('a')} + ${I_('b')}${R2}) = (${I_('a')} − ${I_('b')}${R2})/(${I_('a')}² − 2${I_('b')}²)` },
       { s: `${I_('a')} + ${I_('b')}√3, with ${I_('a')}, ${I_('b')} rational`, f: 1, why: `products stay in, and 1/(${I_('a')} + ${I_('b')}√3) = (${I_('a')} − ${I_('b')}√3)/(${I_('a')}² − 3${I_('b')}²)` },
       { s: `${I_('a')} + ${I_('b')}${II}, with ${I_('a')}, ${I_('b')} rational`, f: 1, why: `products stay in, and 1/(${I_('a')} + ${I_('b')}${II}) = (${I_('a')} − ${I_('b')}${II})/(${I_('a')}² + ${I_('b')}²)` },
-      { s: `${I_('a')} + ${I_('b')}${R2}, with ${I_('a')}, ${I_('b')} integers`, f: 0, why: `2 is in it, but 1/2 would need ${I_('a')} = 1/2 (axiom 8)` },
-      { s: `${I_('a')} + ${I_('b')}${II}, with ${I_('a')}, ${I_('b')} integers`, f: 0, why: `2 is in it, but 1/2 would need ${I_('a')} = 1/2 (axiom 8)` },
-      { s: `${I_('a')} + ${I_('b')}√3, with ${I_('a')}, ${I_('b')} integers`, f: 0, why: `2 is in it, but 1/2 would need ${I_('a')} = 1/2 (axiom 8)` },
-      { s: `${I_('a')} + ${I_('b')}${R2}, with ${I_('a')}, ${I_('b')} rational and ${I_('a')} ≥ 0`, f: 0, why: `1 is in it, but its negative −1 is not (axiom 4)` },
+      { s: `${I_('a')} + ${I_('b')}${R2}, with ${I_('a')}, ${I_('b')} integers`, f: 0, why: `2 is in it, but 1/2 would need ${I_('a')} = 1/2 (multiplicative inverse)` },
+      { s: `${I_('a')} + ${I_('b')}${II}, with ${I_('a')}, ${I_('b')} integers`, f: 0, why: `2 is in it, but 1/2 would need ${I_('a')} = 1/2 (multiplicative inverse)` },
+      { s: `${I_('a')} + ${I_('b')}√3, with ${I_('a')}, ${I_('b')} integers`, f: 0, why: `2 is in it, but 1/2 would need ${I_('a')} = 1/2 (multiplicative inverse)` },
+      { s: `${I_('a')} + ${I_('b')}${R2}, with ${I_('a')}, ${I_('b')} rational and ${I_('a')} ≥ 0`, f: 0, why: `1 is in it, but its negative −1 is not (additive inverse)` },
       { s: `${I_('b')}${R2}, with ${I_('b')} rational`, f: 0, why: `there is no 1, and ${R2} · ${R2} = 2 is not of this form` },
-      { s: `${I_('a')} + ${I_('b')}${R2}, with ${I_('a')}, ${I_('b')} rational and ${I_('b')} ≥ 0`, f: 0, why: `${R2} is in it, but its negative −${R2} is not (axiom 4)` }
+      { s: `${I_('a')} + ${I_('b')}${R2}, with ${I_('a')}, ${I_('b')} rational and ${I_('b')} ≥ 0`, f: 0, why: `${R2} is in it, but its negative −${R2} is not (additive inverse)` }
     ],
     [ // level 2: traps
       { s: `${I_('a')} + ${I_('b')}√5, with ${I_('a')}, ${I_('b')} rational`, f: 1, why: `products stay in, and 1/(${I_('a')} + ${I_('b')}√5) = (${I_('a')} − ${I_('b')}√5)/(${I_('a')}² − 5${I_('b')}²)` },
@@ -321,13 +321,13 @@
     id: 'c11-int', sec: '1.1', name: 'Integers',
     prompt: 'Do the integers …, −2, −1, 0, 1, 2, … form a number field?',
     options: ['Yes', 'No: there is no zero', 'No: 2 has no reciprocal among the integers', 'No: multiplication is not commutative'],
-    correct: 2, explain: 'Axiom 8 asks for a γ with 2γ = 1. That γ is 1/2, which is not an integer. Everything else holds.'
+    correct: 2, explain: 'The multiplicative inverse axiom asks for a γ with 2γ = 1. That γ is 1/2, which is not an integer. Everything else holds.'
   });
   concept({
     id: 'c11-even', sec: '1.1', name: 'Even integers',
     prompt: 'Do the even integers …, −2, 0, 2, 4, … with ordinary + and × form a number field?',
-    options: ['Yes', 'No: the sum of two even numbers can be odd', 'No: there is no 1 (axiom 7)', 'No: there is no 0 (axiom 3)'],
-    correct: 2, explain: 'Sums and products of even numbers stay even, and 0 is even. But 1 is odd, so axiom 7 fails.'
+    options: ['Yes', 'No: the sum of two even numbers can be odd', 'No: there is no 1 (multiplicative identity)', 'No: there is no 0 (additive identity)'],
+    correct: 2, explain: 'Sums and products of even numbers stay even, and 0 is even. But 1 is odd, so the multiplicative identity axiom fails.'
   });
   concept({
     id: 'c11-sqrt2', sec: '1.1', name: 'a + b√2',
@@ -345,7 +345,7 @@
     id: 'c11-rationals', sec: '1.1', name: 'Rationals inside every field',
     prompt: 'Why does every number field contain a copy of the rational numbers?',
     options: ['It contains 1, so 1 + 1, 1 + 1 + 1, … (all nonzero), their negatives, 0, and every quotient p/q', 'Every number field is part of the real numbers', 'The axioms list the rationals by name', 'It does not: some number fields have no 1'],
-    correct: 0, explain: 'Axiom 7 gives 1. Adding it to itself gives the natural numbers, nonzero by the extra rule. Negatives give the integers, and quotients give every p/q.'
+    correct: 0, explain: 'The multiplicative identity axiom gives 1. Adding it to itself gives the natural numbers, nonzero by the extra rule. Negatives give the integers, and quotients give every p/q.'
   });
   concept({
     id: 'c11-roots', sec: '1.1', name: 'z² + 1 = 0',
@@ -357,12 +357,12 @@
     id: 'p11-zero', sec: '1.1', name: 'α·0 = 0',
     prompt: 'Put the lines in order to prove that α·0 = 0 for every α in a field <i>K</i>.',
     steps: [
-      ['0 + 0 = 0', 'axiom 3, with α = 0'],
+      ['0 + 0 = 0', 'additive identity, with α = 0'],
       ['α·0 = α·(0 + 0)', 'multiply both sides of 0 + 0 = 0 by α'],
-      ['= α·0 + α·0', 'axiom 9'],
-      ['α·0 + (−(α·0)) = (α·0 + α·0) + (−(α·0))', 'add −(α·0) to both sides of α·0 = α·0 + α·0 (axiom 4)'],
-      ['0 = α·0 + (α·0 + (−(α·0)))', 'axiom 4 on the left, axiom 2 on the right'],
-      ['= α·0 + 0 = α·0', 'axioms 4 and 3']
+      ['= α·0 + α·0', 'distributivity'],
+      ['α·0 + (−(α·0)) = (α·0 + α·0) + (−(α·0))', 'add −(α·0) to both sides of α·0 = α·0 + α·0 (additive inverse)'],
+      ['0 = α·0 + (α·0 + (−(α·0)))', 'additive inverse on the left, associativity of addition on the right'],
+      ['= α·0 + 0 = α·0', 'additive inverse, then additive identity']
     ],
     hint: 'Start from a fact about 0 alone, then bring α in.',
     explain: 'The trick is to write 0 as 0 + 0 and let distributivity split it. Nothing about “zero times anything” is an axiom; it has to be proved.'
@@ -372,19 +372,19 @@
     prompt: 'This proof that “if αβ = 0, then α = 0 or β = 0” has one wrong line. Tap it.',
     lines: [
       ['αβ = 0 and α ≠ 0', 'assumed; we show β = 0'],
-      ['α + γ = 1 for some γ', 'axiom 8, since α ≠ 0'],
-      ['β = 1·β', 'axiom 7'],
-      ['= (γα)β', 'γα = αγ = 1, by axiom 5 and the choice of γ'],
-      ['= γ(αβ)', 'axiom 6'],
+      ['α + γ = 1 for some γ', 'multiplicative inverse, since α ≠ 0'],
+      ['β = 1·β', 'multiplicative identity'],
+      ['= (γα)β', 'γα = αγ = 1, by commutativity of multiplication and the choice of γ'],
+      ['= γ(αβ)', 'associativity of multiplication'],
       ['= γ·0 = 0', 'αβ = 0 was assumed, and γ·0 = 0 (proved before)']
     ],
     wrong: 1, hint: 'Check which axiom each line quotes, and whether it says what that axiom says.',
-    explain: 'Axiom 8 gives a reciprocal: a γ with αγ = 1. A sum α + γ is about axiom 4, the negative, and that gives 0, not 1.'
+    explain: 'The multiplicative inverse axiom gives a reciprocal: a γ with αγ = 1. A sum α + γ is about the additive inverse, the negative, and that gives 0, not 1.'
   });
   proofNext({
     id: 'p11-unique', sec: '1.1', name: 'Only one zero',
-    prompt: `Claim: a field has only one zero. So far:${sofar([['0 + α = α and 0′ + α = α for every α', 'assumed: 0 and 0′ both satisfy axiom 3'], ['0′ = 0 + 0′', 'axiom 3 for 0, with α = 0′']])}Which line finishes the proof?`,
-    options: [['= 0′ + 0 = 0', 'axiom 1, then axiom 3 for 0′ with α = 0'], ['0 + 0′ = 0', 'zero times anything is zero'], ['0′ = 0', 'both are called zero']],
+    prompt: `Claim: a field has only one zero. So far:${sofar([['0 + α = α and 0′ + α = α for every α', 'assumed: 0 and 0′ are both additive identities'], ['0′ = 0 + 0′', 'additive identity for 0, with α = 0′']])}Which line finishes the proof?`,
+    options: [['= 0′ + 0 = 0', 'commutativity of addition, then additive identity for 0′ with α = 0'], ['0 + 0′ = 0', 'zero times anything is zero'], ['0′ = 0', 'both are called zero']],
     correct: 0, explain: 'Each zero is used once on the other: 0′ = 0 + 0′ = 0′ + 0 = 0. The second choice mixes up + and ×, and the third proves nothing.'
   });
   kind({
@@ -2428,7 +2428,7 @@
             : ans.every((v, i) => al * v === z[i] + y[i]) ? `Take ${bv('y')} away from ${bv('z')}: adding it gives ${neg(al)}${bv('x')} + 2${bv('y')}.`
             : `With ${bv('x')} = ${vecH(ans)}, ${neg(al)}${bv('x')} + ${bv('y')} = ${vecH(lcV([al, 1], [ans, y]))}, not ${vecH(z)}.`,
           walk: () => [
-            { html: `Add −${bv('y')} to both sides (axiom 4): ${neg(al)}${bv('x')} = ${bv('z')} − ${bv('y')}, entry by entry:<div class="sys">${z.map((v, i) => `<div>${neg(v)} − ${par(y[i])} = ${neg(d[i])}</div>`).join('')}</div>` },
+            { html: `Add −${bv('y')} to both sides (additive inverse): ${neg(al)}${bv('x')} = ${bv('z')} − ${bv('y')}, entry by entry:<div class="sys">${z.map((v, i) => `<div>${neg(v)} − ${par(y[i])} = ${neg(d[i])}</div>`).join('')}</div>` },
             { html: `Divide each entry by ${neg(al)}: ${bv('x')} = ${vecH(x)}. Check: ${neg(al)}·${vecH(x)} + ${vecH(y)} = ${vecH(z)}.` }
           ]
         });
@@ -2554,13 +2554,13 @@
   concept({
     id: 'c21-one-zero', sec: '2.1', name: 'Only one zero vector',
     prompt: 'Why can a linear space have only one zero vector?',
-    options: [`If ${ZV} and ${ZV}′ are both zeros, then ${ZV}′ = ${ZV}′ + ${ZV} = ${ZV} + ${ZV}′ = ${ZV} (axioms 3 and 1)`, 'Axiom 3 says there is exactly one', `Because 0·${bv('x')} = ${ZV} for every ${bv('x')}`, 'It can have two: one for each direction'],
-    correct: 0, explain: `Use each zero on the other. Axiom 3 only says a zero exists; that there is just one has to be proved.`
+    options: [`If ${ZV} and ${ZV}′ are both zeros, then ${ZV}′ = ${ZV}′ + ${ZV} = ${ZV} + ${ZV}′ = ${ZV} (additive identity, then commutativity of addition)`, 'The additive identity axiom says there is exactly one', `Because 0·${bv('x')} = ${ZV} for every ${bv('x')}`, 'It can have two: one for each direction'],
+    correct: 0, explain: `Use each zero on the other. The additive identity axiom only says a zero exists; that there is just one has to be proved.`
   });
   concept({
     id: 'c21-not-closed', sec: '2.1', name: 'A set that isn’t a space',
     prompt: `Why are the rows of R<sub>3</sub> with ${X(0)} + ${X(1)} = 1 not a linear space?`,
-    options: ['The zero vector (0, 0, 0) is not in the set', 'Adding rows is not commutative there', 'A row has three entries but the condition uses two', 'Axiom 5 fails: 1·x ≠ x'],
+    options: ['The zero vector (0, 0, 0) is not in the set', 'Adding rows is not commutative there', 'A row has three entries but the condition uses two', 'Scaling by 1 fails: 1·x ≠ x'],
     correct: 0, explain: `0 + 0 = 0, not 1, so ${ZV} is missing. Sums leave the set too: (1, 0, 0) + (0, 1, 0) = (1, 1, 0) has ${X(0)} + ${X(1)} = 2.`
   });
   concept({
@@ -2575,18 +2575,18 @@
     steps: [
       ['0 + 0 = 0', 'adding the number 0 changes nothing'],
       [`0·${bv('x')} = (0 + 0)·${bv('x')}`, 'write the number 0 as 0 + 0'],
-      [`= 0·${bv('x')} + 0·${bv('x')}`, 'axiom 7'],
-      [`${ZV} = 0·${bv('x')}`, `add −(0·${bv('x')}) to both sides (axiom 4)`]
+      [`= 0·${bv('x')} + 0·${bv('x')}`, 'distributivity over numbers'],
+      [`${ZV} = 0·${bv('x')}`, `add −(0·${bv('x')}) to both sides (additive inverse)`]
     ],
-    hint: 'Split the number 0 as 0 + 0, then let axiom 7 split the product.',
+    hint: 'Split the number 0 as 0 + 0, then let distributivity over numbers split the product.',
     explain: `0·${bv('x')} equals itself added to itself. The only vector with that property is ${ZV}: take it away from both sides.`
   });
   proofLine({
     id: 'p21-minus-one', sec: '2.1', name: '(−1)·x = −x',
     prompt: `This proof that (−1)·${bv('x')} = −${bv('x')} has one wrong line. Tap it.`,
     lines: [
-      [`${bv('x')} + (−1)·${bv('x')} = 1·${bv('x')} + (−1)·${bv('x')}`, 'axiom 5'],
-      [`= (1 + (−1))·${bv('x')}`, 'axiom 7'],
+      [`${bv('x')} + (−1)·${bv('x')} = 1·${bv('x')} + (−1)·${bv('x')}`, 'scaling by 1'],
+      [`= (1 + (−1))·${bv('x')}`, 'distributivity over numbers'],
       [`= 0·${bv('x')} = ${bv('x')}`, `1 + (−1) = 0, and 0·${bv('x')} = ${bv('x')}`],
       [`(−1)·${bv('x')} = −${bv('x')}`, `it adds to ${bv('x')} to give ${ZV}, and a vector has only one negative`]
     ],
@@ -2595,29 +2595,29 @@
   });
   // A Boss: a strange way to multiply by numbers. Which axiom breaks, if any?
   /* A strange multiplication: a pair, triple or set with + or · changed. s says what it is, c is the axiom that
-     fails (an index into the options: 0 = axiom 5 … 3 = axiom 8, 4 = none), and walk explains it in steps: what the
+     fails (an index into the options: 0 = scaling by 1 … 3 = distributivity over vectors, 4 = none), and walk explains it in steps: what the
      rule does, which axioms survive, then the failing one worked out, its left side against its right. */
   const STRANGE = [
     { s: `pairs (${X(0)}, ${X(1)}) of real numbers, the usual +, and α·(${X(0)}, ${X(1)}) = (α${X(0)}, 0)`, c: 0, walk: [
       `The rule scales ${X(0)} as usual, but throws ${X(1)} away: every product ends in 0.`,
-      `Axiom 5 asks that 1·${bv('x')} = ${bv('x')}. Take ${bv('x')} = (1,&nbsp;1): the rule gives 1·(1,&nbsp;1) = (1·1,&nbsp;0) = (1,&nbsp;0).`,
-      `(1,&nbsp;0) ≠ (1,&nbsp;1), so <b>axiom 5 fails</b>.`,
-      `Axioms 6, 7 and 8 still hold: on both sides of each, the first entries scale as usual and the second is 0.`] },
+      `Scaling by 1 asks that 1·${bv('x')} = ${bv('x')}. Take ${bv('x')} = (1,&nbsp;1): the rule gives 1·(1,&nbsp;1) = (1·1,&nbsp;0) = (1,&nbsp;0).`,
+      `(1,&nbsp;0) ≠ (1,&nbsp;1), so <b>scaling by 1 fails</b>.`,
+      `Scaling twice and both distributive laws still hold: on both sides of each, the first entries scale as usual and the second is 0.`] },
     { s: `pairs (${X(0)}, ${X(1)}) of real numbers, the usual +, and α·(${X(0)}, ${X(1)}) = (α${X(0)}, ${X(1)})`, c: 2, walk: [
       `The rule scales ${X(0)} as usual, but leaves ${X(1)} as it is.`,
-      `Axioms 5 and 6 hold: 1·(${X(0)},&nbsp;${X(1)}) = (${X(0)},&nbsp;${X(1)}), and α·(β·${bv('x')}) = (αβ${X(0)},&nbsp;${X(1)}) = (αβ)·${bv('x')}.`,
-      `Axiom 7 asks that (α + β)${bv('x')} = α${bv('x')} + β${bv('x')}. Take α = β = 1 and ${bv('x')} = (0,&nbsp;1). Left side: (1&nbsp;+&nbsp;1)·(0,&nbsp;1) = 2·(0,&nbsp;1) = (0,&nbsp;1), since ${X(1)} is left as it is.`,
-      `Right side: 1·(0,&nbsp;1) + 1·(0,&nbsp;1) = (0,&nbsp;1) + (0,&nbsp;1) = (0,&nbsp;2). The sides differ, so <b>axiom 7 fails</b>: scaling never touches ${X(1)}, but adding does.`] },
+      `Scaling by 1 and scaling twice hold: 1·(${X(0)},&nbsp;${X(1)}) = (${X(0)},&nbsp;${X(1)}), and α·(β·${bv('x')}) = (αβ${X(0)},&nbsp;${X(1)}) = (αβ)·${bv('x')}.`,
+      `Distributivity over numbers asks that (α + β)${bv('x')} = α${bv('x')} + β${bv('x')}. Take α = β = 1 and ${bv('x')} = (0,&nbsp;1). Left side: (1&nbsp;+&nbsp;1)·(0,&nbsp;1) = 2·(0,&nbsp;1) = (0,&nbsp;1), since ${X(1)} is left as it is.`,
+      `Right side: 1·(0,&nbsp;1) + 1·(0,&nbsp;1) = (0,&nbsp;1) + (0,&nbsp;1) = (0,&nbsp;2). The sides differ, so <b>distributivity over numbers fails</b>: scaling never touches ${X(1)}, but adding does.`] },
     { s: `pairs (${X(0)}, ${X(1)}) of real numbers, the usual +, and α·(${X(0)}, ${X(1)}) = (α²${X(0)}, α²${X(1)})`, c: 2, walk: [
       `The rule multiplies each entry by α² instead of α.`,
-      `Axioms 5, 6 and 8 hold: 1² = 1, α²β² = (αβ)², and α² spreads over a sum just as α does.`,
-      `Axiom 7 asks that (α + β)${bv('x')} = α${bv('x')} + β${bv('x')}. Take α = β = 1 and ${bv('x')} = (1,&nbsp;0). Left side: (1&nbsp;+&nbsp;1)·(1,&nbsp;0) = 2·(1,&nbsp;0) = (2²·1,&nbsp;0) = (4,&nbsp;0).`,
-      `Right side: 1·(1,&nbsp;0) + 1·(1,&nbsp;0) = (1,&nbsp;0) + (1,&nbsp;0) = (2,&nbsp;0). 4 ≠ 2, so <b>axiom 7 fails</b>, because (α + β)² ≠ α² + β².`] },
+      `Scaling by 1, scaling twice and distributivity over vectors hold: 1² = 1, α²β² = (αβ)², and α² spreads over a sum just as α does.`,
+      `Distributivity over numbers asks that (α + β)${bv('x')} = α${bv('x')} + β${bv('x')}. Take α = β = 1 and ${bv('x')} = (1,&nbsp;0). Left side: (1&nbsp;+&nbsp;1)·(1,&nbsp;0) = 2·(1,&nbsp;0) = (2²·1,&nbsp;0) = (4,&nbsp;0).`,
+      `Right side: 1·(1,&nbsp;0) + 1·(1,&nbsp;0) = (1,&nbsp;0) + (1,&nbsp;0) = (2,&nbsp;0). 4 ≠ 2, so <b>distributivity over numbers fails</b>, because (α + β)² ≠ α² + β².`] },
     { s: `positive real numbers, with “sum” <i>x</i> ⊕ <i>y</i> = <i>xy</i> and α⊙<i>x</i> = <i>x</i><sup>α</sup>`, c: 4, walk: [
       `Here “adding” means multiplying, and “scaling” by α means raising to the power α. Both give a positive number again.`,
-      `Axioms 1 to 4: <i>xy</i> = <i>yx</i>, and grouping doesn’t matter. The zero vector is the number 1, since <i>x</i> ⊕ 1 = <i>x</i>. The negative of <i>x</i> is 1/<i>x</i>, since <i>x</i> ⊕ 1/<i>x</i> = 1.`,
-      `Axioms 5 and 6: <i>x</i><sup>1</sup> = <i>x</i>, and (<i>x</i><sup>β</sup>)<sup>α</sup> = <i>x</i><sup>αβ</sup>.`,
-      `Axioms 7 and 8: <i>x</i><sup>α+β</sup> = <i>x</i><sup>α</sup><i>x</i><sup>β</sup>, and (<i>xy</i>)<sup>α</sup> = <i>x</i><sup>α</sup><i>y</i><sup>α</sup>. Every axiom holds, so <b>it is a linear space</b>.`] }
+      `The addition axioms: commutativity, since <i>xy</i> = <i>yx</i>, and associativity: grouping doesn’t matter. The zero vector is the number 1, since <i>x</i> ⊕ 1 = <i>x</i>. The negative of <i>x</i> is 1/<i>x</i>, since <i>x</i> ⊕ 1/<i>x</i> = 1.`,
+      `Scaling by 1 and scaling twice: <i>x</i><sup>1</sup> = <i>x</i>, and (<i>x</i><sup>β</sup>)<sup>α</sup> = <i>x</i><sup>αβ</sup>.`,
+      `Both distributive laws: <i>x</i><sup>α+β</sup> = <i>x</i><sup>α</sup><i>x</i><sup>β</sup>, and (<i>xy</i>)<sup>α</sup> = <i>x</i><sup>α</sup><i>y</i><sup>α</sup>. Every axiom holds, so <b>it is a linear space</b>.`] }
   ];
   kind({
     id: 'b21-strange', sec: '2.1', type: 'boss', name: 'A strange multiplication', levels: 1,
@@ -2625,7 +2625,7 @@
       const v = tools(seed).pick(STRANGE);
       return choice({
         prompt: `Take ${v.s}. Which axiom fails?`, fixed: true,
-        options: [`Axiom 5: 1·${bv('x')} = ${bv('x')}`, `Axiom 6: α(β${bv('x')}) = (αβ)${bv('x')}`, `Axiom 7: (α + β)${bv('x')} = α${bv('x')} + β${bv('x')}`, `Axiom 8: α(${bv('x')} + ${bv('y')}) = α${bv('x')} + α${bv('y')}`, 'None: it is a linear space'],
+        options: [`Scaling by 1: 1·${bv('x')} = ${bv('x')}`, `Scaling twice: α(β${bv('x')}) = (αβ)${bv('x')}`, `Distributivity over numbers: (α + β)${bv('x')} = α${bv('x')} + β${bv('x')}`, `Distributivity over vectors: α(${bv('x')} + ${bv('y')}) = α${bv('x')} + α${bv('y')}`, 'None: it is a linear space'],
         correct: v.c, data: { v },
         hint: 'Try each axiom on a simple vector, such as (1, 0) or (0, 1), with α = β = 1.',
         walk: () => v.walk.map(html => ({ html }))
@@ -2984,7 +2984,7 @@
     prompt: 'Put the lines in order to prove that a vector has only one set of components in a basis.',
     steps: [
       [`${bv('x')} = ξ<sub>1</sub>${ev(0)} + ⋯ + ξ<sub><i>n</i></sub>${bv('e')}<sub><i>n</i></sub> and ${bv('x')} = η<sub>1</sub>${ev(0)} + ⋯ + η<sub><i>n</i></sub>${bv('e')}<sub><i>n</i></sub>`, 'two ways of writing the same vector'],
-      [`${ZV} = (ξ<sub>1</sub> − η<sub>1</sub>)${ev(0)} + ⋯ + (ξ<sub><i>n</i></sub> − η<sub><i>n</i></sub>)${bv('e')}<sub><i>n</i></sub>`, 'take the second from the first, and group each basis vector (axiom 7)'],
+      [`${ZV} = (ξ<sub>1</sub> − η<sub>1</sub>)${ev(0)} + ⋯ + (ξ<sub><i>n</i></sub> − η<sub><i>n</i></sub>)${bv('e')}<sub><i>n</i></sub>`, 'take the second from the first, and group each basis vector (distributivity over numbers)'],
       ['ξ<sub>1</sub> − η<sub>1</sub> = 0, …, ξ<sub><i>n</i></sub> − η<sub><i>n</i></sub> = 0', `the basis is independent, so only the combination with all coefficients 0 gives ${ZV}`],
       ['ξ<sub>1</sub> = η<sub>1</sub>, …, ξ<sub><i>n</i></sub> = η<sub><i>n</i></sub>', 'add each η to both sides']
     ],
@@ -5700,7 +5700,7 @@
             hint: `Find ${IA}² = ${IA}${IA} first, then ${IA}²·${IA}. Powers are not taken entry by entry.`,
             diagnose: ans => (ans.every((v, k) => v === A.flat()[k] ** 3) ? `Cubing each entry isn’t ${IA}³: it is ${IA}${IA}${IA}, row times column.` : `${IA}² has rows ${A2.map(vecH).join(', ')}; multiply it by ${IA} once more.`),
             walk: () => [
-              { html: `${IA}³ = (${IA}${IA})${IA}: grouping doesn’t matter, so square first.${named([[`${IA}²`, A2]])}` },
+              { html: `${IA}³ = (${IA}${IA})${IA}: associativity: grouping doesn’t matter, so square first.${named([[`${IA}²`, A2]])}` },
               { html: `Then ${IA}²·${IA}, row times column:${prodCases(A2, A)}` },
               { html: `So ${named([[`${IA}³`, A3]])}` }
             ]
@@ -6523,15 +6523,15 @@
       { title: 'What a field is', html: `A <b>number field</b> is a set <i>K</i> where +, −, × and ÷ always give an answer back in <i>K</i>. You never divide by 0.${rule('Nine rules, the <b>axioms</b>, make this exact. The next card lists them.')}` },
       // The axioms as twins: each rule for + sits beside the matching rule for ×, under what it says in words.
       { title: 'The nine axioms', html: `For any numbers α, β, γ in <i>K</i>. Each rule for + has a twin for ×.${axioms([
-        ['Order doesn’t matter', [1, 'α + β = β + α'], [5, 'αβ = βα']],
-        ['Grouping doesn’t matter', [2, '(α + β) + γ = α + (β + γ)'], [6, '(αβ)γ = α(βγ)']],
-        ['A number that changes nothing', [3, 'α + 0 = α'], [7, 'α · 1 = α']],
-        ['A way back (for ×, when α ≠ 0)', [4, 'α + (−α) = 0'], [8, 'α · α<sup>−1</sup> = 1']],
-        ['Joining + and ×', [9, 'α(β + γ) = αβ + αγ']]
-      ])}${rule('<b>One more rule:</b> 1, 1 + 1, 1 + 1 + 1, … are never 0. Without it, the computer bits 0 and 1, where 1 + 1 = 0, would count as a field.')}Puzzles quote the axioms by number, as in “axiom 8”.` },
+        ['Commutativity: order doesn’t matter', 'α + β = β + α', 'αβ = βα'],
+        ['Associativity: grouping doesn’t matter', '(α + β) + γ = α + (β + γ)', '(αβ)γ = α(βγ)'],
+        ['Identity: a number that changes nothing', 'α + 0 = α', 'α · 1 = α'],
+        ['Inverse: a way back (for ×, when α ≠ 0)', 'α + (−α) = 0', 'α · α<sup>−1</sup> = 1'],
+        ['Distributivity: joining + and ×', 'α(β + γ) = αβ + αγ']
+      ])}${rule('<b>One more rule:</b> 1, 1 + 1, 1 + 1 + 1, … are never 0. Without it, the computer bits 0 and 1, where 1 + 1 = 0, would count as a field.')}` },
       { title: 'Testing a set', html: `To test a set, look for an axiom it breaks.${cases([
         ['Rationals ✓', '1/2 + 1/3 = 5/6, and 2/3 has the reciprocal 3/2'],
-        ['Integers ✗', '2 has no reciprocal: no integer γ has 2γ = 1 (axiom 8)']])}` },
+        ['Integers ✗', '2 has no reciprocal: no integer γ has 2γ = 1 (multiplicative inverse)']])}` },
       { title: 'Complex numbers', html: `Multiply out the brackets, then use the one new rule, ${II}² = −1:${show(`(2 + 3${II})(1 − ${II}) = 2 − 2${II} + 3${II} − 3${II}²`)}${show(`= 5 + ${II}`)}` },
       { title: 'Why it matters', html: `From now on, <i>K</i> stands for any number field.${rule('Whatever is proved for <i>K</i> holds for the real numbers R and the complex numbers C at once.')}` }
     ] },
@@ -6616,14 +6616,14 @@
         ['Polynomials', 'of degree at most 2: <i>a</i> + <i>bx</i> + <i>cx</i>², such as 3 − <i>x</i> + 2<i>x</i>²'],
         ['Functions', 'on [0, 1], such as sin <i>t</i> or <i>t</i>²']])}${rule(`Vectors are bold: ${bv('x')}, ${bv('y')}. The <b>zero vector</b> ${ZV} changes nothing when added.`)}` },
       { title: 'The eight axioms', html: `For any vectors ${bv('x')}, ${bv('y')}, ${bv('z')} and numbers α, β in <i>K</i>:${cases([
-        ['1', `${bv('x')} + ${bv('y')} = ${bv('y')} + ${bv('x')}`],
-        ['2', `(${bv('x')} + ${bv('y')}) + ${bv('z')} = ${bv('x')} + (${bv('y')} + ${bv('z')})`],
-        ['3', `${bv('x')} + ${ZV} = ${bv('x')}`],
-        ['4', `${bv('x')} + (−${bv('x')}) = ${ZV}: each vector has a <b>negative</b>`],
-        ['5', `1·${bv('x')} = ${bv('x')}`],
-        ['6', `α(β${bv('x')}) = (αβ)${bv('x')}`],
-        ['7', `(α + β)${bv('x')} = α${bv('x')} + β${bv('x')}`],
-        ['8', `α(${bv('x')} + ${bv('y')}) = α${bv('x')} + α${bv('y')}`]])}Puzzles quote them by number, as in “axiom 7”.` },
+        ['Commutativity', `${bv('x')} + ${bv('y')} = ${bv('y')} + ${bv('x')}`],
+        ['Associativity', `(${bv('x')} + ${bv('y')}) + ${bv('z')} = ${bv('x')} + (${bv('y')} + ${bv('z')})`],
+        ['Additive identity', `${bv('x')} + ${ZV} = ${bv('x')}`],
+        ['Additive inverse', `${bv('x')} + (−${bv('x')}) = ${ZV}: each vector has a <b>negative</b>`],
+        ['Scaling by 1', `1·${bv('x')} = ${bv('x')}`],
+        ['Scaling twice', `α(β${bv('x')}) = (αβ)${bv('x')}`],
+        ['Distributivity over numbers', `(α + β)${bv('x')} = α${bv('x')} + β${bv('x')}`],
+        ['Distributivity over vectors', `α(${bv('x')} + ${bv('y')}) = α${bv('x')} + α${bv('y')}`]])}` },
       { title: 'What the axioms force', html: `Two facts that no axiom states, but every space obeys:${show(`0·${bv('x')} = ${ZV}`)}${show(`(−1)·${bv('x')} = −${bv('x')}`)}${rule('A space has only one zero vector, and each vector has only one negative.')}` },
       { title: 'Adding and scaling', html: `In <i>K</i><sub><i>n</i></sub>, add and scale entry by entry:${show('(1, 2, −1) + 2·(0, 1, 3) = (1, 4, 5)')}Polynomials work coefficient by coefficient:${show('2(1 + <i>x</i>²) − (3 − <i>x</i>) = −1 + <i>x</i> + 2<i>x</i>²')}${rule(`In <i>K</i><sub>3</sub>, ${ZV} = (0, 0, 0) and −(1, 2, −1) = (−1, −2, 1).`)}` },
       { title: 'Is this set a space?', html: `Keep only the rows of <i>K</i><sub>3</sub> that obey a rule. The axioms hold already, so one thing is left to check: do sums and multiples obey the rule too?${setTest([
@@ -6861,14 +6861,14 @@
   Object.assign(VERSIONS, {
     // ---------- §1.1 ----------
     'c11-int': { more: [
-      { prompt: 'Do the positive rational numbers, with ordinary + and ×, form a number field?', options: ['Yes', 'No: there is no 0 (axiom 3)', 'No: a product of two of them can be negative', 'No: 1/2 has no reciprocal'], correct: 1,
-        explain: 'Sums, products and reciprocals of positive rationals stay positive. But 0 is not positive, so axiom 3 fails, and 1 has no negative either (axiom 4).' },
-      { prompt: 'Do the natural numbers 1, 2, 3, … form a number field?', options: ['Yes', 'No: there is no 0, and 1 has no negative (axioms 3 and 4)', 'No: there is no 1', 'No: addition is not commutative'], correct: 1,
+      { prompt: 'Do the positive rational numbers, with ordinary + and ×, form a number field?', options: ['Yes', 'No: there is no 0 (additive identity)', 'No: a product of two of them can be negative', 'No: 1/2 has no reciprocal'], correct: 1,
+        explain: 'Sums, products and reciprocals of positive rationals stay positive. But 0 is not positive, so the additive identity axiom fails, and 1 has no negative either (additive inverse).' },
+      { prompt: 'Do the natural numbers 1, 2, 3, … form a number field?', options: ['Yes', 'No: there is no 0, and 1 has no negative (additive identity and additive inverse)', 'No: there is no 1', 'No: addition is not commutative'], correct: 1,
         explain: 'Sums and products of natural numbers are natural numbers, and 1 is there. But 0 is not, and neither is −1.' }
     ] },
     'c11-even': { more: [
-      { prompt: 'Do the multiples of 3, …, −3, 0, 3, 6, …, with ordinary + and ×, form a number field?', options: ['Yes', 'No: the sum of two multiples of 3 can leave the set', 'No: there is no 1 (axiom 7)', 'No: there is no 0 (axiom 3)'], correct: 2,
-        explain: 'Sums, negatives and products of multiples of 3 are multiples of 3, and 0 is one. But 1 is not, so axiom 7 fails.' },
+      { prompt: 'Do the multiples of 3, …, −3, 0, 3, 6, …, with ordinary + and ×, form a number field?', options: ['Yes', 'No: the sum of two multiples of 3 can leave the set', 'No: there is no 1 (multiplicative identity)', 'No: there is no 0 (additive identity)'], correct: 2,
+        explain: 'Sums, negatives and products of multiples of 3 are multiples of 3, and 0 is one. But 1 is not, so the multiplicative identity axiom fails.' },
       { prompt: 'Do the odd integers …, −3, −1, 1, 3, …, with ordinary + and ×, form a number field?', options: ['Yes', 'No: 1 + 1 = 2 is even, so a sum leaves the set', 'No: there is no 1', 'No: a product of two odd numbers is even'], correct: 1,
         explain: 'Products of odd numbers stay odd, but sums do not: 1 + 1 = 2. There is no 0 either.' }
     ] },
@@ -6876,16 +6876,16 @@
       { prompt: 'Do the numbers <i>a</i> + <i>b</i>√3, with <i>a</i> and <i>b</i> rational, form a number field?', options: ['Yes', 'No: a product can leave the set', 'No: 2 + √3 has no reciprocal in the set', 'No: there is no 0'], correct: 0,
         explain: '(<i>a</i> + <i>b</i>√3)(<i>c</i> + <i>d</i>√3) = (<i>ac</i> + 3<i>bd</i>) + (<i>ad</i> + <i>bc</i>)√3, and 1/(<i>a</i> + <i>b</i>√3) = (<i>a</i> − <i>b</i>√3)/(<i>a</i>² − 3<i>b</i>²), where <i>a</i>² ≠ 3<i>b</i>² because √3 is irrational. For example 1/(2 + √3) = 2 − √3.' },
       { prompt: `Do the numbers <i>a</i> + <i>b</i>${R2}, with <i>a</i> and <i>b</i> integers, form a number field?`, options: ['Yes', 'No: 2 has no reciprocal in the set', 'No: a product can leave the set', 'No: there is no 1'], correct: 1,
-        explain: `1/2 would need <i>a</i> = 1/2, which is not an integer, so axiom 8 fails. Some elements do have reciprocals in the set: 1/(1 + ${R2}) = −1 + ${R2}.` }
+        explain: `1/2 would need <i>a</i> = 1/2, which is not an integer, so the multiplicative inverse axiom fails. Some elements do have reciprocals in the set: 1/(1 + ${R2}) = −1 + ${R2}.` }
     ] },
     'c11-two': { more: [
       { prompt: 'Take the numbers 0, 1, 2, and add and multiply them by taking the remainder after dividing by 3, so 2 + 2 = 1 and 2 · 2 = 1. Is this a number field?', options: ['Yes: all nine axioms hold', 'No: 2 has no reciprocal', 'No: here 1 + 1 + 1 = 0, and the extra rule needs 1, 1 + 1, 1 + 1 + 1, … to be nonzero', 'No: multiplication is not commutative'], correct: 2,
         explain: 'The nine axioms hold, and 2 is its own reciprocal, since 2 · 2 = 1. But 1 + 1 + 1 = 0, and the extra rule rules such systems out: 1, 1 + 1, 1 + 1 + 1, … must never be 0.' },
       { prompt: 'Which of these is a number field?', options: ['The real numbers', 'The remainders after dividing by 2: 0 and 1, with 1 + 1 = 0', 'The remainders after dividing by 5', 'The integers'], correct: 0,
-        explain: 'The remainders after dividing by 2 or by 5 satisfy the nine axioms, but there 1 + 1 = 0 or 1 + 1 + 1 + 1 + 1 = 0, which the extra rule rules out. The integers fail axiom 8: 2 has no reciprocal.' }
+        explain: 'The remainders after dividing by 2 or by 5 satisfy the nine axioms, but there 1 + 1 = 0 or 1 + 1 + 1 + 1 + 1 = 0, which the extra rule rules out. The integers fail the multiplicative inverse axiom: 2 has no reciprocal.' }
     ] },
     'c11-rationals': { more: [
-      { prompt: 'Does every number field contain a number that behaves like 1/3?', options: ['Yes: 1 + 1 + 1 is not 0, so axiom 8 gives it a reciprocal', 'No: only the rationals and the reals do', 'Only if the field contains √3', 'No: the axioms say nothing about fractions'], correct: 0,
+      { prompt: 'Does every number field contain a number that behaves like 1/3?', options: ['Yes: 1 + 1 + 1 is not 0, so the multiplicative inverse axiom gives it a reciprocal', 'No: only the rationals and the reals do', 'Only if the field contains √3', 'No: the axioms say nothing about fractions'], correct: 0,
         explain: 'In a number field 1 + 1 + 1 ≠ 0, so it has a reciprocal, and that reciprocal multiplies and adds exactly like 1/3.' },
       { prompt: 'Which number field is contained in every number field?', options: ['The rational numbers', 'The integers', 'The real numbers', 'The field {0, 1}'], correct: 0,
         explain: 'Every field contains a copy of the rationals, and the rationals form a field themselves. The integers are not a field, not every field contains √2, and {0, 1} has 1 + 1 = 0.' }
@@ -6897,11 +6897,11 @@
         explain: `<i>z</i>² + 2<i>z</i> + 2 = (<i>z</i> + 1)² + 1, which is at least 1 for every real <i>z</i>. In C, <i>z</i> = −1 ± ${II} works.` }
     ] },
     'p11-zero': { claim: 'α·0 = 0 for every α in a field <i>K</i>',
-      slip: [3, ['1 = (α·0 + α·0)/(α·0)', 'divide both sides of α·0 = α·0 + α·0 by α·0 (axiom 8)'], 'Axiom 8 gives a reciprocal only to a nonzero number, and α·0 is the number we expect to be 0. Adding its negative (axiom 4) works for every number.'] },
-    'p11-nodiv': { claim: 'if αβ = 0, then α = 0 or β = 0', fix: ['αγ = 1 for some γ', 'axiom 8, since α ≠ 0'],
+      slip: [3, ['1 = (α·0 + α·0)/(α·0)', 'divide both sides of α·0 = α·0 + α·0 by α·0 (multiplicative inverse)'], 'The multiplicative inverse axiom gives a reciprocal only to a nonzero number, and α·0 is the number we expect to be 0. Adding its negative (additive inverse) works for every number.'] },
+    'p11-nodiv': { claim: 'if αβ = 0, then α = 0 or β = 0', fix: ['αγ = 1 for some γ', 'multiplicative inverse, since α ≠ 0'],
       about: 'Multiply by a reciprocal of α and regroup: β = (γα)β = γ(αβ) = γ·0 = 0. The last step uses α·0 = 0, proved before.' },
     'p11-unique': { claim: 'a field has only one zero',
-      steps: [['0 + α = α and 0′ + α = α for every α', 'assumed: 0 and 0′ both satisfy axiom 3'], ['0′ = 0 + 0′', 'axiom 3 for 0, with α = 0′'], ['= 0′ + 0', 'axiom 1'], ['= 0', 'axiom 3 for 0′, with α = 0'], ['0′ = 0', 'the chain 0′ = 0 + 0′ = 0′ + 0 = 0']],
+      steps: [['0 + α = α and 0′ + α = α for every α', 'assumed: 0 and 0′ are both additive identities'], ['0′ = 0 + 0′', 'additive identity for 0, with α = 0′'], ['= 0′ + 0', 'commutativity of addition'], ['= 0', 'additive identity for 0′, with α = 0'], ['0′ = 0', 'the chain 0′ = 0 + 0′ = 0′ + 0 = 0']],
       about: 'Each zero is used once on the other: 0′ = 0 + 0′ = 0′ + 0 = 0.' },
 
     // ---------- §1.2 ----------
@@ -7129,16 +7129,16 @@
       about: 'Solve for a column whose coefficient is not 0: only that division is allowed.' },
     // ---------- §2.1–§2.3 ----------
     'c21-one-zero': { more: [
-      { prompt: `Why does each vector ${bv('x')} have only one negative?`, options: [`If ${bv('x')} + ${bv('y')} = ${ZV} and ${bv('x')} + ${bv('z')} = ${ZV}, then ${bv('y')} = ${bv('y')} + (${bv('x')} + ${bv('z')}) = (${bv('y')} + ${bv('x')}) + ${bv('z')} = ${bv('z')} (axioms 3, 2 and 1)`, 'Axiom 4 says there is exactly one', `Because (−1)·${bv('x')} is the only vector with a minus sign`, 'It can have two in a space of functions'], correct: 0,
-        explain: 'Add the two candidates to each other through ' + bv('x') + '. Axiom 4 only says a negative exists; that there is one has to be proved.' },
-      { prompt: `${bv('x')} + ${bv('z')} = ${bv('x')} for one vector ${bv('x')}. Must ${bv('z')} be the zero vector?`, options: [`Yes: add −${bv('x')} to both sides (axiom 4), and ${bv('z')} = ${ZV}`, `Only if ${bv('x')} = ${ZV}`, `No: ${bv('z')} only acts as zero for that one ${bv('x')}`, `Only in <i>K</i><sub><i>n</i></sub>`], correct: 0,
-        explain: `(−${bv('x')}) + (${bv('x')} + ${bv('z')}) = (−${bv('x')}) + ${bv('x')}, and grouping (axiom 2) turns the left side into ${ZV} + ${bv('z')} = ${bv('z')}, the right into ${ZV}.` }
+      { prompt: `Why does each vector ${bv('x')} have only one negative?`, options: [`If ${bv('x')} + ${bv('y')} = ${ZV} and ${bv('x')} + ${bv('z')} = ${ZV}, then ${bv('y')} = ${bv('y')} + (${bv('x')} + ${bv('z')}) = (${bv('y')} + ${bv('x')}) + ${bv('z')} = ${bv('z')} (additive identity, associativity, commutativity)`, 'The additive inverse axiom says there is exactly one', `Because (−1)·${bv('x')} is the only vector with a minus sign`, 'It can have two in a space of functions'], correct: 0,
+        explain: 'Add the two candidates to each other through ' + bv('x') + '. The additive inverse axiom only says a negative exists; that there is one has to be proved.' },
+      { prompt: `${bv('x')} + ${bv('z')} = ${bv('x')} for one vector ${bv('x')}. Must ${bv('z')} be the zero vector?`, options: [`Yes: add −${bv('x')} to both sides (additive inverse), and ${bv('z')} = ${ZV}`, `Only if ${bv('x')} = ${ZV}`, `No: ${bv('z')} only acts as zero for that one ${bv('x')}`, `Only in <i>K</i><sub><i>n</i></sub>`], correct: 0,
+        explain: `(−${bv('x')}) + (${bv('x')} + ${bv('z')}) = (−${bv('x')}) + ${bv('x')}, and associativity (grouping) turns the left side into ${ZV} + ${bv('z')} = ${bv('z')}, the right into ${ZV}.` }
     ] },
     'c21-not-closed': { more: [
       { prompt: 'Why are the polynomials of degree exactly 2 not a linear space?', options: ['<i>x</i>² + <i>x</i> and −<i>x</i>² are in it, but their sum <i>x</i> has degree 1', 'Polynomials can’t be added', 'Multiplying by 2 doubles the degree', 'The sum of two of them depends on the order they are added in'], correct: 0,
         explain: 'Sums can lose the top power, so they leave the set. The zero polynomial is missing too.' },
       { prompt: `Why are the rows of R<sub>2</sub> with ${X(0)} ≥ 0 and ${X(1)} ≥ 0 not a linear space?`, options: ['(1, 1) is in it, but (−1)·(1, 1) = (−1, −1) is not', 'The zero vector is missing', 'A sum of two such rows can have a negative entry', 'Multiplying by α and then by β differs from multiplying by αβ'], correct: 0,
-        explain: 'Sums stay in, and (0, 0) is there, but multiplying by a negative number leaves the set, so no row but (0, 0) has a negative in it (axiom 4).' }
+        explain: 'Sums stay in, and (0, 0) is there, but multiplying by a negative number leaves the set, so no row but (0, 0) has a negative in it (additive inverse).' }
     ] },
     'c21-functions': { more: [
       { prompt: 'In the space of real functions on [0, 1], what is the negative of the function <i>f</i>(<i>t</i>) = <i>t</i>²?', options: ['The function −<i>t</i>²', 'The function 1/<i>t</i>²', 'The number −1', 'The function <i>t</i>² − 1'], correct: 0,
@@ -7183,7 +7183,7 @@
         explain: 'In dimension 3 any four vectors are dependent, so these four are. Some three of them are a basis of the space they span.' }
     ] },
     'p21-zero-times': { claim: `0·${bv('x')} = ${ZV} for every vector ${bv('x')}`,
-      slip: [3, [`${ZV} = 0·${bv('x')}`, `divide both sides of 0·${bv('x')} = 0·${bv('x')} + 0·${bv('x')} by 0·${bv('x')}`], `Vectors can’t be divided, and 0·${bv('x')} is the vector we expect to be ${ZV}. Adding its negative (axiom 4) to both sides works for every vector.`] },
+      slip: [3, [`${ZV} = 0·${bv('x')}`, `divide both sides of 0·${bv('x')} = 0·${bv('x')} + 0·${bv('x')} by 0·${bv('x')}`], `Vectors can’t be divided, and 0·${bv('x')} is the vector we expect to be ${ZV}. Adding its negative (additive inverse) to both sides works for every vector.`] },
     'p21-minus-one': { claim: `(−1)·${bv('x')} = −${bv('x')}`,
       fix: [`= 0·${bv('x')} = ${ZV}`, `1 + (−1) = 0, and 0·${bv('x')} = ${ZV}`],
       about: `${bv('x')} + (−1)·${bv('x')} comes to ${ZV}, so (−1)·${bv('x')} is the one negative of ${bv('x')}.` },
