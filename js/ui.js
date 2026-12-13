@@ -267,11 +267,14 @@
   const done = sec => !!(store.state.lessons[sec] && store.state.lessons[sec].done);
   // A Lesson opens when the one before it is done and, if a unit ended there, its Unit review is done too.
   // A Lesson already done stays open, so saves from before Unit reviews gated anything lose nothing.
-  // A chapter opens when every Lesson of the built chapter before it is done. One already started stays open,
-  // so a save from when every chapter was open from the start loses nothing.
+  // A chapter opens when the built chapter before it is finished: every Lesson done and, if it has one, its Chapter review.
+  // One already started stays open, so a save from before the Chapter review gated anything loses nothing.
   const unitReviewAfter = sec => S.REVIEWS.find(r => r.type === 'unit' && r.after === sec);
   const chapterBefore = ch => S.CHAPTERS.map(c => c.ch).filter(c => c < ch && S.chapterSecs(c).length).pop();
-  const chapterOpen = ch => { const before = chapterBefore(ch); return !before || S.chapterSecs(before).every(done) || S.chapterSecs(ch).some(done); };
+  const chapterReview = ch => S.chapterReviews(ch).find(r => r.type === 'chapter');
+  const chapterFinished = ch => { const r = chapterReview(ch); return S.chapterSecs(ch).every(done) && (!r || done(r.id)); };
+  const chapterAfter = ch => S.CHAPTERS.map(c => c.ch).find(c => c > ch && S.chapterSecs(c).length);
+  const chapterOpen = ch => { const before = chapterBefore(ch); return !before || chapterFinished(before) || S.chapterSecs(ch).some(done); };
   const unlocked = sec => {
     const secs = S.chapterSecs(S.chapterOf(sec)), i = secs.indexOf(sec), prev = secs[i - 1];
     if (i <= 0) return i === 0 && chapterOpen(S.chapterOf(sec));
@@ -815,9 +818,9 @@
   function pathHelpHTML() {
     const secs = S.chapterSecs(chap), ns = nextStep(), units = S.chapterReviews(chap).filter(r => r.type === 'unit'), whole = S.chapterReviews(chap).find(r => r.type === 'chapter');
     const why = () => {
-      if (!ns && !chapterOpen(chap)) return `Finish every Lesson of Chapter ${chapterBefore(chap)} to open this chapter.`;
+      if (!ns && !chapterOpen(chap)) return `Finish every Lesson of Chapter ${chapterBefore(chap)}${chapterReview(chapterBefore(chap)) ? ' and its Chapter review' : ''} to open this chapter.`;
       if (!ns) return whole && done(whole.id) ? `Chapter ${chap} is finished. Play anything again to earn the stars you’re missing.` : whole ? '' : 'More Lessons are on the way. Play anything again to earn the stars you’re missing.';
-      if (ns.review) return ns.review.type === 'chapter' ? `Finish it to finish Chapter ${chap}.`
+      if (ns.review) return ns.review.type === 'chapter' ? `Finish it to finish Chapter ${chap}${chapterAfter(chap) ? ` and open Chapter ${chapterAfter(chap)}` : ''}.`
         : secs[secs.indexOf(ns.review.after) + 1] ? `Finish it to open Unit ${ns.review.unit + 1}, starting with §${secs[secs.indexOf(ns.review.after) + 1]}.`
         : whole ? 'Finish it to open the Chapter review.' : 'Finish it to finish every Lesson built so far.';
       const sec = ns.lesson.sec, after = secs[secs.indexOf(sec) + 1], r = unitReviewAfter(sec);

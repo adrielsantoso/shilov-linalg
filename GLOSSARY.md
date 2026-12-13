@@ -65,7 +65,7 @@ A short unit tied to one section (§) of Shilov: a worked example, then Puzzles,
 _Avoid_: Level, unit, module
 
 **Book home**:
-The first screen: every chapter of Shilov's book in order, each opening its own Path. Chapters not built yet are listed but closed. A built chapter opens once every Lesson of the built chapter before it is done, and stays open once any of its own Lessons is.
+The first screen: every chapter of Shilov's book in order, each opening its own Path. Chapters not built yet are listed but closed. A built chapter opens once the built chapter before it is finished, every Lesson and its Chapter review done, and stays open once any of its own Lessons is.
 _Avoid_: Dashboard, menu, library
 
 **Path**:
