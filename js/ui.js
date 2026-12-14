@@ -504,7 +504,7 @@
       </div></div>`;
   }
   function saveFile() {
-    const filename = 'shilov-linear-algebra-backup-' + today() + '.json', data = JSON.stringify(store.state);
+    const filename = 'shilov-linalg-backup-' + today() + '.json', data = JSON.stringify(store.state);
     const ok = () => { store.state.lastBackup = Date.now(); save(); bkmsg = 'Saved <b>' + filename + '</b> to Downloads.'; render(); };
     if (downloads) {
       downloads.save({ filename, data }).then(ok, e => {
@@ -520,7 +520,7 @@
     ok();
   }
   function shareFile() {
-    const filename = 'shilov-linear-algebra-backup-' + today() + '.txt';
+    const filename = 'shilov-linalg-backup-' + today() + '.txt';
     const file = new File([JSON.stringify(store.state)], filename, { type: 'text/plain' });
     navigator.share({ files: [file], title: filename }).then(() => {
       store.state.lastBackup = Date.now(); save(); bkmsg = 'Shared <b>' + filename + '</b>.'; render();

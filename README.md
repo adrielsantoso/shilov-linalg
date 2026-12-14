@@ -26,11 +26,11 @@ A new chapter follows the same pattern as Chapter 1. Its Lessons (sections N.1, 
 
 ## Run it
 
-It is plain HTML and JavaScript with no build step. The code lives in the private repository `adrielsantoso/shilov-linear-algebra`, and Vercel deploys `main` from it.
+It is plain HTML and JavaScript with no build step. The code lives in the private repository `adrielsantoso/shilov-linalg`, and Vercel deploys `main` from it.
 
 ```bash
-git clone https://github.com/adrielsantoso/shilov-linear-algebra.git
-cd shilov-linear-algebra
+git clone https://github.com/adrielsantoso/shilov-linalg.git
+cd shilov-linalg
 make serve
 ```
 

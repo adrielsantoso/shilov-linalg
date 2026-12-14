@@ -4,7 +4,7 @@
 # (PGHOST, PGUSER, PGPASSWORD). The scratch database is dropped afterwards, pass or fail.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-DB="shilov_linear_algebra_check_$$"
+DB="shilov_linalg_check_$$"
 createdb "$DB"
 trap 'dropdb --if-exists "$DB"' EXIT
 for f in ci/auth-stub.sql schema.sql schema.sql ci/rls-test.sql; do
