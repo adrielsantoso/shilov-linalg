@@ -2921,46 +2921,6 @@
     }
   });
 
-  kind({
-    id: 'dim-span', sec: '2.3', type: 'gen', name: 'Dimension of the span', levels: 3,
-    make(level, seed) {
-      const t = tools(seed), n = level ? 4 : 3;
-      if (level === 2) { // backwards: the k that drops the dimension to 2
-        for (;;) {
-          const { base, rows } = rankRows(t, n, n, 2, -3, 4);
-          const i = rows.findIndex(r => r.how), j = t.int(0, n - 1), k = rows[i].v[j], e = [...Array(n)].map((_, c) => (c === j ? 1 : 0));
-          if (k === 0 || Math.abs(k) > 15 || S.rank([...base, e]) < 3) continue;
-          const M = rows.map(r => r.v), at = v => S.rank(M.map((r, a) => r.map((x, b) => (a === i && b === j ? v : x))));
-          const shown = M.map((r, a) => r.map((x, b) => (a === i && b === j ? KK : x)));
-          const others = baseAt(rows);
-          return keypad({
-            data: { M, i, j }, prompt: `For which ${KK} do these vectors span a space of dimension 2?<div class="sys">${shown.map((r, a) => `<div>${xv(a)} = ${vecH(r)}</div>`).join('')}</div>`,
-            fields: ['k'], answer: [k],
-            test: ans => ans[0] === k ? { ok: true, why: '' } : { ok: false, why: `With ${KK} = ${neg(ans[0])}, the rank of the rows is ${at(ans[0])}, so the dimension is ${at(ans[0])}, not 2.` },
-            hint: `Two of the vectors are independent. For dimension 2, the vector with ${KK} must be a combination of them: find it from the entries without ${KK}.`,
-            walk: () => [
-              { html: `${xv(others[0])} and ${xv(others[1])} are independent, so the dimension is at least 2.` },
-              { html: `For exactly 2, ${xv(i)} must be ${lcH(rows[i].how, others.map(xv))}: the entries without ${KK} match. Entry ${j + 1} gives ${KK} = ${entryH(rows[i].how, base, j)}.` }
-            ]
-          });
-        }
-      }
-      const r = t.pick(level ? [1, 2, 3, 4] : [1, 2, 3]);
-      const { base, rows } = rankRows(t, n, n, r, -3, 4), M = rows.map(x => x.v);
-      const free = baseAt(rows), dep = rows.map((x, a) => a).filter(a => rows[a].how), sorted = free.slice().sort((p, q) => p - q);
-      return keypad({
-        data: { M }, prompt: `What is the dimension of the space spanned by these vectors?<div class="sys">${M.map((v, a) => `<div>${xv(a)} = ${vecH(v)}</div>`).join('')}</div>`,
-        fields: ['d'], answer: [r],
-        diagnose: ans => ans[0] > r ? (dep.length ? `${xv(dep[0])} is a combination of the others, so it adds nothing new.` : `There are only ${n} vectors, so the dimension is at most ${n}.`) : `${sorted.map(xv).join(', ')} ${free.length === 1 ? 'is not 0' : 'are independent'}, so the dimension is at least ${r}.`,
-        hint: 'The dimension of the span is the rank of the matrix with these rows. Look for rows that are combinations of others.',
-        walk: () => [
-          { html: dep.length ? `${dep.map(a => `${xv(a)} = ${lcH(rows[a].how, free.map(xv))}`).join(', ')}, so ${dep.length === 1 ? 'it adds' : 'they add'} nothing new.` : 'No vector is a combination of the others.' },
-          { html: `${sorted.map(xv).join(', ')} ${free.length === 1 ? 'is not 0' : 'are independent'}: the rank of the rows is ${r}, so the dimension is ${r}.`, board: numBoard(M) }
-        ]
-      });
-    }
-  });
-
   concept({
     id: 'c23-unique', sec: '2.3', name: 'One set of components',
     prompt: `Why can’t a vector ${bv('x')} have two different sets of components in one basis?`,
@@ -3272,12 +3232,173 @@
   });
 
   // =====================================================================
-  // §2.5 Linear manifolds
+  // §2.5 Linear manifolds: Shilov's name for the span L(x, y, z, …), every combination of the vectors.
+  // =====================================================================
+  kind({
+    id: 'in-span', sec: '2.5', type: 'gen', name: 'In the linear manifold?', levels: 3,
+    make(level, seed) {
+      const t = tools(seed), n = level === 2 ? 4 : 3, m = n - 1;
+      for (;;) {
+        const vs = [...Array(m)].map(() => nzRow(t, n, -3, 3));
+        if (S.rank(vs) < m) continue;
+        const cs = vs.map(() => t.nz(-3, 3)), z = lcV(cs, vs);
+        if (z.some(x => Math.abs(x) > 15) || z.filter(x => x).length < 2) continue;
+        const names = vs.map((_, a) => xv(a)), span = Lof(names), list = `<div class="sys">${vs.map((v, a) => `<div>${xv(a)} = ${vecH(v)}</div>`).join('')}</div>`;
+        if (level === 0) {
+          const pick = [0, 1, 2].filter(c => det([0, 1].map(a => [vs[a][c], vs[a][(c + 1) % 3]])) !== 0)[0];
+          if (pick === undefined) continue;
+          const c1 = pick, c2 = (pick + 1) % 3, c3 = 3 - c1 - c2;
+          const eqn = c => `${lcH([vs[0][c], vs[1][c]], ['α', 'β'])} = ${neg(z[c])}`;
+          return keypad({
+            data: { vs, z }, prompt: `${bv('z')} = ${vecH(z)} lies in ${span}. Find the α and β with ${bv('z')} = α${xv(0)} + β${xv(1)}.${list}`,
+            fields: ['al', 'be'], answer: cs, answerHTML: `${bv('z')} = ${lcH(cs, names)}`,
+            hint: 'Each entry gives one equation in α and β. Two of them fix both, and the third checks.',
+            diagnose: ans => `${lcH(ans, names)} = ${vecH(lcV(ans, vs))}, not ${vecH(z)}.`,
+            walk: () => [
+              { html: `Entry by entry, α${xv(0)} + β${xv(1)} = ${bv('z')} is three equations. Take entries ${c1 + 1} and ${c2 + 1}:<div class="sys"><div>${eqn(c1)}</div><div>${eqn(c2)}</div></div>` },
+              { html: `They give α = ${neg(cs[0])} and β = ${neg(cs[1])}. Entry ${c3 + 1} agrees: ${entryH(cs, vs, c3)}.` }
+            ]
+          });
+        }
+        // levels 1 and 2: the k that puts the vector in the linear manifold
+        const j = t.int(0, n - 1), k = z[j], e = z.map((_, c) => (c === j ? 1 : 0)), A = det([e, ...vs]);
+        if (!A || !k || Math.abs(k) > 15) continue;
+        const w0 = z.map((x, c) => (c === j ? 0 : x)), D0 = det([w0, ...vs]), shown = z.map((x, c) => (c === j ? KK : x));
+        const at = v => det([z.map((x, c) => (c === j ? v : x)), ...vs]);
+        let walk;
+        if (level === 1) {
+          const others = [0, 1, 2].filter(c => c !== j);
+          if (det(others.map(c => [vs[0][c], vs[1][c]])) === 0) continue;
+          const eqn = c => `${lcH([vs[0][c], vs[1][c]], ['α', 'β'])} = ${neg(z[c])}`;
+          walk = [
+            { html: `The vector lies in ${span} when it is α${xv(0)} + β${xv(1)}. The entries without ${KK} fix α and β:<div class="sys">${others.map(c => `<div>${eqn(c)}</div>`).join('')}</div>So α = ${neg(cs[0])}, β = ${neg(cs[1])}.` },
+            { html: `Entry ${j + 1} must match too: ${KK} = ${entryH(cs, vs, j)}.` }
+          ];
+        } else {
+          walk = [
+            { html: `${names.join(', ')} are independent, so the vector lies in ${span} exactly when all four are dependent: when the determinant with them as rows is 0.`, board: { n: 4, cells: [shown, ...vs], bars: 'det' } },
+            { html: `Along row 1, ${KK} is multiplied by its cofactor ${neg(A)}, and the rest gives ${neg(D0)}: <i>D</i> = ${neg(D0)} + ${par(A)}·${KK}.` },
+            { html: `<i>D</i> = 0 gives ${KK} = ${neg(k)}. Indeed the vector is ${lcH(cs, names)}.` }
+          ];
+        }
+        return keypad({
+          data: { vs, z, j }, prompt: `For which ${KK} does ${vecH(shown)} lie in ${span}?${list}`,
+          fields: ['k'], answer: [k],
+          test: ans => (ans[0] === k ? { ok: true, why: '' } : { ok: false, why: `With ${KK} = ${neg(ans[0])}, the ${n} vectors are independent: the determinant with them as rows is ${neg(at(ans[0]))}, not 0.` }),
+          hint: level === 1 ? `Write the vector as α${xv(0)} + β${xv(1)}. The entries without ${KK} fix α and β.` : `${names.join(', ')} are independent. The vector joins them in a linear manifold of dimension 3 exactly when the four are dependent.`,
+          walk: () => walk
+        });
+      }
+    }
+  });
+
+  kind({
+    id: 'dim-span', sec: '2.5', type: 'gen', name: 'Dimension of a linear manifold', levels: 3,
+    make(level, seed) {
+      const t = tools(seed), n = level ? 4 : 3;
+      if (level === 2) { // backwards: the k that drops the dimension to 2
+        for (;;) {
+          const { base, rows } = rankRows(t, n, n, 2, -3, 4);
+          const i = rows.findIndex(r => r.how), j = t.int(0, n - 1), k = rows[i].v[j], e = [...Array(n)].map((_, c) => (c === j ? 1 : 0));
+          if (k === 0 || Math.abs(k) > 15 || S.rank([...base, e]) < 3) continue;
+          const M = rows.map(r => r.v), at = v => S.rank(M.map((r, a) => r.map((x, b) => (a === i && b === j ? v : x))));
+          const shown = M.map((r, a) => r.map((x, b) => (a === i && b === j ? KK : x)));
+          const others = baseAt(rows);
+          return keypad({
+            data: { M, i, j }, prompt: `For which ${KK} do these vectors span a space of dimension 2?<div class="sys">${shown.map((r, a) => `<div>${xv(a)} = ${vecH(r)}</div>`).join('')}</div>`,
+            fields: ['k'], answer: [k],
+            test: ans => ans[0] === k ? { ok: true, why: '' } : { ok: false, why: `With ${KK} = ${neg(ans[0])}, the rank of the rows is ${at(ans[0])}, so the dimension is ${at(ans[0])}, not 2.` },
+            hint: `Two of the vectors are independent. For dimension 2, the vector with ${KK} must be a combination of them: find it from the entries without ${KK}.`,
+            walk: () => [
+              { html: `${xv(others[0])} and ${xv(others[1])} are independent, so the dimension is at least 2.` },
+              { html: `For exactly 2, ${xv(i)} must be ${lcH(rows[i].how, others.map(xv))}: the entries without ${KK} match. Entry ${j + 1} gives ${KK} = ${entryH(rows[i].how, base, j)}.` }
+            ]
+          });
+        }
+      }
+      const r = t.pick(level ? [1, 2, 3, 4] : [1, 2, 3]);
+      const { base, rows } = rankRows(t, n, n, r, -3, 4), M = rows.map(x => x.v);
+      const free = baseAt(rows), dep = rows.map((x, a) => a).filter(a => rows[a].how), sorted = free.slice().sort((p, q) => p - q);
+      return keypad({
+        data: { M }, prompt: `What is the dimension of the space spanned by these vectors?<div class="sys">${M.map((v, a) => `<div>${xv(a)} = ${vecH(v)}</div>`).join('')}</div>`,
+        fields: ['d'], answer: [r],
+        diagnose: ans => ans[0] > r ? (dep.length ? `${xv(dep[0])} is a combination of the others, so it adds nothing new.` : `There are only ${n} vectors, so the dimension is at most ${n}.`) : `${sorted.map(xv).join(', ')} ${free.length === 1 ? 'is not 0' : 'are independent'}, so the dimension is at least ${r}.`,
+        hint: 'The dimension of the span is the rank of the matrix with these rows. Look for rows that are combinations of others.',
+        walk: () => [
+          { html: dep.length ? `${dep.map(a => `${xv(a)} = ${lcH(rows[a].how, free.map(xv))}`).join(', ')}, so ${dep.length === 1 ? 'it adds' : 'they add'} nothing new.` : 'No vector is a combination of the others.' },
+          { html: `${sorted.map(xv).join(', ')} ${free.length === 1 ? 'is not 0' : 'are independent'}: the rank of the rows is ${r}, so the dimension is ${r}.`, board: numBoard(M) }
+        ]
+      });
+    }
+  });
+
+  concept({
+    id: 'c25-smallest', sec: '2.5', name: 'The smallest subspace',
+    prompt: `<i>M</i> is a subspace that holds ${xv(0)} and ${xv(1)}. Does it hold all of ${Lof([xv(0), xv(1)])}?`,
+    options: [`Yes: a subspace keeps sums and multiples, so it holds every α${xv(0)} + β${xv(1)}`, `Only if ${xv(0)} and ${xv(1)} are independent`, `No: it need only hold ${xv(0)}, ${xv(1)} and ${ZV}`, '<i>M</i> must be the whole space'],
+    correct: 0, explain: `So ${Lof([xv(0), xv(1)])} lies inside every subspace that holds ${xv(0)} and ${xv(1)}: it is the smallest one.`
+  });
+  concept({
+    id: 'c25-drop', sec: '2.5', name: 'A vector that adds nothing',
+    prompt: `${xv(2)} = 2${xv(0)} − ${xv(1)}. How does ${Lof([xv(0), xv(1), xv(2)])} compare with ${Lof([xv(0), xv(1)])}?`,
+    options: [`They are equal: ${xv(2)} can be dropped`, 'The first has one more dimension', 'The first is smaller', `They share only ${ZV}`],
+    correct: 0, explain: `α${xv(0)} + β${xv(1)} + γ${xv(2)} = (α + 2γ)${xv(0)} + (β − γ)${xv(1)}, so every combination of the three is one of the first two. The other way, take γ = 0.`
+  });
+  concept({
+    id: 'c25-four', sec: '2.5', name: 'More vectors than the dimension',
+    prompt: 'Five vectors span a linear manifold of dimension 3. Can four of them be independent?',
+    options: ['No: any 4 vectors of a space of dimension 3 are dependent', 'Yes: drop the one that depends on the others', 'Only if no two of them are multiples', 'Yes: dimension 3 needs four vectors'],
+    correct: 0, explain: 'In a space of dimension 3, any 3 + 1 vectors are dependent. Some 3 of the five are independent, and they are a basis of it.'
+  });
+  proofOrder({
+    id: 'p25-drop', sec: '2.5', name: 'Dropping a vector',
+    prompt: `Put the lines in order to prove that if ${bv('x')} is a combination of ${bv('y')}, ${bv('z')}, …, then <i>L</i>(${bv('x')}, ${bv('y')}, ${bv('z')}, …) = <i>L</i>(${bv('y')}, ${bv('z')}, …).`,
+    steps: [
+      [`${bv('x')} = β${bv('y')} + γ${bv('z')} + ⋯`, `${bv('x')} is a combination of the others`],
+      [`α${bv('x')} + β′${bv('y')} + γ′${bv('z')} + ⋯ = (αβ + β′)${bv('y')} + (αγ + γ′)${bv('z')} + ⋯`, 'put in line 1 and collect'],
+      [`<i>L</i>(${bv('x')}, ${bv('y')}, ${bv('z')}, …) lies in <i>L</i>(${bv('y')}, ${bv('z')}, …)`, `by line 2, each combination of ${bv('x')}, ${bv('y')}, ${bv('z')}, … is one of ${bv('y')}, ${bv('z')}, …`],
+      [`<i>L</i>(${bv('y')}, ${bv('z')}, …) lies in <i>L</i>(${bv('x')}, ${bv('y')}, ${bv('z')}, …)`, `a combination of ${bv('y')}, ${bv('z')}, … is one of all of them, with 0 for ${bv('x')}`],
+      [`<i>L</i>(${bv('x')}, ${bv('y')}, ${bv('z')}, …) = <i>L</i>(${bv('y')}, ${bv('z')}, …)`, 'each holds the other']
+    ],
+    alts: [[0, 1, 2, 3, 4], [3, 0, 1, 2, 4], [0, 3, 1, 2, 4], [0, 1, 3, 2, 4]],
+    hint: `Write ${bv('x')} through the others, then put that into any combination that uses ${bv('x')}.`,
+    explain: `Every use of ${bv('x')} can be rewritten through ${bv('y')}, ${bv('z')}, …, so ${bv('x')} adds nothing to the linear manifold.`
+  });
+  kind({
+    id: 'b25-basis', sec: '2.5', type: 'boss', name: 'A basis of a linear manifold', levels: 1,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        const x1 = nzRow(t, 4, -3, 3), x2 = nzRow(t, 4, -3, 3);
+        if (S.rank([x1, x2]) < 2) continue;
+        const al = t.nz(-2, 2), be = t.nz(-2, 2), x3 = lcV([al, be], [x1, x2]), r = t.pick([2, 3]);
+        const ga = t.nz(-2, 2), de = t.nz(-2, 2), x4 = r === 2 ? lcV([ga, de], [x1, x2]) : nzRow(t, 4, -3, 3);
+        const M = [x1, x2, x3, x4];
+        if (S.rank(M) !== r || M.some(v => v.some(x => Math.abs(x) > 12)) || x3.filter(x => x).length < 3) continue;
+        const names = M.map((_, a) => xv(a)), kept = r === 2 ? [xv(0), xv(1)] : [xv(0), xv(1), xv(3)];
+        return keypad({
+          data: { M }, prompt: `Find the dimension of ${Lof(names)}, and the α and β with ${xv(2)} = α${xv(0)} + β${xv(1)}.<div class="sys">${M.map((v, a) => `<div>${xv(a)} = ${vecH(v)}</div>`).join('')}</div>`,
+          fields: ['d', 'al', 'be'], answer: [r, al, be], answerHTML: `dimension ${r}; ${xv(2)} = ${lcH([al, be], [xv(0), xv(1)])}`,
+          hint: `Find α and β from two entries of ${xv(2)}. Then drop every vector that is a combination of the others: the rest are a basis.`,
+          diagnose: ans => (ans[1] !== al || ans[2] !== be ? `${lcH([ans[1], ans[2]], [xv(0), xv(1)])} = ${vecH(lcV([ans[1], ans[2]], [x1, x2]))}, not ${vecH(x3)}.` : `After dropping ${xv(2)}${r === 2 ? ` and ${xv(3)} = ${lcH([ga, de], [xv(0), xv(1)])}` : ''}, ${kept.join(', ')} are independent: dimension ${r}.`),
+          walk: () => [
+            { html: `${xv(2)} = ${lcH([al, be], [xv(0), xv(1)])}: drop it, and the linear manifold stays the same.` },
+            { html: r === 2 ? `${xv(3)} = ${lcH([ga, de], [xv(0), xv(1)])}: drop it too.` : `${xv(3)} is no combination of ${xv(0)} and ${xv(1)}: the rank of the three is 3.` },
+            { html: `${kept.join(', ')} are independent, so they are a basis, and the dimension is ${r}.`, board: numBoard(M) }
+          ]
+        });
+      }
+    }
+  });
+
+  // =====================================================================
+  // §2.6 Hyperplanes: a subspace L shifted by a vector, x₀ + L, of any dimension. These kinds were §2.5's
+  // while the game called x₀ + L a linear manifold; they keep their ids, so stars already earned stay.
   // =====================================================================
   const pt = j => `<i>${'PQRS'[j]}</i>`;
   const lineH = (x0, u) => `${vecH(x0)} + α${vecH(u)}`;
   kind({
-    id: 'on-manifold', sec: '2.5', type: 'gen', name: 'Is the point on it?', levels: 3,
+    id: 'on-manifold', sec: '2.6', type: 'gen', name: 'Is the point on it?', levels: 3,
     make(level, seed) {
       const t = tools(seed);
       for (;;) {
@@ -3323,9 +3444,9 @@
     }
   });
 
-  const SAME = ['The same manifold', 'Parallel: the same subspace, but no point in common', 'Not parallel: their subspaces differ'];
+  const SAME = ['The same hyperplane', 'Parallel: the same subspace, but no point in common', 'Not parallel: their subspaces differ'];
   kind({
-    id: 'same-manifold', sec: '2.5', type: 'gen', name: 'Same, parallel or neither', levels: 3,
+    id: 'same-manifold', sec: '2.6', type: 'gen', name: 'Same, parallel or neither', levels: 3,
     make(level, seed) {
       const t = tools(seed), n = level === 2 ? 4 : 3, m = level ? 2 : 1, ans = t.int(0, 2);
       let U, V, x0, y0;
@@ -3357,25 +3478,25 @@
   });
 
   concept({
-    id: 'c25-not-sub', sec: '2.5', name: 'A manifold that misses 0',
+    id: 'c25-not-sub', sec: '2.6', name: 'A hyperplane that misses 0',
     prompt: 'Is the line (1, 2, 0) + α(1, −1, 1) of <i>K</i><sub>3</sub> a subspace?',
-    options: [`No: it misses ${ZV}, since (−1, −2, 0) is not a multiple of (1, −1, 1)`, 'Yes: every line is a subspace', 'Yes: the multiples of (1, −1, 1) are a subspace', 'No: a linear manifold is never a subspace'],
-    correct: 0, explain: `${ZV} would need (1, 2, 0) + α(1, −1, 1) = (0, 0, 0): the first entry gives α = −1, the third α = 0. A manifold through ${ZV} would be a subspace.`
+    options: [`No: it misses ${ZV}, since (−1, −2, 0) is not a multiple of (1, −1, 1)`, 'Yes: every line is a subspace', 'Yes: the multiples of (1, −1, 1) are a subspace', 'No: a hyperplane is never a subspace'],
+    correct: 0, explain: `${ZV} would need (1, 2, 0) + α(1, −1, 1) = (0, 0, 0): the first entry gives α = −1, the third α = 0. A hyperplane through ${ZV} would be a subspace.`
   });
   concept({
-    id: 'c25-start', sec: '2.5', name: 'Any point can start it',
-    prompt: `${bv('x')}<sub>1</sub> is a point of the manifold ${bv('x')}<sub>0</sub> + <i>L</i>. Is ${bv('x')}<sub>1</sub> + <i>L</i> the same manifold?`,
+    id: 'c25-start', sec: '2.6', name: 'Any point can start it',
+    prompt: `${bv('x')}<sub>1</sub> is a point of the hyperplane ${bv('x')}<sub>0</sub> + <i>L</i>. Is ${bv('x')}<sub>1</sub> + <i>L</i> the same hyperplane?`,
     options: [`Yes: ${bv('x')}<sub>1</sub> = ${bv('x')}<sub>0</sub> + ${bv('y')}<sub>1</sub> with ${bv('y')}<sub>1</sub> in <i>L</i>, and ${bv('x')}<sub>0</sub> + ${bv('y')} = ${bv('x')}<sub>1</sub> + (${bv('y')} − ${bv('y')}<sub>1</sub>)`, `Only if ${bv('x')}<sub>1</sub> = ${bv('x')}<sub>0</sub>`, 'No: it is parallel, but shifted', `Only if ${bv('x')}<sub>0</sub> lies in <i>L</i>`],
     correct: 0, explain: `${bv('y')} − ${bv('y')}<sub>1</sub> lies in <i>L</i>, so every point ${bv('x')}<sub>0</sub> + ${bv('y')} is ${bv('x')}<sub>1</sub> plus a vector of <i>L</i>, and the other way round.`
   });
   concept({
-    id: 'c25-diff', sec: '2.5', name: 'Two solutions',
+    id: 'c25-diff', sec: '2.6', name: 'Two solutions',
     prompt: `${bv('x')} and ${bv('x')}′ both solve a system of linear equations. Which system does ${bv('x')} − ${bv('x')}′ solve?`,
     options: ['The same system with every right-hand side 0', 'The same system', 'The same system with every right-hand side doubled', 'None: the difference of two solutions solves nothing in particular'],
     correct: 0, explain: 'Each equation gives the same right-hand side for both, so for the difference it gives that number minus itself: 0.'
   });
   proofOrder({
-    id: 'p25-start', sec: '2.5', name: 'Any point can start a manifold',
+    id: 'p25-start', sec: '2.6', name: 'Any point can start a hyperplane',
     prompt: `Put the lines in order to prove that if ${bv('x')}<sub>1</sub> lies on ${bv('x')}<sub>0</sub> + <i>L</i>, then ${bv('x')}<sub>1</sub> + <i>L</i> = ${bv('x')}<sub>0</sub> + <i>L</i>.`,
     steps: [
       [`${bv('x')}<sub>1</sub> = ${bv('x')}<sub>0</sub> + ${bv('y')}<sub>1</sub>, with ${bv('y')}<sub>1</sub> in <i>L</i>`, `${bv('x')}<sub>1</sub> lies on ${bv('x')}<sub>0</sub> + <i>L</i>`],
@@ -3389,7 +3510,7 @@
     explain: `Moving the start from ${bv('x')}<sub>0</sub> to ${bv('x')}<sub>1</sub> only shifts each vector of <i>L</i> by ${bv('y')}<sub>1</sub>, and <i>L</i> is closed under that.`
   });
   kind({
-    id: 'b25-system', sec: '2.5', type: 'boss', name: 'A manifold of solutions', levels: 1,
+    id: 'b25-system', sec: '2.6', type: 'boss', name: 'A hyperplane of solutions', levels: 1,
     make(level, seed) {
       const t = tools(seed), n = t.pick([4, 5]), free = [...Array(n - 2)].map((_, i) => X(i + 2));
       let A, b, s;
@@ -3399,171 +3520,13 @@
       } while (b.some(v => Math.abs(v) > 20) || A.some(r => r.slice(2).every(v => v === 0)));
       const zeros = free.join(' = ') + ' = 0', tail = ', 0'.repeat(n - 2);
       return keypad({
-        data: { A, b, n }, prompt: `The solutions of this system form a linear manifold in <i>K</i><sub>${n}</sub>. Find its dimension, and the solution with ${zeros}.${sys(A, b)}`,
+        data: { A, b, n }, prompt: `The solutions of this system form a hyperplane in <i>K</i><sub>${n}</sub>. Find its dimension, and the solution with ${zeros}.${sys(A, b)}`,
         fields: ['dim', 'x1', 'x2'], answer: [n - 2, s[0], s[1]], answerHTML: `dimension ${n - 2}; (${s.map(neg).join(', ')}${tail})`,
         hint: `The dimension is that of its subspace: the solutions with 0 on the right. Rank 2 in ${n} unknowns leaves ${n - 2} free.`,
         diagnose: ans => ans[0] !== n - 2 ? `The rank is 2 and there are ${n} unknowns: ${n} − 2 = ${n - 2} can be chosen freely.` : `With ${zeros}, (${neg(ans[1])}, ${neg(ans[2])}${tail}) gives left sides ${A.map(r => neg(r[0] * ans[1] + r[1] * ans[2])).join(' and ')}, not ${b.map(neg).join(' and ')}.`,
         walk: () => [
           { html: `The minor in ${X(0)}, ${X(1)} is ${neg(det(A.map(r => r.slice(0, 2))))}, not 0: the rank is 2. Choose ${free.join(', ')} freely and ${X(0)}, ${X(1)} follow, so the subspace has dimension ${n} − 2 = ${n - 2}.` },
-          { html: `With ${zeros}:${sys(A.map(r => r.slice(0, 2)), b)}So ${X(0)} = ${neg(s[0])}, ${X(1)} = ${neg(s[1])}: the manifold is (${s.map(neg).join(', ')}${tail}) + <i>L</i>, with dim <i>L</i> = ${n - 2}.` }
-        ]
-      });
-    }
-  });
-
-  // =====================================================================
-  // §2.6 Hyperplanes
-  // =====================================================================
-  const hypH = (a, b) => eq(a, b), kTimes = c => (c === 1 ? KK : c === -1 ? '−' + KK : neg(c) + KK);
-  // The coefficients of the hyperplane through n points of K_n: a ⟂ every difference, from the minors; then b.
-  function hyperThrough(Ps) {
-    const D = Ps.slice(1).map(p => subV(p, Ps[0])), n = Ps[0].length;
-    const raw = n === 2 ? [D[0][1], -D[0][0]] : [...Array(n)].map((_, i) => (i % 2 ? -1 : 1) * det(D.map(r => r.filter((_, c) => c !== i))));
-    return { D, raw, b: dot(raw, Ps[0]) };
-  }
-  kind({
-    id: 'plane-through', sec: '2.6', type: 'gen', name: 'The hyperplane through the points', levels: 3,
-    make(level, seed) {
-      const t = tools(seed), n = level + 2;
-      let Ps, H, w;
-      for (;;) {
-        Ps = [...Array(n)].map(() => [...Array(n)].map(() => t.int(level === 2 ? -2 : -3, level === 2 ? 2 : 4)));
-        H = hyperThrough(Ps);
-        if (isZero(H.raw)) continue;
-        w = prim(H.raw.concat([H.b]));
-        if (w.some(x => Math.abs(x) > 12) || w.slice(0, n).filter(x => x).length < 2) continue;
-        break;
-      }
-      const names = [...Array(n)].map((_, i) => `<i>a</i><sub>${i + 1}</sub>`), what = ['line', 'plane', 'hyperplane'][level];
-      const on = (ans, P) => dot(ans.slice(0, n), P) === ans[n];
-      return keypad({
-        data: { Ps, w }, prompt: `Find the ${what} of <i>K</i><sub>${n}</sub> through these points, as ${names.map((a, i) => a + X(i)).join(' + ')} = <i>b</i>, in whole numbers.<div class="sys">${Ps.map((P, j) => `<div>${pt(j)} = ${vecH(P)}</div>`).join('')}</div>`,
-        fields: names.map((_, i) => 'a' + (i + 1)).concat(['b']), answer: w, answerHTML: `${hypH(w.slice(0, n), w[n])}, or the same times any number other than 0`,
-        test: ans => multipleOf(ans, w) ? { ok: true, why: '' }
-          : { ok: false, why: ans.slice(0, n).every(x => x === 0) ? 'The <i>a</i>’s can’t all be 0.' : (j => `${pt(j)} gives ${neg(dot(ans.slice(0, n), Ps[j]))}, not ${neg(ans[n])}.`)(Ps.findIndex(P => !on(ans, P))) },
-        hint: `The differences ${pt(1)} − ${pt(0)}, … lie in the subspace, so the <i>a</i>’s make each of them give 0. Find the <i>a</i>’s first, then <i>b</i> from ${pt(0)}.`,
-        walk: () => [
-          { html: `The differences from ${pt(0)}: ${H.D.map((d, j) => `${pt(j + 1)} − ${pt(0)} = ${vecH(d)}`).join(', ')}. Each must give 0 in ${names.map((a, i) => a + X(i)).join(' + ')}.<div class="pair">${mini(H.D)}</div>` },
-          { html: n === 2 ? `For one difference (<i>p</i>, <i>q</i>), take <i>a</i><sub>1</sub> = <i>q</i>, <i>a</i><sub>2</sub> = −<i>p</i>: (${H.raw.map(neg).join(', ')}).`
-            : `The ${n === 3 ? '2 × 2' : '3 × 3'} minors of these rows, crossing out one column at a time with signs +, −, +${n === 4 ? ', −' : ''}, give a solution: (${H.raw.map(neg).join(', ')}). Another row’s cofactors give 0, which is why it works.` },
-          { html: `<i>b</i> is what ${pt(0)} gives: ${neg(H.b)}. Divided by a common factor: ${hypH(w.slice(0, n), w[n])}.` }
-        ]
-      });
-    }
-  });
-
-  kind({
-    id: 'plane-k', sec: '2.6', type: 'gen', name: 'Find the missing number', levels: 3,
-    make(level, seed) {
-      const t = tools(seed);
-      for (;;) {
-        if (level === 0) { // the point with k lies on the hyperplane
-          const a = nzRow(t, 3, -3, 3), P = [...Array(3)].map(() => t.int(-4, 4)), j = t.int(0, 2), k = P[j];
-          if (a[j] === 0 || k === 0 || a.filter(x => x).length < 2) continue;
-          const b = dot(a, P), shown = P.map((x, c) => (c === j ? KK : x)), rest = b - a[j] * k;
-          return keypad({
-            data: { a, b, P, j }, prompt: `For which ${KK} does the point ${vecH(shown)} lie on the plane ${hypH(a, b)}?`,
-            fields: ['k'], answer: [k],
-            test: ans => ans[0] === k ? { ok: true, why: '' } : { ok: false, why: `With ${KK} = ${neg(ans[0])}, the left side is ${neg(rest + a[j] * ans[0])}, not ${neg(b)}.` },
-            hint: 'Put the point into the equation: one equation in k.',
-            walk: () => [
-              { html: `Put the point in: ${a.map((x, c) => `${par(x)}·${c === j ? KK : par(P[c])}`).join(' + ')} = ${neg(b)}.` },
-              { html: `The known terms give ${neg(rest)}, so ${kTimes(a[j])} = ${neg(b)} − ${par(rest)} = ${neg(b - rest)}, and ${KK} = ${neg(k)}.` }
-            ]
-          });
-        }
-        if (level === 1) { // two hyperplanes of K4 are parallel
-          const a = nzRow(t, 4, -3, 3), m = t.pick([2, 3, -1, -2]), j = t.int(0, 3), k = m * a[j], b = t.int(-5, 5);
-          let b2 = t.int(-9, 9);
-          if (a[j] === 0 || a.filter(x => x).length < 3 || b2 === m * b) continue;
-          const a2 = a.map(x => m * x), shown = a2.map((x, c) => (c === j ? KK : x)), ref = [0, 1, 2, 3].find(c => c !== j && a[c] !== 0);
-          const eqK = shown.map((c, i) => ({ c, i })).filter(o => o.c !== 0).map((o, idx) => { const s = typeof o.c === 'number' ? (idx ? (o.c < 0 ? ' − ' : ' + ') : o.c < 0 ? '−' : '') + (Math.abs(o.c) === 1 ? '' : Math.abs(o.c)) : (idx ? ' + ' : '') + KK; return s + X(o.i); }).join('');
-          return keypad({
-            data: { a, a2, j, m }, prompt: `For which ${KK} are these two hyperplanes of <i>K</i><sub>4</sub> parallel?<div class="sys"><div>${hypH(a, b)}</div><div>${eqK} = ${neg(b2)}</div></div>`,
-            fields: ['k'], answer: [k],
-            test: ans => ans[0] === k ? { ok: true, why: '' } : { ok: false, why: `With ${KK} = ${neg(ans[0])}, the second left side is not a multiple of the first: coefficient ${ref + 1} is ${neg(m)} times the first’s, but coefficient ${j + 1} isn’t.` },
-            hint: 'Parallel hyperplanes have the same subspace, so their left sides are multiples of each other. Find the multiple from a coefficient without k.',
-            walk: () => [
-              { html: `Their subspaces are given by the left sides with 0 on the right. The same subspace needs one left side to be a multiple of the other: coefficient ${ref + 1} gives ${neg(a2[ref])} = ${neg(m)}·${par(a[ref])}, so the multiple is ${neg(m)}.` },
-              { html: `Coefficient ${j + 1}: ${KK} = ${neg(m)}·${par(a[j])} = ${neg(k)}. The right sides, ${neg(b2)} and ${neg(m)}·${par(b)} = ${neg(m * b)}, differ, so the two are parallel and not the same.` }
-            ]
-          });
-        }
-        // level 2: the line's direction lies in the hyperplane's subspace
-        const a = nzRow(t, 3, -3, 3), u = nzRow(t, 3, -3, 3), j = t.int(0, 2);
-        if (a[j] === 0 || a.filter(x => x).length < 2) continue;
-        const rest = dot(a, u) - a[j] * u[j];
-        if (rest % a[j] !== 0) continue;
-        const k = -rest / a[j];
-        if (k === 0 || Math.abs(k) > 9) continue;
-        const uk = u.map((x, c) => (c === j ? k : x)), x0 = [...Array(3)].map(() => t.int(-3, 3)), b = t.int(-6, 6);
-        if (dot(a, x0) === b) continue;
-        const shown = uk.map((x, c) => (c === j ? KK : x));
-        return keypad({
-          data: { a, uk, j }, prompt: `For which ${KK} is the line ${vecH(x0)} + α${vecH(shown)} parallel to the plane ${hypH(a, b)}: its direction lies in the plane’s subspace?`,
-          fields: ['k'], answer: [k],
-          test: ans => ans[0] === k ? { ok: true, why: '' } : { ok: false, why: `With ${KK} = ${neg(ans[0])}, the direction gives ${neg(rest + a[j] * ans[0])} in the left side, not 0: the line crosses the plane.` },
-          hint: `The plane’s subspace is the left side = 0. Put the direction into it, not the starting point.`,
-          walk: () => [
-            { html: `The subspace of ${hypH(a, b)} is ${hypH(a, 0)}. The direction must satisfy it: ${uk.map((x, c) => `${par(a[c])}·${c === j ? KK : par(x)}`).join(' + ')} = 0.` },
-            { html: `The known terms give ${neg(rest)}, so ${kTimes(a[j])} = ${neg(-rest)} and ${KK} = ${neg(k)}. The start ${vecH(x0)} gives ${neg(dot(a, x0))}, not ${neg(b)}, so the line runs beside the plane and never meets it.` }
-          ]
-        });
-      }
-    }
-  });
-
-  concept({
-    id: 'c26-scale', sec: '2.6', name: 'Two equations, one plane',
-    prompt: `Do ${eq([1, 2, -1], 3)} and ${eq([2, 4, -2], 6)} describe the same plane of <i>K</i><sub>3</sub>?`,
-    options: ['Yes: the second is the first times 2, and dividing by 2 turns it back', 'No: their coefficients differ', 'No: they are parallel, with no point in common', 'Only over the real numbers'],
-    correct: 0, explain: 'A point satisfies one exactly when it satisfies the other. An equation fixes a hyperplane only up to a factor other than 0.'
-  });
-  concept({
-    id: 'c26-zero', sec: '2.6', name: 'A hyperplane through 0',
-    prompt: `When is the hyperplane <i>a</i><sub>1</sub>${X(0)} + ⋯ + <i>a<sub>n</sub>x<sub>n</sub></i> = <i>b</i> a subspace?`,
-    options: [`Exactly when <i>b</i> = 0: then it holds ${ZV}, and sums and multiples of solutions are solutions`, 'Always: a hyperplane is a subspace', 'Never: a hyperplane is a manifold', 'When every <i>a</i> is 1'],
-    correct: 0, explain: `${ZV} gives 0 on the left, so it lies on the hyperplane only when <i>b</i> = 0. With <i>b</i> ≠ 0 the hyperplane is its subspace shifted away from ${ZV}.`
-  });
-  concept({
-    id: 'c26-count', sec: '2.6', name: 'How many equations',
-    prompt: 'How many equations does it take to describe a line of <i>K</i><sub>4</sub>?',
-    options: ['3: a manifold of dimension <i>k</i> in <i>K<sub>n</sub></i> is where <i>n</i> − <i>k</i> hyperplanes meet', '1: a line is a hyperplane', '2: one for each of its points', '4: one per entry'],
-    correct: 0, explain: 'Each independent equation lowers the dimension by one: 4 − 3 = 1. In <i>K</i><sub>2</sub> a line is a hyperplane, but not in <i>K</i><sub>4</sub>.'
-  });
-  proofOrder({
-    id: 'p26-equation', sec: '2.6', name: 'One equation, one hyperplane',
-    prompt: `Put the lines in order to prove that the solutions of <i>a</i><sub>1</sub>${X(0)} + ⋯ + <i>a<sub>n</sub>x<sub>n</sub></i> = <i>b</i>, with <i>a</i><sub>1</sub> ≠ 0, form a hyperplane.`,
-    steps: [
-      [`${bv('x')}<sub>0</sub> = (<i>b</i>/<i>a</i><sub>1</sub>, 0, …, 0) is a solution`, 'put it in: <i>a</i><sub>1</sub> · <i>b</i>/<i>a</i><sub>1</sub> = <i>b</i>'],
-      [`${bv('x')} is a solution ⇔ ${bv('y')} = ${bv('x')} − ${bv('x')}<sub>0</sub> solves <i>a</i><sub>1</sub><i>y</i><sub>1</sub> + ⋯ + <i>a<sub>n</sub>y<sub>n</sub></i> = 0`, `take the equation for ${bv('x')}<sub>0</sub> from the one for ${bv('x')}`],
-      ['Those ' + bv('y') + ' form a subspace <i>L</i>', 'sums and multiples of solutions with 0 on the right are solutions'],
-      ['dim <i>L</i> = <i>n</i> − 1', 'one equation, of rank 1: <i>y</i><sub>2</sub>, …, <i>y<sub>n</sub></i> are free, and <i>y</i><sub>1</sub> follows'],
-      [`The solutions are ${bv('x')}<sub>0</sub> + <i>L</i>, a hyperplane`, 'a manifold of dimension <i>n</i> − 1']
-    ],
-    hint: 'Find one solution first, then look at what the others differ from it by.',
-    explain: 'All solutions are one solution plus the solutions with 0 on the right, and one equation leaves n − 1 unknowns free.'
-  });
-  kind({
-    id: 'b26-plane', sec: '2.6', type: 'boss', name: 'A plane through three points', levels: 1,
-    make(level, seed) {
-      const t = tools(seed);
-      let al, be, ga, Ps, D;
-      do {
-        al = t.nz(-3, 3); be = t.nz(-3, 3); ga = t.int(-5, 5);
-        Ps = [...Array(3)].map(() => { const x = t.int(-3, 3), y = t.int(-3, 3); return [x, y, al * x + be * y + ga]; });
-        D = det(Ps.map(([x, y]) => [x, y, 1]));
-      } while (D === 0 || Ps.some(p => Math.abs(p[2]) > 20));
-      const [P, Q, R] = Ps, d1 = subV(Q, P), d2 = subV(R, P), Dm = d1[0] * d2[1] - d1[1] * d2[0];
-      return keypad({
-        data: { Ps }, prompt: `The plane through ${pt(0)} = ${vecH(P)}, ${pt(1)} = ${vecH(Q)}, ${pt(2)} = ${vecH(R)} can be written ${X(2)} = α${X(0)} + β${X(1)} + γ. Find α, β and γ.`,
-        fields: ['al', 'be', 'ga'], answer: [al, be, ga], answerHTML: `${X(2)} = ${lcH([al, be], [X(0), X(1)])}${ga ? ` ${ga < 0 ? '−' : '+'} ${Math.abs(ga)}` : ''}`,
-        hint: 'Each point gives one equation in α, β, γ. Subtract the first from the others and γ drops out.',
-        diagnose: ans => (j => j < 0 ? '' : `${pt(j)}: ${par(ans[0])}·${par(Ps[j][0])} + ${par(ans[1])}·${par(Ps[j][1])} + ${par(ans[2])} = ${neg(ans[0] * Ps[j][0] + ans[1] * Ps[j][1] + ans[2])}, not ${neg(Ps[j][2])}.`)(Ps.findIndex(p => ans[0] * p[0] + ans[1] * p[1] + ans[2] !== p[2])),
-        walk: () => [
-          { html: `Take ${pt(0)} from the other two, and γ drops out:<div class="sys"><div>${lcH([d1[0], d1[1]], ['α', 'β'])} = ${neg(d1[2])}</div><div>${lcH([d2[0], d2[1]], ['α', 'β'])} = ${neg(d2[2])}</div></div>` },
-          { html: `Cramer’s rule: <i>D</i> = ${neg(Dm)}, so α = ${neg(d1[2] * d2[1] - d1[1] * d2[2])}/${par(Dm)} = ${neg(al)} and β = ${neg(d1[0] * d2[2] - d1[2] * d2[0])}/${par(Dm)} = ${neg(be)}.` },
-          { html: `From ${pt(0)}: γ = ${neg(P[2])} − ${par(al)}·${par(P[0])} − ${par(be)}·${par(P[1])} = ${neg(ga)}.` }
+          { html: `With ${zeros}:${sys(A.map(r => r.slice(0, 2)), b)}So ${X(0)} = ${neg(s[0])}, ${X(1)} = ${neg(s[1])}: the hyperplane is (${s.map(neg).join(', ')}${tail}) + <i>L</i>, with dim <i>L</i> = ${n - 2}.` }
         ]
       });
     }
@@ -4542,7 +4505,7 @@
       const A = rows.map(x => x.v);
       const x0 = [...Array(n)].map(() => t.int(-2, 2)), b = level === 0 ? A.map(() => 0) : mulMV(A, x0);
       return keypad({
-        data: { A, b }, prompt: level === 0 ? `The solutions of this system form a subspace of <i>K</i><sub>${n}</sub>. Find its dimension.${homog(A)}` : `This system is compatible, and its solutions form a linear manifold in <i>K</i><sub>${n}</sub>. Find its dimension.${sys(A, b)}`,
+        data: { A, b }, prompt: level === 0 ? `The solutions of this system form a subspace of <i>K</i><sub>${n}</sub>. Find its dimension.${homog(A)}` : `This system is compatible, and its solutions form a hyperplane in <i>K</i><sub>${n}</sub>. Find its dimension.${sys(A, b)}`,
         fields: ['dim'], answer: [n - r],
         hint: `Find the rank <i>r</i> of <i>A</i>. The dimension is the number of free unknowns, ${n} − <i>r</i>.`,
         diagnose: ans => `The rank is ${r}, so ${n} − ${r} = ${n - r} unknowns are free${ans[0] === r ? ': the rank counts the basic unknowns, not the free ones' : ''}.`,
@@ -4604,13 +4567,13 @@
   concept({
     id: 'c35-dim', sec: '3.5', name: 'What the solutions form',
     prompt: 'A homogeneous system in 5 unknowns has rank 3. What do its solutions form?',
-    options: ['A subspace of dimension 2', 'A subspace of dimension 3', 'A linear manifold that misses 0', 'Only the zero vector'],
+    options: ['A subspace of dimension 2', 'A subspace of dimension 3', 'A hyperplane that misses 0', 'Only the zero vector'],
     correct: 0, explain: 'The 3 basic unknowns follow from the 5 − 3 = 2 free ones, so the solutions form a subspace of dimension 2.'
   });
   concept({
     id: 'c35-manifold', sec: '3.5', name: 'Not a subspace',
     prompt: `Do the solutions of ${X(0)} + ${X(1)} = 1 form a subspace of <i>K</i><sub>2</sub>?`,
-    options: ['No: 0 isn’t a solution. They form a line that misses 0, a linear manifold', 'Yes: a line', 'Yes: the whole plane', 'No: there are no solutions'],
+    options: ['No: 0 isn’t a solution. They form a line that misses 0, a hyperplane', 'Yes: a line', 'Yes: the whole plane', 'No: there are no solutions'],
     correct: 0, explain: `A subspace holds 0, but 0 + 0 ≠ 1. The solutions are (1, 0) + <i>t</i>(−1, 1): a line through (1, 0), parallel to the solutions of ${X(0)} + ${X(1)} = 0.`
   });
   concept({
@@ -4656,6 +4619,165 @@
           { html: `Other solutions exist when <i>D</i> = 0, and then they have dimension 4 − rank. Add rows 2, 3, 4 to row 1: every entry is ${L} + ${neg(3 * a)}. Take it out and subtract:${show(`<i>D</i> = ${fac(-3 * a)}${fac(a)}³`)}` },
           { html: `${L} = ${neg(a)}: every row is ${neg(a)}·(1, 1, 1, 1), so the rank is 1 and the dimension 4 − 1 = 3.` },
           { html: `${L} = ${neg(-3 * a)}: the minor in rows 1–3 and columns 1–3 is ${neg(det(subM(at(-3 * a), [0, 1, 2], [0, 1, 2])))}, not 0, and <i>D</i> = 0, so the rank is 3 and the dimension 4 − 3 = 1.` }
+        ]
+      });
+    }
+  });
+
+  // =====================================================================
+  // §3.5, one equation: its solutions are a hyperplane of dimension n − 1. These kinds were §2.6's while the
+  // game kept "hyperplane" for dimension n − 1 alone; they keep their ids, so stars already earned stay.
+  // =====================================================================
+  const hypH = (a, b) => eq(a, b), kTimes = c => (c === 1 ? KK : c === -1 ? '−' + KK : neg(c) + KK);
+  // The coefficients of the hyperplane through n points of K_n: a ⟂ every difference, from the minors; then b.
+  function hyperThrough(Ps) {
+    const D = Ps.slice(1).map(p => subV(p, Ps[0])), n = Ps[0].length;
+    const raw = n === 2 ? [D[0][1], -D[0][0]] : [...Array(n)].map((_, i) => (i % 2 ? -1 : 1) * det(D.map(r => r.filter((_, c) => c !== i))));
+    return { D, raw, b: dot(raw, Ps[0]) };
+  }
+  kind({
+    id: 'plane-through', sec: '3.5', type: 'gen', name: 'An equation through the points', levels: 3,
+    make(level, seed) {
+      const t = tools(seed), n = level + 2;
+      let Ps, H, w;
+      for (;;) {
+        Ps = [...Array(n)].map(() => [...Array(n)].map(() => t.int(level === 2 ? -2 : -3, level === 2 ? 2 : 4)));
+        H = hyperThrough(Ps);
+        if (isZero(H.raw)) continue;
+        w = prim(H.raw.concat([H.b]));
+        if (w.some(x => Math.abs(x) > 12) || w.slice(0, n).filter(x => x).length < 2) continue;
+        break;
+      }
+      const names = [...Array(n)].map((_, i) => `<i>a</i><sub>${i + 1}</sub>`), what = ['line', 'plane', 'hyperplane of dimension 3'][level];
+      const on = (ans, P) => dot(ans.slice(0, n), P) === ans[n];
+      return keypad({
+        data: { Ps, w }, prompt: `Find the ${what} of <i>K</i><sub>${n}</sub> through these points, as ${names.map((a, i) => a + X(i)).join(' + ')} = <i>b</i>, in whole numbers.<div class="sys">${Ps.map((P, j) => `<div>${pt(j)} = ${vecH(P)}</div>`).join('')}</div>`,
+        fields: names.map((_, i) => 'a' + (i + 1)).concat(['b']), answer: w, answerHTML: `${hypH(w.slice(0, n), w[n])}, or the same times any number other than 0`,
+        test: ans => multipleOf(ans, w) ? { ok: true, why: '' }
+          : { ok: false, why: ans.slice(0, n).every(x => x === 0) ? 'The <i>a</i>’s can’t all be 0.' : (j => `${pt(j)} gives ${neg(dot(ans.slice(0, n), Ps[j]))}, not ${neg(ans[n])}.`)(Ps.findIndex(P => !on(ans, P))) },
+        hint: `The differences ${pt(1)} − ${pt(0)}, … lie in the subspace, so the <i>a</i>’s make each of them give 0. Find the <i>a</i>’s first, then <i>b</i> from ${pt(0)}.`,
+        walk: () => [
+          { html: `The differences from ${pt(0)}: ${H.D.map((d, j) => `${pt(j + 1)} − ${pt(0)} = ${vecH(d)}`).join(', ')}. Each must give 0 in ${names.map((a, i) => a + X(i)).join(' + ')}.<div class="pair">${mini(H.D)}</div>` },
+          { html: n === 2 ? `For one difference (<i>p</i>, <i>q</i>), take <i>a</i><sub>1</sub> = <i>q</i>, <i>a</i><sub>2</sub> = −<i>p</i>: (${H.raw.map(neg).join(', ')}).`
+            : `The ${n === 3 ? '2 × 2' : '3 × 3'} minors of these rows, crossing out one column at a time with signs +, −, +${n === 4 ? ', −' : ''}, give a solution: (${H.raw.map(neg).join(', ')}). Another row’s cofactors give 0, which is why it works.` },
+          { html: `<i>b</i> is what ${pt(0)} gives: ${neg(H.b)}. Divided by a common factor: ${hypH(w.slice(0, n), w[n])}.` }
+        ]
+      });
+    }
+  });
+
+  kind({
+    id: 'plane-k', sec: '3.5', type: 'gen', name: 'Find the missing number', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        if (level === 0) { // the point with k lies on the hyperplane
+          const a = nzRow(t, 3, -3, 3), P = [...Array(3)].map(() => t.int(-4, 4)), j = t.int(0, 2), k = P[j];
+          if (a[j] === 0 || k === 0 || a.filter(x => x).length < 2) continue;
+          const b = dot(a, P), shown = P.map((x, c) => (c === j ? KK : x)), rest = b - a[j] * k;
+          return keypad({
+            data: { a, b, P, j }, prompt: `For which ${KK} does the point ${vecH(shown)} lie on the plane ${hypH(a, b)}?`,
+            fields: ['k'], answer: [k],
+            test: ans => ans[0] === k ? { ok: true, why: '' } : { ok: false, why: `With ${KK} = ${neg(ans[0])}, the left side is ${neg(rest + a[j] * ans[0])}, not ${neg(b)}.` },
+            hint: 'Put the point into the equation: one equation in k.',
+            walk: () => [
+              { html: `Put the point in: ${a.map((x, c) => `${par(x)}·${c === j ? KK : par(P[c])}`).join(' + ')} = ${neg(b)}.` },
+              { html: `The known terms give ${neg(rest)}, so ${kTimes(a[j])} = ${neg(b)} − ${par(rest)} = ${neg(b - rest)}, and ${KK} = ${neg(k)}.` }
+            ]
+          });
+        }
+        if (level === 1) { // two hyperplanes of K4 are parallel
+          const a = nzRow(t, 4, -3, 3), m = t.pick([2, 3, -1, -2]), j = t.int(0, 3), k = m * a[j], b = t.int(-5, 5);
+          let b2 = t.int(-9, 9);
+          if (a[j] === 0 || a.filter(x => x).length < 3 || b2 === m * b) continue;
+          const a2 = a.map(x => m * x), shown = a2.map((x, c) => (c === j ? KK : x)), ref = [0, 1, 2, 3].find(c => c !== j && a[c] !== 0);
+          const eqK = shown.map((c, i) => ({ c, i })).filter(o => o.c !== 0).map((o, idx) => { const s = typeof o.c === 'number' ? (idx ? (o.c < 0 ? ' − ' : ' + ') : o.c < 0 ? '−' : '') + (Math.abs(o.c) === 1 ? '' : Math.abs(o.c)) : (idx ? ' + ' : '') + KK; return s + X(o.i); }).join('');
+          return keypad({
+            data: { a, a2, j, m }, prompt: `For which ${KK} are these two hyperplanes of dimension 3 in <i>K</i><sub>4</sub> parallel?<div class="sys"><div>${hypH(a, b)}</div><div>${eqK} = ${neg(b2)}</div></div>`,
+            fields: ['k'], answer: [k],
+            test: ans => ans[0] === k ? { ok: true, why: '' } : { ok: false, why: `With ${KK} = ${neg(ans[0])}, the second left side is not a multiple of the first: coefficient ${ref + 1} is ${neg(m)} times the first’s, but coefficient ${j + 1} isn’t.` },
+            hint: 'Parallel hyperplanes have the same subspace, so their left sides are multiples of each other. Find the multiple from a coefficient without k.',
+            walk: () => [
+              { html: `Their subspaces are given by the left sides with 0 on the right. The same subspace needs one left side to be a multiple of the other: coefficient ${ref + 1} gives ${neg(a2[ref])} = ${neg(m)}·${par(a[ref])}, so the multiple is ${neg(m)}.` },
+              { html: `Coefficient ${j + 1}: ${KK} = ${neg(m)}·${par(a[j])} = ${neg(k)}. The right sides, ${neg(b2)} and ${neg(m)}·${par(b)} = ${neg(m * b)}, differ, so the two are parallel and not the same.` }
+            ]
+          });
+        }
+        // level 2: the line's direction lies in the hyperplane's subspace
+        const a = nzRow(t, 3, -3, 3), u = nzRow(t, 3, -3, 3), j = t.int(0, 2);
+        if (a[j] === 0 || a.filter(x => x).length < 2) continue;
+        const rest = dot(a, u) - a[j] * u[j];
+        if (rest % a[j] !== 0) continue;
+        const k = -rest / a[j];
+        if (k === 0 || Math.abs(k) > 9) continue;
+        const uk = u.map((x, c) => (c === j ? k : x)), x0 = [...Array(3)].map(() => t.int(-3, 3)), b = t.int(-6, 6);
+        if (dot(a, x0) === b) continue;
+        const shown = uk.map((x, c) => (c === j ? KK : x));
+        return keypad({
+          data: { a, uk, j }, prompt: `For which ${KK} is the line ${vecH(x0)} + α${vecH(shown)} parallel to the plane ${hypH(a, b)}: its direction lies in the plane’s subspace?`,
+          fields: ['k'], answer: [k],
+          test: ans => ans[0] === k ? { ok: true, why: '' } : { ok: false, why: `With ${KK} = ${neg(ans[0])}, the direction gives ${neg(rest + a[j] * ans[0])} in the left side, not 0: the line crosses the plane.` },
+          hint: `The plane’s subspace is the left side = 0. Put the direction into it, not the starting point.`,
+          walk: () => [
+            { html: `The subspace of ${hypH(a, b)} is ${hypH(a, 0)}. The direction must satisfy it: ${uk.map((x, c) => `${par(a[c])}·${c === j ? KK : par(x)}`).join(' + ')} = 0.` },
+            { html: `The known terms give ${neg(rest)}, so ${kTimes(a[j])} = ${neg(-rest)} and ${KK} = ${neg(k)}. The start ${vecH(x0)} gives ${neg(dot(a, x0))}, not ${neg(b)}, so the line runs beside the plane and never meets it.` }
+          ]
+        });
+      }
+    }
+  });
+
+  concept({
+    id: 'c26-scale', sec: '3.5', name: 'Two equations, one plane',
+    prompt: `Do ${eq([1, 2, -1], 3)} and ${eq([2, 4, -2], 6)} describe the same plane of <i>K</i><sub>3</sub>?`,
+    options: ['Yes: the second is the first times 2, and dividing by 2 turns it back', 'No: their coefficients differ', 'No: they are parallel, with no point in common', 'Only over the real numbers'],
+    correct: 0, explain: 'A point satisfies one exactly when it satisfies the other. An equation fixes a hyperplane only up to a factor other than 0.'
+  });
+  concept({
+    id: 'c26-zero', sec: '3.5', name: 'A hyperplane through 0',
+    prompt: `When is the hyperplane <i>a</i><sub>1</sub>${X(0)} + ⋯ + <i>a<sub>n</sub>x<sub>n</sub></i> = <i>b</i> a subspace?`,
+    options: [`Exactly when <i>b</i> = 0: then it holds ${ZV}, and sums and multiples of solutions are solutions`, 'Always: a hyperplane is a subspace', 'Never: a hyperplane is not a subspace', 'When every <i>a</i> is 1'],
+    correct: 0, explain: `${ZV} gives 0 on the left, so it lies on the hyperplane only when <i>b</i> = 0. With <i>b</i> ≠ 0 the hyperplane is its subspace shifted away from ${ZV}.`
+  });
+  concept({
+    id: 'c26-count', sec: '3.5', name: 'How many equations',
+    prompt: 'How many equations does it take to describe a line of <i>K</i><sub>4</sub>?',
+    options: ['3: a hyperplane of dimension <i>k</i> in <i>K<sub>n</sub></i> is where <i>n</i> − <i>k</i> equations meet', '1: one equation gives a line', '2: one for each of its points', '4: one per entry'],
+    correct: 0, explain: 'Each independent equation lowers the dimension by one: 4 − 3 = 1. In <i>K</i><sub>2</sub> one equation gives a line, but in <i>K</i><sub>4</sub> it gives a hyperplane of dimension 3.'
+  });
+  proofOrder({
+    id: 'p26-equation', sec: '3.5', name: 'One equation, one hyperplane',
+    prompt: `Put the lines in order to prove that the solutions of <i>a</i><sub>1</sub>${X(0)} + ⋯ + <i>a<sub>n</sub>x<sub>n</sub></i> = <i>b</i>, with <i>a</i><sub>1</sub> ≠ 0, form a hyperplane of dimension <i>n</i> − 1.`,
+    steps: [
+      [`${bv('x')}<sub>0</sub> = (<i>b</i>/<i>a</i><sub>1</sub>, 0, …, 0) is a solution`, 'put it in: <i>a</i><sub>1</sub> · <i>b</i>/<i>a</i><sub>1</sub> = <i>b</i>'],
+      [`${bv('x')} is a solution ⇔ ${bv('y')} = ${bv('x')} − ${bv('x')}<sub>0</sub> solves <i>a</i><sub>1</sub><i>y</i><sub>1</sub> + ⋯ + <i>a<sub>n</sub>y<sub>n</sub></i> = 0`, `take the equation for ${bv('x')}<sub>0</sub> from the one for ${bv('x')}`],
+      ['Those ' + bv('y') + ' form a subspace <i>L</i>', 'sums and multiples of solutions with 0 on the right are solutions'],
+      ['dim <i>L</i> = <i>n</i> − 1', 'one equation, of rank 1: <i>y</i><sub>2</sub>, …, <i>y<sub>n</sub></i> are free, and <i>y</i><sub>1</sub> follows'],
+      [`The solutions are ${bv('x')}<sub>0</sub> + <i>L</i>, a hyperplane of dimension <i>n</i> − 1`, `the subspace <i>L</i> shifted by ${bv('x')}<sub>0</sub>`]
+    ],
+    hint: 'Find one solution first, then look at what the others differ from it by.',
+    explain: 'All solutions are one solution plus the solutions with 0 on the right, and one equation leaves n − 1 unknowns free.'
+  });
+  kind({
+    id: 'b26-plane', sec: '3.5', type: 'boss', name: 'A plane through three points', levels: 1,
+    make(level, seed) {
+      const t = tools(seed);
+      let al, be, ga, Ps, D;
+      do {
+        al = t.nz(-3, 3); be = t.nz(-3, 3); ga = t.int(-5, 5);
+        Ps = [...Array(3)].map(() => { const x = t.int(-3, 3), y = t.int(-3, 3); return [x, y, al * x + be * y + ga]; });
+        D = det(Ps.map(([x, y]) => [x, y, 1]));
+      } while (D === 0 || Ps.some(p => Math.abs(p[2]) > 20));
+      const [P, Q, R] = Ps, d1 = subV(Q, P), d2 = subV(R, P), Dm = d1[0] * d2[1] - d1[1] * d2[0];
+      return keypad({
+        data: { Ps }, prompt: `The plane through ${pt(0)} = ${vecH(P)}, ${pt(1)} = ${vecH(Q)}, ${pt(2)} = ${vecH(R)} can be written ${X(2)} = α${X(0)} + β${X(1)} + γ. Find α, β and γ.`,
+        fields: ['al', 'be', 'ga'], answer: [al, be, ga], answerHTML: `${X(2)} = ${lcH([al, be], [X(0), X(1)])}${ga ? ` ${ga < 0 ? '−' : '+'} ${Math.abs(ga)}` : ''}`,
+        hint: 'Each point gives one equation in α, β, γ. Subtract the first from the others and γ drops out.',
+        diagnose: ans => (j => j < 0 ? '' : `${pt(j)}: ${par(ans[0])}·${par(Ps[j][0])} + ${par(ans[1])}·${par(Ps[j][1])} + ${par(ans[2])} = ${neg(ans[0] * Ps[j][0] + ans[1] * Ps[j][1] + ans[2])}, not ${neg(Ps[j][2])}.`)(Ps.findIndex(p => ans[0] * p[0] + ans[1] * p[1] + ans[2] !== p[2])),
+        walk: () => [
+          { html: `Take ${pt(0)} from the other two, and γ drops out:<div class="sys"><div>${lcH([d1[0], d1[1]], ['α', 'β'])} = ${neg(d1[2])}</div><div>${lcH([d2[0], d2[1]], ['α', 'β'])} = ${neg(d2[2])}</div></div>` },
+          { html: `Cramer’s rule: <i>D</i> = ${neg(Dm)}, so α = ${neg(d1[2] * d2[1] - d1[1] * d2[2])}/${par(Dm)} = ${neg(al)} and β = ${neg(d1[0] * d2[2] - d1[2] * d2[0])}/${par(Dm)} = ${neg(be)}.` },
+          { html: `From ${pt(0)}: γ = ${neg(P[2])} − ${par(al)}·${par(P[0])} − ${par(be)}·${par(P[1])} = ${neg(ga)}.` }
         ]
       });
     }
@@ -5954,7 +6076,7 @@
   // =====================================================================
   // §4.7 Linear operators mapping a space Kₙ into itself
   // =====================================================================
-  const LAM = '<i>λ</i>', IE = '<i>E</i>', INV = M => `${M}<sup>−1</sup>`, IAI = INV(IA), ICI = INV(IC);
+  const LAM = '<i>λ</i>', IE = '<i>E</i>', INV = M => `${M}<sup>−1</sup>`, IAI = INV(IA), ICI = INV(IC), IP = '<i>P</i>', IPI = INV(IP);
   const fixZ = M => M.map(r => r.map(v => v + 0));                                     // −0 to 0
   const cof = (M, i, j) => cofSign(i, j) * det(minorOf(M, i, j));
   const trc = M => M.reduce((s, r, i) => s + r[i], 0);
@@ -6042,51 +6164,55 @@
     }
   });
 
+  const powM = (A, n) => { let M = A.map((r, i) => r.map((_, j) => (i === j ? 1 : 0))); for (let k = 0; k < n; k++) M = mulMM(M, A); return M; };
   kind({
-    id: 'basis-change', sec: '4.7', type: 'gen', name: 'A new basis', levels: 3,
+    id: 'powers', sec: '4.7', type: 'gen', name: 'Powers of a matrix', levels: 3,
     make(level, seed) {
       const t = tools(seed);
       for (;;) {
-        if (level === 0 || level === 2) {
-          const A = opPair(t), C = unimod(t, 2, 3), Ci = fixZ(invU(C)), B = fixZ(mulMM(mulMM(Ci, A), C));
-          if (big(B, 20) || B.flat().filter(v => v).length < 3 || C.flat().filter(v => v).length < 3) continue;
-          const F = columns(C).map((c, j) => `${fNames(2)[j]} = ${vecH(c)}`).join(' and ');
-          if (level === 0) {
-            return keypad({
-              data: { A, C }, prompt: `${IA} has matrix ${matx(A)} in the standard basis. Find its matrix ‖<i>c<sub>ij</sub></i>‖ in the basis ${F}.`,
-              fields: ['c11', 'c12', 'c21', 'c22'], answer: B.flat(), answerHTML: matx(B),
-              hint: `Put ${fNames(2).join(' and ')} as the columns of ${IC}. The new matrix is ${ICI}${IA}${IC}.`,
-              diagnose: ans => (ans.every((v, k) => v === fixZ(mulMM(mulMM(C, A), Ci)).flat()[k]) ? `That is ${IC}${IA}${ICI}. The new matrix is ${ICI}${IA}${IC}.` : `Column <i>j</i> holds the components of ${IA}${bv('f')}<sub><i>j</i></sub> in the new basis: ${columns(mulMM(A, C)).map((c, j) => `${IA}${fNames(2)[j]} = ${vecH(c)}`).join(', ')}.`),
-              walk: () => [
-                { html: `Column <i>j</i> of the new matrix holds the components of ${IA}${bv('f')}<sub><i>j</i></sub> in the basis ${fNames(2).join(', ')}. All at once: ${ICI}${IA}${IC}, with the ${bv('f')}<sub><i>j</i></sub> as the columns of ${IC}.${named([[IC, C], [ICI, Ci]])}` },
-                { html: `${IA}${IC} holds ${IA}${fNames(2)[0]} and ${IA}${fNames(2)[1]}:${named([[`${IA}${IC}`, mulMM(A, C)]])}` },
-                { html: `${ICI}${IA}${IC} = ${matx(B)}. Check column 1: ${comb2(B[0][0], B[1][0], fNames(2)[0], fNames(2)[1])} = ${vecH(columns(mulMM(A, C))[0])} = ${IA}${fNames(2)[0]}.` }
-              ]
-            });
-          }
+        if (level === 0) {
+          const A = randMat(t, 2, 2, -3, 3), A2 = mulMM(A, A);
+          if (A.flat().filter(v => v).length < 3 || big(A2, 20) || A2.flat().filter(v => v).length < 3) continue;
+          const rc = (i, j) => `${par(A[i][0])}·${par(A[0][j])} + ${par(A[i][1])}·${par(A[1][j])} = ${neg(A2[i][j])}`;
           return keypad({
-            data: { A, C }, prompt: `In the basis ${F}, ${IA} has the matrix ${matx(B)}. Find its matrix ‖<i>c<sub>ij</sub></i>‖ in the standard basis.`,
-            fields: ['c11', 'c12', 'c21', 'c22'], answer: A.flat(), answerHTML: matx(A),
-            hint: `With the ${bv('f')}<sub><i>j</i></sub> as the columns of ${IC}, the matrix in the new basis is ${ICI}${IA}${IC}. Undo that: ${IA} = ${IC}(${ICI}${IA}${IC})${ICI}.`,
-            diagnose: ans => (ans.every((v, k) => v === fixZ(mulMM(mulMM(Ci, B), C)).flat()[k]) ? `That is ${ICI}${IB}${IC}, a change the wrong way. Undo it: ${IC}${IB}${ICI}.` : `${IA} = ${IC}${IB}${ICI} with ${IC} = ${matx(C)} and ${ICI} = ${matx(Ci)}.`),
+            data: { A }, prompt: `Find ${IA}² = ‖<i>c<sub>ij</sub></i>‖.${named([[IA, A]])}`,
+            fields: ['c11', 'c12', 'c21', 'c22'], answer: A2.flat(), answerHTML: named([[`${IA}²`, A2]]),
+            hint: `${IA}² = ${IA}${IA}: entry (<i>i</i>, <i>j</i>) is row <i>i</i> of ${IA} times column <i>j</i> of ${IA}.`,
+            diagnose: ans => (ans.every((v, k) => v === A.flat()[k] ** 2) ? `Squaring each entry isn’t ${IA}${IA}: entry (<i>i</i>, <i>j</i>) is row <i>i</i> times column <i>j</i>.` : `Entry (1, 1) is ${rc(0, 0)}, and entry (1, 2) is ${rc(0, 1)}.`),
             walk: () => [
-              { html: `Call the given matrix ${IB}. With the ${bv('f')}<sub><i>j</i></sub> as columns of ${IC}, ${IB} = ${ICI}${IA}${IC}, so ${IA} = ${IC}${IB}${ICI}.${named([[IC, C], [ICI, Ci]])}` },
-              { html: `${IC}${IB} = ${matx(mulMM(C, B))}, and then (${IC}${IB})${ICI} = ${matx(A)}.` },
-              { html: `Check: ${IA}${fNames(2)[0]} = ${vecH(mulMV(A, columns(C)[0]))} = ${comb2(B[0][0], B[1][0], fNames(2)[0], fNames(2)[1])}, as column 1 of ${IB} says.` }
+              { html: `${IA}² = ${IA}${IA}: entry (<i>i</i>, <i>j</i>) is row <i>i</i> of ${IA} times column <i>j</i> of ${IA}.` },
+              { html: cases([['(1, 1)', rc(0, 0)], ['(1, 2)', rc(0, 1)], ['(2, 1)', rc(1, 0)], ['(2, 2)', rc(1, 1)]]) }
             ]
           });
         }
-        const A = randMat(t, 3, 3, -2, 2), C = unimod(t, 3, 3), Ci = fixZ(invU(C)), j = t.int(0, 2), f = columns(C)[j], Af = mulMV(A, f), col = mulMV(Ci, Af);
-        if (big([col], 12) || col.filter(v => v).length < 2 || Af.filter(v => v).length < 2) continue;
+        if (level === 1) { // Chapter 4's Problem 11: the corner of ‖λ a; 0 λ‖ⁿ grows by one step each time
+          const lam = t.pick([1, -1, 1, -1, 2, -2]), a = t.nz(-4, 4), n = Math.abs(lam) === 2 ? t.int(3, 4) : t.int(4, 9);
+          const A = [[lam, a], [0, lam]], c = powM(A, n)[0][1];
+          if (Math.abs(c) > 99) continue;
+          const rule2 = `the corner of ${IA}<sup><i>m</i></sup> is <i>m</i>·${par(a)}·${par(lam)}<sup><i>m</i>−1</sup>`;
+          return keypad({
+            data: { A, n }, prompt: `Find the entry in row 1, column 2 of ${IA}<sup>${n}</sup>.${named([[IA, A]])}`,
+            fields: ['c12'], answer: [c],
+            hint: `Work out ${IA}² and ${IA}³, and watch how the corner grows.`,
+            diagnose: () => `${IA}² = ${matx(powM(A, 2))} and ${IA}³ = ${matx(powM(A, 3))}: ${rule2}.`,
+            walk: () => [
+              { html: `${IA}² = ${matx(powM(A, 2))} and ${IA}³ = ${matx(powM(A, 3))}.` },
+              { html: `${IA}<sup><i>m</i>+1</sup> = ${IA}<sup><i>m</i></sup>${IA}: the diagonal gains a factor ${neg(lam)}, and the corner becomes ${neg(lam)} times the old corner plus ${par(a)}·${par(lam)}<sup><i>m</i></sup>. So ${rule2}.` },
+              { html: `For <i>m</i> = ${n}: ${n}·${par(a)}·${par(lam)}<sup>${n - 1}</sup> = ${neg(c)}.` }
+            ]
+          });
+        }
+        // level 2: the corner of a power of a 3 × 3 triangular matrix, built up one factor at a time
+        const a = t.nz(-3, 3), b = t.int(-3, 3), cc = t.nz(-3, 3), n = t.int(3, 6), A = [[1, a, b], [0, 1, cc], [0, 0, 1]], c = powM(A, n)[0][2];
+        if (!c || Math.abs(c) > 99) continue;
         return keypad({
-          data: { A, C, j }, prompt: `${IA} has the matrix below in the standard basis. In the basis ${fList(C)}, find column ${j + 1} of its matrix.${named([[IA, A]])}`,
-          fields: [0, 1, 2].map(i => `c${i + 1}${j + 1}`), answer: col, answerHTML: `column ${j + 1} = ${vecH(col)}`,
-          hint: `Column ${j + 1} holds the components of ${IA}${fNames(3)[j]} in the new basis. Find ${IA}${fNames(3)[j]}, then write it as a combination of ${fNames(3).join(', ')}.`,
-          diagnose: ans => (ans.every((v, i) => v === Af[i]) ? `That is ${IA}${fNames(3)[j]} in the standard basis. Its components in the new basis are what the column holds.` : `${IA}${fNames(3)[j]} = ${vecH(Af)}. Write it as <i>c</i><sub>1</sub>${fNames(3)[0]} + <i>c</i><sub>2</sub>${fNames(3)[1]} + <i>c</i><sub>3</sub>${fNames(3)[2]}.`),
+          data: { A, n }, prompt: `Find the entry in row 1, column 3 of ${IA}<sup>${n}</sup>.${named([[IA, A]])}`,
+          fields: ['c13'], answer: [c],
+          hint: `${IA}<sup><i>m</i>+1</sup> = ${IA}<sup><i>m</i></sup>${IA}. Row 1 of ${IA}<sup><i>m</i></sup> is (1, <i>m</i>·${par(a)}, corner): times column 3 of ${IA}, it gives the next corner.`,
+          diagnose: () => `Each step adds ${par(b)} + <i>m</i>·${par(a)}·${par(cc)} to the corner, for <i>m</i> = 0, 1, …, ${n - 1}.`,
           walk: () => [
-            { html: `Column ${j + 1} of the new matrix holds the components of ${IA}${fNames(3)[j]} in the basis ${fNames(3).join(', ')}. First, ${IA}${fNames(3)[j]} = ${vecH(Af)}.` },
-            { html: `Solve <i>c</i><sub>1</sub>${fNames(3)[0]} + <i>c</i><sub>2</sub>${fNames(3)[1]} + <i>c</i><sub>3</sub>${fNames(3)[2]} = ${vecH(Af)}:${sysIn(C, Af, 'c')}` },
-            { html: `So column ${j + 1} is ${vecH(col)}. Check: ${col.map((c, i) => `${par(c)}·${vecH(columns(C)[i])}`).join(' + ')} = ${vecH(Af)}.` }
+            { html: `Row 1 of ${IA}<sup><i>m</i></sup> is (1, <i>m</i>·${par(a)}, corner). Times column 3 of ${IA}, (${neg(b)}, ${neg(cc)}, 1), it gives the next corner: the old one plus ${neg(b)} + <i>m</i>·${par(a * cc)}.` },
+            { html: `So the corner of ${IA}<sup>${n}</sup> adds that up for <i>m</i> = 0 to ${n - 1}: ${n}·${par(b)} + ${par(a * cc)}·(0 + 1 + ⋯ + ${n - 1}) = ${n}·${par(b)} + ${par(a * cc)}·${n * (n - 1) / 2} = ${neg(c)}.` }
           ]
         });
       }
@@ -6106,10 +6232,10 @@
     correct: 0, explain: `${IA}${IB} applies ${IB}, then ${IA}. To undo it, undo ${IA} first, then ${IB}: ${INV(IB)}${IAI}. Indeed ${IA}${IB}${INV(IB)}${IAI} = ${IA}${IE}${IAI} = ${IE}.`
   });
   concept({
-    id: 'c47-similar', sec: '4.7', name: 'The same operator, a new basis',
-    prompt: `The columns of ${IC} are a new basis. In it, what is the matrix of the operator whose old matrix is ${IA}?`,
-    options: [`${ICI}${IA}${IC}`, `${IC}${IA}${ICI}`, `${IA}${IC}`, `${IA}, unchanged`],
-    correct: 0, explain: `${IA}${IC} holds ${IA}${bv('f')}<sub><i>j</i></sub> in old components, and ${ICI} turns old components into new ones: ${ICI}${IA}${IC}.`
+    id: 'c47-dim', sec: '4.7', name: 'How many operators',
+    prompt: 'What is the dimension of the space of all operators on <i>K</i><sub>3</sub>?',
+    options: ['9: their matrices have the basis <i>E<sub>ij</sub></i>, one for each entry', '3: one for each basis vector', '6', '27'],
+    correct: 0, explain: 'In a fixed basis each operator has one 3 × 3 matrix, and each matrix one operator. The nine <i>E<sub>ij</sub></i> are independent and combine to every matrix.'
   });
   proofOrder({
     id: 'p47-inverse', sec: '4.7', name: 'Undoing a product',
@@ -6145,6 +6271,66 @@
         });
       }
     }
+  });
+
+  /* Waiting for §5.5. The book changes an operator's basis in §5.5, as P⁻¹AP; this kind and c47-similar taught it in
+     §4.7 until 2026-12-14. They keep their ids, so stars already earned still count (builtKinds in js/ui.js),
+     and §5.5 takes them up when Chapter 5 is built. */
+  kind({
+    id: 'basis-change', sec: '5.5', type: 'gen', name: 'A new basis', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        if (level === 0 || level === 2) {
+          const A = opPair(t), C = unimod(t, 2, 3), Ci = fixZ(invU(C)), B = fixZ(mulMM(mulMM(Ci, A), C));
+          if (big(B, 20) || B.flat().filter(v => v).length < 3 || C.flat().filter(v => v).length < 3) continue;
+          const F = columns(C).map((c, j) => `${fNames(2)[j]} = ${vecH(c)}`).join(' and ');
+          if (level === 0) {
+            return keypad({
+              data: { A, C }, prompt: `${IA} has matrix ${matx(A)} in the standard basis. Find its matrix ‖<i>c<sub>ij</sub></i>‖ in the basis ${F}.`,
+              fields: ['c11', 'c12', 'c21', 'c22'], answer: B.flat(), answerHTML: matx(B),
+              hint: `Put ${fNames(2).join(' and ')} as the columns of ${IP}. The new matrix is ${IPI}${IA}${IP}.`,
+              diagnose: ans => (ans.every((v, k) => v === fixZ(mulMM(mulMM(C, A), Ci)).flat()[k]) ? `That is ${IP}${IA}${IPI}. The new matrix is ${IPI}${IA}${IP}.` : `Column <i>j</i> holds the components of ${IA}${bv('f')}<sub><i>j</i></sub> in the new basis: ${columns(mulMM(A, C)).map((c, j) => `${IA}${fNames(2)[j]} = ${vecH(c)}`).join(', ')}.`),
+              walk: () => [
+                { html: `Column <i>j</i> of the new matrix holds the components of ${IA}${bv('f')}<sub><i>j</i></sub> in the basis ${fNames(2).join(', ')}. All at once: ${IPI}${IA}${IP}, with the ${bv('f')}<sub><i>j</i></sub> as the columns of ${IP}.${named([[IP, C], [IPI, Ci]])}` },
+                { html: `${IA}${IP} holds ${IA}${fNames(2)[0]} and ${IA}${fNames(2)[1]}:${named([[`${IA}${IP}`, mulMM(A, C)]])}` },
+                { html: `${IPI}${IA}${IP} = ${matx(B)}. Check column 1: ${comb2(B[0][0], B[1][0], fNames(2)[0], fNames(2)[1])} = ${vecH(columns(mulMM(A, C))[0])} = ${IA}${fNames(2)[0]}.` }
+              ]
+            });
+          }
+          return keypad({
+            data: { A, C }, prompt: `In the basis ${F}, ${IA} has the matrix ${matx(B)}. Find its matrix ‖<i>c<sub>ij</sub></i>‖ in the standard basis.`,
+            fields: ['c11', 'c12', 'c21', 'c22'], answer: A.flat(), answerHTML: matx(A),
+            hint: `With the ${bv('f')}<sub><i>j</i></sub> as the columns of ${IP}, the matrix in the new basis is ${IPI}${IA}${IP}. Undo that: ${IA} = ${IP}(${IPI}${IA}${IP})${IPI}.`,
+            diagnose: ans => (ans.every((v, k) => v === fixZ(mulMM(mulMM(Ci, B), C)).flat()[k]) ? `That is ${IPI}${IB}${IP}, a change the wrong way. Undo it: ${IP}${IB}${IPI}.` : `${IA} = ${IP}${IB}${IPI} with ${IP} = ${matx(C)} and ${IPI} = ${matx(Ci)}.`),
+            walk: () => [
+              { html: `Call the given matrix ${IB}. With the ${bv('f')}<sub><i>j</i></sub> as columns of ${IP}, ${IB} = ${IPI}${IA}${IP}, so ${IA} = ${IP}${IB}${IPI}.${named([[IP, C], [IPI, Ci]])}` },
+              { html: `${IP}${IB} = ${matx(mulMM(C, B))}, and then (${IP}${IB})${IPI} = ${matx(A)}.` },
+              { html: `Check: ${IA}${fNames(2)[0]} = ${vecH(mulMV(A, columns(C)[0]))} = ${comb2(B[0][0], B[1][0], fNames(2)[0], fNames(2)[1])}, as column 1 of ${IB} says.` }
+            ]
+          });
+        }
+        const A = randMat(t, 3, 3, -2, 2), C = unimod(t, 3, 3), Ci = fixZ(invU(C)), j = t.int(0, 2), f = columns(C)[j], Af = mulMV(A, f), col = mulMV(Ci, Af);
+        if (big([col], 12) || col.filter(v => v).length < 2 || Af.filter(v => v).length < 2) continue;
+        return keypad({
+          data: { A, C, j }, prompt: `${IA} has the matrix below in the standard basis. In the basis ${fList(C)}, find column ${j + 1} of its matrix.${named([[IA, A]])}`,
+          fields: [0, 1, 2].map(i => `c${i + 1}${j + 1}`), answer: col, answerHTML: `column ${j + 1} = ${vecH(col)}`,
+          hint: `Column ${j + 1} holds the components of ${IA}${fNames(3)[j]} in the new basis. Find ${IA}${fNames(3)[j]}, then write it as a combination of ${fNames(3).join(', ')}.`,
+          diagnose: ans => (ans.every((v, i) => v === Af[i]) ? `That is ${IA}${fNames(3)[j]} in the standard basis. Its components in the new basis are what the column holds.` : `${IA}${fNames(3)[j]} = ${vecH(Af)}. Write it as <i>c</i><sub>1</sub>${fNames(3)[0]} + <i>c</i><sub>2</sub>${fNames(3)[1]} + <i>c</i><sub>3</sub>${fNames(3)[2]}.`),
+          walk: () => [
+            { html: `Column ${j + 1} of the new matrix holds the components of ${IA}${fNames(3)[j]} in the basis ${fNames(3).join(', ')}. First, ${IA}${fNames(3)[j]} = ${vecH(Af)}.` },
+            { html: `Solve <i>c</i><sub>1</sub>${fNames(3)[0]} + <i>c</i><sub>2</sub>${fNames(3)[1]} + <i>c</i><sub>3</sub>${fNames(3)[2]} = ${vecH(Af)}:${sysIn(C, Af, 'c')}` },
+            { html: `So column ${j + 1} is ${vecH(col)}. Check: ${col.map((c, i) => `${par(c)}·${vecH(columns(C)[i])}`).join(' + ')} = ${vecH(Af)}.` }
+          ]
+        });
+      }
+    }
+  });
+  concept({
+    id: 'c47-similar', sec: '5.5', name: 'The same operator, a new basis',
+    prompt: `The columns of ${IP} are a new basis. In it, what is the matrix of the operator whose old matrix is ${IA}?`,
+    options: [`${IPI}${IA}${IP}`, `${IP}${IA}${IPI}`, `${IA}${IP}`, `${IA}, unchanged`],
+    correct: 0, explain: `${IA}${IP} holds ${IA}${bv('f')}<sub><i>j</i></sub> in old components, and ${IPI} turns old components into new ones: ${IPI}${IA}${IP}.`
   });
 
   // =====================================================================
@@ -6672,24 +6858,27 @@
       { title: 'Direct sum', html: `If ${L1} ∩ ${L2} = ${ZS}, the sum is <b>direct</b>, written ${L1} ⊕ ${L2}: each of its vectors splits as ${bv('y')} + ${bv('z')} in only one way.${show(`<i>K</i><sub>3</sub> = {${X(2)} = 0} ⊕ <i>L</i>((0, 0, 1)): &nbsp;(2, 5, 3) = (2, 5, 0) + (0, 0, 3)`)}${rule(`Two splits would differ by a vector of both ${L1} and ${L2}, and only ${ZV} is.`)}` }
     ] },
     { sec: '2.5', title: 'Linear manifolds', pages: '49–51', cards: [
-      { title: 'A manifold', html: `A <b>linear manifold</b> is a subspace <i>L</i> shifted by a vector: all ${bv('x')}<sub>0</sub> + ${bv('y')}, with ${bv('y')} in <i>L</i>. It is written ${bv('x')}<sub>0</sub> + <i>L</i>. Most books today call it an <b>affine subspace</b>.${show('(1, 2, 0) + α(1, −1, 1)')}${rule(`A line that misses ${ZV}: the multiples of (1, −1, 1), moved to start at (1, 2, 0).`)}` },
-      { title: 'Any point can start it', html: `If ${bv('x')}<sub>1</sub> lies on ${bv('x')}<sub>0</sub> + <i>L</i>, then ${bv('x')}<sub>1</sub> + <i>L</i> is the same manifold.${show('(1, 2, 0) + α(1, −1, 1) = (2, 1, 1) + α(1, −1, 1)')}${cases([
-        ['Difference', 'of any two of its points lies in <i>L</i>'],
-        ['Dimension', 'that of <i>L</i>'],
-        ['Parallel', 'two manifolds with the same <i>L</i>']])}` },
-      { title: 'Through given points', html: `The smallest manifold through ${bv('x')}<sub>0</sub>, …, ${bv('x')}<sub><i>k</i></sub> starts at one of them and takes the differences as its subspace:${show(`${bv('x')}<sub>0</sub> + <i>L</i>(${bv('x')}<sub>1</sub> − ${bv('x')}<sub>0</sub>, …, ${bv('x')}<sub><i>k</i></sub> − ${bv('x')}<sub>0</sub>)`)}${rule('Through (1, 0, 2) and (3, 1, 2): the line (1, 0, 2) + α(2, 1, 0).')}` },
-      { title: 'Solutions of a system', html: `All solutions of a system are one solution plus every solution of the same system with 0 on the right.${sys([[1, 1, 1]], [3])}${show('(3, 0, 0) + <i>L</i>, &nbsp;<i>L</i> = {' + X(0) + ' + ' + X(1) + ' + ' + X(2) + ' = 0}')}${rule('With rank <i>r</i> in <i>n</i> unknowns, the unknowns outside a basis minor are free: dim <i>L</i> = <i>n</i> − <i>r</i>.')}` }
+      { title: 'A linear manifold', html: `The <b>linear manifold spanned by</b> ${xv(0)}, …, ${bv('x')}<sub><i>k</i></sub> is all their combinations, written <i>L</i>(${xv(0)}, …, ${bv('x')}<sub><i>k</i></sub>). Most books today call it the <b>span</b>.${show(`<i>L</i>((1, 0, 1), (0, 1, 1)) = {(α, β, α + β)}`)}${rule('It is a subspace, and the smallest one that holds the vectors.')}` },
+      { title: 'Examples', html: `Three linear manifolds:${cases([
+        [`${ev(0)}, …, ${bv('e')}<sub><i>n</i></sub>`, 'a basis spans the whole space'],
+        ['(1, 0, 0), (0, 1, 1)', `a plane through ${ZV} in <i>K</i><sub>3</sub>`],
+        ['1, <i>x</i>, …, <i>x<sup>k</sup></i>', 'the polynomials of degree at most <i>k</i>']])}` },
+      { title: 'Dropping a vector', html: `A vector that is a combination of the others can be dropped: the linear manifold stays the same.${show('<i>L</i>((1, 0), (0, 1), (1, 1)) = <i>L</i>((1, 0), (0, 1))')}${rule('(1, 1) = (1, 0) + (0, 1), so any combination that uses it can be rewritten without it.')}` },
+      { title: 'Its basis and dimension', html: `Drop vectors until the rest are independent. They are a basis of the linear manifold, and their number is its dimension: the rank of the matrix with the vectors as rows.${cases([
+        ['(1, 2, 3), (2, 4, 6), (0, 1, 1)', '(2, 4, 6) = 2·(1, 2, 3): drop it'],
+        ['Basis', '(1, 2, 3) and (0, 1, 1): dimension 2']])}` }
     ] },
     { sec: '2.6', title: 'Hyperplanes', pages: '51–53', cards: [
-      { title: 'A hyperplane', html: `A <b>hyperplane</b> of an <i>n</i>-dimensional space is a manifold of dimension <i>n</i> − 1.${cases([
-        ['<i>K</i><sub>2</sub>', 'a line'],
-        ['<i>K</i><sub>3</sub>', 'a plane'],
-        ['<i>K</i><sub>4</sub>', 'a manifold of dimension 3']])}` },
-      { title: 'One equation', html: `Every hyperplane of <i>K<sub>n</sub></i> is the solutions of one equation, its <i>a</i>’s not all 0:${show(`<i>a</i><sub>1</sub>${X(0)} + ⋯ + <i>a<sub>n</sub>x<sub>n</sub></i> = <i>b</i>`)}${rule('Its subspace is the same equation with <i>b</i> = 0. Multiplying by a number other than 0 gives the same hyperplane.')}` },
-      { title: 'Through n points', html: `Each point gives one equation for the <i>a</i>’s and <i>b</i>. Through (1, 0, 0), (0, 2, 0), (0, 0, 2):${cases([
-        ['Points', `<i>a</i><sub>1</sub> = <i>b</i>, &nbsp;2<i>a</i><sub>2</sub> = <i>b</i>, &nbsp;2<i>a</i><sub>3</sub> = <i>b</i>`],
-        ['Take <i>b</i> = 2', `2${X(0)} + ${X(1)} + ${X(2)} = 2`]])}${rule('The answer is fixed only up to a factor: choose one that keeps whole numbers.')}` },
-      { title: 'Manifolds as intersections', html: `A manifold of dimension <i>k</i> in <i>K<sub>n</sub></i> is where <i>n</i> − <i>k</i> hyperplanes meet.${sys([[1, 0, -1], [0, 1, 1]], [1, 2])}${rule('A line of <i>K</i><sub>3</sub> takes two equations: here the line (1, 2, 0) + α(1, −1, 1).')}` }
+      { title: 'A hyperplane', html: `A <b>hyperplane</b> is a subspace <i>L</i> shifted by a vector: all ${bv('x')}<sub>0</sub> + ${bv('y')}, with ${bv('y')} in <i>L</i>. It is written ${bv('x')}<sub>0</sub> + <i>L</i>.${show('(1, 2, 0) + α(1, −1, 1)')}${rule(`A line that misses ${ZV}: the multiples of (1, −1, 1), moved to start at (1, 2, 0).`)}` },
+      { title: 'Lines and planes', html: `The <b>dimension</b> of ${bv('x')}<sub>0</sub> + <i>L</i> is that of <i>L</i>.${cases([
+        ['Dimension 1', 'a straight line'],
+        ['Dimension 2', 'a plane']])}${rule('Most books today call any of them an <b>affine subspace</b>, and keep “hyperplane” for dimension <i>n</i> − 1.')}` },
+      { title: 'Any point can start it', html: `If ${bv('x')}<sub>1</sub> lies on ${bv('x')}<sub>0</sub> + <i>L</i>, then ${bv('x')}<sub>1</sub> + <i>L</i> is the same hyperplane.${show('(1, 2, 0) + α(1, −1, 1) = (2, 1, 1) + α(1, −1, 1)')}${cases([
+        ['Difference', 'of any two of its points lies in <i>L</i>'],
+        ['One <i>L</i>', 'no other subspace gives the same hyperplane'],
+        ['Parallel', 'two hyperplanes with the same <i>L</i>']])}` },
+      { title: 'Through given points', html: `The smallest hyperplane through ${bv('x')}<sub>0</sub>, …, ${bv('x')}<sub><i>k</i></sub> starts at one of them and takes the differences as its subspace:${show(`${bv('x')}<sub>0</sub> + <i>L</i>(${bv('x')}<sub>1</sub> − ${bv('x')}<sub>0</sub>, …, ${bv('x')}<sub><i>k</i></sub> − ${bv('x')}<sub>0</sub>)`)}${rule('Through (1, 0, 2) and (3, 1, 2): the line (1, 0, 2) + α(2, 1, 0).')}` },
+      { title: 'Solutions of a system', html: `All solutions of a system are one solution plus every solution of the same system with 0 on the right.${sys([[1, 1, 1]], [3])}${show('(3, 0, 0) + <i>L</i>, &nbsp;<i>L</i> = {' + X(0) + ' + ' + X(1) + ' + ' + X(2) + ' = 0}')}${rule('With rank <i>r</i> in <i>n</i> unknowns, the unknowns outside a basis minor are free: dim <i>L</i> = <i>n</i> − <i>r</i>.')}` }
     ] },
     { sec: '2.7', title: 'Morphisms of linear spaces', pages: '53–56', cards: [
       { title: 'A morphism', html: `A <b>morphism</b> is a map ω from one linear space to another that keeps sums and multiples:${show(`ω(${bv('x')} + ${bv('y')}) = ω${bv('x')} + ω${bv('y')}, &nbsp; ω(α${bv('x')}) = αω${bv('x')}`)}${rule(`ω(${X(0)}, ${X(1)}, ${X(2)}) = (${X(0)} + ${X(1)}, ${X(1)} − ${X(2)}) takes <i>K</i><sub>3</sub> to <i>K</i><sub>2</sub>: each entry is a fixed combination of the entries.`)}` },
@@ -6754,9 +6943,14 @@
       { title: 'A fundamental system', html: `In the last card’s system, set one free unknown to 1 and the others to 0. The <i>n</i> − <i>r</i> solutions are a basis, a <b>fundamental system</b>:${cases([
         [`${X(2)} = 1, ${X(3)} = 0`, `${bv('y')}<sub>1</sub> = (−1, 0, 1, 0)`],
         [`${X(2)} = 0, ${X(3)} = 1`, `${bv('y')}<sub>2</sub> = (0, −1, 0, 1)`]])}${show(`every solution = ${X(2)}${bv('y')}<sub>1</sub> + ${X(3)}${bv('y')}<sub>2</sub>`)}` },
-      { title: 'With constants', html: `${rule(`A compatible system’s solutions are ${bv('x')}<sub>0</sub> + <i>L</i>: a linear manifold of dimension <i>n</i> − <i>r</i>.`)}${cases([
+      { title: 'With constants', html: `${rule(`A compatible system’s solutions are ${bv('x')}<sub>0</sub> + <i>L</i>: a hyperplane of dimension <i>n</i> − <i>r</i>.`)}${cases([
         [`${bv('x')}<sub>0</sub>`, 'one solution'],
-        ['<i>L</i>', 'the solutions with 0 on the right']])}Unless every constant is 0, it misses 0.` }
+        ['<i>L</i>', 'the solutions with 0 on the right']])}Unless every constant is 0, it misses 0.` },
+      { title: 'One equation', html: `One equation, its <i>a</i>’s not all 0, has rank 1: its solutions are a hyperplane of dimension <i>n</i> − 1.${show(`<i>a</i><sub>1</sub>${X(0)} + ⋯ + <i>a<sub>n</sub>x<sub>n</sub></i> = <i>b</i>`)}${cases([['<i>K</i><sub>2</sub>', 'a line'], ['<i>K</i><sub>3</sub>', 'a plane']])}${rule('Its subspace is the same equation with <i>b</i> = 0. Multiplying by a number other than 0 gives the same hyperplane.')}` },
+      { title: 'Through n points', html: `Each point gives one equation for the <i>a</i>’s and <i>b</i>. Through (1, 0, 0), (0, 2, 0), (0, 0, 2):${cases([
+        ['Points', `<i>a</i><sub>1</sub> = <i>b</i>, &nbsp;2<i>a</i><sub>2</sub> = <i>b</i>, &nbsp;2<i>a</i><sub>3</sub> = <i>b</i>`],
+        ['Take <i>b</i> = 2', `2${X(0)} + ${X(1)} + ${X(2)} = 2`]])}${rule('The answer is fixed only up to a factor: choose one that keeps whole numbers.')}` },
+      { title: 'Several equations', html: `A hyperplane of dimension <i>k</i> in <i>K<sub>n</sub></i> is where <i>n</i> − <i>k</i> hyperplanes of dimension <i>n</i> − 1 meet: one independent equation each.${sys([[1, 0, -1], [0, 1, 1]], [1, 2])}${rule('A line of <i>K</i><sub>3</sub> takes two equations: here the line (1, 2, 0) + α(1, −1, 1).')}` }
     ] },
     { sec: '3.6', title: 'Methods for calculating the rank of a matrix', pages: '67–71', cards: [
       { title: 'Elementary operations', html: `Three operations on rows are <b>elementary</b>:${cases([
@@ -6833,10 +7027,15 @@
       { title: 'The rank of a product', html: `${rule(`rank ${IA}${IB} ≤ rank ${IA} and rank ${IA}${IB} ≤ rank ${IB}.`)}The range of ${IA}${IB} lies in the range of ${IA}, and ${IA}${IB} sends to ${ZV} all that ${IB} does. On <i>K<sub>n</sub></i> it can’t fall too far either:${show(`rank ${IA}${IB} ≥ rank ${IA} + rank ${IB} − <i>n</i>`)}` }
     ] },
     { sec: '4.7', title: 'Linear operators mapping a space Kₙ into itself', pages: '98–106', cards: [
+      { title: 'Operators on one space', html: `An operator on <i>K<sub>n</sub></i> uses one basis for both sides, so its matrix is square.${cases([
+        [`${IA}${bv('x')} = ${LAM}${bv('x')}`, `${LAM}${IE} in every basis: a <b>similarity</b>`],
+        [`${IA}${bv('e')}<sub><i>k</i></sub> = ${LAM}<sub><i>k</i></sub>${bv('e')}<sub><i>k</i></sub>`, `${LAM}<sub>1</sub>, …, ${LAM}<sub><i>n</i></sub> down the diagonal: a <b>diagonal</b> operator`],
+        ['Keep the first <i>m</i> components', 'the diagonal 1, …, 1, 0, …, 0: a <b>projection</b>']])}` },
+      { title: 'Powers', html: `${IA}² = ${IA}${IA}, ${IA}³ = ${IA}²${IA}, and so on, with ${IA}<sup>0</sup> = ${IE}.${rule(`${IA}<sup><i>m</i>+<i>n</i></sup> = ${IA}<sup><i>m</i></sup>${IA}<sup><i>n</i></sup>`)}<div class="pair">${matx([[1, 1], [0, 1]])}<sup><i>n</i></sup><span>=</span>${matx([[1, '<i>n</i>'], [0, 1]])}</div>` },
+      { title: 'All matrices of order n', html: `Matrices of order <i>n</i> add and scale entry by entry: a linear space of dimension <i>n</i>².${rule('A basis: the <i>E<sub>ij</sub></i>, with 1 in row <i>i</i> and column <i>j</i>, and 0 elsewhere.')}<div class="pair">${matx([[2, 3], [0, -1]])}<span>= 2<i>E</i><sub>11</sub> + 3<i>E</i><sub>12</sub> − <i>E</i><sub>22</sub></span></div>` },
       { title: 'The inverse', html: `${IAI} undoes ${IA}: ${IA}${IAI} = ${IAI}${IA} = ${IE}.${rule(`${IA} has an inverse exactly when det ${IA} ≠ 0.`)}When det ${IA} = 0, some ${bv('x')} ≠ ${ZV} has ${IA}${bv('x')} = ${ZV}, and nothing can bring it back.` },
       { title: 'The inverse matrix', html: `${rule(`Entry (<i>i</i>, <i>j</i>) of ${IAI} is the cofactor of entry (<i>j</i>, <i>i</i>) of ${IA}, divided by det ${IA}.`)}For a 2 × 2 matrix: swap the diagonal, change the other signs, divide by the determinant.<div class="pair">${matx([[2, 1], [1, 1]])}<sup>−1</sup><span>=</span>${matx([[1, -1], [-1, 2]])}</div>` },
       { title: 'Undoing a product', html: `${rule(`(${IA}${IB})<sup>−1</sup> = ${INV(IB)}${IAI}`)}${IA}${IB} applies ${IB} first, so undoing it starts with ${IA}.${show(`${IA}${IB}·${INV(IB)}${IAI} = ${IA}${IE}${IAI} = ${IE}`)}` },
-      { title: 'A new basis', html: `Put the new basis vectors ${bv('f')}<sub>1</sub>, …, ${bv('f')}<sub><i>n</i></sub> as the columns of ${IC}. Then:${rule(`The matrix of the operator in the new basis is ${ICI}${IA}${IC}.`)}${cases([['Kept', `det ${IA}, and the <b>trace</b> (the sum of the diagonal)`], ['Changed', 'the entries themselves']])}` }
     ] },
     { sec: '4.8', title: 'Invariant subspaces', pages: '106–108', cards: [
       { title: 'Invariant subspaces', html: `A subspace <i>L</i> is <b>invariant</b> under ${IA} when ${IA}${bv('x')} lies in <i>L</i> for every ${bv('x')} in <i>L</i>.${cases([['Always', `{${ZV}} and the whole space`], ['Also', `the null space and the range of ${IA}`]])}` },
@@ -7226,22 +7425,22 @@
         explain: `The intersection is ${ZS}, of dimension 0, so the formula gives dim(${L1} + ${L2}) = dim ${L1} + dim ${L2}.` }
     ] },
     'c25-not-sub': { more: [
-      { prompt: `When is a linear manifold ${bv('x')}<sub>0</sub> + <i>L</i> a subspace?`, options: [`Exactly when ${bv('x')}<sub>0</sub> lies in <i>L</i>: then it is <i>L</i> itself`, 'Never', 'Always', `Only when ${bv('x')}<sub>0</sub> = ${ZV}`], correct: 0,
+      { prompt: `When is a hyperplane ${bv('x')}<sub>0</sub> + <i>L</i> a subspace?`, options: [`Exactly when ${bv('x')}<sub>0</sub> lies in <i>L</i>: then it is <i>L</i> itself`, 'Never', 'Always', `Only when ${bv('x')}<sub>0</sub> = ${ZV}`], correct: 0,
         explain: `If ${bv('x')}<sub>0</sub> is in <i>L</i>, ${ZV} = ${bv('x')}<sub>0</sub> + (−${bv('x')}<sub>0</sub>) lies on it, so ${ZV} can start it: ${ZV} + <i>L</i> = <i>L</i>. If not, ${ZV} is missing. The last choice is too strict: any point of <i>L</i> works.` },
-      { prompt: `Are the solutions of ${eq([1, 1], 5)} in R<sub>2</sub> a subspace?`, options: [`No: (0, 0) is not a solution. They are a manifold, (5, 0) + <i>L</i>, with <i>L</i> the solutions of ${eq([1, 1], 0)}`, 'Yes: they form a line', 'Yes: sums of solutions are solutions', 'No: they are not a manifold either'], correct: 0,
+      { prompt: `Are the solutions of ${eq([1, 1], 5)} in R<sub>2</sub> a subspace?`, options: [`No: (0, 0) is not a solution. They are a hyperplane, (5, 0) + <i>L</i>, with <i>L</i> the solutions of ${eq([1, 1], 0)}`, 'Yes: they form a line', 'Yes: sums of solutions are solutions', 'No: they are not a hyperplane either'], correct: 0,
         explain: '(5, 0) + (0, 5) = (5, 5) is no solution: sums leave the set. Shifting back by (5, 0) gives the subspace.' }
     ] },
     'c25-start': { more: [
-      { prompt: `${bv('x')} and ${bv('x')}′ are two points of the manifold ${bv('x')}<sub>0</sub> + <i>L</i>. Where does ${bv('x')} − ${bv('x')}′ lie?`, options: ['In <i>L</i>', 'On the manifold', `It is ${bv('x')}<sub>0</sub>`, 'Nowhere in particular'], correct: 0,
+      { prompt: `${bv('x')} and ${bv('x')}′ are two points of the hyperplane ${bv('x')}<sub>0</sub> + <i>L</i>. Where does ${bv('x')} − ${bv('x')}′ lie?`, options: ['In <i>L</i>', 'On the hyperplane', `It is ${bv('x')}<sub>0</sub>`, 'Nowhere in particular'], correct: 0,
         explain: `(${bv('x')}<sub>0</sub> + ${bv('y')}) − (${bv('x')}<sub>0</sub> + ${bv('y')}′) = ${bv('y')} − ${bv('y')}′, and <i>L</i> holds differences of its vectors.` },
-      { prompt: 'What is the dimension of the manifold (1, 0, 2) + <i>L</i>((1, 1, 0), (2, 2, 0))?', options: ['1', '2', '3', '0'], correct: 0,
+      { prompt: 'What is the dimension of the hyperplane (1, 0, 2) + <i>L</i>((1, 1, 0), (2, 2, 0))?', options: ['1', '2', '3', '0'], correct: 0,
         explain: '(2, 2, 0) = 2·(1, 1, 0), so <i>L</i> is a line, of dimension 1. The starting point adds nothing to the dimension.' }
     ] },
     'c25-diff': { more: [
       { prompt: `${bv('x')}′ solves a system, and ${bv('y')} solves the same system with every right-hand side 0. Is ${bv('x')}′ + ${bv('y')} a solution of the first?`, options: ['Yes: each equation gives its right-hand side plus 0', 'No: it solves the system with 0 on the right', `Only if ${bv('y')} = ${ZV}`, 'Only if the system has one equation'], correct: 0,
         explain: 'This is why all solutions are one solution plus the solutions with 0 on the right.' },
       { prompt: `${bv('x')} and ${bv('x')}′ solve a system whose right-hand sides are not all 0. Is ${bv('x')} + ${bv('x')}′ a solution?`, options: ['No: it gives every right-hand side doubled', 'Yes: sums of solutions are solutions', 'Only if the system is determinate', `Yes, if ${bv('x')} ≠ ${bv('x')}′`], correct: 0,
-        explain: 'Each equation gives b + b = 2b, not b. The solutions are a manifold, not a subspace, so sums leave it.' }
+        explain: 'Each equation gives b + b = 2b, not b. The solutions are a hyperplane, not a subspace, so sums leave it.' }
     ] },
     'c26-scale': { more: [
       { prompt: `How do ${eq([1, 2, -1], 3)} and ${eq([1, 2, -1], 5)} lie in <i>K</i><sub>3</sub>?`, options: ['Parallel: the same subspace, and no point in common', 'The same plane', 'They meet in a line', 'They meet in one point'], correct: 0,
@@ -7250,15 +7449,15 @@
         explain: 'Two equations that are not multiples of each other meet in a line, not a plane.' }
     ] },
     'c26-zero': { more: [
-      { prompt: `What is a hyperplane of <i>K</i><sub>3</sub> through ${ZV}?`, options: [`A plane through ${ZV}: a subspace of dimension 2`, `A line through ${ZV}`, 'A plane that is not a subspace', 'The whole space'], correct: 0,
-        explain: `A hyperplane has dimension 3 − 1 = 2, and one through ${ZV} is its own subspace.` },
+      { prompt: `What is a hyperplane of dimension 2 in <i>K</i><sub>3</sub> through ${ZV}?`, options: [`A plane through ${ZV}: a subspace of dimension 2`, `A line through ${ZV}`, 'A plane that is not a subspace', 'The whole space'], correct: 0,
+        explain: `Its subspace has dimension 2, and a hyperplane through ${ZV} is its own subspace.` },
       { prompt: `What is the dimension of the hyperplane ${eq([1, 1, 1, 1], 0)} of <i>K</i><sub>4</sub>?`, options: ['3', '1', '4', '0'], correct: 0,
         explain: `One equation of rank 1 in 4 unknowns leaves 3 free: ${X(1)}, ${X(2)}, ${X(3)} can be anything, and ${X(0)} follows.` }
     ] },
     'c26-count': { more: [
-      { prompt: 'Two independent equations in 4 unknowns have solutions. What do the solutions form?', options: ['A manifold of dimension 2', 'A line', 'A hyperplane', 'A single point'], correct: 0,
+      { prompt: 'Two independent equations in 4 unknowns have solutions. What do the solutions form?', options: ['A hyperplane of dimension 2', 'A line', 'A hyperplane of dimension 3', 'A single point'], correct: 0,
         explain: 'Rank 2 in 4 unknowns leaves 4 − 2 = 2 free unknowns.' },
-      { prompt: 'A plane, of dimension 2, sits in <i>K</i><sub>5</sub>. How many hyperplanes meet in it?', options: ['3', '2', '1', '5'], correct: 0,
+      { prompt: 'A plane, of dimension 2, sits in <i>K</i><sub>5</sub>. How many hyperplanes of dimension 4 meet in it?', options: ['3', '2', '1', '5'], correct: 0,
         explain: '5 − 2 = 3: each hyperplane’s equation lowers the dimension by one.' }
     ] },
     'p24-meet': { claim: `${L1} ∩ ${L2} is a subspace when ${L1} and ${L2} are`,
@@ -7272,9 +7471,31 @@
         [`${bv('y')} = ${bv('y')}′ and ${bv('z')} = ${bv('z')}′`, 'both differences are 0']],
       slip: [3, [`${bv('y')} − ${bv('y')}′ = ${bv('z')}′ − ${bv('z')} = ${ZV}`, `${L1} and ${L2} each hold ${ZV}`], `Holding ${ZV} says nothing about which vector this is. What makes it ${ZV} is lying in both, where ${ZV} is the only vector.`],
       about: `The difference of two splits lies in both subspaces, so it is ${ZV}.` },
+    // ---------- §2.5 (the ids c25-not-sub, c25-start, c25-diff and p25-start are §2.6's now) ----------
+    'c25-smallest': { more: [
+      { prompt: `What is the linear manifold spanned by ${ev(0)}, ${ev(1)}, ${ev(2)} in <i>K</i><sub>3</sub>?`, options: [`All of <i>K</i><sub>3</sub>`, `Only the three vectors and ${ZV}`, `A plane through ${ZV}`, 'The vectors with entries 0 or 1'], correct: 0,
+        explain: `Every (ξ<sub>1</sub>, ξ<sub>2</sub>, ξ<sub>3</sub>) is ξ<sub>1</sub>${ev(0)} + ξ<sub>2</sub>${ev(1)} + ξ<sub>3</sub>${ev(2)}: a basis spans the whole space.` },
+      { prompt: 'In the space of polynomials, what is <i>L</i>(1, <i>x</i>, <i>x</i>²)?', options: ['The polynomials of degree at most 2', 'Only 1, <i>x</i> and <i>x</i>²', 'Every polynomial', 'The polynomials of degree exactly 2'], correct: 0,
+        explain: 'Its vectors are α + β<i>x</i> + γ<i>x</i>²: every polynomial of degree at most 2, and nothing of higher degree.' }
+    ] },
+    'c25-drop': { more: [
+      { prompt: `${xv(0)}, ${xv(1)}, ${xv(2)} are dependent, and ${xv(0)}, ${xv(1)} are independent. Which can surely be dropped without changing the linear manifold?`, options: [`${xv(2)}`, 'Any of the three', 'None of them', `${xv(0)}`], correct: 0,
+        explain: `A relation among the three must give ${xv(2)} a coefficient other than 0, or ${xv(0)}, ${xv(1)} would be dependent. So ${xv(2)} is a combination of them. Whether ${xv(0)} can go depends on the relation: not if ${xv(2)} = 2${xv(1)}.` },
+      { prompt: 'What is the dimension of <i>L</i>((1, 0, 1), (0, 1, 1), (1, 1, 2))?', options: ['2', '3', '1', '0'], correct: 0,
+        explain: '(1, 1, 2) = (1, 0, 1) + (0, 1, 1), so drop it. The other two are independent: dimension 2.' }
+    ] },
+    'c25-four': { more: [
+      { prompt: 'Five vectors span a linear manifold of dimension 3. How many of them are in a basis of it?', options: ['3', '5', '4', 'It depends on the vectors'], correct: 0,
+        explain: 'Drop vectors that are combinations of the rest until the rest are independent. What is left is a basis, and every basis of it has 3 vectors.' },
+      { prompt: 'Three vectors span a linear manifold of dimension 3. Are they independent?', options: ['Yes: if not, one could be dropped and two would span it', 'Not necessarily', 'Only in <i>K</i><sub>3</sub>', 'No'], correct: 0,
+        explain: 'Two vectors span at most dimension 2, so none of the three can be dropped: none is a combination of the others.' }
+    ] },
+    'p25-drop': { claim: `if ${bv('x')} is a combination of ${bv('y')}, ${bv('z')}, …, then <i>L</i>(${bv('x')}, ${bv('y')}, ${bv('z')}, …) = <i>L</i>(${bv('y')}, ${bv('z')}, …)`,
+      slip: [1, [`α${bv('x')} + β′${bv('y')} + γ′${bv('z')} + ⋯ = (β + β′)${bv('y')} + (γ + γ′)${bv('z')} + ⋯`, 'put in line 1 and collect'], `Putting in ${bv('x')} = β${bv('y')} + γ${bv('z')} + ⋯ multiplies β and γ by α: the coefficients are αβ + β′ and αγ + γ′.`] },
+    // ---------- §2.6 (ids from when it was §2.5) ----------
     'p25-start': { claim: `if ${bv('x')}<sub>1</sub> lies on ${bv('x')}<sub>0</sub> + <i>L</i>, then ${bv('x')}<sub>1</sub> + <i>L</i> = ${bv('x')}<sub>0</sub> + <i>L</i>`,
       slip: [1, [`${bv('x')}<sub>0</sub> + ${bv('y')} = ${bv('x')}<sub>1</sub> + (${bv('y')} + ${bv('y')}<sub>1</sub>), for each ${bv('y')} in <i>L</i>`, `put ${bv('x')}<sub>0</sub> = ${bv('x')}<sub>1</sub> − ${bv('y')}<sub>1</sub>`], `${bv('x')}<sub>1</sub> − ${bv('y')}<sub>1</sub> + ${bv('y')} is ${bv('x')}<sub>1</sub> + (${bv('y')} − ${bv('y')}<sub>1</sub>): the sign of ${bv('y')}<sub>1</sub> is lost.`] },
-    'p26-equation': { claim: 'the solutions of <i>a</i><sub>1</sub>' + X(0) + ' + ⋯ + <i>a<sub>n</sub>x<sub>n</sub></i> = <i>b</i>, with <i>a</i><sub>1</sub> ≠ 0, form a hyperplane',
+    'p26-equation': { claim: 'the solutions of <i>a</i><sub>1</sub>' + X(0) + ' + ⋯ + <i>a<sub>n</sub>x<sub>n</sub></i> = <i>b</i>, with <i>a</i><sub>1</sub> ≠ 0, form a hyperplane of dimension <i>n</i> − 1',
       slip: [3, ['dim <i>L</i> = 1', 'there is one equation'], 'The one equation is the rank, not the dimension. It leaves <i>n</i> − 1 unknowns free, so dim <i>L</i> = <i>n</i> − 1.'] },
     // ---------- §2.7 ----------
     'c27-zero': { more: [
@@ -7413,7 +7634,7 @@
     ] },
     'c35-manifold': { more: [
       { prompt: `${bv('x')}<sub>0</sub> solves a compatible system, whose homogeneous system has solutions <i>L</i> of dimension 2. What are all its solutions?`, options: [`${bv('x')}<sub>0</sub> + <i>L</i>: a plane, not always through 0`, '<i>L</i> itself', `Only ${bv('x')}<sub>0</sub>`, `${bv('x')}<sub>0</sub> and 0`], correct: 0,
-        explain: `Every solution is ${bv('x')}<sub>0</sub> plus a solution with 0 on the right, so the solutions are the linear manifold ${bv('x')}<sub>0</sub> + <i>L</i>, of dimension 2.` },
+        explain: `Every solution is ${bv('x')}<sub>0</sub> plus a solution with 0 on the right, so the solutions are the hyperplane ${bv('x')}<sub>0</sub> + <i>L</i>, of dimension 2.` },
       { prompt: 'When do the solutions of a compatible system form a subspace?', options: ['When every constant term is 0', 'Always', 'Never', 'When it has one solution'], correct: 0,
         explain: 'A subspace holds 0, and 0 is a solution only when every constant is 0. Then the system is homogeneous.' }
     ] },
@@ -7613,9 +7834,16 @@
       { prompt: `${IA} has an inverse. What is (${IA}ᵀ)<sup>−1</sup>?`, options: [`(${IAI})ᵀ`, `${IAI}`, `${IA}`, `−${IA}ᵀ`], correct: 0,
         explain: `Transpose ${IA}${IAI} = ${IE}: (${IAI})ᵀ${IA}ᵀ = ${IE}ᵀ = ${IE}. So (${IAI})ᵀ undoes ${IA}ᵀ.` }
     ] },
+    'c47-dim': { more: [
+      { prompt: 'What is the dimension of the space of all 2 × 2 matrices?', options: ['4', '2', '8', '16'], correct: 0,
+        explain: '<i>E</i><sub>11</sub>, <i>E</i><sub>12</sub>, <i>E</i><sub>21</sub>, <i>E</i><sub>22</sub>: one for each entry.' },
+      { prompt: `What are the components of ${matx([[3, -1], [0, 2]])} in the basis <i>E</i><sub>11</sub>, <i>E</i><sub>12</sub>, <i>E</i><sub>21</sub>, <i>E</i><sub>22</sub>?`, options: ['(3, −1, 0, 2)', '(3, 0, −1, 2)', '(3, 2)', '(1, 1, 0, 1)'], correct: 0,
+        explain: 'Each entry is the component of its own <i>E<sub>ij</sub></i>: 3<i>E</i><sub>11</sub> − <i>E</i><sub>12</sub> + 2<i>E</i><sub>22</sub>.' }
+    ] },
+    // waiting for §5.5, like c47-similar itself
     'c47-similar': { more: [
       { prompt: `An operator has matrix ${IA} in one basis and ${IB} in another. Which must be equal?`, options: [`det ${IA} and det ${IB}`, `${IA} and ${IB}`, `The first rows`, 'Nothing'], correct: 0,
-        explain: `${IB} = ${ICI}${IA}${IC}, so det ${IB} = det ${ICI} · det ${IA} · det ${IC} = det ${IA}, since det ${ICI} · det ${IC} = 1.` },
+        explain: `${IB} = ${IPI}${IA}${IP}, so det ${IB} = det ${IPI} · det ${IA} · det ${IP} = det ${IA}, since det ${IPI} · det ${IP} = 1.` },
       { prompt: `Is the trace, the sum of the diagonal, the same in every basis?`, options: ['Yes', 'No, only the determinant is', 'Only for 2 × 2', 'Only for triangular matrices'], correct: 0,
         explain: `It is: the trace is a coefficient of det(${IA} − ${LAM}${IE}), which doesn’t change with the basis. The entries themselves do.` }
     ] },
@@ -7658,10 +7886,10 @@
         explain: `${IA}(${IA}${bv('x')}) = ${IA}(${LAM}${bv('x')}) = ${LAM}${IA}${bv('x')} = ${LAM}²${bv('x')}.` }
     ] },
     'c49-count': { more: [
-      { prompt: `Do ${IA} and ${ICI}${IA}${IC} have the same eigenvalues?`, options: ['Yes: they are one operator in two bases', 'No', 'Only if C = E', 'Only their number agrees'], correct: 0,
-        explain: `${ICI}${IA}${IC} − ${LAM}${IE} = ${ICI}(${IA} − ${LAM}${IE})${IC}, so the two characteristic polynomials have the same determinant, and the same roots.` },
-      { prompt: `${IA} is 2 × 2 with trace 5 and det 6. What are its eigenvalues?`, options: ['2 and 3', '1 and 6', '5 and 6', '−2 and −3'], correct: 0,
-        explain: `det(${IA} − ${LAM}${IE}) = ${LAM}² − 5${LAM} + 6 = (${LAM} − 2)(${LAM} − 3).` }
+      { prompt: `${LAM} = 2 is a double root of the characteristic equation of a 2 × 2 matrix. How many independent eigenvectors can it have for ${LAM} = 2?`, options: ['1 or 2', 'Exactly 2', 'Exactly 1', 'None'], correct: 0,
+        explain: `${matx([[2, 0], [0, 2]])} has two, (1, 0) and (0, 1). ${matx([[2, 0], [1, 2]])} has only the multiples of (0, 1): (${IA} − 2${IE})${bv('x')} = ${ZV} says ${X(0)} = 0.` },
+      { prompt: `A 2 × 2 matrix has the characteristic polynomial ${LAM}² − 5${LAM} + 6. What are its eigenvalues?`, options: ['2 and 3', '1 and 6', '5 and 6', '−2 and −3'], correct: 0,
+        explain: `${LAM}² − 5${LAM} + 6 = (${LAM} − 2)(${LAM} − 3).` }
     ] },
     'p49-indep': { claim: `eigenvectors ${IX}, ${IY} with eigenvalues ${LAM} ≠ ${MU} are independent`,
       steps: [

@@ -741,19 +741,12 @@ test('§2.3: components rebuild the vector, new bases are real bases, and spans 
     assert.deepEqual(U.map(r => r.reduce((s, v, j) => s + v * p.solution[j], 0)), x);
     if (l === 2) U.forEach((r, i) => r.forEach((v, j) => assert.ok(j > i || v === (i === j ? 1 : 0), 'each new vector adds old ones only from later on')));
   });
-  each2('dim-span', (p, l) => {
-    if (l < 2) return assert.equal(p.solution[0], O.bigRank(p.data.M));
-    const { M, i, j } = p.data;
-    assert.notEqual(p.solution[0], 0);
-    onlyThese(p, p.solution, v => O.bigRank(M.map((r, a) => r.map((x, b) => (a === i && b === j ? v : x)))) === 2);
-  });
   for (let s = 1; s <= 50; s++) {
     const p = S.make('b23-basis', 0, s);
     assert.equal(p.solution[0], O.bareissDet(p.data.B));
     assert.deepEqual(lc(p.solution.slice(1), p.data.B), p.data.x);
   }
   for (let l = 0; l < 3; l++) spread('new-basis', l, p => p.solution);
-  for (let l = 0; l < 2; l++) assert.ok(spread('dim-span', l, p => p.solution, 0.4).size >= 3, 'dimensions vary');
 });
 
 const dotT = (a, x) => a.reduce((s, v, i) => s + v * x[i], 0);
@@ -802,7 +795,32 @@ test('§2.4: sums and intersections have the right dimensions, meets lie in both
   spread('sum-dim', 2, p => p.solution);
 });
 
-test('§2.5: points lie on their manifolds, and lines and planes are told apart by rank', () => {
+test('§2.5: vectors lie in their linear manifolds, and dimensions match the rank', () => {
+  each2('dim-span', (p, l) => {
+    if (l < 2) return assert.equal(p.solution[0], O.bigRank(p.data.M));
+    const { M, i, j } = p.data;
+    assert.notEqual(p.solution[0], 0);
+    onlyThese(p, p.solution, v => O.bigRank(M.map((r, a) => r.map((x, b) => (a === i && b === j ? v : x)))) === 2);
+  });
+  each2('in-span', (p, l) => {
+    const { vs, z } = p.data;
+    assert.equal(O.bigRank(vs), vs.length);
+    if (l === 0) return assert.deepEqual(lc(p.solution, vs), z);
+    const { j } = p.data;
+    assert.notEqual(p.solution[0], 0);
+    onlyThese(p, p.solution, v => O.bigRank([...vs, put(z, j, v)]) === vs.length);
+  });
+  for (let s = 1; s <= 200; s++) {
+    const p = S.make('b25-basis', 0, s), { M } = p.data, [d, al, be] = p.solution;
+    assert.equal(d, O.bigRank(M));
+    assert.deepEqual(lc([al, be], M.slice(0, 2)), M[2]);
+  }
+  assert.ok(spread('b25-basis', 0, p => p.solution[0], 0.8).size === 2, 'dimension 2 and 3 both come up');
+  for (let l = 0; l < 3; l++) spread('in-span', l, p => p.solution);
+  for (let l = 0; l < 2; l++) assert.ok(spread('dim-span', l, p => p.solution, 0.4).size >= 3, 'dimensions vary');
+});
+
+test('§2.6: points lie on their hyperplanes, and lines and planes are told apart by rank', () => {
   each2('on-manifold', p => {
     const { P, dirs, X, j } = p.data;
     assert.notEqual(p.solution[0], 0);
@@ -825,7 +843,7 @@ test('§2.5: points lie on their manifolds, and lines and planes are told apart 
   for (let l = 0; l < 3; l++) spread('on-manifold', l, p => p.solution);
 });
 
-test('§2.6: hyperplanes pass through their points, and each missing number is the only one', () => {
+test('§3.5, one equation: hyperplanes of dimension n − 1 pass through their points, and each missing number is the only one', () => {
   each2('plane-through', p => {
     const { Ps, w } = p.data, n = Ps[0].length;
     assert.equal(O.bigRank(Ps.slice(1).map(P => minus(P, Ps[0]))), n - 1, 'the points fix one hyperplane');
@@ -876,9 +894,9 @@ test('§2.7: images, morphisms and kernels match an independent calculation', ()
   spread('kernel-dim', 2, p => p.solution);
 });
 
-test('Chapter 2’s Units 1, 2 and 3 hold 44, 37 and 15 stars, and its Chapter review mixes the whole chapter', () => {
+test('Chapter 2’s Units 1, 2 and 3 hold 41, 37 and 15 stars, and its Chapter review mixes the whole chapter', () => {
   const stars = secs => S.KINDS.filter(k => secs.includes(k.sec)).reduce((n, k) => n + k.levels, 0);
-  assert.equal(stars(['2.1', '2.2', '2.3']), 44);
+  assert.equal(stars(['2.1', '2.2', '2.3']), 41);
   assert.equal(stars(['2.4', '2.5', '2.6']), 37);
   assert.equal(stars(['2.7']), 15);
     const whole = S.REVIEWS.find(r => r.type === 'chapter' && r.ch === 2);
@@ -971,10 +989,10 @@ test('§3.3: compatibility matches rank A = rank B, by an independent calculatio
   for (let l = 0; l < 3; l++) spread('compat-k', l, p => p.solution);
 });
 
-test('Chapter 3’s Units 1 and 2 hold 33 stars each, and its Chapter review follows Unit 2', () => {
+test('Chapter 3’s Units 1 and 2 hold 33 and 44 stars, and its Chapter review follows Unit 2', () => {
   const stars = secs => S.KINDS.filter(k => secs.includes(k.sec)).reduce((n, k) => n + k.levels, 0);
   assert.equal(stars(['3.1', '3.2', '3.3']), 33);
-  assert.equal(stars(['3.4', '3.5', '3.6']), 33);
+  assert.equal(stars(['3.4', '3.5', '3.6']), 44);
   const r1 = S.REVIEWS.find(x => x.id === 'R3.1'), r2 = S.REVIEWS.find(x => x.id === 'R3.2'), whole = S.REVIEWS.find(x => x.id === 'R3.C');
   assert.deepEqual(r1.covers, ['3.1', '3.2', '3.3']);
   assert.deepEqual(r2.covers, ['3.4', '3.5', '3.6']);
@@ -1125,7 +1143,10 @@ test('Chapter 4’s Units 1, 2 and 3 hold 33 stars each, and its Chapter review 
   assert.equal(stars(['4.1', '4.2', '4.3']), 33);
   assert.equal(stars(['4.4', '4.5', '4.6']), 33);
   assert.equal(stars(['4.7', '4.8', '4.9']), 33);
-  assert.equal(S.KINDS.reduce((n, k) => n + k.levels, 0), 459, 'the total in the comment above LADDER in js/ui.js');
+  const built = S.KINDS.filter(k => S.LESSONS.some(l => l.sec === k.sec && !l.later));
+  assert.equal(built.reduce((n, k) => n + k.levels, 0), 467, 'the total in the comment above LADDER in js/ui.js');
+  const parked = S.KINDS.filter(k => !built.includes(k)).map(k => k.id).sort();
+  assert.deepEqual(parked, ['basis-change', 'c47-similar'], 'only §4.7’s old change of basis waits for §5.5');
   const r1 = S.REVIEWS.find(x => x.id === 'R4.1');
   assert.deepEqual(r1.covers, ['4.1', '4.2', '4.3']);
   assert.ok(r1.name && r1.ch === 4 && r1.unit === 1);
@@ -1348,12 +1369,19 @@ test('§4.7: inverses and new bases match an independent calculation', () => {
   });
   each2('basis-change', (p, l) => {
     const { A, C } = p.data;
-    if (l === 1) { const { j } = p.data, f = C.map(r => r[j]), Af = O.matMul(A, f.map(x => [x])).map(r => r[0]); return assert.ok(O.solves(C, Af, p.solution), 'C·column = A f_j'); }
+    if (l === 1) { const { j } = p.data, f = C.map(r => r[j]), Af = O.matMul(A, f.map(x => [x])).map(r => r[0]); return assert.ok(O.solves(C, Af, p.solution), 'P·column = A f_j'); }
     const M = [p.solution.slice(0, 2), p.solution.slice(2)];
     if (l === 0) return assert.deepEqual(O.matMul(C, M).map(r => r.map(v => v + 0)), O.matMul(A, C).map(r => r.map(v => v + 0)), 'C·B = A·C');
     assert.deepEqual(M, A);
     assert.deepEqual(O.matMul(M, C), O.matMul(C, O.matMul(inv2(C), O.matMul(M, C))));
   });
+  const pow = (A, n) => { let M = A.map((r, i) => r.map((_, j) => +(i === j))); for (let k = 0; k < n; k++) M = O.matMul(M, A); return M; };
+  each2('powers', (p, l) => {
+    const { A } = p.data;
+    if (l === 0) return assert.deepEqual(p.solution, O.matMul(A, A).flat());
+    assert.equal(p.solution[0], pow(A, p.data.n)[0][l === 1 ? 1 : 2]);
+  });
+  for (let l = 0; l < 3; l++) spread('powers', l, p => p.solution);
   for (let s = 1; s <= 200; s++) {
     const p = S.make('b47-inverse', 0, s), V = [0, 3, 6].map(k => p.solution.slice(k, k + 3));
     assert.ok(isE(O.matMul(p.data.A, V)) && isE(O.matMul(V, p.data.A)));
