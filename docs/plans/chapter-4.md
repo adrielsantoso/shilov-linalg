@@ -6,23 +6,22 @@ All three units are planned in full below and built, with the Chapter review.
 
 | § | Title | Pages | Confirmed by |
 |---|---|---|---|
-| 4.1 | Linear Forms | 75–77 | title: two sources; page: one |
-| 4.2 | Linear Operators | 77–82 | title: two sources; page: one |
-| 4.3 | Sums and Products of Linear Operators | 82–84 | title: two sources; page: one |
-| 4.4 | Corresponding Operations on Matrices | 84–88 | title: two sources; page: one |
-| 4.5 | Further Properties of Matrix Multiplication | 88–93 | title: two sources; page: one |
-| 4.6 | The Range and Null Space of a Linear Operator | 93–98 | title: two sources; page: one |
-| 4.7 | Linear Operators Mapping a Space K<sub>n</sub> into Itself | 98–106 | title: two sources; page: one |
-| 4.8 | Invariant Subspaces | 106–108 | title: two sources; page: one |
-| 4.9 | Eigenvectors and Eigenvalues | 108–113 | title: two sources; page: one |
-| | Problems | 113–117 | page: one source |
+| 4.1 | Linear Forms | 75–77 | the book |
+| 4.2 | Linear Operators | 77–82 | the book |
+| 4.3 | Sums and Products of Linear Operators | 82–84 | the book |
+| 4.4 | Corresponding Operations on Matrices | 84–88 | the book |
+| 4.5 | Further Properties of Matrix Multiplication | 88–93 | the book |
+| 4.6 | The Range and Null Space of a Linear Operator | 93–98 | the book |
+| 4.7 | Linear Operators Mapping a Space K<sub>n</sub> into Itself | 98–106 | the book |
+| 4.8 | Invariant Subspaces | 106–108 | the book |
+| 4.9 | Eigenvectors and Eigenvalues | 108–113 | the book |
+| | Problems | 113–117 | the book |
 
 Chapter 4 runs over pages 75–117, since Chapter 5's §5.1 starts on p. 118.
 
-- **Titles:** the same in the [UTB library catalogue](https://vufind.katalog.k.utb.cz/Record/kn-ocn644278940/TOC) and on [theportal.wiki](https://theportal.wiki/wiki/Linear_Algebra_(Book)).
-- **Start pages:** only theportal.wiki gives them.
+- **Titles and pages:** checked against the book's contents and the first page of each section, on 2026-12-14. How the game's content compares with the book's text is in `book-check.md`.
 - **Unconfirmed: all page numbers.** Correct them here and in `js/content.js` once checked against the book.
-- **Bosses:** the end-of-chapter problems weren't found online. Each Boss is a classic problem for its section, and none is labelled "Problem n".
+- **Bosses:** written before the book was read, so none is one of the book's Problems; `book-check.md` lists the Problems that could replace them. Each Boss is a classic problem for its section, and none is labelled "Problem n".
 
 ## What earlier chapters already cover
 
@@ -154,14 +153,16 @@ From here on a matrix is drawn between double bars ‖ ‖, as Shilov does, so i
 
 ### §4.7 Linear Operators Mapping a Space K<sub>n</sub> into Itself (pp. 98–106)
 
-**Cards (4):** the inverse exists exactly when det *A* ≠ 0; the inverse matrix by cofactors, and the 2 × 2 rule; (*AB*)<sup>−1</sup> = *B*<sup>−1</sup>*A*<sup>−1</sup>; a new basis gives *C*<sup>−1</sup>*AC*, with the determinant and the trace kept.
+**Cards (6):** operators on one space (similarity λ*E*, diagonal, projection: book 4.72); powers, *A*<sup>*m*+*n*</sup> = *A*<sup>*m*</sup>*A*<sup>*n*</sup> (4.73); the matrices of order n form a space of dimension n², basis *E*<sub>ij</sub> (4.74); the inverse exists exactly when det *A* ≠ 0; the inverse matrix by cofactors, and the 2 × 2 rule; (*AB*)<sup>−1</sup> = *B*<sup>−1</sup>*A*<sup>−1</sup>.
+
+Until 2026-12-14 this Lesson also taught a new basis, *C*<sup>−1</sup>*AC*. The book does that in §5.5, as *P*<sup>−1</sup>*AP*, so `basis-change` and `c47-similar` now wait under `sec: '5.5'`, renamed to *P*. Stars already earned on them still count.
 
 | Kind | Level 1 | Level 2 | Level 3 (deeper) |
 |---|---|---|---|
 | `inverse`: The inverse matrix | the inverse of a 2 × 2 of determinant ±1 | one entry of the inverse of a 3 × 3, by a cofactor | the *k* that leaves *A* with no inverse |
-| `basis-change`: A new basis | the matrix *C*<sup>−1</sup>*AC* of a 2 × 2 | one column of the new matrix of a 3 × 3 | backwards: the standard matrix from the one in a new basis |
+| `powers`: Powers of a matrix | *A*² of a 2 × 2 | the corner of ‖λ a; 0 λ‖<sup>n</sup>, n·a·λ<sup>n−1</sup> (Problem 11) | the corner of a power of ‖1 a b; 0 1 c; 0 0 1‖ |
 
-**Concept (3):** `c47-invertible`, `c47-product`, `c47-similar`. **Proof:** `p47-inverse` (`proofOrder`): (*AB*)<sup>−1</sup> = *B*<sup>−1</sup>*A*<sup>−1</sup>. **Boss:** `b47-inverse`: the whole inverse of a 3 × 3 of determinant ±1.
+**Concept (3):** `c47-invertible`, `c47-product`, `c47-dim` (operators on *K*<sub>3</sub> form a space of dimension 9). **Proof:** `p47-inverse` (`proofOrder`): (*AB*)<sup>−1</sup> = *B*<sup>−1</sup>*A*<sup>−1</sup>. **Boss:** `b47-inverse`: the whole inverse of a 3 × 3 of determinant ±1.
 
 ### §4.8 Invariant Subspaces (pp. 106–108)
 
@@ -183,7 +184,7 @@ From here on a matrix is drawn between double bars ‖ ‖, as Shilov does, so i
 | `eigenvalues`: Eigenvalues | the two eigenvalues of a 2 × 2 (either order) | the coefficients of det(*A* − λ*E*) for a 3 × 3 | backwards: the entry *k* that makes a given number an eigenvalue |
 | `eigenvector`: Eigenvectors | which vectors are eigenvectors (pick every one) | an eigenvector for a given eigenvalue (any multiple is accepted) | *A<sup>n</sup>***x**, by splitting **x** along two eigenvectors |
 
-**Concept (3):** `c49-char`, `c49-indep`, `c49-count`. **Proof:** `p49-indep` (`proofNext`): eigenvectors with different eigenvalues are independent. **Boss:** `b49-eigen3`: the three eigenvalues of a 3 × 3, from its cubic.
+**Concept (3):** `c49-char`, `c49-indep`, `c49-count` (its versions no longer use *C*<sup>−1</sup>*AC* or the trace). **Proof:** `p49-indep` (`proofNext`): eigenvectors with different eigenvalues are independent. **Boss:** `b49-eigen3`: the three eigenvalues of a 3 × 3, from its cubic.
 
 ### Chapter review
 

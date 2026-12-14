@@ -6,23 +6,22 @@ Approved by the user on 2026-12-08, with the defaults below for what the book st
 
 | § | Title | Pages | Confirmed by |
 |---|---|---|---|
-| 2.1 | Definitions | 31–36 | title: two sources; page: one |
-| 2.2 | Linear Dependence | 36–38 | title: two sources; page: one |
-| 2.3 | Bases, Components, Dimension | 38–42 | title: two sources; page: one |
-| 2.4 | Subspaces | 42–49 | title: two sources; page: one |
-| 2.5 | Linear Manifolds | 49–51 | title: two sources; page: one |
-| 2.6 | Hyperplanes | 51–53 | title: two sources; page: one |
-| 2.7 | Morphisms of Linear Spaces | 53–56 | title: two sources; page: one |
-| | Problems | 56–57 | page: one source |
+| 2.1 | Definitions | 31–36 | the book |
+| 2.2 | Linear Dependence | 36–38 | the book |
+| 2.3 | Bases, Components, Dimension | 38–42 | the book |
+| 2.4 | Subspaces | 42–49 | the book |
+| 2.5 | Linear Manifolds | 49–51 | the book |
+| 2.6 | Hyperplanes | 51–53 | the book |
+| 2.7 | Morphisms of Linear Spaces | 53–56 | the book |
+| | Problems | 56–57 | the book |
 
 Chapter 2 runs over pages 31–57, since Chapter 3's §3.1 starts on p. 58.
 
-- **Titles:** the same in the [UTB library catalogue](https://vufind.katalog.k.utb.cz/Record/kn-ocn644278940/TOC) and on [theportal.wiki](https://theportal.wiki/wiki/Linear_Algebra_(Book)).
-- **Start pages:** only theportal.wiki gives them. That page has known errors in other chapters (all of Chapter 7 is listed at p. 183), but Chapter 2's pages fit Chapter 1 ending at p. 30, which the game already uses.
+- **Titles and pages:** checked against the book's contents and the first page of each section, on 2026-12-14. How the game's content compares with the book's text is in `book-check.md`.
 - **Each § ends where the next begins**, which is a guess: a section may end a page earlier.
 - **Unconfirmed: all page numbers.** Correct them here and in `js/content.js` once checked against the book.
 - **Axioms:** no reliable source gives how Shilov numbers the linear-space axioms. The §2.1 card numbers eight in a standard order (four for +, then 1·**x** = **x**, α(β**x**) = (αβ)**x** and the two distributive laws), and every puzzle cites that card's numbering, so the game agrees with itself.
-- **Bosses:** the end-of-chapter problems weren't found online. Each Boss is a classic problem for its section, or one of the section's own examples, and none is labelled "Problem n".
+- **Bosses:** written before the book was read. Only `b21-strange` turns out to be one of the book's Problems (Problem 3); the rest are classic problems or the section's own examples. `book-check.md` lists the Problems that could replace them.
 
 ## Units
 
@@ -139,7 +138,6 @@ Vectors here are rows of whole numbers in *K*<sub>n</sub>, and polynomials of sm
 |---|---|---|---|
 | `components`: Find the components | forward: the vector from its components in a basis of *K*<sub>3</sub> | backwards: the components of **x** in a basis of *K*<sub>3</sub> with determinant ±1 | structure: a triangular basis of *K*<sub>4</sub> (solve from the bottom up), or 1, *x* − a, (*x* − a)² for polynomials |
 | `basis-k`: When is it a basis? | find k so the vectors are *not* a basis of *K*<sub>3</sub> | the same in *K*<sub>4</sub> | backwards twice: find k for which **x** has component ξ<sub>2</sub> = given value |
-| `dim-span`: Dimension of the span | three vectors in *K*<sub>3</sub>, answer 1–3 | four in *K*<sub>4</sub> | for which k is the dimension 2? (unique integer k) |
 
 **Concept (3)**
 
@@ -192,12 +190,39 @@ Planned in full on 2026-12-09. Vectors are rows of whole numbers in *K*<sub>3</s
 
 ### §2.5 Linear manifolds (pp. 49–51)
 
+The book's linear manifold is the span. Until 2026-12-14 the game used the word for **x**<sub>0</sub> + *L*, the book's hyperplane; that Lesson is now §2.6, and its kinds kept their ids.
+
 **Cards (4)**
 
-1. **A manifold.** **x**<sub>0</sub> + *L*: a subspace shifted by a vector. The line (1, 2, 0) + α(1, −1, 1).
-2. **Any point can start it.** If **x**<sub>1</sub> is in **x**<sub>0</sub> + *L*, then **x**<sub>1</sub> + *L* is the same manifold. The difference of two of its points lies in *L*; its dimension is dim *L*.
-3. **Through given points.** The smallest manifold through **x**<sub>0</sub>, …, **x**<sub>k</sub> is **x**<sub>0</sub> + *L*(**x**<sub>1</sub> − **x**<sub>0</sub>, …, **x**<sub>k</sub> − **x**<sub>0</sub>).
-4. **Solutions of a system.** One solution plus every solution of the system with right-hand sides 0: a manifold.
+1. **A linear manifold.** *L*(**x**<sub>1</sub>, …, **x**<sub>k</sub>): every combination of the vectors, the smallest subspace holding them. Most books today call it the span.
+2. **Examples.** A basis spans the whole space; (1, 0, 0), (0, 1, 1) span a plane through **0**; 1, *x*, …, *x*<sup>k</sup> span the polynomials of degree ≤ k.
+3. **Dropping a vector.** A combination of the others can be dropped without changing the linear manifold (book 2.53b).
+4. **Its basis and dimension.** Drop until the rest are independent: they are a basis, and the dimension is the rank (book 2.54).
+
+**Generated (2 kinds, 3 levels each)**
+
+| Kind | Level 1 | Level 2 | Level 3 (deeper) |
+|---|---|---|---|
+| `in-span`: In the linear manifold? | α, β with **z** = α**x**<sub>1</sub> + β**x**<sub>2</sub> in *K*<sub>3</sub> | the k that puts a vector of *K*<sub>3</sub> in *L*(**x**<sub>1</sub>, **x**<sub>2</sub>) | the k that puts a vector of *K*<sub>4</sub> in *L*(**x**<sub>1</sub>, **x**<sub>2</sub>, **x**<sub>3</sub>), by a 4 × 4 determinant |
+| `dim-span`: Dimension of a linear manifold (was §2.3's) | three vectors in *K*<sub>3</sub>, answer 1–3 | four in *K*<sub>4</sub> | for which k is the dimension 2? (unique integer k) |
+
+**Concept (3):** `c25-smallest` (a subspace holding the vectors holds their linear manifold), `c25-drop` (a combination adds nothing), `c25-four` (more vectors than the dimension are dependent).
+
+**Proof (1):** `p25-drop` (`proofOrder`, 5 lines, book 2.53b): if **x** is a combination of **y**, **z**, …, then *L*(**x**, **y**, **z**, …) = *L*(**y**, **z**, …).
+
+**Boss (1):** `b25-basis`: four vectors of *K*<sub>4</sub> spanning dimension 2 or 3. Give the dimension, and α, β with **x**<sub>3</sub> = α**x**<sub>1</sub> + β**x**<sub>2</sub>.
+
+### §2.6 Hyperplanes (pp. 51–53)
+
+The book's hyperplane is **x**<sub>0</sub> + *L* of any dimension (2.61). This was the game's §2.5 until 2026-12-14; the kinds keep their ids (`on-manifold`, `c25-…`, `p25-start`, `b25-system`) so stars already earned stay. The old §2.6 (one equation, a hyperplane of dimension n − 1) moved to §3.5, where the book's 3.53 says one equation gives dimension n − 1.
+
+**Cards (5)**
+
+1. **A hyperplane.** **x**<sub>0</sub> + *L*: a subspace shifted by a vector. The line (1, 2, 0) + α(1, −1, 1).
+2. **Lines and planes.** Its dimension is dim *L*: dimension 1 is a straight line, 2 a plane. Most books today say affine subspace.
+3. **Any point can start it.** If **x**<sub>1</sub> is in **x**<sub>0</sub> + *L*, then **x**<sub>1</sub> + *L* is the same hyperplane. The difference of two of its points lies in *L*; its dimension is dim *L*.
+4. **Through given points.** The smallest hyperplane through **x**<sub>0</sub>, …, **x**<sub>k</sub> is **x**<sub>0</sub> + *L*(**x**<sub>1</sub> − **x**<sub>0</sub>, …, **x**<sub>k</sub> − **x**<sub>0</sub>).
+5. **Solutions of a system.** One solution plus every solution of the system with right-hand sides 0: a hyperplane.
 
 **Generated (2 kinds, 3 levels each)**
 
@@ -206,33 +231,11 @@ Planned in full on 2026-12-09. Vectors are rows of whole numbers in *K*<sub>3</s
 | `on-manifold`: Is the point on it? | find k so (…, k, …) lies on **x**<sub>0</sub> + *L*(**u**) in *K*<sub>3</sub> | on the line through two given points | on the plane through three given points (a determinant linear in k) |
 | `same-manifold`: Same, parallel or neither | two lines of *K*<sub>3</sub>: the same, parallel but different, or not parallel | two planes of *K*<sub>3</sub> as spans | two planes of *K*<sub>4</sub> |
 
-**Concept (3):** `c25-not-sub` (a manifold missing **0** is no subspace), `c25-start` (any point can serve as **x**<sub>0</sub>), `c25-diff` (the difference of two solutions solves the system with 0 on the right).
+**Concept (3):** `c25-not-sub` (a hyperplane missing **0** is no subspace), `c25-start` (any point can serve as **x**<sub>0</sub>), `c25-diff` (the difference of two solutions solves the system with 0 on the right).
 
 **Proof (1):** `p25-start` (`proofOrder`, 5 lines): **x**<sub>1</sub> = **x**<sub>0</sub> + **y**<sub>1</sub> gives **x**<sub>0</sub> + **y** = **x**<sub>1</sub> + (**y** − **y**<sub>1</sub>).
 
-**Boss (1):** `b25-system`: a system of 2 equations in 4 or 5 unknowns. Give the dimension of its manifold of solutions, and the solution whose other unknowns are 0.
-
-### §2.6 Hyperplanes (pp. 51–53)
-
-**Cards (4)**
-
-1. **A hyperplane.** A manifold of dimension n − 1: a line in *K*<sub>2</sub>, a plane in *K*<sub>3</sub>.
-2. **One equation.** *a*<sub>1</sub>*x*<sub>1</sub> + ⋯ + *a*<sub>n</sub>*x*<sub>n</sub> = *b*, the *a*’s not all 0; its subspace is the same with *b* = 0. Multiplying the equation by a number ≠ 0 gives the same hyperplane.
-3. **Through n points.** Put each point into the equation: n equations for the *a*’s and *b*, solved up to a factor.
-4. **Manifolds as intersections.** A manifold of dimension k in *K*<sub>n</sub> is where n − k hyperplanes meet: a line of *K*<sub>3</sub> takes two equations.
-
-**Generated (2 kinds, 3 levels each)**
-
-| Kind | Level 1 | Level 2 | Level 3 (deeper) |
-|---|---|---|---|
-| `plane-through`: The hyperplane through the points | the line of *K*<sub>2</sub> through 2 points: *a*<sub>1</sub>, *a*<sub>2</sub>, *b* (any multiple) | the plane of *K*<sub>3</sub> through 3 points | the hyperplane of *K*<sub>4</sub> through 4 points |
-| `plane-k`: Find the missing number | find k so a point (…, k, …) lies on a plane of *K*<sub>3</sub> | find k so two hyperplanes of *K*<sub>4</sub> are parallel | find k so a line is parallel to a plane: its direction satisfies the equation with 0 on the right |
-
-**Concept (3):** `c26-scale` (2**a**·**x** = 2*b* is the same hyperplane), `c26-zero` (a hyperplane is a subspace exactly when *b* = 0), `c26-count` (how many equations a line of *K*<sub>4</sub> takes).
-
-**Proof (1):** `p26-equation` (`proofOrder`, 5 lines): the solutions of **a**·**x** = *b* are **x**<sub>0</sub> + *L* with *L* = {**a**·**y** = 0} of dimension n − 1.
-
-**Boss (1):** `b26-plane`: the plane through three points of *K*<sub>3</sub>, written *x*<sub>3</sub> = α*x*<sub>1</sub> + β*x*<sub>2</sub> + γ (one answer).
+**Boss (1):** `b25-system`: a system of 2 equations in 4 or 5 unknowns. Give the dimension of its hyperplane of solutions, and the solution whose other unknowns are 0.
 
 ### Unit 2 review, `R2.2`
 

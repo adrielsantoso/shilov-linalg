@@ -6,20 +6,19 @@ Approved by the user on 2026-12-10. Both units are planned in full below and bui
 
 | § | Title | Pages | Confirmed by |
 |---|---|---|---|
-| 3.1 | More on the Rank of a Matrix | 58–60 | title: two sources; page: one |
-| 3.2 | Nontrivial Compatibility of a Homogeneous Linear System | 60–61 | title: two sources; page: one |
-| 3.3 | The Compatibility Condition for a General Linear System | 61–63 | title: two sources; page: one |
-| 3.4 | The General Solution of a Linear System | 63–65 | title: two sources; page: one |
-| 3.5 | Geometric Properties of the Solution Space | 65–67 | title: two sources; page: one |
-| 3.6 | Methods for Calculating the Rank of a Matrix | 67–71 | title: two sources; page: one |
-| | Problems | 71–74 | page: one source |
+| 3.1 | More on the Rank of a Matrix | 58–60 | the book |
+| 3.2 | Nontrivial Compatibility of a Homogeneous Linear System | 60–61 | the book |
+| 3.3 | The Compatibility Condition for a General Linear System | 61–63 | the book |
+| 3.4 | The General Solution of a Linear System | 63–65 | the book |
+| 3.5 | Geometric Properties of the Solution Space | 65–67 | the book |
+| 3.6 | Methods for Calculating the Rank of a Matrix | 67–71 | the book |
+| | Problems | 71–74 | the book |
 
 Chapter 3 runs over pages 58–74, since Chapter 4's §4.1 starts on p. 75.
 
-- **Titles:** the same in the [UTB library catalogue](https://vufind.katalog.k.utb.cz/Record/kn-ocn644278940/TOC) and on [theportal.wiki](https://theportal.wiki/wiki/Linear_Algebra_(Book)). The catalogue spells §3.3 "Compatability"; the game uses "Compatibility".
-- **Start pages:** only theportal.wiki gives them. It labels §3.5 and §3.6 both "3.4", so their numbers come from the catalogue.
+- **Titles and pages:** checked against the book's contents and the first page of each section, on 2026-12-14. How the game's content compares with the book's text is in `book-check.md`.
 - **Unconfirmed: all page numbers.** Correct them here and in `js/content.js` once checked against the book.
-- **Bosses:** the end-of-chapter problems weren't found online. Each Boss is a classic problem for its section, and none is labelled "Problem n".
+- **Bosses:** written before the book was read, so none is one of the book's Problems; `book-check.md` lists the Problems that could replace them. Each Boss is a classic problem for its section, and none is labelled "Problem n".
 
 ## What Chapter 1 already covers
 
@@ -185,6 +184,8 @@ Systems still have whole-number coefficients and at most 4 or 5 unknowns. Every 
 **Proof (1):** `p35-basis` (`proofLine`): a fundamental system is a basis; the wrong line claims every solution of a homogeneous system is 0.
 
 **Boss (1):** `b35-lambda`: λ on the diagonal of a 4 × 4 system with every other coefficient *a*. Find both λ with nonzero solutions and their dimensions (λ = *a*: 3; λ = −3*a*: 1).
+
+**Moved here from §2.6 on 2026-12-14** (ids kept, so stars already earned stay): one equation's solutions are a hyperplane of dimension n − 1. Cards: One equation; Through n points; Several equations. Kinds `plane-through` and `plane-k` (3 levels each), Concepts `c26-scale`, `c26-zero`, `c26-count`, Proof `p26-equation`, Boss `b26-plane`. The card "With constants" now says hyperplane, the book's word, instead of linear manifold. §3.5 holds 26 stars, so Unit 2 holds 44.
 
 ### §3.6 Methods for Calculating the Rank of a Matrix (pp. 67–71)
 
