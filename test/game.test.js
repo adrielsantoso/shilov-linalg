@@ -905,10 +905,10 @@ test('Chapter 2’s Units 1, 2 and 3 hold 41, 37 and 15 stars, and its Chapter r
   assert.ok(S.REVIEWS.filter(r => r.ch === 2 && r.type === 'unit').every(r => r.name), 'every unit has a name');
 });
 
-test('Chapters 2, 3 and 4: cards, prompts, walkthroughs and wrong-answer notes never show NaN or undefined', () => {
+test('Chapters 2 to 5: cards, prompts, walkthroughs and wrong-answer notes never show NaN or undefined', () => {
   const bad = /NaN|undefined|\[object|Infinity/;
-  for (const l of S.LESSONS.filter(l => [2, 3, 4].includes(S.chapterOf(l.sec)))) for (const c of l.cards) assert.ok(!bad.test(c.title + c.html), `§${l.sec} card ${c.title}`);
-  for (const k of S.KINDS.filter(k => [2, 3, 4].includes(S.chapterOf(k.sec)))) for (let l = 0; l < k.levels; l++) for (let s = 1; s <= 100; s++) {
+  for (const l of S.LESSONS.filter(l => [2, 3, 4, 5].includes(S.chapterOf(l.sec)))) for (const c of l.cards) assert.ok(!bad.test(c.title + c.html), `§${l.sec} card ${c.title}`);
+  for (const k of S.KINDS.filter(k => [2, 3, 4, 5].includes(S.chapterOf(k.sec)))) for (let l = 0; l < k.levels; l++) for (let s = 1; s <= 100; s++) {
     const p = S.make(k.id, l, s), text = [p.prompt, p.hint, p.answerHTML, ...(p.input.options || []), ...p.walk(p.solution).map(w => w.html)];
     if (p.input.type === 'keypad') for (const d of [1, -1]) text.push(p.check(p.solution.map(v => v + d)).why);
     if (p.input.type === 'choice' && !p.input.multi) p.input.options.forEach((_, i) => text.push(p.check(i).why));
@@ -1143,10 +1143,6 @@ test('Chapter 4’s Units 1, 2 and 3 hold 33 stars each, and its Chapter review 
   assert.equal(stars(['4.1', '4.2', '4.3']), 33);
   assert.equal(stars(['4.4', '4.5', '4.6']), 33);
   assert.equal(stars(['4.7', '4.8', '4.9']), 33);
-  const built = S.KINDS.filter(k => S.LESSONS.some(l => l.sec === k.sec && !l.later));
-  assert.equal(built.reduce((n, k) => n + k.levels, 0), 467, 'the total in the comment above LADDER in js/ui.js');
-  const parked = S.KINDS.filter(k => !built.includes(k)).map(k => k.id).sort();
-  assert.deepEqual(parked, ['basis-change', 'c47-similar'], 'only §4.7’s old change of basis waits for §5.5');
   const r1 = S.REVIEWS.find(x => x.id === 'R4.1');
   assert.deepEqual(r1.covers, ['4.1', '4.2', '4.3']);
   assert.ok(r1.name && r1.ch === 4 && r1.unit === 1);
@@ -1470,4 +1466,84 @@ test('§4.9: eigenvalues and eigenvectors match an independent calculation', () 
   spread('eigenvalues', 1, p => p.solution);
   spread('eigenvalues', 2, p => p.solution);
   spread('eigenvector', 2, p => p.solution);
+});
+
+test('Chapter 5’s Unit 1 holds 33 stars and its review follows §5.3; §5.4–§5.6 are not built yet', () => {
+  const stars = secs => S.KINDS.filter(k => secs.includes(k.sec)).reduce((n, k) => n + k.levels, 0);
+  assert.equal(stars(['5.1', '5.2', '5.3']), 33);
+  const built = S.KINDS.filter(k => S.LESSONS.some(l => l.sec === k.sec && !l.later));
+  assert.equal(built.reduce((n, k) => n + k.levels, 0), 500, 'the total in the comment above LADDER in js/ui.js');
+  const parked = S.KINDS.filter(k => !built.includes(k)).map(k => k.id).sort();
+  assert.deepEqual(parked, ['basis-change', 'c47-similar'], 'only §4.7’s old change of basis waits for §5.5');
+  const r1 = S.REVIEWS.find(x => x.id === 'R5.1');
+  assert.deepEqual(r1.covers, ['5.1', '5.2', '5.3']);
+  assert.ok(r1.name && r1.ch === 5 && r1.unit === 1 && r1.after === '5.3');
+  assert.deepEqual(S.chapterSecs(5), ['5.1', '5.2', '5.3']);
+  assert.deepEqual(S.LESSONS.filter(l => l.later && S.chapterOf(l.sec) === 5).map(l => l.sec), ['5.4', '5.5', '5.6']);
+  assert.ok(!S.REVIEWS.some(r => r.ch === 5 && r.type === 'chapter'), 'no Chapter review until the chapter is built');
+  assert.equal(S.CHAPTERS.find(c => c.ch === 5).pages, '118–132');
+});
+
+const cols = M => M[0].map((_, j) => M.map(r => r[j]));
+const mv = (M, x) => O.matMul(M, x.map(v => [v])).map(r => r[0]);
+const pairs2 = v => [[v[0], v[1]], [v[2], v[3]]];
+test('§5.1: change matrices, bases and Problem 1 match an independent calculation', () => {
+  each2('change-matrix', (p, l) => {
+    if (l === 0) return assert.deepEqual(p.solution, p.data.P.flat());
+    if (l === 1) return assert.deepEqual(p.solution, cols(p.data.P)[p.data.j]);
+    const { a, b } = p.data, x = 5; // the column's polynomial is (x − a)(x − b): check it at a few points
+    for (const v of [x, -2, 3]) assert.equal(p.solution[0] + p.solution[1] * v + p.solution[2] * v * v, (v - a) * (v - b) + 0);
+  });
+  const yes = [0, 0];
+  each2('is-basis', (p, l) => {
+    if (l === 0) { const basis = O.bareissDet(p.data.P) !== 0; assert.ok(p.check(basis ? p.input.options.findIndex(o => o.startsWith('Yes')) : p.input.options.findIndex(o => o.startsWith('No'))).ok); yes[+basis]++; return; }
+    const { M, i, j } = p.data;
+    onlyThese(p, p.solution, v => O.bareissDet(M.map((r, a) => r.map((x, c) => (a === i && c === j ? v : x)))) === 0);
+  });
+  assert.ok(yes.every(c => c > 120), `both answers come up: ${yes}`);
+  for (let s = 1; s <= 200; s++) {
+    const p = S.make('b51-first', 0, s), { x, c2, c3 } = p.data, f1 = p.solution.slice(0, 3), P = [[f1[0], 0, 0], [f1[1], 1, 0], [f1[2], 0, 1]];
+    assert.deepEqual(mv(P, [1, c2, c3]), x, 'x has the asked components');
+    assert.equal(p.solution[3], O.bareissDet(P));
+    assert.notEqual(p.solution[3], 0, 'a basis');
+  }
+  for (let l = 0; l < 3; l++) spread('change-matrix', l, p => p.solution);
+  for (let l = 1; l < 3; l++) spread('is-basis', l, p => p.solution);
+});
+
+test('§5.2: chains of changes and the way back match an independent calculation', () => {
+  each2('two-changes', (p, l) => {
+    if (l === 0) return assert.deepEqual(p.solution, O.matMul(p.data.P, p.data.Q).flat());
+    if (l === 1) return assert.deepEqual(p.solution, cols(O.matMul(p.data.P, p.data.Q))[p.data.k]);
+    assert.deepEqual(O.matMul(p.data.P, pairs2(p.solution)), p.data.T, 'P·Q = T');
+  });
+  each2('change-back', (p, l) => {
+    if (l === 0) return assert.ok(isE(O.matMul(p.data.P, pairs2(p.solution))), 'P·Q = E');
+    if (l === 1) { const e = [0, 0, 0]; e[p.data.j] = 1; return assert.deepEqual(mv(p.data.P, p.solution), e, 'the f’s combine to e_j'); }
+    const { a, m } = p.data;
+    for (const v of [-3, 0, 2, 5]) assert.equal(p.solution.reduce((s, h, k) => s + h * (v - a) ** k, 0), v ** m);
+  });
+  for (let s = 1; s <= 200; s++) {
+    const p = S.make('b52-cycle', 0, s), { P, Q } = p.data;
+    assert.ok(isE(O.matMul(O.matMul(P, Q), pairs2(p.solution))), 'P·Q·R = E');
+  }
+  for (let l = 0; l < 3; l++) { spread('two-changes', l, p => p.solution); spread('change-back', l, p => p.solution); }
+});
+
+test('§5.3: components in the new basis, the old one and through three bases match an independent calculation', () => {
+  each2('new-components', (p, l) => {
+    if (l === 0) return assert.deepEqual(mv(p.data.P, p.solution), p.data.xs, 'P·η = ξ');
+    if (l === 1) { const { P, xs, k } = p.data, Pk = P.map((r, i) => r.map((v, j) => (j === k ? xs[i] : v))); return assert.equal(p.solution[0], O.bareissDet(Pk) / O.bareissDet(P), 'Cramer’s rule for P·η = ξ'); }
+    const { a, c } = p.data;
+    for (const v of [-3, 0, 2, 5]) assert.equal(p.solution.reduce((s, h, k) => s + h * (v - a) ** k, 0), c.reduce((s, q, k) => s + q * v ** k, 0));
+  });
+  each2('old-components', (p, l) => {
+    if (l < 2) return assert.deepEqual(p.solution, mv(p.data.P, p.data.h));
+    assert.deepEqual(p.solution, mv(O.matMul(p.data.P, p.data.Q), p.data.ta));
+  });
+  for (let s = 1; s <= 200; s++) {
+    const p = S.make('b53-three', 0, s), { A, B, xs } = p.data, C = O.matMul(B, A);
+    assert.deepEqual(p.solution, [...C.flat(), ...mv(C, xs)]);
+  }
+  for (let l = 0; l < 3; l++) { spread('new-components', l, p => p.solution); spread('old-components', l, p => p.solution); }
 });

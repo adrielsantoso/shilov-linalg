@@ -6704,6 +6704,516 @@
 
   // Lessons and their worked examples
   // =====================================================================
+  // =====================================================================
+  // Chapter 5, Coordinate transformations. The change matrix P holds the new basis vectors as its columns, as in
+  // the book (§5.11). Where an answer needs P⁻¹, P has determinant ±1, so every answer is a whole number.
+  // The polynomials of degree at most 2 are named in words here, since P₂ would read as the matrix P.
+  // =====================================================================
+  const IQ = '<i>Q</i>', IT = '<i>T</i>', IR = '<i>R</i>', IQI = INV(IQ);
+  const gv = j => `${bv('g')}<sub>${j + 1}</sub>`, tau = j => `τ<sub>${j + 1}</sub>`;
+  const eNames = n => [...Array(n)].map((_, i) => ev(i));
+  // The new basis written through the old: f_j from column j of P.
+  const fThrough = (P, nm = fv) => `<div class="sys">${columns(P).map((c, j) => `<div>${nm(j)} = ${lcH(c, eNames(c.length))}</div>`).join('')}</div>`;
+  const xMinus = a => `(<i>x</i> ${a < 0 ? '+' : '−'} ${Math.abs(a)})`;
+  const PWR = (s, k) => (k === 0 ? '1' : k === 1 ? s : `${s}<sup>${k}</sup>`);
+  // A polynomial c₀ + c₁x + c₂x² with the letter k for the coefficient at place at.
+  const polyKH = (c, at) => {
+    let s = '';
+    c.forEach((v, i) => {
+      const mon = i === 0 ? '' : i === 1 ? '<i>x</i>' : `<i>x</i><sup>${i}</sup>`;
+      if (i === at) { s += (s ? ' + ' : '') + KK + mon; return; }
+      if (v === 0) return;
+      const k = i === 0 || Math.abs(v) !== 1 ? String(Math.abs(v)) : '';
+      s += s ? (v < 0 ? ' − ' : ' + ') + k + mon : (v < 0 ? '−' : '') + k + mon;
+    });
+    return s;
+  };
+  // A matrix with the letter k at (i, j), for a board of the change matrix.
+  const withK = (M, i, j) => M.map((r, a) => r.map((v, b) => (a === i && b === j ? KK : v)));
+  // A singular 3 × 3 matrix and a place whose cofactor isn't 0: det is 0 there, and only there, at its own entry.
+  function singularAt(t, lim) {
+    for (;;) {
+      const c1 = [0, 1, 2].map(() => t.int(-lim, lim)), c2 = [0, 1, 2].map(() => t.int(-lim, lim)), al = t.int(-2, 2), be = t.int(-2, 2);
+      if (!al && !be) continue;
+      const cols = [c1, c2, lcV([al, be], [c1, c2])], M = tr(t.shuffle(cols));
+      if (S.rank([c1, c2]) < 2 || big(M, 6) || M.flat().filter(v => v).length < 6) continue;
+      const i = t.int(0, 2), j = t.int(0, 2), C = cofSign(i, j) * det(minorOf(M, i, j));
+      if (!C) continue;
+      return { M, i, j, C, k: M[i][j], D0: det(M.map((r, a) => r.map((v, b) => (a === i && b === j ? 0 : v)))) };
+    }
+  }
+  const terms3 = (P, t) => columns(P).map(c => { const idx = t.shuffle(c.map((_, i) => i).filter(i => c[i])); return lcH(idx.map(i => c[i]), idx.map(ev)); });
+
+  // =====================================================================
+  // §5.1 Transformation to a new basis
+  // =====================================================================
+  kind({
+    id: 'change-matrix', sec: '5.1', type: 'gen', name: 'The change matrix', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        if (level === 0) {
+          const P = [[t.int(-3, 3), t.int(-3, 3)], [t.int(-3, 3), t.int(-3, 3)]];
+          if (det(P) === 0 || P.flat().filter(v => v).length < 3 || P[0][1] === P[1][0]) continue;
+          return keypad({
+            data: { P }, prompt: `Here is a new basis of <i>K</i><sub>2</sub>, written through the old one. Find the change matrix ${IP} = ‖<i>p<sub>ij</sub></i>‖.${fThrough(P)}`,
+            fields: ['p11', 'p12', 'p21', 'p22'], answer: P.flat(), answerHTML: named([[IP, P]]),
+            hint: `Column 1 of ${IP} holds the coefficients of ${fv(0)}, and column 2 those of ${fv(1)}.`,
+            diagnose: ans => (ans.every((v, k) => v === tr(P).flat()[k]) ? `Those are rows. The coefficients of ${fv(0)} go down column 1.` : `Column 1 is (${neg(P[0][0])}, ${neg(P[1][0])}) from ${fv(0)}, read downward; column 2 is (${neg(P[0][1])}, ${neg(P[1][1])}) from ${fv(1)}.`),
+            walk: () => [
+              { html: `${fv(0)} = ${lcH(columns(P)[0], eNames(2))}: its coefficients ${neg(P[0][0])} and ${neg(P[1][0])} go down column 1.` },
+              { html: `${fv(1)} = ${lcH(columns(P)[1], eNames(2))}: its coefficients go down column 2.${named([[IP, P]])}` }
+            ]
+          });
+        }
+        if (level === 1) { // one column, with the terms of each f in a jumbled order
+          const P = randMat(t, 3, 3, -3, 3), j = t.int(0, 2), col = columns(P)[j];
+          if (det(P) === 0 || col.filter(v => v).length < 2 || P.flat().filter(v => v).length < 6 || col.every((v, i) => v === P[j][i])) continue;
+          const fs = terms3(P, t);
+          return keypad({
+            data: { P, j }, prompt: `Here is a new basis of <i>K</i><sub>3</sub>. Find column ${j + 1} of the change matrix ${IP}.<div class="sys">${fs.map((s, k) => `<div>${fv(k)} = ${s}</div>`).join('')}</div>`,
+            fields: [0, 1, 2].map(i => `p${i + 1}${j + 1}`), answer: col, answerHTML: `column ${j + 1} = ${vecH(col)}`,
+            hint: `Column ${j + 1} holds the coefficients of ${fv(j)}, in the order ${eNames(3).join(', ')}. A missing ${bv('e')} has coefficient 0.`,
+            diagnose: ans => (ans.every((v, i) => v === P[j][i]) ? `That is row ${j + 1}. Column ${j + 1} comes from ${fv(j)} alone.` : `${fv(j)} = ${lcH(col, eNames(3))}: read its coefficients in the order ${eNames(3).join(', ')}.`),
+            walk: () => [
+              { html: `Column ${j + 1} comes from ${fv(j)}. Put its terms in the order ${eNames(3).join(', ')}: ${fv(j)} = ${col.map((c, i) => `${par(c)}${ev(i)}`).join(' + ')}.` },
+              { html: `So column ${j + 1} is ${vecH(col)}.${named([[IP, P]])}` }
+            ]
+          });
+        }
+        // level 2: polynomials, from the basis 1, x, x² to 1, x − a, (x − a)(x − b)
+        const a = t.nz(-3, 3), b = t.nz(-3, 3), col = [a * b, -a - b, 1];
+        const f3 = a === b ? `${xMinus(a)}<sup>2</sup>` : `${xMinus(a)}${xMinus(b)}`;
+        return keypad({
+          data: { a, b }, prompt: `In the polynomials of degree at most 2, the old basis is 1, <i>x</i>, <i>x</i><sup>2</sup>. Find column 3 of the change matrix ${IP} to the new basis below.<div class="sys"><div>${fv(0)} = 1</div><div>${fv(1)} = ${xMinus(a).slice(1, -1)}</div><div>${fv(2)} = ${f3}</div></div>`,
+          fields: ['p13', 'p23', 'p33'], answer: col, answerHTML: `column 3 = ${vecH(col)}: ${fv(2)} = ${polyH(col)}`,
+          hint: `Multiply out ${fv(2)}. Its coefficients of 1, <i>x</i>, <i>x</i><sup>2</sup> go down column 3.`,
+          diagnose: ans => (ans[0] === 1 && ans[2] === a * b ? `That is upside down: the plain number comes first, as the coefficient of 1.` : `${f3} = ${polyH(col)}: the coefficients of 1, <i>x</i>, <i>x</i><sup>2</sup> are ${neg(col[0])}, ${neg(col[1])}, 1.`),
+          walk: () => [
+            { html: `${fv(2)} = ${f3} = ${polyH(col)}.` },
+            { html: `Its coefficients of 1, <i>x</i>, <i>x</i><sup>2</sup> go down column 3:${named([[IP, [[1, -a, a * b], [0, 1, -(a + b)], [0, 0, 1]]]])}` }
+          ]
+        });
+      }
+    }
+  });
+
+  kind({
+    id: 'is-basis', sec: '5.1', type: 'gen', name: 'A new basis?', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        if (level === 0) {
+          let P;
+          const bad = t.r() < 0.5, m = t.pick([2, 3, -1, -2]);
+          if (bad) { const c = [t.int(-3, 3), t.int(-3, 3)]; if (c.every(v => !v)) continue; P = tr([c, c.map(v => v * m)]); }
+          else P = [[t.int(-3, 3), t.int(-3, 3)], [t.int(-3, 3), t.int(-3, 3)]];
+          const D = det(P);
+          if ((D === 0) !== bad || P.flat().filter(v => v).length < 3) continue;
+          const why = `det ${IP} = ${par(P[0][0])}·${par(P[1][1])} − ${par(P[0][1])}·${par(P[1][0])} = ${neg(D)}`;
+          return choice({
+            data: { P }, prompt: `Are these two vectors a new basis of <i>K</i><sub>2</sub>?${fThrough(P)}`, fixed: true,
+            options: [`Yes: ${IP} is nonsingular`, `No: ${IP} is singular`], correct: bad ? 1 : 0,
+            hint: `Put their coefficients down the columns of ${IP}. They are a basis exactly when det ${IP} ≠ 0.`,
+            diagnose: () => `${why}${bad ? ': the columns are dependent, so they are no basis.' : ', not 0, so they are a basis.'}`,
+            walk: () => [{ html: `The coefficients go down the columns:${named([[IP, P]])}` }, { html: `${why}. ${bad ? `${IP} is singular: ${fv(1)} = ${m === -1 ? '−' : m}${fv(0)}, so the two are no basis.` : `${IP} is nonsingular, so they are a basis.`}` }]
+          }, seed);
+        }
+        const { M, i, j, C, k, D0 } = singularAt(t, 3);
+        if (Math.abs(k) > 9) continue;
+        if (level === 1) {
+          return keypad({
+            data: { M, i, j }, prompt: `The columns of ${IP} are three vectors of <i>K</i><sub>3</sub>. For which ${KK} are they not a basis?${named([[IP, withK(M, i, j).map(r => r.map(v => (typeof v === 'number' ? neg(v) : v)))]])}`,
+            fields: ['k'], answer: [k],
+            test: ans => (ans[0] === k ? { ok: true, why: '' } : { ok: false, why: `With ${KK} = ${neg(ans[0])}, det ${IP} = ${neg(D0 + C * ans[0])}, not 0: the columns are a basis.` }),
+            hint: `They fail to be a basis exactly when det ${IP} = 0. Expand along column ${j + 1}, where ${KK} is.`,
+            walk: () => [
+              { html: `The columns are a basis exactly when det ${IP} ≠ 0. Along column ${j + 1}, ${KK} is multiplied by its cofactor ${neg(C)}, and the rest gives ${neg(D0)}: det ${IP} = ${neg(D0)} + ${par(C)}·${KK}.` },
+              { html: `det ${IP} = 0 gives ${KK} = ${neg(k)}. Then the columns are dependent.${named([[IP, M]])}` }
+            ]
+          });
+        }
+        // level 2: polynomials of degree at most 2, coefficients of 1, x, x² down the columns
+        const ps = columns(M);
+        if (ps.some(p => p.every(v => !v))) continue;
+        return keypad({
+          data: { M, i, j }, prompt: `For which ${KK} are these three polynomials not a basis of the polynomials of degree at most 2?<div class="sys">${ps.map((p, q) => `<div>${fv(q)} = ${q === j ? polyKH(p, i) : polyH(p)}</div>`).join('')}</div>`,
+          fields: ['k'], answer: [k],
+          test: ans => (ans[0] === k ? { ok: true, why: '' } : { ok: false, why: `With ${KK} = ${neg(ans[0])}, det ${IP} = ${neg(D0 + C * ans[0])}, not 0: they are a basis.` }),
+          hint: `Write each polynomial’s coefficients of 1, <i>x</i>, <i>x</i><sup>2</sup> down a column of ${IP}. They fail to be a basis exactly when det ${IP} = 0.`,
+          walk: () => [
+            { html: `In the basis 1, <i>x</i>, <i>x</i><sup>2</sup>, the coefficients go down the columns:${named([[IP, withK(M, i, j).map(r => r.map(v => (typeof v === 'number' ? neg(v) : v)))]])}` },
+            { html: `Along column ${j + 1}, ${KK} is multiplied by its cofactor ${neg(C)}, and the rest gives ${neg(D0)}: det ${IP} = ${neg(D0)} + ${par(C)}·${KK}.` },
+            { html: `det ${IP} = 0 gives ${KK} = ${neg(k)}. Then one polynomial is a combination of the other two.` }
+          ]
+        });
+      }
+    }
+  });
+
+  concept({
+    id: 'c51-columns', sec: '5.1', name: 'Down a column',
+    prompt: `${fv(1)} = 3${ev(0)} − ${ev(2)}. Where do its coefficients go in ${IP}?`,
+    options: ['Down column 2: 3, 0, −1', 'Along row 2: 3, 0, −1', 'Down column 2: 3, −1', 'Along row 2: −1, 0, 3'],
+    correct: 0, explain: `Column <i>j</i> of ${IP} holds the coefficients of ${bv('f')}<sub><i>j</i></sub>, one for each ${bv('e')}, with 0 for the missing ${ev(1)}.`
+  });
+  concept({
+    id: 'c51-nonsingular', sec: '5.1', name: 'Never singular',
+    prompt: `Why is det ${IP} never 0 for a change of basis?`,
+    options: [`Its columns hold the new basis vectors, which are independent`, `${IP} is always triangular`, `The new vectors are the old ones in another order`, `${IP} always has 1s down its diagonal`],
+    correct: 0, explain: `A determinant is 0 exactly when its columns are dependent. The columns of ${IP} are the components of a basis, so they are independent.`
+  });
+  concept({
+    id: 'c51-same', sec: '5.1', name: 'No change at all',
+    prompt: `The new basis is the old one: ${bv('f')}<sub><i>k</i></sub> = ${bv('e')}<sub><i>k</i></sub> for every <i>k</i>. What is ${IP}?`,
+    options: [`${IE}, the identity`, 'The zero matrix', 'A matrix of 1s', 'It depends on the space'],
+    correct: 0, explain: `Column <i>k</i> holds the coefficients of ${bv('e')}<sub><i>k</i></sub>: a 1 in place <i>k</i> and 0 elsewhere. Those columns make ${IE}.`
+  });
+  proofOrder({
+    id: 'p51-basis', sec: '5.1', name: 'Any nonsingular matrix',
+    prompt: `Put the lines in order to prove that the columns of any ${IP} with det ${IP} ≠ 0 are a new basis of <i>K<sub>n</sub></i>.`,
+    steps: [
+      [`det ${IP} ≠ 0`, 'given'],
+      [`The columns of ${IP} are independent`, 'a determinant is 0 exactly when its columns are dependent'],
+      [`${bv('f')}<sub><i>j</i></sub> = <i>p</i><sub>1<i>j</i></sub>${ev(0)} + ⋯ + <i>p<sub>nj</sub></i>${bv('e')}<sub><i>n</i></sub> has column <i>j</i> as its components`, 'how the change matrix is made'],
+      [`${fv(0)}, …, ${bv('f')}<sub><i>n</i></sub> are independent`, `a combination of them is ${ZV} only when the same combination of the columns is`],
+      [`${fv(0)}, …, ${bv('f')}<sub><i>n</i></sub> are a basis of <i>K<sub>n</sub></i>`, '<i>n</i> independent vectors in a space of dimension <i>n</i>']
+    ],
+    alts: [[0, 1, 2, 3, 4], [2, 0, 1, 3, 4], [0, 2, 1, 3, 4]],
+    hint: 'Start from the determinant, then pass from the columns to the vectors they describe.',
+    explain: `The columns of ${IP} and the vectors ${bv('f')}<sub><i>j</i></sub> they describe are independent together, so a nonsingular ${IP} always gives a new basis.`
+  });
+  kind({
+    id: 'b51-first', sec: '5.1', type: 'boss', name: 'A basis made for one vector', levels: 1,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        const x = [t.nz(-4, 4), t.int(-4, 4), t.int(-4, 4)], c2 = t.int(-3, 3), c3 = t.int(-3, 3), f1 = [x[0], x[1] - c2, x[2] - c3];
+        if (f1.some(v => Math.abs(v) > 9) || (c2 === 0 && c3 === 0 && t.r() < 0.7)) continue;
+        const want = vecH([1, c2, c3]);
+        return keypad({
+          data: { x, c2, c3 }, prompt: `${bv('x')} = ${lcH(x, eNames(3))}. Find ${fv(0)} so that in the new basis ${fv(0)}, ${ev(1)}, ${ev(2)} the vector ${bv('x')} has components ${want}. Give ${fv(0)} as column 1 of the change matrix ${IP}, then det ${IP}.`,
+          fields: ['p11', 'p21', 'p31', 'det'], answer: [...f1, x[0]], answerHTML: `${fv(0)} = ${lcH(f1, eNames(3))}, det ${IP} = ${neg(x[0])}`,
+          hint: `Components ${want} say ${bv('x')} = ${lcH([1, c2, c3], [fv(0), ev(1), ev(2)])}. Solve that for ${fv(0)}.`,
+          diagnose: ans => (ans.slice(0, 3).every((v, i) => v === f1[i]) ? `${fv(0)} is right. ${IP} has columns ${fv(0)}, ${ev(1)}, ${ev(2)}: expand along row 1, which holds only ${neg(x[0])}.` : `${bv('x')} = ${lcH([1, c2, c3], [fv(0), ev(1), ev(2)])}, so ${fv(0)} = ${bv('x')}${c2 ? (c2 < 0 ? ' + ' : ' − ') + (Math.abs(c2) === 1 ? '' : Math.abs(c2)) + ev(1) : ''}${c3 ? (c3 < 0 ? ' + ' : ' − ') + (Math.abs(c3) === 1 ? '' : Math.abs(c3)) + ev(2) : ''}.`),
+          walk: () => [
+            { html: `Components ${want} mean ${bv('x')} = ${lcH([1, c2, c3], [fv(0), ev(1), ev(2)])}. So ${fv(0)} = ${lcH(f1, eNames(3))}.` },
+            { html: `The change matrix has columns ${fv(0)}, ${ev(1)}, ${ev(2)}:${named([[IP, [[f1[0], 0, 0], [f1[1], 1, 0], [f1[2], 0, 1]]]])}Row 1 holds only ${neg(x[0])}, so det ${IP} = ${neg(x[0])} ≠ 0: a basis, because ${bv('x')} has a first component.` },
+            { html: `This is the book’s Problem 1: for components (1, 0, 0), take ${fv(0)} = ${bv('x')} itself.` }
+          ]
+        });
+      }
+    }
+  });
+
+  // =====================================================================
+  // §5.2 Consecutive transformations: e to f by P, f to g by Q, so e to g by T = PQ.
+  // =====================================================================
+  const nonsing = (t, n, lo, hi) => { let M; do M = randMat(t, n, n, lo, hi); while (det(M) === 0 || M.flat().filter(v => v).length < n * n - n); return M; };
+  const entryRC = (A, B, i, j) => `${A[i].map((v, k) => `${par(v)}·${par(B[k][j])}`).join(' + ')} = ${neg(mulMM(A, B)[i][j])}`;
+  kind({
+    id: 'two-changes', sec: '5.2', type: 'gen', name: 'Two changes in a row', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        if (level === 0) {
+          const P = nonsing(t, 2, -3, 3), Q = nonsing(t, 2, -3, 3), T = mulMM(P, Q);
+          if (big(T, 20) || sameM(T, mulMM(Q, P))) continue;
+          return keypad({
+            data: { P, Q }, prompt: `${IP} takes the basis ${bv('e')} to ${bv('f')}, and ${IQ} takes ${bv('f')} to ${bv('g')}. Find the matrix ${IT} = ‖<i>t<sub>ij</sub></i>‖ that takes ${bv('e')} straight to ${bv('g')}.${named([[IP, P], [IQ, Q]])}`,
+            fields: ['t11', 't12', 't21', 't22'], answer: T.flat(), answerHTML: named([[IT, T]]),
+            hint: `${IT} = ${IP}${IQ}: the first change stands on the left. Entry (<i>i</i>, <i>j</i>) is row <i>i</i> of ${IP} times column <i>j</i> of ${IQ}.`,
+            diagnose: ans => (ans.every((v, k) => v === mulMM(Q, P).flat()[k]) ? `That is ${IQ}${IP}. The first change, ${IP}, stands on the left: ${IT} = ${IP}${IQ}.` : `Entry (1, 1) is ${entryRC(P, Q, 0, 0)}, and entry (1, 2) is ${entryRC(P, Q, 0, 1)}.`),
+            walk: () => [
+              { html: `${IT} = ${IP}${IQ}. Entry (<i>i</i>, <i>j</i>) is row <i>i</i> of ${IP} times column <i>j</i> of ${IQ}:${cases([[0, 0], [0, 1], [1, 0], [1, 1]].map(([i, j]) => [`(${i + 1}, ${j + 1})`, entryRC(P, Q, i, j)]))}` },
+              { html: named([[IT, T]]) }
+            ]
+          });
+        }
+        if (level === 1) {
+          const P = nonsing(t, 3, -2, 2), Q = nonsing(t, 3, -2, 2), T = mulMM(P, Q), k = t.int(0, 2), col = columns(T)[k];
+          if (big(T, 15) || col.filter(v => v).length < 2 || columns(mulMM(Q, P))[k].every((v, i) => v === col[i])) continue;
+          return keypad({
+            data: { P, Q, k }, prompt: `${IP} takes the basis ${bv('e')} to ${bv('f')}, and ${IQ} takes ${bv('f')} to ${bv('g')}. Find column ${k + 1} of the matrix ${IT} from ${bv('e')} straight to ${bv('g')}.${named([[IP, P], [IQ, Q]])}`,
+            fields: [0, 1, 2].map(i => `t${i + 1}${k + 1}`), answer: col, answerHTML: `column ${k + 1} = ${vecH(col)}`,
+            hint: `${IT} = ${IP}${IQ}, so column ${k + 1} of ${IT} is ${IP} times column ${k + 1} of ${IQ}.`,
+            diagnose: ans => (ans.every((v, i) => v === columns(mulMM(Q, P))[k][i]) ? `That is column ${k + 1} of ${IQ}${IP}. The first change stands on the left: ${IT} = ${IP}${IQ}.` : `Entry 1 is row 1 of ${IP} times column ${k + 1} of ${IQ}: ${entryRC(P, Q, 0, k)}.`),
+            walk: () => [
+              { html: `Column ${k + 1} of ${IP}${IQ} is each row of ${IP} times column ${k + 1} of ${IQ}, ${vecH(columns(Q)[k])}:${cases([0, 1, 2].map(i => [`entry ${i + 1}`, entryRC(P, Q, i, k)]))}` },
+              { html: `So column ${k + 1} is ${vecH(col)}: it holds the coefficients of ${gv(k)} in ${eNames(3).join(', ')}.` }
+            ]
+          });
+        }
+        // level 2: backwards, Q = P⁻¹T
+        const P = unimod(t, 2, 3), Q = nonsing(t, 2, -3, 3), T = mulMM(P, Q), Pi = fixZ(invU(P));
+        if (big(T, 15) || sameM(mulMM(T, Pi), Q) || T.flat().filter(v => v).length < 3) continue;
+        return keypad({
+          data: { P, T }, prompt: `${IP} takes the basis ${bv('e')} to ${bv('f')}, and ${IT} takes ${bv('e')} straight to ${bv('g')}. Find the matrix ${IQ} = ‖<i>q<sub>ij</sub></i>‖ that takes ${bv('f')} to ${bv('g')}.${named([[IP, P], [IT, T]])}`,
+          fields: ['q11', 'q12', 'q21', 'q22'], answer: Q.flat(), answerHTML: named([[IQ, Q]]),
+          hint: `${IT} = ${IP}${IQ}. Multiply on the left by ${IPI}: ${IQ} = ${IPI}${IT}.`,
+          diagnose: ans => (ans.every((v, k) => v === fixZ(mulMM(T, Pi)).flat()[k]) ? `That is ${IT}${IPI}. ${IP} stands on the left of ${IQ}, so undo it on the left: ${IQ} = ${IPI}${IT}.` : `${IPI} = ${matx(Pi)}, and ${IQ} = ${IPI}${IT}.`),
+          walk: () => [
+            { html: `${IT} = ${IP}${IQ}, so ${IQ} = ${IPI}${IT}. det ${IP} = ${neg(det(P))}: swap the diagonal, change the other signs${det(P) < 0 ? ', and divide by −1' : ''}.${named([[IPI, Pi]])}` },
+            { html: `${IPI}${IT} = ${matx(Q)}. Check: ${IP}${IQ} = ${matx(mulMM(P, Q))} = ${IT}.` }
+          ]
+        });
+      }
+    }
+  });
+
+  kind({
+    id: 'change-back', sec: '5.2', type: 'gen', name: 'Back to the old basis', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        if (level === 0) {
+          const P = unimod(t, 2, 3), Q = fixZ(invU(P));
+          if (P.flat().filter(v => v).length < 3) continue;
+          return keypad({
+            data: { P }, prompt: `Here is a new basis of <i>K</i><sub>2</sub>. Write the old basis through it: ${ev(0)} = <i>q</i><sub>11</sub>${fv(0)} + <i>q</i><sub>21</sub>${fv(1)} and ${ev(1)} = <i>q</i><sub>12</sub>${fv(0)} + <i>q</i><sub>22</sub>${fv(1)}.${fThrough(P)}`,
+            fields: ['q11', 'q12', 'q21', 'q22'], answer: Q.flat(), answerHTML: `${ev(0)} = ${lcH(columns(Q)[0], [fv(0), fv(1)])}, ${ev(1)} = ${lcH(columns(Q)[1], [fv(0), fv(1)])}`,
+            hint: `The matrix that takes ${bv('f')} back to ${bv('e')} is ${IPI}. Find ${IP}, then its inverse.`,
+            diagnose: ans => (ans.every((v, k) => v === P.flat()[k]) ? `That is ${IP}, which goes from ${bv('e')} to ${bv('f')}. The way back is ${IPI}.` : ans.every((v, k) => v === tr(Q).flat()[k]) ? `Those are the rows of ${IPI}. ${ev(0)}’s coefficients go down column 1.` : `${IPI} = ${matx(Q)}: its columns give ${ev(0)} and ${ev(1)}.`),
+            walk: () => [
+              { html: `The columns of ${IP} are ${fv(0)} and ${fv(1)}. det ${IP} = ${neg(det(P))}, so swap the diagonal, change the other signs${det(P) < 0 ? ', and divide by −1' : ''}:${named([[IP, P], [IPI, Q]])}` },
+              { html: `Column 1 of ${IPI} gives ${ev(0)} = ${lcH(columns(Q)[0], [fv(0), fv(1)])}. Check: ${lcH(columns(Q)[0], [vecH(columns(P)[0]), vecH(columns(P)[1])])} = (1, 0).` }
+            ]
+          });
+        }
+        if (level === 1) { // a triangular P: e₁ = f₁, and each later e comes from the ones before it
+          const P = [[1, t.int(-2, 2), t.int(-2, 2)], [0, 1, t.int(-2, 2)], [0, 0, 1]], j = t.int(1, 2), Q = fixZ(invU(P)), col = columns(Q)[j];
+          if (P.flat().filter(v => v).length < 5 || col.filter(v => v).length < 2) continue;
+          return keypad({
+            data: { P, j }, prompt: `Here is a new basis of <i>K</i><sub>3</sub>. Write ${ev(j)} through it: ${ev(j)} = <i>q</i><sub>1${j + 1}</sub>${fv(0)} + <i>q</i><sub>2${j + 1}</sub>${fv(1)} + <i>q</i><sub>3${j + 1}</sub>${fv(2)}.${fThrough(P)}`,
+            fields: [0, 1, 2].map(i => `q${i + 1}${j + 1}`), answer: col, answerHTML: `${ev(j)} = ${lcH(col, fNames(3))}`,
+            hint: `${fv(0)} = ${ev(0)}. Write ${ev(1)} from ${fv(1)} and ${fv(0)}, then ${ev(2)} from ${fv(2)} and what you have.`,
+            diagnose: ans => `${lcH(ans, fNames(3))} = ${lcH(mulMV(P, ans), eNames(3))}, not ${ev(j)}.`,
+            walk: () => {
+              const q1 = columns(Q)[1];
+              const out = [{ html: `${fv(0)} = ${ev(0)}, so ${ev(0)} = ${fv(0)}. From ${fv(1)} = ${lcH(columns(P)[1], eNames(3))}: ${ev(1)} = ${lcH(q1, fNames(3))}.` }];
+              if (j === 2) out.push({ html: `From ${fv(2)} = ${lcH(columns(P)[2], eNames(3))}: ${ev(2)} = ${fv(2)}${P[0][2] ? ` ${P[0][2] < 0 ? '+' : '−'} ${Math.abs(P[0][2]) === 1 ? '' : Math.abs(P[0][2])}${ev(0)}` : ''}${P[1][2] ? ` ${P[1][2] < 0 ? '+' : '−'} ${Math.abs(P[1][2]) === 1 ? '' : Math.abs(P[1][2])}${ev(1)}` : ''}. Put in ${ev(0)} and ${ev(1)}: ${ev(2)} = ${lcH(col, fNames(3))}.` });
+              out.push({ html: `These are column ${j + 1} of ${IPI}:${named([[IPI, Q]])}` });
+              return out;
+            }
+          });
+        }
+        // level 2: x^m through 1, x − a, (x − a)², (x − a)³: write x = a + (x − a)
+        const a = t.nz(-3, 3), m = t.pick([2, 3]), h = [0, 1, 2, 3].map(k => choose(m, k) * a ** (m - k)), basis = [0, 1, 2, 3].map(k => PWR(xMinus(a), k));
+        if (h.some(v => Math.abs(v) > 30)) continue;
+        return keypad({
+          data: { a, m }, prompt: `In the polynomials of degree at most 3, the new basis is 1, ${basis.slice(1).join(', ')}. Write <i>x</i><sup>${m}</sup> through it:<div class="big"><i>x</i><sup>${m}</sup> = ${eta(0)} + ${eta(1)}${basis[1]} + ${eta(2)}${basis[2]} + ${eta(3)}${basis[3]}</div>`,
+          fields: ['h1', 'h2', 'h3', 'h4'], answer: h, answerHTML: `<i>x</i><sup>${m}</sup> = ${lcH(h, basis)}`,
+          hint: `Write <i>x</i> = ${neg(a)} + ${xMinus(a)} and multiply out (${neg(a)} + ${xMinus(a)})<sup>${m}</sup>.`,
+          diagnose: ans => (ans[0] === (-a) ** m ? `The plain number is the value at <i>x</i> = ${neg(a)}: ${par(a)}<sup>${m}</sup> = ${neg(h[0])}.` : `(${neg(a)} + ${xMinus(a)})<sup>${m}</sup> = ${lcH(h, basis)}.`),
+          walk: () => [
+            { html: `<i>x</i> = ${neg(a)} + ${xMinus(a)}, so <i>x</i><sup>${m}</sup> = (${neg(a)} + ${xMinus(a)})<sup>${m}</sup>.` },
+            { html: `Multiply out, as (<i>u</i> + <i>v</i>)<sup>${m}</sup> = ${m === 2 ? '<i>u</i><sup>2</sup> + 2<i>uv</i> + <i>v</i><sup>2</sup>' : '<i>u</i><sup>3</sup> + 3<i>u</i><sup>2</sup><i>v</i> + 3<i>uv</i><sup>2</sup> + <i>v</i><sup>3</sup>'}: <i>x</i><sup>${m}</sup> = ${lcH(h, basis)}.` },
+            { html: `Check at <i>x</i> = ${neg(a)}: every term but the first is 0, and ${par(a)}<sup>${m}</sup> = ${neg(h[0])}.` }
+          ]
+        });
+      }
+    }
+  });
+
+  concept({
+    id: 'c52-order', sec: '5.2', name: 'Which comes first',
+    prompt: `${IP} takes the basis ${bv('e')} to ${bv('f')}, and ${IQ} takes ${bv('f')} to ${bv('g')}. Which matrix takes ${bv('e')} to ${bv('g')}?`,
+    options: [`${IP}${IQ}`, `${IQ}${IP}`, `${IP} + ${IQ}`, `${IQI}${IP}`],
+    correct: 0, explain: `Column <i>k</i> of ${IQ} writes ${bv('g')}<sub><i>k</i></sub> through the ${bv('f')}’s, and ${IP} turns each ${bv('f')} into ${bv('e')}’s: ${IP} times that column. All columns at once: ${IP}${IQ}.`
+  });
+  concept({
+    id: 'c52-back', sec: '5.2', name: 'The way back',
+    prompt: `${IP} takes the basis ${bv('e')} to ${bv('f')}. Which matrix takes ${bv('f')} back to ${bv('e')}?`,
+    options: [IPI, IP, `${IP}ᵀ`, `−${IP}`],
+    correct: 0, explain: `Going there and back changes nothing: ${IP}${IQ} = ${IE}, so ${IQ} = ${IPI}.`
+  });
+  concept({
+    id: 'c52-det', sec: '5.2', name: 'The determinant of a chain',
+    prompt: `det ${IP} = 2 and det ${IQ} = −3. What is the determinant of the matrix that takes ${bv('e')} to ${bv('g')}?`,
+    options: ['−6', '−1', '6', '5'],
+    correct: 0, explain: `The matrix is ${IP}${IQ}, and det ${IP}${IQ} = det ${IP} · det ${IQ} = 2 · (−3) = −6.`
+  });
+  const P52 = [
+    [`${bv('f')}<sub><i>j</i></sub> = <i>p</i><sub>1<i>j</i></sub>${ev(0)} + ⋯ + <i>p<sub>nj</sub></i>${bv('e')}<sub><i>n</i></sub>`, `column <i>j</i> of ${IP}`],
+    [`${bv('g')}<sub><i>k</i></sub> = <i>q</i><sub>1<i>k</i></sub>${fv(0)} + ⋯ + <i>q<sub>nk</sub></i>${bv('f')}<sub><i>n</i></sub>`, `column <i>k</i> of ${IQ}`],
+    [`${bv('g')}<sub><i>k</i></sub> = Σ<sub><i>j</i></sub> <i>q<sub>jk</sub></i>(<i>p</i><sub>1<i>j</i></sub>${ev(0)} + ⋯ + <i>p<sub>nj</sub></i>${bv('e')}<sub><i>n</i></sub>)`, 'put line 1 into line 2'],
+    [`The coefficient of ${bv('e')}<sub><i>i</i></sub> is <i>p</i><sub><i>i</i>1</sub><i>q</i><sub>1<i>k</i></sub> + ⋯ + <i>p<sub>in</sub>q<sub>nk</sub></i>`, `collect each ${bv('e')}<sub><i>i</i></sub>`],
+    [`So the change from ${bv('e')} to ${bv('g')} is ${IT} = ${IP}${IQ}`, `line 4 is row <i>i</i> of ${IP} times column <i>k</i> of ${IQ}`]
+  ];
+  proofLine({
+    id: 'p52-product', sec: '5.2', name: 'Two changes make a product',
+    prompt: `This proof that two changes of basis, by ${IP} and then ${IQ}, make one change by ${IP}${IQ} has one wrong line. Tap it.`,
+    lines: P52.map((s, i) => (i === 3 ? [`The coefficient of ${bv('e')}<sub><i>i</i></sub> is <i>q</i><sub><i>i</i>1</sub><i>p</i><sub>1<i>k</i></sub> + ⋯ + <i>q<sub>in</sub>p<sub>nk</sub></i>`, `collect each ${bv('e')}<sub><i>i</i></sub>`] : s)),
+    wrong: 3, hint: `In line 3, which letter carries the index of ${bv('e')}?`,
+    explain: `${bv('e')}<sub><i>i</i></sub> comes with <i>p<sub>ij</sub></i>, from line 1, and each ${bv('f')}<sub><i>j</i></sub> with <i>q<sub>jk</sub></i>: the sum is <i>p</i><sub><i>i</i>1</sub><i>q</i><sub>1<i>k</i></sub> + ⋯, row <i>i</i> of ${IP} times column <i>k</i> of ${IQ}. The line swaps them, which would give ${IQ}${IP}.`
+  });
+  kind({
+    id: 'b52-cycle', sec: '5.2', type: 'boss', name: 'Round trip', levels: 1,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        const P = unimod(t, 2, 3), Q = unimod(t, 2, 3), T = mulMM(P, Q), R = fixZ(invU(T)), wrong = fixZ(mulMM(invU(P), invU(Q)));
+        if (big(T, 9) || big(R, 9) || sameM(R, wrong) || P.flat().filter(v => v).length < 3 || Q.flat().filter(v => v).length < 3) continue;
+        return keypad({
+          data: { P, Q }, prompt: `${IP} takes the basis ${bv('e')} to ${bv('f')}, ${IQ} takes ${bv('f')} to ${bv('g')}, and ${IR} takes ${bv('g')} back to ${bv('e')}. Find ${IR} = ‖<i>r<sub>ij</sub></i>‖.${named([[IP, P], [IQ, Q]])}`,
+          fields: ['r11', 'r12', 'r21', 'r22'], answer: R.flat(), answerHTML: named([[IR, R]]),
+          hint: `The three changes end where they began, so ${IP}${IQ}${IR} = ${IE}. Find ${IP}${IQ}, then its inverse.`,
+          diagnose: ans => (ans.every((v, k) => v === wrong.flat()[k]) ? `That is ${IPI}${IQI}. The inverse of ${IP}${IQ} turns the order round: ${IQI}${IPI}.` : ans.every((v, k) => v === T.flat()[k]) ? `That is ${IP}${IQ}, the change from ${bv('e')} to ${bv('g')}. ${IR} goes the other way: its inverse.` : `${IP}${IQ} = ${matx(T)}, and ${IR} is its inverse.`),
+          walk: () => [
+            { html: `From ${bv('e')} to ${bv('g')} is ${IP}${IQ}, and ${IR} goes back, so ${IP}${IQ}${IR} = ${IE}: ${IR} = (${IP}${IQ})<sup>−1</sup>.${named([[`${IP}${IQ}`, T]])}` },
+            { html: `det ${IP}${IQ} = ${neg(det(T))}: swap the diagonal, change the other signs${det(T) < 0 ? ', and divide by −1' : ''}.${named([[IR, R]])}` },
+            { html: `Check: ${IP}${IQ}${IR} = ${matx(fixZ(mulMM(T, R)))} = ${IE}.` }
+          ]
+        });
+      }
+    }
+  });
+
+  // =====================================================================
+  // §5.3 Transformation of the components of a vector: η = P⁻¹ξ (the book's formula (12)).
+  // =====================================================================
+  kind({
+    id: 'new-components', sec: '5.3', type: 'gen', name: 'New components from old', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        if (level < 2) {
+          const n = level + 2, P = unimod(t, n, 3), Pi = fixZ(invU(P)), xs = [...Array(n)].map(() => t.int(-4, 4)), h = mulMV(Pi, xs), k = t.int(0, n - 1);
+          if (xs.filter(v => v).length < 2 || h.some(v => Math.abs(v) > 12) || h.every((v, i) => v === xs[i]) || (level === 1 && (h[k] === mulMV(P, xs)[k] || !h[k]))) continue;
+          const rowK = `${Pi[k].map((v, i) => `${par(v)}·${par(xs[i])}`).join(' + ')} = ${neg(h[k])}`;
+          if (level === 0) return keypad({
+            data: { P, xs }, prompt: `${bv('x')} has components ξ = ${vecH(xs)} in the basis ${eNames(2).join(', ')}. Find its components η in the new basis:${fThrough(P)}`,
+            fields: ['h1', 'h2'], answer: h, answerHTML: `η = ${vecH(h)}: ${bv('x')} = ${lcH(h, fNames(2))}`,
+            hint: `η = ${IPI}ξ, where the columns of ${IP} are ${fv(0)} and ${fv(1)}.`,
+            diagnose: ans => (ans.every((v, i) => v === mulMV(P, xs)[i]) ? `That is ${IP}ξ. Components change the other way from the basis: η = ${IPI}ξ.` : `${lcH(ans, fNames(2))} = ${vecH(mulMV(P, ans))}, not ${vecH(xs)}.`),
+            walk: () => [
+              { html: `η = ${IPI}ξ. The columns of ${IP} are ${fv(0)} and ${fv(1)}, and det ${IP} = ${neg(det(P))}:${named([[IP, P], [IPI, Pi]])}` },
+              { html: `${IPI}ξ = ${vecH(h)}. Check: ${lcH(h, fNames(2))} = ${lcH(h, columns(P).map(vecH))} = ${vecH(xs)}.` }
+            ]
+          });
+          return keypad({
+            data: { P, xs, k }, prompt: `${bv('x')} has components ξ = ${vecH(xs)} in the basis ${eNames(3).join(', ')}. Find its component ${eta(k)} in the new basis below. Its inverse is given.${fThrough(P)}${named([[IPI, Pi]])}`,
+            fields: [`h${k + 1}`], answer: [h[k]],
+            hint: `η = ${IPI}ξ, so ${eta(k)} is row ${k + 1} of ${IPI} times ξ.`,
+            diagnose: ans => (ans[0] === mulMV(P, xs)[k] ? `That is row ${k + 1} of ${IP} times ξ. Components change by ${IPI}.` : `Row ${k + 1} of ${IPI} times ξ: ${rowK}.`),
+            walk: () => [
+              { html: `η = ${IPI}ξ, so ${eta(k)} is row ${k + 1} of ${IPI} times ξ: ${rowK}.` },
+              { html: `All of η is ${vecH(h)}. Check: ${lcH(h, fNames(3))} = ${vecH(mulMV(P, h))} = ξ.` }
+            ]
+          });
+        }
+        // level 2: a polynomial's coefficients in powers of (x − a): the new basis 1, x − a, (x − a)², (x − a)³
+        const a = t.pick([1, -1, 2, -2]), c = [t.int(-4, 4), t.int(-4, 4), t.int(-3, 3), t.nz(-2, 2)];
+        const h = [0, 1, 2, 3].map(k => c.reduce((s, v, m) => s + (m >= k ? v * choose(m, k) * a ** (m - k) : 0), 0)), basis = [0, 1, 2, 3].map(k => PWR(xMinus(a), k));
+        if (h.some(v => Math.abs(v) > 40) || h.filter(v => v).length < 3 || c.filter(v => v).length < 3) continue;
+        return keypad({
+          data: { a, c }, prompt: `In the polynomials of degree at most 3, <i>p</i> = ${polyH(c)} has components ${vecH(c)} in the basis 1, <i>x</i>, <i>x</i><sup>2</sup>, <i>x</i><sup>3</sup>. Find its components in the new basis 1, ${basis.slice(1).join(', ')}:<div class="big"><i>p</i> = ${eta(0)} + ${eta(1)}${basis[1]} + ${eta(2)}${basis[2]} + ${eta(3)}${basis[3]}</div>`,
+          fields: ['h1', 'h2', 'h3', 'h4'], answer: h, answerHTML: `<i>p</i> = ${lcH(h, basis)}`,
+          hint: `Only ${basis[3]} holds <i>x</i><sup>3</sup>, so ${eta(3)} = ${neg(c[3])}. At <i>x</i> = ${neg(a)} every term but ${eta(0)} is 0, so ${eta(0)} = <i>p</i>(${neg(a)}).`,
+          diagnose: ans => { const back = [0, 1, 2, 3].map(m => ans.reduce((s, v, k) => s + (k >= m ? v * choose(k, m) * (-a) ** (k - m) : 0), 0)); return `With these, the sum multiplies out to ${polyH(back)}, not ${polyH(c)}.`; },
+          walk: () => [
+            { html: `Put <i>x</i> = ${neg(a)} + ${xMinus(a)} into <i>p</i> and multiply out in powers of ${xMinus(a)}.` },
+            { html: `${eta(3)} = ${neg(c[3])}, from <i>x</i><sup>3</sup>, and ${eta(0)} = <i>p</i>(${neg(a)}) = ${neg(h[0])}.` },
+            { html: `${eta(1)} and ${eta(2)} collect the rest: ${eta(1)} = ${neg(h[1])}, ${eta(2)} = ${neg(h[2])}. So <i>p</i> = ${lcH(h, basis)}.` }
+          ]
+        });
+      }
+    }
+  });
+
+  kind({
+    id: 'old-components', sec: '5.3', type: 'gen', name: 'Old components from new', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        if (level < 2) {
+          const n = level + 2, P = nonsing(t, n, -3, 3), h = [...Array(n)].map(() => t.int(-3, 3)), xs = mulMV(P, h);
+          if (h.filter(v => v).length < 2 || xs.some(v => Math.abs(v) > 20) || xs.every((v, i) => v === mulMV(tr(P), h)[i])) continue;
+          const F = fNames(n);
+          return keypad({
+            data: { P, h }, prompt: `${bv('x')} has components η = ${vecH(h)} in the new basis below. Find its components ξ in the old basis ${eNames(n).join(', ')}.${fThrough(P)}`,
+            fields: [...Array(n)].map((_, i) => `c${i + 1}`), answer: xs, answerHTML: `ξ = ${vecH(xs)}`,
+            hint: `${bv('x')} = ${lcH(h, F)}. Put in each ${bv('f')} and collect: ξ = ${IP}η.`,
+            diagnose: ans => (ans.every((v, i) => v === mulMV(tr(P), h)[i]) ? `That multiplies η by the rows of ${IP}’s transpose. The ${bv('f')}’s are the columns: ξ = ${IP}η.` : vecWrong(ans, xs, i => entryRC(P, h.map(v => [v]), i, 0))),
+            walk: () => [
+              { html: `${bv('x')} = ${lcH(h, F)}. With the ${bv('f')}’s as the columns of ${IP}, that is ξ = ${IP}η.${named([[IP, P]])}` },
+              { html: `Entry by entry:${cases(xs.map((_, i) => [`ξ<sub>${i + 1}</sub>`, entryRC(P, h.map(v => [v]), i, 0)]))}` }
+            ]
+          });
+        }
+        // level 2: two changes, e to f by P and f to g by Q; the components τ in g give ξ = PQτ
+        const P = nonsing(t, 2, -2, 2), Q = nonsing(t, 2, -2, 2), ta = [t.int(-3, 3), t.int(-3, 3)], h = mulMV(Q, ta), xs = mulMV(P, h);
+        if (ta.every(v => !v) || xs.some(v => Math.abs(v) > 20) || xs.every((v, i) => v === mulMV(mulMM(Q, P), ta)[i])) continue;
+        return keypad({
+          data: { P, Q, ta }, prompt: `${IP} takes the basis ${bv('e')} to ${bv('f')}, and ${IQ} takes ${bv('f')} to ${bv('g')}. In the basis ${bv('g')}, ${bv('x')} has components τ = ${vecH(ta)}. Find its components ξ in ${bv('e')}.${named([[IP, P], [IQ, Q]])}`,
+          fields: ['c1', 'c2'], answer: xs, answerHTML: `ξ = ${vecH(xs)}`,
+          hint: `Go one basis at a time: the components in ${bv('f')} are η = ${IQ}τ, and then ξ = ${IP}η.`,
+          diagnose: ans => (ans.every((v, i) => v === mulMV(mulMM(Q, P), ta)[i]) ? `That is ${IQ}${IP}τ. First ${IQ} gives the components in ${bv('f')}, then ${IP} those in ${bv('e')}: ξ = ${IP}${IQ}τ.` : `First η = ${IQ}τ = ${vecH(h)}, the components in ${bv('f')}.`),
+          walk: () => [
+            { html: `The components in ${bv('f')}: η = ${IQ}τ = ${vecH(h)}.` },
+            { html: `The components in ${bv('e')}: ξ = ${IP}η = ${vecH(xs)}. In one step, ξ = ${IP}${IQ}τ.` }
+          ]
+        });
+      }
+    }
+  });
+
+  concept({
+    id: 'c53-opposite', sec: '5.3', name: 'The other way round',
+    prompt: `${IP} takes the old basis to the new one. Which matrix takes old components ξ to new components η?`,
+    options: [`${IPI}: η = ${IPI}ξ`, `${IP}: η = ${IP}ξ`, `${IE}: they don’t change`, `${IP}ᵀ: η = ${IP}ᵀξ`],
+    correct: 0, explain: `${bv('x')} = ${IP}η in old components, since the columns of ${IP} are the new vectors. So ξ = ${IP}η and η = ${IPI}ξ. Make the basis vectors bigger and the components get smaller.`
+  });
+  concept({
+    id: 'c53-same', sec: '5.3', name: 'The vector stays',
+    prompt: `After a change of basis, what has changed about a vector ${bv('x')}?`,
+    options: ['Only its components', `${bv('x')} itself, by ${IP}`, `${bv('x')} itself, by ${IPI}`, 'Nothing at all'],
+    correct: 0, explain: `${bv('x')} = ξ<sub>1</sub>${ev(0)} + ⋯ = η<sub>1</sub>${fv(0)} + ⋯ is one vector, written two ways. Only the numbers that describe it change.`
+  });
+  concept({
+    id: 'c53-double', sec: '5.3', name: 'Doubling the basis',
+    prompt: `Every basis vector is doubled: ${bv('f')}<sub><i>k</i></sub> = 2${bv('e')}<sub><i>k</i></sub>. What happens to each component of a vector?`,
+    options: ['It halves', 'It doubles', 'It stays the same', 'It is squared'],
+    correct: 0, explain: `${IP} = 2${IE}, so η = ${IPI}ξ = ½ξ. For example, 4${ev(0)} = 2${fv(0)}.`
+  });
+  proofOrder({
+    id: 'p53-components', sec: '5.3', name: 'New components',
+    prompt: `${IQ} = ${IPI} takes the new basis ${bv('f')} back to ${bv('e')}. Put the lines in order to prove that a vector’s new components are η = ${IPI}ξ.`,
+    steps: [
+      [`${bv('e')}<sub><i>j</i></sub> = <i>q</i><sub>1<i>j</i></sub>${fv(0)} + ⋯ + <i>q<sub>nj</sub></i>${bv('f')}<sub><i>n</i></sub>`, `column <i>j</i> of ${IQ} = ${IPI}`],
+      [`${bv('x')} = ξ<sub>1</sub>${ev(0)} + ⋯ + ξ<sub><i>n</i></sub>${bv('e')}<sub><i>n</i></sub>`, 'ξ are the old components'],
+      [`${bv('x')} = Σ<sub><i>j</i></sub> ξ<sub><i>j</i></sub>(<i>q</i><sub>1<i>j</i></sub>${fv(0)} + ⋯ + <i>q<sub>nj</sub></i>${bv('f')}<sub><i>n</i></sub>)`, 'put line 1 into line 2'],
+      [`The coefficient of ${bv('f')}<sub><i>k</i></sub> is <i>q</i><sub><i>k</i>1</sub>ξ<sub>1</sub> + ⋯ + <i>q<sub>kn</sub></i>ξ<sub><i>n</i></sub>`, `collect each ${bv('f')}<sub><i>k</i></sub>`],
+      [`η<sub><i>k</i></sub> = <i>q</i><sub><i>k</i>1</sub>ξ<sub>1</sub> + ⋯ + <i>q<sub>kn</sub></i>ξ<sub><i>n</i></sub>, so η = ${IPI}ξ`, `components in ${bv('f')} are unique`]
+    ],
+    alts: [[0, 1, 2, 3, 4], [1, 0, 2, 3, 4]],
+    hint: `Write each old basis vector through the new ones, then put that into ${bv('x')}.`,
+    explain: `Writing the old basis through the new one and collecting gives the new components: row <i>k</i> of ${IPI} times ξ.`
+  });
+  kind({
+    id: 'b53-three', sec: '5.3', type: 'boss', name: 'Three bases', levels: 1,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        const A = nonsing(t, 2, -3, 3), B = nonsing(t, 2, -3, 3), C = mulMM(B, A), xs = [t.int(-3, 3), t.int(-3, 3)], ta = mulMV(C, xs);
+        if (big(C, 20) || sameM(C, mulMM(A, B)) || xs.every(v => !v) || ta.some(v => Math.abs(v) > 40)) continue;
+        const eqs = (M, out, inn) => `<div class="sys">${M.map((r, i) => `<div>${out(i)} = ${lcH(r, [inn(0), inn(1)])}</div>`).join('')}</div>`;
+        const xi_ = j => `ξ<sub>${j + 1}</sub>`;
+        return keypad({
+          data: { A, B, xs }, prompt: `A vector in the plane has components ξ in one basis, η in a second and τ in a third, with${eqs(A, eta, xi_)}${eqs(B, tau, eta)}Find the matrix ‖<i>c<sub>ij</sub></i>‖ with τ = ‖<i>c<sub>ij</sub></i>‖ξ, then τ for ξ = ${vecH(xs)}.`,
+          fields: ['c11', 'c12', 'c21', 'c22', 't1', 't2'], answer: [...C.flat(), ...ta], answerHTML: `${named([['‖<i>c<sub>ij</sub></i>‖', C]])}τ = ${vecH(ta)}`,
+          hint: `η = ${IA}ξ and τ = ${IB}η, with ${IA} and ${IB} the matrices of the two systems. So τ = ${IB}${IA}ξ.`,
+          diagnose: ans => (ans.slice(0, 4).every((v, k) => v === mulMM(A, B).flat()[k]) ? `That is ${IA}${IB}. ${IA} acts first, so it stands on the right: τ = ${IB}${IA}ξ.` : `${IB}${IA} = ${matx(C)}.`),
+          walk: () => [
+            { html: `The two systems say η = ${IA}ξ and τ = ${IB}η:${named([[IA, A], [IB, B]])}` },
+            { html: `So τ = ${IB}(${IA}ξ) = (${IB}${IA})ξ, and ${IB}${IA} = ${matx(C)}. ${IA} acts first, so it stands on the right.` },
+            { html: `For ξ = ${vecH(xs)}: τ = ${vecH(ta)}. This is the book’s Problem 4.` }
+          ]
+        });
+      }
+    }
+  });
+
   const LESSONS = [
     { sec: '1.1', title: 'Number fields', pages: '1–3', cards: [
       { title: 'What a field is', html: `A <b>number field</b> is a set <i>K</i> where +, −, × and ÷ always give an answer back in <i>K</i>. You never divide by 0.${rule('Nine rules, the <b>axioms</b>, make this exact. The next card lists them.')}` },
@@ -7048,7 +7558,28 @@
       { title: 'Finding eigenvalues', html: `${IA}${bv('x')} = ${LAM}${bv('x')} says (${IA} − ${LAM}${IE})${bv('x')} = ${ZV}, which has ${bv('x')} ≠ ${ZV} exactly when:${rule(`det(${IA} − ${LAM}${IE}) = 0, the <b>characteristic equation</b>.`)}${cases([['For ' + matx([[2, 1], [1, 2]]), `${LAM}² − 4${LAM} + 3 = (${LAM} − 1)(${LAM} − 3)`], ['Eigenvalues', '1 and 3']])}` },
       { title: 'Finding eigenvectors', html: `For each eigenvalue, solve (${IA} − ${LAM}${IE})${bv('x')} = ${ZV}.${cases([[`${LAM} = 3`, `−${X(0)} + ${X(1)} = 0: ${bv('x')} = (1, 1)`], [`${LAM} = 1`, `${X(0)} + ${X(1)} = 0: ${bv('x')} = (1, −1)`]])}Any multiple but ${ZV} is an eigenvector too.` },
       { title: 'A basis of eigenvectors', html: `${rule('Eigenvectors with different eigenvalues are independent.')}With <i>n</i> different eigenvalues on <i>K<sub>n</sub></i>, the eigenvectors are a basis, and in it the matrix is diagonal:<div class="pair">${matx([[3, 0], [0, 1]])}</div>Powers are then easy: ${IA}<sup>5</sup> multiplies (1, 1) by 3<sup>5</sup>.` }
-    ] }
+    ] },
+    { sec: '5.1', title: 'Transformation to a new basis', pages: '118–120', cards: [
+      { title: 'The change matrix', html: `Write each new basis vector through the old ones. Their coefficients, stood up as columns, make the <b>change matrix</b> ${IP}.<div class="sys"><div>${fv(0)} = ${ev(0)} + ${ev(1)}</div><div>${fv(1)} = ${ev(1)}</div></div>${named([[IP, [[1, 0], [1, 1]]]])}` },
+      { title: 'Columns, not rows', html: `${rule(`${bv('f')}<sub><i>j</i></sub> goes down column <i>j</i>.`)}${cases([['Columns', `${matx([[1, 0], [1, 1]])} is ${IP}`], ['Rows', `${matx([[1, 1], [0, 1]])} is its transpose, not ${IP}`]])}` },
+      { title: 'Nonsingular', html: `${rule(`det ${IP} ≠ 0: ${IP} is <b>nonsingular</b>.`)}${cases([['Why', `the new vectors are independent, so the columns of ${IP} are`], ['Conversely', `the columns of any nonsingular ${IP} are a new basis`]])}` },
+      { title: 'Rescaling', html: `If each new vector is a multiple of an old one, ${IP} is diagonal.${cases([[`${fv(0)} = 2${ev(0)}, ${fv(1)} = −${ev(1)}`, matx([[2, 0], [0, -1]])], [`${bv('f')}<sub><i>k</i></sub> = ${bv('e')}<sub><i>k</i></sub>`, `${IE}: nothing changes`]])}` }
+    ] },
+    { sec: '5.2', title: 'Consecutive transformations', pages: '120–121', cards: [
+      { title: 'Two changes', html: `${IP} takes the basis ${bv('e')} to ${bv('f')}, then ${IQ} takes ${bv('f')} to ${bv('g')}. From ${bv('e')} straight to ${bv('g')}:${rule(`${IT} = ${IP}${IQ}`)}${named([[IP, [[1, 1], [0, 1]]], [IQ, [[1, 0], [1, 1]]], [IT, [[2, 1], [1, 1]]]])}` },
+      { title: 'Order matters', html: `The first change stands on the left.${cases([[`${IP}${IQ}`, matx([[2, 1], [1, 1]])], [`${IQ}${IP}`, `${matx([[1, 1], [1, 2]])}, a different basis`]])}` },
+      { title: 'There and back', html: `If ${bv('g')} is ${bv('e')} again, then ${IP}${IQ} = ${IE}, so:${rule(`${IQ} = ${IPI} writes the old basis through the new.`)}${cases([[`${fv(0)} = ${ev(0)}, ${fv(1)} = ${ev(0)} + ${ev(1)}`, `${IP} = ${matx([[1, 1], [0, 1]])}`], [`${ev(0)} = ${fv(0)}, ${ev(1)} = −${fv(0)} + ${fv(1)}`, `${IPI} = ${matx([[1, -1], [0, 1]])}`]])}` },
+      { title: 'Why it works', html: `Put ${bv('f')}<sub><i>j</i></sub> = <i>p</i><sub>1<i>j</i></sub>${ev(0)} + ⋯ into ${bv('g')}<sub><i>k</i></sub> = <i>q</i><sub>1<i>k</i></sub>${fv(0)} + ⋯ and collect each ${bv('e')}<sub><i>i</i></sub>:${show(`<i>p</i><sub><i>i</i>1</sub><i>q</i><sub>1<i>k</i></sub> + ⋯ + <i>p<sub>in</sub>q<sub>nk</sub></i>`)}${rule(`Row <i>i</i> of ${IP} times column <i>k</i> of ${IQ}: entry (<i>i</i>, <i>k</i>) of ${IP}${IQ}.`)}` }
+    ] },
+    { sec: '5.3', title: 'Transformation of the components of a vector', pages: '121–123', cards: [
+      { title: 'The vector stays', html: `A new basis changes only the numbers that describe a vector:${show(`${bv('x')} = ξ<sub>1</sub>${ev(0)} + ⋯ + ξ<sub><i>n</i></sub>${bv('e')}<sub><i>n</i></sub> = η<sub>1</sub>${fv(0)} + ⋯ + η<sub><i>n</i></sub>${bv('f')}<sub><i>n</i></sub>`)}${cases([['ξ', 'its components in the old basis'], ['η', 'its components in the new basis']])}` },
+      { title: 'New from old', html: `${rule(`η = ${IPI}ξ: the components change the other way from the basis.`)}Double every basis vector, and every component halves:${cases([[`${bv('f')}<sub><i>k</i></sub> = 2${bv('e')}<sub><i>k</i></sub>`, `${IP} = 2${IE}`], ['ξ = (4, 6)', 'η = (2, 3)']])}` },
+      { title: 'Why it works', html: `Put ${bv('e')}<sub><i>j</i></sub> = <i>q</i><sub>1<i>j</i></sub>${fv(0)} + ⋯, with ${IQ} = ${IPI}, into ${bv('x')} = ξ<sub>1</sub>${ev(0)} + ⋯ and collect each ${bv('f')}<sub><i>k</i></sub>:${show(`η<sub><i>k</i></sub> = <i>q</i><sub><i>k</i>1</sub>ξ<sub>1</sub> + ⋯ + <i>q<sub>kn</sub></i>ξ<sub><i>n</i></sub>`)}${rule('Components are unique, so these are the new ones.')}` },
+      { title: 'Two changes of components', html: `The bases chain one way, the components the other:${cases([['Bases', `${bv('e')} → ${bv('f')} → ${bv('g')} by ${IP}${IQ}`], ['Components', `ξ → η → τ by ${IQI}${IPI}`]])}${rule(`η = ${IPI}ξ first, then τ = ${IQI}η: the second change stands on the left.`)}` }
+    ] },
+    { sec: '5.4', title: 'Transformation of the coefficients of a linear form', pages: '123–124', later: true, cards: [] },
+    { sec: '5.5', title: 'Transformation of the matrix of a linear operator', pages: '124–126', later: true, cards: [] },
+    { sec: '5.6', title: 'Tensors', pages: '126–131', later: true, cards: [] }
 
   ];
 
@@ -7899,7 +8430,72 @@
         ['β = 0', `${MU} − ${LAM} ≠ 0 and ${IY} ≠ ${ZV}`],
         ['α = 0', `line 1 becomes α${IX} = ${ZV}, and ${IX} ≠ ${ZV}`]],
       slip: [2, [`β(${MU} − ${LAM})${IY} = ${ZV}`, 'line 2 minus line 1'], `Line 2 minus line 1 leaves α(${LAM} − 1)${IX} behind. It is ${LAM} times line 1 that removes ${IX}.`],
-      about: `Applying ${IA} and subtracting ${LAM} times the start removes ${IX}, which forces β = 0, and then α = 0.` }
+      about: `Applying ${IA} and subtracting ${LAM} times the start removes ${IX}, which forces β = 0, and then α = 0.` },
+    // ---------- §5.1 ----------
+    'c51-columns': { more: [
+      { prompt: `${fv(0)} = ${ev(0)} + 2${ev(1)} and ${fv(1)} = ${ev(1)}. Which is ${IP}?`, options: [matx([[1, 0], [2, 1]]), matx([[1, 2], [0, 1]]), matx([[2, 1], [1, 0]]), matx([[1, 0], [0, 2]])], correct: 0,
+        explain: `${fv(0)} gives column 1, (1, 2), and ${fv(1)} gives column 2, (0, 1).` },
+      { prompt: `The columns of ${IP} are (1, 1) and (0, 1). What is ${fv(1)}?`, options: [ev(1), `${ev(0)} + ${ev(1)}`, ev(0), `${ev(0)} − ${ev(1)}`], correct: 0,
+        explain: `Column 2 holds the coefficients of ${fv(1)}: 0·${ev(0)} + 1·${ev(1)} = ${ev(1)}.` }
+    ] },
+    'c51-nonsingular': { more: [
+      { prompt: `The columns of a 3 × 3 matrix are given, and its determinant is 0. Are the columns a new basis?`, options: ['No: they are dependent', 'Yes, in a different order', 'Yes, of a plane', 'Only if no column is zero'], correct: 0,
+        explain: 'A determinant of 0 means dependent columns, and dependent vectors are never a basis.' },
+      { prompt: 'Is every matrix with a determinant other than 0 the change matrix of some new basis?', options: ['Yes: its columns are independent, so they are a basis', 'Only if its determinant is 1', 'Only if it is triangular', 'Only if its entries are whole numbers'], correct: 0,
+        explain: '<i>n</i> independent columns in <i>K<sub>n</sub></i> are a basis, and that basis has this matrix as its change matrix.' }
+    ] },
+    'c51-same': { more: [
+      { prompt: `Each new basis vector of <i>K</i><sub>3</sub> is the old one doubled: ${bv('f')}<sub><i>k</i></sub> = 2${bv('e')}<sub><i>k</i></sub>. What is ${IP}?`, options: [`2${IE}: 2s down the diagonal, 0 elsewhere`, IE, 'All entries 2', 'A 2 in the corner, 1s elsewhere on the diagonal'], correct: 0,
+        explain: `Column <i>k</i> holds the coefficients of 2${bv('e')}<sub><i>k</i></sub>: 2 in place <i>k</i>, 0 elsewhere.` },
+      { prompt: `${fv(0)} = 3${ev(0)} and ${fv(1)} = −${ev(1)}. Which is ${IP}?`, options: [matx([[3, 0], [0, -1]]), matx([[3, -1], [0, 0]]), matx([[0, 3], [-1, 0]]), matx([[1, 0], [0, 1]])], correct: 0,
+        explain: 'Each new vector is a multiple of one old vector, so the multiples sit on the diagonal.' }
+    ] },
+    'p51-basis': { claim: `the columns of any ${IP} with det ${IP} ≠ 0 are a new basis`,
+      slip: [1, [`The columns of ${IP} are dependent`, `det ${IP} ≠ 0`], 'A determinant other than 0 means independent columns. Dependent columns make it 0.'] },
+    // ---------- §5.2 ----------
+    'c52-order': { more: [
+      { prompt: `Do ${IP}${IQ} and ${IQ}${IP} give the same basis ${bv('g')}?`, options: ['Not in general: matrices rarely commute', 'Always', `Only when det ${IP} = 1`, 'Never'], correct: 0,
+        explain: `${matx([[1, 1], [0, 1]])}${matx([[1, 0], [1, 1]])} = ${matx([[2, 1], [1, 1]])}, but the other order gives ${matx([[1, 1], [1, 2]])}.` },
+      { prompt: `Three changes in a row: by ${IP}, then ${IQ}, then ${IR}. Which matrix goes from the first basis to the last?`, options: [`${IP}${IQ}${IR}`, `${IR}${IQ}${IP}`, `${IQ}${IP}${IR}`, `${IP}${IR}${IQ}`], correct: 0,
+        explain: `Two changes give ${IP}${IQ}; the third goes on the right: (${IP}${IQ})${IR}.` }
+    ] },
+    'c52-back': { more: [
+      { prompt: `${fv(0)} = ${ev(0)} + ${ev(1)} and ${fv(1)} = ${ev(1)}. Write ${ev(0)} through the new basis.`, options: [`${fv(0)} − ${fv(1)}`, `${fv(0)} + ${fv(1)}`, fv(0), `${fv(1)} − ${fv(0)}`], correct: 0,
+        explain: `${fv(0)} − ${fv(1)} = (${ev(0)} + ${ev(1)}) − ${ev(1)} = ${ev(0)}.` },
+      { prompt: `${IP} takes ${bv('e')} to ${bv('f')}, ${IQ} takes ${bv('f')} to ${bv('g')}, and ${IP}${IQ} = ${IE}. What is ${bv('g')}?`, options: [`The old basis ${bv('e')} again`, `The basis ${bv('f')}`, `${bv('e')} doubled`, 'Not a basis'], correct: 0,
+        explain: `${IE} changes nothing, so going from ${bv('e')} to ${bv('g')} leaves every vector where it was.` }
+    ] },
+    'c52-det': { more: [
+      { prompt: `det ${IP} = 2. What is det ${IPI}?`, options: ['1/2', '2', '−2', '0'], correct: 0,
+        explain: `${IP}${IPI} = ${IE}, so det ${IP} · det ${IPI} = det ${IE} = 1.` },
+      { prompt: 'Two changes of basis in a row. Can the matrix of both together be singular?', options: ['No: its determinant is the product of two numbers other than 0', 'Yes, if the two undo each other', 'Yes, if they are in the wrong order', 'Only in <i>K</i><sub>2</sub>'], correct: 0,
+        explain: `det ${IP}${IQ} = det ${IP} · det ${IQ}, and neither factor is 0. The two together are one change of basis.` }
+    ] },
+    'p52-product': { claim: `two changes of basis, by ${IP} and then by ${IQ}, make one change by ${IT} = ${IP}${IQ}`, fix: P52[3],
+      also: [{ lines: P52.map((s, i) => (i === 4 ? [`So the change from ${bv('e')} to ${bv('g')} is ${IT} = ${IQ}${IP}`, `line 4 is row <i>i</i> of ${IP} times column <i>k</i> of ${IQ}`] : s)), wrong: 4,
+        explain: `Row <i>i</i> of ${IP} times column <i>k</i> of ${IQ} is entry (<i>i</i>, <i>k</i>) of ${IP}${IQ}, not ${IQ}${IP}.` }] },
+    // ---------- §5.3 ----------
+    'c53-opposite': { more: [
+      { prompt: `${bv('x')} = 6${ev(0)}. The new basis is ${fv(0)} = 3${ev(0)}, ${fv(1)} = ${ev(1)}. What is η<sub>1</sub>?`, options: ['2', '18', '6', '3'], correct: 0,
+        explain: `6${ev(0)} = 2·(3${ev(0)}) = 2${fv(0)}. The basis vector grew three times, so the component shrank three times.` },
+      { prompt: `The bases change by ${IP} and then ${IQ}. How do the components change, from the first basis to the last?`, options: [`By ${IQI}${IPI}`, `By ${IPI}${IQI}`, `By ${IP}${IQ}`, `By ${IQ}${IP}`], correct: 0,
+        explain: `The bases change by ${IP}${IQ}, so the components change by (${IP}${IQ})<sup>−1</sup> = ${IQI}${IPI}.` }
+    ] },
+    'c53-same': { more: [
+      { prompt: 'ξ and η are the components of a vector in two bases. When is ξ = η for every vector?', options: [`Only when the bases are the same: ${IP} = ${IE}`, 'Always', `When det ${IP} = 1`, `When ${IP} is diagonal`], correct: 0,
+        explain: `η = ${IPI}ξ for every ξ only when ${IPI} = ${IE}.` },
+      { prompt: `${bv('x')} = ξ<sub>1</sub>${ev(0)} + ξ<sub>2</sub>${ev(1)} = η<sub>1</sub>${fv(0)} + η<sub>2</sub>${fv(1)}. What is the same on both sides?`, options: [`The vector ${bv('x')}`, 'The numbers ξ<sub>1</sub> and η<sub>1</sub>', 'The basis vectors', 'Nothing'], correct: 0,
+        explain: 'Both sides are the one vector, written in two bases.' }
+    ] },
+    'c53-double': { more: [
+      { prompt: `${fv(0)} = −${ev(0)} and ${fv(1)} = ${ev(1)}. A vector has ξ = (3, 4). What is η?`, options: ['(−3, 4)', '(3, −4)', '(3, 4)', '(−3, −4)'], correct: 0,
+        explain: `3${ev(0)} + 4${ev(1)} = −3${fv(0)} + 4${fv(1)}.` },
+      { prompt: `${bv('f')}<sub><i>k</i></sub> = 3${bv('e')}<sub><i>k</i></sub>. Which rule takes ξ to η?`, options: ['η = ξ/3', 'η = 3ξ', 'η = ξ', 'η = 9ξ'], correct: 0,
+        explain: `${IP} = 3${IE}, so η = ${IPI}ξ = ξ/3.` }
+    ] },
+    'p53-components': { claim: `a vector’s new components are η = ${IPI}ξ`,
+      slip: [3, [`The coefficient of ${bv('f')}<sub><i>k</i></sub> is <i>q</i><sub>1<i>k</i></sub>ξ<sub>1</sub> + ⋯ + <i>q<sub>nk</sub></i>ξ<sub><i>n</i></sub>`, `collect each ${bv('f')}<sub><i>k</i></sub>`],
+        `${bv('f')}<sub><i>k</i></sub> appears in ${bv('e')}<sub><i>j</i></sub> with <i>q<sub>kj</sub></i>, so its coefficient runs along row <i>k</i>: <i>q</i><sub><i>k</i>1</sub>ξ<sub>1</sub> + ⋯, not down column <i>k</i>.`] }
   });
 
   /* Unit and Chapter reviews on the path. A chapter is cut into units; each ends with a Unit review, which opens
@@ -7924,6 +8520,7 @@
     { id: 'R4.1', ch: 4, type: 'unit', unit: 1, name: 'Forms and operators', after: '4.3', title: 'Unit review: §4.1–§4.3', covers: ['4.1', '4.2', '4.3'] },
     { id: 'R4.2', ch: 4, type: 'unit', unit: 2, name: 'Operators as matrices', after: '4.6', title: 'Unit review: §4.4–§4.6', covers: ['4.4', '4.5', '4.6'] },
     { id: 'R4.3', ch: 4, type: 'unit', unit: 3, name: 'Operators on one space', after: '4.9', title: 'Unit review: §4.7–§4.9', covers: ['4.7', '4.8', '4.9'] },
+    { id: 'R5.1', ch: 5, type: 'unit', unit: 1, name: 'Changing the basis', after: '5.3', title: 'Unit review: §5.1–§5.3', covers: ['5.1', '5.2', '5.3'] },
     { id: 'R4', ch: 1, type: 'chapter', after: '1.9', needs: 'R9', title: 'Chapter review', covers: ['1.1', '1.2', '1.3', '1.4', '1.5', '1.6', '1.7', '1.8', '1.9'] },
     { id: 'R2.C', ch: 2, type: 'chapter', after: '2.7', needs: 'R2.3', title: 'Chapter review', covers: ['2.1', '2.2', '2.3', '2.4', '2.5', '2.6', '2.7'] },
     { id: 'R3.C', ch: 3, type: 'chapter', after: '3.6', needs: 'R3.2', title: 'Chapter review', covers: ['3.1', '3.2', '3.3', '3.4', '3.5', '3.6'] },
@@ -7938,7 +8535,7 @@
     { ch: 2, title: 'Linear spaces', pages: '31–57' },
     { ch: 3, title: 'Systems of linear equations', pages: '58–74' },
     { ch: 4, title: 'Linear functions of a vector argument', pages: '75–117' },
-    { ch: 5, title: 'Coordinate transformations' },
+    { ch: 5, title: 'Coordinate transformations', pages: '118–132' },
     { ch: 6, title: 'The canonical form of the matrix of a linear operator' },
     { ch: 7, title: 'Bilinear and quadratic forms' },
     { ch: 8, title: 'Euclidean spaces' },

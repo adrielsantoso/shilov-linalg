@@ -308,15 +308,15 @@
     if (f === 'Mc') return '<span class="ov"><i>M</i></span>';
     const dj = /^([Dl])(\d)$/.exec(f);
     if (dj) return `${dj[1] === 'D' ? '<i>D</i>' : 'λ'}<sub>${dj[2]}</sub>`;
-    const mc = /^([MAac])(\d)(\d)$/.exec(f); // a minor, a cofactor, or a matrix entry a₁₂ or c₁₂
+    const mc = /^([MAacpqrt])(\d)(\d)$/.exec(f); // a minor, a cofactor, or a matrix entry such as a₁₂, c₁₂ or p₁₂
     if (mc) return `<i>${mc[1]}</i><sub>${mc[2]}${mc[3]}</sub>`;
     const m = /^x(\d)$/.exec(f);
     if (m) return `<i>x</i><sub>${m[1]}</sub>`;
-    // Chapter 2: components ξ and η, coefficients α, β, γ, and any letter with a number, such as w₁ or k₂.
+    // Chapter 2: components ξ and η (and Chapter 5's τ), coefficients α, β, γ, and any letter with a number, such as w₁ or k₂.
     const greek = { al: 'α', be: 'β', ga: 'γ' }[f];
     if (greek) return greek;
-    const g = /^([ch])(\d)$/.exec(f);
-    if (g) return `${g[1] === 'c' ? 'ξ' : 'η'}<sub>${g[2]}</sub>`;
+    const g = /^([cht])(\d)$/.exec(f);
+    if (g) return `${{ c: 'ξ', h: 'η', t: 'τ' }[g[1]]}<sub>${g[2]}</sub>`;
     const ld = /^([a-z])(\d)$/.exec(f);
     return ld ? `<i>${ld[1]}</i><sub>${ld[2]}</sub>` : `<i>${esc(f)}</i>`;
   }
@@ -355,7 +355,7 @@
   /* Prestige: the colour of all your stars, set by how many you have in the whole book. A fixed ladder whose steps
      widen as it climbs. The gems go once round the colour wheel: deep red, coral red, yellow, green, ice blue, deep
      blue, violet; then Rainbow, every colour at once, at 2,000: about all the stars the whole book holds (Chapter 1's
-     198 × 11 chapters). Built so far: 467 stars, Chapter 1's 198, Chapter 2's 93, Chapter 3's 77 and Chapter 4's 99. Rainbow is the goal, so the stars in How stars work are drawn in it too. */
+     198 × 11 chapters). Built so far: 500 stars, Chapter 1's 198, Chapter 2's 93, Chapter 3's 77, Chapter 4's 99 and Chapter 5's 33. Rainbow is the goal, so the stars in How stars work are drawn in it too. */
   const LADDER = [['Stone', 0], ['Ruby', 100], ['Topaz', 200], ['Citrine', 400], ['Jade', 700], ['Diamond', 1000],
     ['Sapphire', 1300], ['Amethyst', 1600], ['Rainbow', 2000]];
   const prestiges = () => LADDER.map(([name, at]) => ({ name, at, id: name.toLowerCase() }));

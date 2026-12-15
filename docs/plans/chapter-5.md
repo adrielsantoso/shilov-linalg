@@ -1,6 +1,6 @@
 # Chapter 5, Coordinate transformations: the plan
 
-Drafted on 2026-12-14 and not yet approved. Nothing in it is built. Written from the book itself (the scan in `library/math/Shilov_Linear_Algebra.pdf`, pp. 118–132).
+Drafted on 2026-12-14. **Unit 1 (§5.1–§5.3) and its review `R5.1` are built** (2026-12-14); Unit 2 is not. Written from the book itself (the scan in `library/math/Shilov_Linear_Algebra.pdf`, pp. 118–132).
 
 ## The chapter, from the book
 
@@ -70,14 +70,14 @@ The book: write each new basis vector through the old ones; the coefficients, as
 
 | Kind | Level 1 | Level 2 | Level 3 (deeper) |
 |---|---|---|---|
-| `change-matrix`: The change matrix | *P* on *K*<sub>2</sub> from **f**<sub>1</sub>, **f**<sub>2</sub> written through **e** | one column of *P* on *K*<sub>3</sub>, the **f**'s given out of order | *P* on *P*<sub>2</sub> to 1, *x* − *a*, (*x* − *a*)²: one column |
+| `change-matrix`: The change matrix | *P* on *K*<sub>2</sub> from **f**<sub>1</sub>, **f**<sub>2</sub> written through **e** | one column of *P* on *K*<sub>3</sub>, the **f**'s given out of order | polynomials of degree ≤ 2, to 1, *x* − *a*, (*x* − *a*)(*x* − *b*): column 3 |
 | `is-basis`: A new basis? | is the 2 × 2 *P* nonsingular (yes/no) | the *k* that makes a 3 × 3 *P* singular, so its columns are no basis | the *k* for which **f**<sub>1</sub>, **f**<sub>2</sub>, **f**<sub>3</sub> on *P*<sub>2</sub> fail to be a basis |
 
 **Concept (3):** `c51-columns` (where **f**<sub>2</sub>'s components go), `c51-nonsingular` (why det *P* can't be 0), `c51-same` (*P* when the new basis is the old one, and when each vector is only doubled).
 
 **Proof (1):** `p51-basis` (`proofOrder`, 5 lines, the book's 5.12): det *P* ≠ 0; so the columns of *P* are independent (the game's Chapter 3 rank card); the columns are the components of the **f**'s; so the **f**'s are independent; *n* independent vectors in *K<sub>n</sub>* are a basis.
 
-**Boss (1):** `b51-first`, **Problem 1**: **x** has components (2, 1, 3). Find **f**<sub>1</sub> so that **f**<sub>1</sub>, **e**<sub>2</sub>, **e**<sub>3</sub> is a basis in which **x** has components (1, 0, 0). (Only **f**<sub>1</sub> = **x** works: one answer.)
+**Boss (1):** `b51-first`, **Problem 1**: **x** is given in **e**. Find **f**<sub>1</sub> so that in the basis **f**<sub>1</sub>, **e**<sub>2</sub>, **e**<sub>3</sub> the vector **x** has components (1, *c*<sub>2</sub>, *c*<sub>3</sub>), then det *P*. (As built: the book's (1, 0, 0) is the case *c*<sub>2</sub> = *c*<sub>3</sub> = 0, where **f**<sub>1</sub> = **x**; other *c*'s keep the answer from being the given vector. det *P* = ξ<sub>1</sub> ≠ 0 shows why **x** needs a first component.)
 
 ### §5.2 Consecutive Transformations (pp. 120–121)
 
@@ -97,7 +97,7 @@ The book: *P* takes {**e**} to {**f**}, *Q* takes {**f**} to {**g**}; then {**e*
 | Kind | Level 1 | Level 2 | Level 3 (deeper) |
 |---|---|---|---|
 | `two-changes`: Two changes in a row | *T* = *PQ*, 2 × 2 | one column of *T*, 3 × 3 | backwards: *Q* from *P* and *T*, 2 × 2 |
-| `change-back`: Back to the old basis | **e**<sub>1</sub>, **e**<sub>2</sub> through **f**<sub>1</sub>, **f**<sub>2</sub>: the columns of *P*<sup>−1</sup>, 2 × 2 | one column of *P*<sup>−1</sup>, 3 × 3, triangular *P* | *x*² through 1, *x* − *a*, (*x* − *a*)²: its three components |
+| `change-back`: Back to the old basis | **e**<sub>1</sub>, **e**<sub>2</sub> through **f**<sub>1</sub>, **f**<sub>2</sub>: the columns of *P*<sup>−1</sup>, 2 × 2 | one column of *P*<sup>−1</sup>, 3 × 3, triangular *P* | *x*² or *x*³ through 1, *x* − *a*, (*x* − *a*)², (*x* − *a*)³: its four components |
 
 **Concept (3):** `c52-order` (*PQ* or *QP*), `c52-back` (the matrix from **f** back to **e**), `c52-det` (the determinant of a chain, from det *AB* = det *A* det *B*).
 
