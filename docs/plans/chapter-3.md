@@ -17,8 +17,7 @@ Approved by the user on 2026-12-10. Both units are planned in full below and bui
 Chapter 3 runs over pages 58–74, since Chapter 4's §4.1 starts on p. 75.
 
 - **Titles and pages:** checked against the book's contents and the first page of each section, on 2026-12-14. How the game's content compares with the book's text is in `book-check.md`.
-- **Unconfirmed: all page numbers.** Correct them here and in `js/content.js` once checked against the book.
-- **Bosses:** written before the book was read, so none is one of the book's Problems; `book-check.md` lists the Problems that could replace them. Each Boss is a classic problem for its section, and none is labelled "Problem n".
+- **Bosses:** the ones built first were written before the book was read, so none is one of the book's Problems. *Filling out Chapter 3* adds Bosses that are. Each Boss is a classic problem for its section, and none is labelled "Problem n".
 
 ## What Chapter 1 already covers
 
@@ -185,7 +184,7 @@ Systems still have whole-number coefficients and at most 4 or 5 unknowns. Every 
 
 **Boss (1):** `b35-lambda`: λ on the diagonal of a 4 × 4 system with every other coefficient *a*. Find both λ with nonzero solutions and their dimensions (λ = *a*: 3; λ = −3*a*: 1).
 
-**Moved here from §2.6 on 2026-12-14** (ids kept, so stars already earned stay): one equation's solutions are a hyperplane of dimension n − 1. Cards: One equation; Through n points; Several equations. Kinds `plane-through` and `plane-k` (3 levels each), Concepts `c26-scale`, `c26-zero`, `c26-count`, Proof `p26-equation`, Boss `b26-plane`. The card "With constants" now says hyperplane, the book's word, instead of linear manifold. §3.5 holds 26 stars, so Unit 2 holds 44.
+**Moved here from §2.6 on 2026-12-14** (ids kept, so stars already earned stay): one equation's solutions are a hyperplane of dimension n − 1. Cards: One equation; Through n points; Several equations. Kinds `plane-through` and `plane-k` (3 levels each), Concepts `c26-scale`, `c26-zero`, `c26-count`, Proof `p26-equation`, Boss `b26-plane`. The card "With constants" now says hyperplane, the book's word, instead of linear manifold. §3.5 holds 22 stars, so Unit 2 holds 44.
 
 ### §3.6 Methods for Calculating the Rank of a Matrix (pp. 67–71)
 
@@ -219,4 +218,151 @@ The row-Moves board, square until now, takes a wide matrix when it asks for a ra
 
 ### Stars
 
-Each Lesson again has 11 stars. Unit 2 adds 33, so Chapter 3 holds 66 and the game 360.
+Each Lesson again had 11 stars when built, so Chapter 3 held 66. With the kinds moved from §2.6, it holds 77.
+
+---
+
+## Filling out Chapter 3
+
+Planned on 2026-12-15, not built yet. It brings every Lesson to Chapter 1's size, as `chapter-2.md` did for Chapter 2: about 22 stars, from 4 Generated kinds of 3 levels, 4 Concepts, 3 Proofs and 3 Bosses. Read against pages 58–74 of the book, all 15 Problems included.
+
+| Lesson | Now | Adds | Then |
+|---|---|---|---|
+| §3.1 | 11 | 2 kinds, 1 Concept, 2 Proofs, 2 Bosses: 11 | 22 |
+| §3.2 | 11 | the same: 11 | 22 |
+| §3.3 | 11 | the same: 11 | 22 |
+| §3.4 | 11 | the same: 11 | 22 |
+| §3.5 | 22 | 1 Proof, 1 Boss: 2 | 24 |
+| §3.6 | 11 | 2 kinds, 1 Concept, 2 Proofs, 2 Bosses: 11 | 22 |
+| **Chapter 3** | **77** | **57** | **134** |
+
+- **Nothing existing changes:** no kind is renamed, moved or given other levels, so every star stays. The game goes from 594 to 651.
+- **§3.5 is already full size,** because it took in the old §2.6. It gets only what the book has there and the game lacks: the solution space as a copy of *K*<sub>*n*−*r*</sub>, and Problem 8.
+- **Each new kind asks for a new skill.** Where a book Problem fits, the plan says "Problem n" (pp. 71–74).
+- **The rules in `chapter-2.md` still apply:** a card before every idea, short cards, whole numbers, a deeper top level, oracle tests, a browser check, two entries in `more` for each Concept, and a `claim` and `slip` for each Proof.
+
+### §3.1 More on the rank of a matrix: +11
+
+**New cards (3):**
+
+1. **Choosing the basis columns.** Any *r* independent columns can be the basis columns, so there is often a choice. In the rows (1, 2, 0, 1), (2, 4, 1, 1), of rank 2, columns 1 and 3 will do. Columns 1 and 2 won't: column 2 = 2·column 1.
+2. **Dropping a column.** A column that is a combination of the others can go, and the rank stays (the book's 3.14). Drop any other column and the rank falls by 1.
+3. **Rank 1.** Every row is a multiple of one row, so *a*<sub>*ij*</sub> = *a*<sub>*i*</sub>*b*<sub>*j*</sub>. With (1, 2, 3) and (2, −1), the rows are (2, −1), (4, −2), (6, −3).
+
+| Kind | Level 1 | Level 2 | Level 3 (deeper) |
+|---|---|---|---|
+| `drop-column`: Which can go? | the columns that can be dropped, one at a time, without changing the rank (pick every one) | the rank left after dropping one given column, and after dropping another | counting: in how many ways *r* columns can be chosen as basis columns, when some are multiples of each other |
+| `rank-one`: Column times row | two missing entries of a matrix of rank 1 | the numbers *a*<sub>2</sub>, *a*<sub>3</sub>, *b*<sub>1</sub>, *b*<sub>2</sub> behind it, with *a*<sub>1</sub> = 1 | *M* and *N* are given, *N* of rank 1: the one *k* for which *M* − *kN*, entry by entry, has rank 1 |
+
+- **Concept** `c31-some` (the book's 3.12): rank 3 with 5 columns says *some* 3 columns are independent, not any 3. Its other versions: any 4 columns are dependent, and rank equal to the number of columns means they are all independent.
+- **Proof** `p31-basis` (`proofOrder`, 5 lines, the book's 3.11): the basis columns are a basis of the span of the columns.
+- **Proof** `p31-rank-one` (`proofOrder`, 5 lines, **Problem 1**): a matrix of rank 1 has *a*<sub>*ij*</sub> = *a*<sub>*i*</sub>*b*<sub>*j*</sub>.
+- **Boss** `b31-minors`, **Problem 12**: build a 2 × 3 matrix whose three minors are given. Many answers are right, and `test` takes any. Numbers are chosen so that the first row can start 1, 0.
+- **Boss** `b31-replace`: an *m* × *n* matrix of rank *r* gets *c* of its columns replaced. The least rank it can then have, *r* − *c*, and the greatest, the smallest of *m*, *n* and *r* + *c*. Always *c* ≤ *r*.
+
+### §3.2 Nontrivial compatibility of a homogeneous system: +11
+
+**New cards (2):**
+
+1. **More equations than unknowns.** With *n* unknowns, look at the minors of order *n*. If one isn't 0, only all zeros solves the system. If every one is 0, there is another solution (the book's 3.22).
+2. **A solution from minors.** Two equations in three unknowns: cover each column in turn, take the minor that is left, with signs +, −, +. For *x*<sub>1</sub> + *x*<sub>2</sub> − *x*<sub>3</sub> = 0, *x*<sub>1</sub> + 2*x*<sub>2</sub> + *x*<sub>3</sub> = 0 this gives (3, −2, 1). When *D* = 0, the cofactors of any row solve an *n* × *n* system in the same way.
+
+| Kind | Level 1 | Level 2 | Level 3 (deeper) |
+|---|---|---|---|
+| `cofactor-solution`: A solution from minors | two equations, three unknowns: a solution (any multiple but 0 accepted) | three equations with *D* = 0: a solution from the cofactors of a row | first the *k* that makes *D* = 0, then a solution |
+| `tall-system`: More equations than unknowns | pick every system of 3 equations in 2 unknowns that has another solution | 4 equations, 3 unknowns: the *k* that allows another solution | *k* in two places: one minor gives two values, and only one of them makes the other minors 0 |
+
+Level 3 of `tall-system` uses rows like (1, *k*), (*k*, 4), (3, 6): the first minor allows 2 and −2, the others only 2.
+
+- **Concept** `c32-relation`: what a nontrivial solution says about the columns: its entries are a relation between them. Its other versions: an unknown that is 0 in every solution, and more vectors than entries.
+- **Proof** `p32-columns` (`proofOrder`, 5 lines, the book's 3.21): another solution exists exactly when the columns are dependent, so exactly when *r* < *n*.
+- **Proof** `p32-cofactors` (`proofLine`, 5 lines, **Problem 3**): when *D* = 0, the cofactors of row *i* solve the system. Equation *i* gives *D* = 0, and any other equation gives a row with another row's cofactors, which is 0.
+- **Boss** `b32-balance`: balance a chemical equation, such as C<sub>3</sub>H<sub>8</sub> + O<sub>2</sub> → CO<sub>2</sub> + H<sub>2</sub>O (1, 5, 3, 4). One equation for each element, and the smallest positive whole solution.
+- **Boss** `b32-ring`: 2*x*<sub>1</sub> + *kx*<sub>2</sub> = 0, 2*x*<sub>2</sub> + *kx*<sub>3</sub> = 0, … round to *x*<sub>1</sub>, in 4 unknowns. Both real *k* with another solution (2 and −2), in either order. Three unknowns would give only −2, and the walkthrough says why.
+
+### §3.3 The compatibility condition: +11
+
+**New cards (4):**
+
+1. **How many solutions.** A table: rank *A* < rank *B*, none. Both equal to *n*, one. Both equal and less than *n*, infinitely many.
+2. **One equation too many.** *n* + 1 equations in *n* unknowns, where the first *n* have a determinant that isn't 0: compatible exactly when the determinant of *B* is 0.
+3. **Three lines.** Three lines of the plane meet in one point when rank *A* = rank *B* = 2. The determinant of *B* being 0 isn't enough: it is also 0 when all three have the same direction.
+4. **One or the other.** For *n* equations in *n* unknowns, either every choice of constants gives exactly one solution, or the homogeneous system has another solution. This is **Fredholm's alternative**.
+
+| Kind | Level 1 | Level 2 | Level 3 (deeper) |
+|---|---|---|---|
+| `one-too-many`: One equation too many | 3 equations, 2 unknowns: the constant that makes them compatible | the coefficient *k* that sends the third line through the point where the first two meet | the constants are letters: α, β with *b*<sub>3</sub> = α*b*<sub>1</sub> + β*b*<sub>2</sub> whenever the system is compatible (a case of **Problem 15**) |
+| `how-many`: None, one or many | from rank *A*, rank *B* and the number of unknowns: pick every system with infinitely many solutions | *kx*<sub>1</sub> + *ax*<sub>2</sub> = *p*, *ax*<sub>1</sub> + *kx*<sub>2</sub> = *p*: the *k* with none, and the *k* with many | *k* on the left and *m* on the right: the pair that gives a 3 × 3 system infinitely many |
+
+- **Concept** `c33-alternative`, **Problem 13**: a square system with no solution for some constants: what about the homogeneous one? Its other versions: exactly one solution for one choice of constants, and a homogeneous system with only all zeros.
+- **Proof** `p33-converse` (`proofOrder`, 5 lines, the other half of the book's 3.31): equal ranks make the system compatible.
+- **Proof** `p33-alternative` (`proofOrder`, 5 lines, **Problem 13**): Fredholm's alternative, through *D* ≠ 0 or *D* = 0.
+- **Boss** `b33-study`, **Problem 5**: λ*x* + *y* + *z* = 1, *x* + λ*y* + *z* = λ, *x* + *y* + λ*z* = λ². The λ with no solution (−2), the λ with many (1), and the solution at λ = −3, which is (−2, −1, −4). A seed multiplies the right sides by a constant.
+- **Boss** `b33-lines`, **Problem 6**: the determinant of three lines is 0 for two values of *k*. Which makes them meet in one point, and which only gives them the same direction? With *x* + *ky* = 1, *kx* + *y* = 1, *x* + *y* = −1: they meet for *k* = −3. For *k* = 1 the first two are one line, parallel to the third.
+
+### §3.4 The general solution: +11
+
+**New cards (3):**
+
+1. **Finding one in particular.** The general solution holds every solution, so a condition becomes an equation for the free unknown. In (2, 1, 0) + *x*<sub>3</sub>·(−2, 1, 1), asking for *x*<sub>1</sub> + *x*<sub>2</sub> = 1 gives 3 − *x*<sub>3</sub> = 1, so *x*<sub>3</sub> = 2: the solution is (−2, 3, 2).
+2. **Many ways to write it.** Any solution can come first, and the vector after it can be any multiple but 0: (0, 2, 1) + *t*(2, −1, −1) is the same line of solutions.
+3. **Freeing another unknown.** *x*<sub>2</sub> = 1 + *x*<sub>3</sub> also says *x*<sub>3</sub> = *x*<sub>2</sub> − 1. Put it in, and *x*<sub>2</sub> is the free one. The number of free unknowns never changes.
+
+| Kind | Level 1 | Level 2 | Level 3 (deeper) |
+|---|---|---|---|
+| `pick-solution`: The one you want | from a general solution: the solution with *x*<sub>1</sub> = *x*<sub>2</sub>, or with *x*<sub>1</sub> + *x*<sub>2</sub> given | from the system itself, with two free unknowns and two conditions | how many solutions have every unknown a positive whole number |
+| `same-solutions`: Many ways to write it | the value of *t* that gives a certain solution | rewrite the general solution with *x*<sub>1</sub> free instead of *x*<sub>3</sub>: four coefficients | pick every expression that describes the same solutions |
+
+- **Concept** `c34-forms`: two players write different general solutions: can both be right? Its other versions: an unknown with the same value in every solution can't be free, and another basis minor leaves as many free unknowns.
+- **Proof** `p34-rest` (`proofOrder`, 5 lines, the book's 3.41): solving the equations of the basis minor solves all the others.
+- **Proof** `p34-all` (`proofOrder`, 5 lines, the book's 3.42): the formula leaves no solution out. Put the solution's own free values in; Cramer's rule gives only one set of basic ones.
+- **Boss** `b34-five`, **Problem 4**: four equations in five unknowns. How many equations can be dropped (2), and *x*<sub>1</sub> = *a* + *bx*<sub>3</sub> + *cx*<sub>4</sub> + *dx*<sub>5</sub> (−16, 1, 1, 5). The book's system is one of the versions; the others are built like it.
+- **Boss** `b34-flow`: pipes or one-way streets, where what flows into each junction flows out. One flow is free, and none can be negative. Find the least and greatest value of *x*<sub>1</sub>. For example, *x*<sub>1</sub> + *x*<sub>2</sub> = 10, *x*<sub>1</sub> = *x*<sub>3</sub> + 4, *x*<sub>2</sub> + *x*<sub>3</sub> = 6 gives 4 and 10.
+
+### §3.5 Geometric properties: +2
+
+**New card (1): A copy of *K*<sub>*n*−*r*</sub>.** Each choice of the free unknowns gives exactly one solution, and sums and multiples carry over. So the solution space is isomorphic to *K*<sub>*n*−*r*</sub> (the book's 3.51).
+
+**Corrected card:** "A fundamental system" uses the name only for the solutions with one free unknown at 1 and the others at 0. The book calls that the **normal** fundamental system, and *any* *n* − *r* independent solutions a fundamental system. The card will say both. The puzzles already accept any.
+
+- **Proof** `p35-copy` (`proofOrder`, 5 lines, the book's 3.51): the solution space is isomorphic to *K*<sub>*n*−*r*</sub>.
+- **Boss** `b35-normal`, **Problem 8**: the normal fundamental system of a homogeneous system in five unknowns of rank 2. Six numbers; for the book's own system (1, −2), (1, −2), (5, −6).
+
+### §3.6 Methods for calculating the rank: +11
+
+**New cards (4):**
+
+1. **Reading the basis columns.** Row Moves change the columns but not the relations between them. So the columns that hold leading entries in echelon form are basis columns of the *original* matrix.
+2. **Finding the basis minor.** Keep track of swaps. The rows that end up nonzero, traced back to where they started, and the columns of the leading entries hold a basis minor (the book's 3.62).
+3. **Solving by elimination.** Moves on the rows of *B* keep the solutions. Clear below each leading entry, then solve from the bottom up. Use rows only: a column Move would mix the unknowns.
+4. **The book's way: columns.** The book clears to the *right* of each corner, with the same operations on columns, and deletes columns of zeros. The rank is the number of corners.
+
+| Kind | Level 1 | Level 2 | Level 3 (deeper) |
+|---|---|---|---|
+| `basis-columns`: Back to the original | a matrix and its echelon form: pick every column that holds a leading entry, then is a basis column | the Moves are listed, a swap among them: pick every choice of rows and columns that holds a basis minor | from the echelon form alone, write a column of the original through its basis columns: α and β |
+| `eliminate`: Solve by elimination | a system already in echelon form, three unknowns: solve from the bottom up | a full 3 × 3 system | backwards: the cleared rows and the Moves are given. Find the original last row |
+
+- **Concept** `c36-higher`: every minor of order 3 is 0: must the ones of order 4 be checked? Its other versions: why not simply check every minor (a 5 × 5 matrix has 100 of order 3 alone, the book's 3.61), and what a column Move does to a system's solutions.
+- **Proof** `p36-border` (`proofOrder`, 6 lines, **Problem 11**): if every minor bordering *M* ≠ 0 is 0, the rank is *r*. Expand a bordering minor along its last row: the cofactors don't depend on that row, so each column is a combination of the *r* columns of *M*.
+- **Proof** `p36-echelon` (`proofOrder`, 5 lines): in echelon form, the rank is the number of rows that aren't all zeros.
+- **Boss** `b36-minor`, **Problem 10**: a matrix of rank 3, at least 4 × 5, built so that many of its minors of order 3 are 0. Give three rows and three columns that hold a basis minor; `test` takes any that do. The book's 5 × 6 matrix is one of the versions.
+- **Boss** `b36-lambda`: a 4 × 4 matrix with λ in one place. Its rank is 3 except for one λ; find that λ and the rank there. With the rows (3, 1, 1, 4), (λ, 4, 10, 1), (1, 7, 17, 3), (2, 2, 4, 3): λ = 0 and rank 2.
+
+### Where the book's Problems go
+
+| Problem | Where |
+|---|---|
+| 1, 12 | §3.1: `p31-rank-one`, `b31-minors` |
+| 3 | §3.2: `cofactor-solution`, `p32-cofactors` |
+| 5, 6, 13, 14, 15 | §3.3: `b33-study`, `b33-lines`, `c33-alternative` and `p33-alternative`, the card "One equation too many", `one-too-many` |
+| 4 | §3.4: `b34-five` |
+| 8 | §3.5: `b35-normal` |
+| 10, 11 | §3.6: `b36-minor`, `p36-border` |
+| 2, 7, 9 | left out: 2 is too long a proof, 7 is 6 with more lines, and 9 joins the answers of 4 and 8 |
+
+### Building it
+
+- **Two steps,** each with its tests, `make check`, a browser check of every new kind, and a commit on the user's yes: §3.1–§3.3 (33 stars), then §3.4–§3.6 (24).
+- **`R3.1`, `R3.2` and `R3.C`** cover Lessons, not kinds, so they pick the new puzzles up by themselves.
+- **No new kind of board.** Every puzzle uses the keypad, choices or proof lines the page already draws.
+- **Update with it:** the star totals in `test/game.test.js` and above `LADDER`, the `?v=` of changed scripts, and the Chapter 3 lines of `book-check.md`, whose Boss list this plan uses up.
