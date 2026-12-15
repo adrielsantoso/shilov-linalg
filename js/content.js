@@ -838,7 +838,7 @@
     prompt: 'Put the lines in order to prove that the two sign rules (inversions, and negative-slope segments) always agree.',
     steps: [
       [`The term is <i>a</i><sub>α₁1</sub><i>a</i><sub>α₂2</sub>⋯<i>a</i><sub>αₙn</sub>`, 'its factors written in column order'],
-      ['Two of its factors sit in columns <i>i</i> &lt; <i>j</i>, the second to the right', 'take any pair of factors'],
+      ['Take any two of its factors, in columns <i>i</i> &lt; <i>j</i>', 'column <i>i</i> is the one on the left'],
       ['Their segment has negative slope ⇔ α<sub><i>j</i></sub> &lt; α<sub><i>i</i></sub>', 'negative slope: the right end is higher, in a row with a smaller number'],
       ['⇔ (α<sub><i>i</i></sub>, α<sub><i>j</i></sub>) is an inversion in α₁, …, αₙ', 'an inversion is a larger number before a smaller one, and <i>i</i> &lt; <i>j</i>'],
       ['Negative-slope segments = <i>N</i>(α₁, …, αₙ), so the two signs agree', 'for every pair, negative slope means an inversion and back']
