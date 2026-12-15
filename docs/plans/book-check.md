@@ -61,7 +61,7 @@ Checked on 2026-12-14 against the scan in `library/math/Shilov_Linear_Algebra.pd
 
 ## Bosses: the book's Problems that could replace them
 
-Chapter 1's Bosses already are the book's Problems. In Chapters 2–4 only `b21-strange` is (Chapter 2, Problem 3). Problems that make fair whole-number Bosses:
+Chapter 1's Bosses already are the book's Problems. In Chapters 2–4 only `b21-strange` is (Chapter 2, Problem 3). Chapter 3's Problems 5, 6 and 12 have since become Bosses of §3.1 and §3.3, and are left out here. Problems that make fair whole-number Bosses:
 
 | Chapter | Problem | Fits |
 |---|---|---|
@@ -69,7 +69,6 @@ Chapter 1's Bosses already are the book's Problems. In Chapters 2–4 only `b21-
 | 2 | 9: the intersection and sum of two planes through the origin in *V*<sub>3</sub> | §2.4 |
 | 2 | 13, 14: the smallest hyperplane holding two (three) given ones | §2.6 |
 | 3 | 4: solve x<sub>1</sub>+⋯+x<sub>5</sub>=7, 3x<sub>1</sub>+2x<sub>2</sub>+x<sub>3</sub>+x<sub>4</sub>−3x<sub>5</sub>=−2, x<sub>2</sub>+2x<sub>3</sub>+2x<sub>4</sub>+6x<sub>5</sub>=23, 5x<sub>1</sub>+4x<sub>2</sub>+3x<sub>3</sub>+3x<sub>4</sub>−x<sub>5</sub>=12 | §3.4 |
-| 3 | 5: λx+y+z=1, x+λy+z=λ, x+y+λz=λ²: the system for each λ | §3.3 |
 | 3 | 8, 9: the normal fundamental system of Problem 4's homogeneous system, then its general solution | §3.5 |
 | 3 | 10: rank and a basis minor of two given 5 × 6 and 5 × 5 matrices | §3.6 |
 | 4 | 4: the matrix of the operator sending (0,0,1), (0,1,1), (1,1,1) to (2,3,5), (1,0,0), (0,1,−1) | §4.2 |

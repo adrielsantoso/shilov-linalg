@@ -4942,6 +4942,225 @@
     }
   });
 
+  // Filling out §3.1: which columns can go, matrices of rank 1, and a matrix from its minors.
+  const colsH = js => js.map(j => `column ${j + 1}`).join(' and ');
+  // A 3 × 4 matrix of rank 3: its columns have one relation, Σ rel[j]·column j = 0, with some coefficients 0.
+  function oneRelation(t) {
+    for (;;) {
+      const B = [0, 1, 2].map(() => nzRow(t, 3, -3, 3)); // three independent columns
+      if (det(B) === 0) continue;
+      const co = t.shuffle(t.r() < 0.5 ? [t.nz(-2, 2), 0, 0] : [t.nz(-2, 2), t.nz(-2, 2), 0]), order = t.perm(4);
+      const cs = B.concat([lcV(co, B)]), rel = co.concat(-1);
+      if (cs[3].some(v => Math.abs(v) > 9) || cs[3].join() === cs[co.findIndex(c => c)].join()) continue;
+      const M = [0, 1, 2].map(i => order.map(j => cs[j][i])), R = order.map(j => rel[j]), f = R.find(v => v) < 0 ? -1 : 1;
+      if (M.some(r => isZero(r))) continue;
+      return { M, rel: R.map(v => v * f + 0) };
+    }
+  }
+  kind({
+    id: 'drop-column', sec: '3.1', type: 'gen', name: 'Which can go?', levels: 3,
+    make(level, seed) {
+      const t = tools(seed), dropped = (M, js) => M.map(r => r.filter((_, j) => !js.includes(j)));
+      if (level === 2) { // how many pairs of columns are independent, when some columns are multiples of each other
+        for (;;) {
+          const sizes = t.pick([[2, 1, 1, 1], [2, 2, 1], [3, 1, 1], [3, 2], [2, 2, 1], [2, 1, 1], [3, 1]]), zero = sizes.reduce((s, v) => s + v, 0) < 5;
+          const dirs = sizes.map(() => prim(nzRow(t, 2, -3, 3)));
+          if (subsets(dirs.length, 2).some(([i, j]) => det([dirs[i], dirs[j]]) === 0)) continue;
+          const cols = [];
+          sizes.forEach((n, g) => t.shuffle([1, -1, 2, -2, 3]).slice(0, n).forEach(m => cols.push({ g, v: dirs[g].map(x => x * m + 0) })));
+          if (zero) cols.push({ g: -1, v: [0, 0] });
+          const C = t.shuffle(cols), M = [0, 1].map(i => C.map(c => c.v[i])), good = subsets(5, 2).filter(([i, j]) => det([C[i].v, C[j].v]) !== 0).length;
+          const groups = sizes.map((_, g) => C.map((c, j) => (c.g === g ? j : -1)).filter(j => j >= 0)), z = C.findIndex(c => c.g < 0);
+          const lost = groups.filter(x => x.length > 1).map(x => `${subsets(x.length, 2).length} in columns ${setText(x)}`).concat(zero ? [`4 with column ${z + 1}`] : []);
+          return keypad({
+            data: { M }, prompt: `This matrix has rank 2. In how many ways can two of its columns be chosen as the basis columns?<div class="pair">${mini(M)}</div>`,
+            fields: ['n'], answer: [good],
+            hint: 'Any two independent columns will do. Count all the pairs, then take away those where one is a multiple of the other.',
+            diagnose: ans => ans[0] === 10 ? 'There are 10 pairs in all, but some hold a column and a multiple of it.' : ans[0] === 20 ? 'The order of the two columns doesn’t matter.' : 'Sort the columns into groups of multiples. A pair works when its columns come from different groups.',
+            walk: () => [
+              { html: `Two columns can be the basis columns when they are independent: neither is a multiple of the other. There are 5·4/2 = 10 pairs in all.` },
+              { html: `Sort the columns into groups of multiples: ${groups.map(x => `{${setText(x)}}`).join(', ')}${zero ? `. Column ${z + 1} is all zeros, a multiple of every column` : ''}.` },
+              { html: `Pairs that fail: ${lost.join('; ')}. So 10 − ${10 - good} = ${good} pairs work.` }
+            ]
+          });
+        }
+      }
+      if (level === 0) {
+        const { M, rel } = oneRelation(t), said = `${lcH(rel, [0, 1, 2, 3].map(j => `·column ${j + 1}`)).replace(/(^|[ −])·/g, '$1')} = 0`;
+        const how = j => (rel[j] ? `column ${j + 1} has a coefficient that isn’t 0 in ${said}, so it is a combination of the others` : `column ${j + 1} isn’t in the only relation, ${said}, so without it the rank drops to 2`);
+        return choice({
+          prompt: `This matrix has rank 3. Which columns can be dropped, one at a time, so that the rank stays 3? Pick every one.<div class="pair">${mini(M)}</div>`, multi: true, fixed: true,
+          options: [0, 1, 2, 3].map(j => `Column ${j + 1}`), correct: rel.map((v, j) => (v ? j : -1)).filter(j => j >= 0), data: { M },
+          diagnose: p => { const j = rel.findIndex((v, i) => !!v !== p.includes(i)); return `${how(j)[0].toUpperCase()}${how(j).slice(1)}.`; },
+          hint: 'A column can go when it is a combination of the others. Find the one relation between the columns.',
+          walk: () => [
+            { html: `Four columns of length 3 are always dependent. Here the relation is<div class="pair"><span>${said.replace(/ = 0$/, '<br>= 0')}</span></div>With rank 3, it is the only one, up to a multiple.` },
+            ...rel.map((v, j) => ({ html: `<b>Column ${j + 1}</b>: ${v ? 'it is in the relation, so it is a combination of the others and can go' : 'it isn’t in the relation, so it must stay'}.` }))
+          ]
+        }, seed);
+      }
+      for (;;) { // drop one column, then another too
+        let M, r;
+        if (t.r() < 0.6) { M = oneRelation(t).M; r = 3; } else {
+          const u = nzRow(t, 3, -3, 3), w = nzRow(t, 3, -3, 3), m = t.shuffle([1, 2, -1, -2, 3]);
+          if (S.rank([u, w]) < 2) continue;
+          const cs = t.shuffle([u.map(v => v * m[0] + 0), u.map(v => v * m[1] + 0), u.map(v => v * m[2] + 0), w]);
+          M = [0, 1, 2].map(i => cs.map(c => c[i])); r = 2;
+          if (M.some(x => isZero(x))) continue;
+        }
+        const [p, q] = t.perm(4), r1 = S.rank(dropped(M, [p])), r2 = S.rank(dropped(M, [p, q]));
+        if (r1 === r && r2 === r && t.r() < 0.5) continue;
+        const left = js => [0, 1, 2, 3].filter(j => !js.includes(j));
+        const seen = (js, v) => { const N = dropped(M, js), bm = basisMinor(N, v), cs = left(js); return `Columns ${setText(cs)} are left. ${v === 1 ? `The entry in row ${bm.R[0] + 1}, column ${cs[bm.C[0]] + 1}` : `The minor in rows ${setText(bm.R)} and columns ${setText(bm.C.map(j => cs[j]))}`} is ${neg(bm.d)}, not 0${v < Math.min(3, cs.length) ? ', and every larger minor is 0' : ''}: rank ${v}.`; };
+        return keypad({
+          data: { M, p, q }, prompt: `This matrix has rank ${r}. Column ${p + 1} is dropped: find the rank <i>r</i><sub>1</sub>. Then column ${q + 1} goes too: find the rank <i>r</i><sub>2</sub>.<div class="pair">${mini(M)}</div>`,
+          fields: ['r1', 'r2'], answer: [r1, r2],
+          hint: 'Each drop keeps the rank if the column is a combination of those still there. Otherwise it costs 1.',
+          diagnose: ans => ans[0] !== r1 ? seen([p], r1) : seen([p, q], r2),
+          walk: () => [
+            { html: `<b>Without column ${p + 1}.</b> ${seen([p], r1)} So column ${p + 1} was ${r1 === r ? 'a combination of the others, and the rank stays' : 'no combination of the others, and the rank falls by 1'}.` },
+            { html: `<b>Without column ${q + 1} too.</b> ${seen([p, q], r2)} ${r2 === r1 ? 'The rank stays' : 'The rank falls by 1'}.` }
+          ]
+        });
+      }
+    }
+  });
+  kind({
+    id: 'rank-one', sec: '3.1', type: 'gen', name: 'Column times row', levels: 3,
+    make(level, seed) {
+      const t = tools(seed), an = i => `<i>a</i><sub>${i + 1}</sub>`, bn = j => `<i>b</i><sub>${j + 1}</sub>`, MN = '<i>M</i>', NN = '<i>N</i>';
+      const nzV = (n, lim) => { let v; do v = [...Array(n)].map(() => t.nz(-lim, lim)); while (new Set(v.map(Math.abs)).size < 2); return v; };
+      const outer = (u, v) => u.map(x => v.map(y => x * y));
+      if (level === 0) {
+        const u = nzV(3, 3), v = nzV(3, 4), M = outer(u, v), [i, p] = t.perm(3), [j, q] = t.perm(3), l = 3 - i - p, c = 3 - j - q, mm = '<i>m</i>';
+        const shown = M.map((r, a2) => r.map((x, b2) => (a2 === i && b2 === j ? KK : a2 === p && b2 === q ? mm : x))), want = [M[i][j], M[p][q]];
+        const minorOfK = (a2, b2, name) => `${name}·${par(M[l][c])} − ${par(M[a2][c])}·${par(M[l][b2])} = 0`;
+        return keypad({
+          data: { M, at: [[i, j], [p, q]] }, prompt: `This matrix has rank 1. Find ${KK} and ${mm}.<div class="pair">${mini(shown)}</div>`,
+          fields: ['k', 'm'], answer: want,
+          hint: 'In a matrix of rank 1, every row is a multiple of every other row, and every minor of order 2 is 0.',
+          diagnose: ans => { const b = ans[0] !== want[0] ? [i, j, KK, ans[0]] : [p, q, mm, ans[1]]; return `With ${b[2]} = ${neg(b[3])}, the minor in rows ${setText([b[0], l].sort())} and columns ${setText([b[1], c].sort())} isn’t 0.`; },
+          walk: () => [
+            { html: `Rank 1 makes every minor of order 2 equal to 0. Row ${l + 1} and column ${c + 1} are complete, so use them.` },
+            { html: `${KK} with row ${l + 1} and column ${c + 1}: ${minorOfK(i, j, KK)}, so ${KK} = ${neg(want[0])}.` },
+            { html: `${mm} with row ${l + 1} and column ${c + 1}: ${minorOfK(p, q, mm)}, so ${mm} = ${neg(want[1])}.` }
+          ]
+        });
+      }
+      if (level === 1) {
+        let u, v, i; do { u = nzV(3, 4); v = nzV(2, 4); i = t.int(0, 2); } while (Math.abs(u[i]) === 1);
+        const M = outer(u, v), rest = [0, 1, 2].filter(x => x !== i);
+        return keypad({
+          data: { M, i, ai: u[i] }, prompt: `Every entry of this matrix is <i>a<sub>ij</sub></i> = <i>a<sub>i</sub>b<sub>j</sub></i>, and ${an(i)} = ${neg(u[i])}. Find the other numbers.<div class="pair">${mini(M)}</div>`,
+          fields: rest.map(x => 'a' + (x + 1)).concat(['b1', 'b2']), answer: rest.map(x => u[x]).concat(v),
+          hint: `Row ${i + 1} is ${an(i)} times (${bn(0)}, ${bn(1)}). Start there.`,
+          diagnose: ans => { const a2 = []; a2[i] = u[i]; rest.forEach((x, n) => { a2[x] = ans[n]; }); for (const x of [0, 1, 2]) for (const j of [0, 1]) if (a2[x] * ans[2 + j] !== M[x][j]) return `Row ${x + 1}, column ${j + 1}: ${par(a2[x])}·${par(ans[2 + j])} = ${neg(a2[x] * ans[2 + j])}, not ${neg(M[x][j])}.`; return ''; },
+          walk: () => [
+            { html: `Row ${i + 1} is ${neg(u[i])}·(${bn(0)}, ${bn(1)}) = ${vecH(M[i])}, so (${bn(0)}, ${bn(1)}) = ${vecH(v)}.` },
+            ...rest.map(x => ({ html: `Row ${x + 1} is ${an(x)}·${vecH(v)} = ${vecH(M[x])}, so ${an(x)} = ${neg(u[x])}.` })),
+            { html: 'A matrix of rank 1 is always a column times a row, like this.' }
+          ]
+        });
+      }
+      for (;;) { // M − kN has rank 1 for one k only
+        const u = nzRow(t, 3, -2, 3), v = nzRow(t, 3, -3, 3), p = nzRow(t, 3, -2, 2), q = nzRow(t, 3, -2, 2), k = t.nz(-5, 5);
+        if (S.rank([u, p]) < 2 || S.rank([v, q]) < 2 || isZero(u.slice(0, 2))) continue;
+        const N = outer(p, q), M = outer(u, v).map((r, i) => r.map((x, j) => x + k * N[i][j]));
+        if (M.flat().some(x => Math.abs(x) > 15) || N.flat().filter(x => x).length < 4) continue;
+        const at = x => M.map((r, i) => r.map((y, j) => y - x * N[i][j]));
+        const pick = subsets(3, 2).flatMap(R => subsets(3, 2).map(C => ({ R, C }))).filter(({ R, C }) => det(subM([u, p].map(x => R.map(i => x[i])), [0, 1], [0, 1])) * det([v, q].map(x => C.map(j => x[j]))) !== 0);
+        const { R, C } = pick[0], f = x => det(subM(at(x), R, C)), one = at(k), lead = one.findIndex(r => !isZero(r)), sub = subM(M, R, C).map((r, i) => r.map((x, j) => { const n = N[R[i]][C[j]]; return n === 0 ? neg(x) : `${x ? neg(x) : ''}${n > 0 ? (x ? ' − ' : '−') : (x ? ' + ' : '')}${Math.abs(n) === 1 ? '' : Math.abs(n)}${KK}`; }));
+        if (!subM(N, R, C).flat().some(x => x)) continue;
+        return keypad({
+          data: { M, N }, prompt: `Take ${KK} times each entry of ${NN} away from the same entry of ${MN}. For which ${KK} does ${MN} − ${KK}${NN} have rank 1?<div class="pair"><span>${MN} =</span>${mini(M)}<span>${NN} =</span>${mini(N)}</div>`,
+          fields: ['k'], answer: [k],
+          test: ans => { const r = S.rank(at(ans[0])); return ans[0] === k ? { ok: true, why: '' } : { ok: false, why: `With ${KK} = ${neg(ans[0])}, the minor in rows ${setText(R)} and columns ${setText(C)} is ${neg(f(ans[0]))}, not 0, so the rank is ${r}.` }; },
+          hint: `Every minor of order 2 must be 0. Try one: ${NN} has rank 1 itself, so ${KK}² cancels.`,
+          walk: () => [
+            { html: `Rank 1 needs every minor of order 2 to be 0. Take rows ${setText(R)} and columns ${setText(C)} of ${MN} − ${KK}${NN}:`, board: { n: 2, cells: sub, bars: 'det' } },
+            { html: `It is ${kPoly([f(0), f(1) - f(0)])}, which is 0 only for ${KK} = ${neg(k)}. The ${KK}² terms cancel, since the same minor of ${NN} is 0.` },
+            { html: `Check the whole matrix: with ${KK} = ${neg(k)} every row is a multiple of ${vecH(prim(one[lead]))}.<div class="pair">${mini(one)}</div>` }
+          ]
+        });
+      }
+    }
+  });
+  concept({
+    id: 'c31-some', sec: '3.1', name: 'Some, not any',
+    prompt: 'A matrix with 5 columns has rank 3. What does that say about its columns?',
+    options: ['Some 3 of them are independent, and any 4 are dependent', 'Any 3 of them are independent', 'The first 3 are independent', 'Any 2 of them are independent'],
+    correct: 0, explain: 'The rank is the largest number of independent columns. That promises one such set of 3, not that every set works: two of the columns could even be equal.'
+  });
+  proofOrder({
+    id: 'p31-basis', sec: '3.1', name: 'Why “basis” columns',
+    prompt: 'Put the lines in order to prove that the basis columns of a matrix are a basis of the span of its columns.',
+    steps: [
+      ['Suppose the basis columns were dependent', 'to see what goes wrong'],
+      ['Then the basis minor would be 0', 'its columns are parts of these, with the same relation, and dependent columns make a determinant 0'],
+      ['It isn’t 0, so the basis columns are independent', 'a basis minor is never 0'],
+      ['Every other column is a combination of the basis columns', 'the basis minor theorem'],
+      ['The basis columns are a basis of the span of all the columns', 'they are independent, and dropping combinations of them loses nothing']
+    ],
+    alts: [[0, 1, 2, 3, 4], [3, 0, 1, 2, 4], [0, 3, 1, 2, 4], [0, 1, 3, 2, 4]],
+    hint: 'A basis must be independent and must span. Prove the first by supposing the opposite.',
+    explain: 'A minor that isn’t 0 makes its columns independent, and the basis minor theorem makes them enough. So the rank is the dimension of the span.'
+  });
+  const aij = '<i>a<sub>ij</sub></i>', aI = '<i>a<sub>i</sub></i>', bJ = '<i>b<sub>j</sub></i>', rowPn = 'row <i>p</i>', rowIn = 'row <i>i</i>', b1n = '(<i>b</i><sub>1</sub>, …, <i>b<sub>n</sub></i>)';
+  proofOrder({
+    id: 'p31-rank-one', sec: '3.1', name: 'Rank 1 is a product',
+    prompt: `Put the lines in order to prove that a matrix of rank 1 has entries ${aij} = ${aI}${bJ}.`,
+    steps: [
+      ['Some row, say row <i>p</i>, isn’t all zeros', 'the rank is 1, not 0'],
+      [`Each ${rowIn} is a number ${aI} times ${rowPn}`, `with rank 1, ${rowIn} and ${rowPn} are dependent, and ${rowPn} isn’t 0`],
+      [`Write ${rowPn} as ${b1n}`, 'a name for its entries'],
+      [`R${rowIn.slice(1)} is ${aI}${b1n}`, `${aI} times ${rowPn}`],
+      [`${aij} = ${aI}${bJ}`, `entry <i>j</i> of ${rowIn}`]
+    ],
+    alts: [[0, 1, 2, 3, 4], [0, 2, 1, 3, 4]],
+    hint: 'Pick one row that isn’t 0. What do all the others look like?',
+    explain: `Rank 1 leaves room for only one independent row. Its entries are the ${bJ}, and the multiples are the ${aI}.`
+  });
+  kind({
+    id: 'b31-minors', sec: '3.1', type: 'boss', name: 'A matrix from its minors', levels: 1,
+    make(level, seed) {
+      const t = tools(seed), P = t.pick([1, -1, 2, -2, 3]), g = t.nz(-3, 3), R = -g * P, Q = t.nz(-6, 6), names = ['<i>P</i>', '<i>Q</i>', '<i>R</i>'], want = [P, Q, R];
+      const sol = [1, 0, g, 0, P, Q], pairs = [[0, 1], [0, 2], [1, 2]], ms = v => pairs.map(([i, j]) => v[i] * v[3 + j] - v[j] * v[3 + i]);
+      const e = (i, j) => `<i>a</i><sub>${i}${j}</sub>`, sym = [[e(1, 1), e(1, 2), e(1, 3)], [e(2, 1), e(2, 2), e(2, 3)]];
+      return keypad({
+        data: { want }, prompt: `Find a 2 × 3 matrix with these minors, in whole numbers:${cases([['Columns 1, 2', neg(P)], ['Columns 1, 3', neg(Q)], ['Columns 2, 3', neg(R)]])}<div class="pair">${mini(sym, true)}</div>`,
+        fields: ['a11', 'a12', 'a13', 'a21', 'a22', 'a23'], answer: sol, answerHTML: `rows ${vecH(sol.slice(0, 3))} and ${vecH(sol.slice(3))}, among others`,
+        test: ans => { const m = ms(ans), i = m.findIndex((v, n) => v !== want[n]); return i < 0 ? { ok: true, why: '' } : { ok: false, why: `The minor in columns ${setText(pairs[i])} is ${par(ans[pairs[i][0]])}·${par(ans[3 + pairs[i][1]])} − ${par(ans[pairs[i][1]])}·${par(ans[3 + pairs[i][0]])} = ${neg(m[i])}, not ${neg(want[i])}.` }; },
+        hint: 'Many matrices work. Start simply: let the first column be 1, 0 and let the first row be 1, 0, and one more number.',
+        walk: () => [
+          { html: `There is room to choose. Take ${e(1, 1)} = 1, ${e(2, 1)} = 0 and ${e(1, 2)} = 0.` },
+          { html: `Columns 1, 2: 1·${e(2, 2)} − 0·0 = ${neg(P)}, so ${e(2, 2)} = ${neg(P)}. Columns 1, 3: 1·${e(2, 3)} − ${e(1, 3)}·0 = ${neg(Q)}, so ${e(2, 3)} = ${neg(Q)}.` },
+          { html: `Columns 2, 3: 0·${par(Q)} − ${e(1, 3)}·${par(P)} = ${neg(R)}, so ${e(1, 3)} = ${neg(g)}.` },
+          { html: `One matrix that works:<div class="pair">${mini([sol.slice(0, 3), sol.slice(3)])}</div>` }
+        ]
+      });
+    }
+  });
+  kind({
+    id: 'b31-replace', sec: '3.1', type: 'boss', name: 'New columns', levels: 1,
+    make(level, seed) {
+      const t = tools(seed);
+      let m, n, r, c, hi;
+      do { m = t.int(4, 8); n = t.int(4, 8); r = t.int(2, Math.min(m, n) - 1); c = t.int(1, 4); hi = Math.min(m, n, r + c); } while (c > r || c >= n);
+      const lim = hi === r + c ? `${r} + ${c} = ${r + c}` : `${hi}, the number of ${m === hi ? 'rows' : 'columns'}, since ${r} + ${c} = ${r + c} is too many`;
+      return keypad({
+        data: { m, n, r, c }, prompt: `A ${m} × ${n} matrix (${m} rows, ${n} columns) has rank ${r}. Then ${c === 1 ? 'one of its columns is replaced by a new one' : `${c} of its columns are replaced by new ones`}. Find the least rank <i>r</i><sub>1</sub> and the greatest rank <i>r</i><sub>2</sub> the new matrix could have.`,
+        fields: ['r1', 'r2'], answer: [r - c, hi],
+        hint: 'Take the old columns out first, then put the new ones in. How much can each single column change the rank?',
+        diagnose: ans => ans[0] !== r - c ? `Taking out a column lowers the rank by at most 1, so ${plural(c, 'column')} can lower it by ${c}, and new columns of zeros add nothing.` : hi < r + c ? `The rank can’t pass the smaller of ${m} and ${n}.` : `If the old columns weren’t needed, taking them out costs nothing, and each new one can add 1.`,
+        walk: () => [
+          { html: `<b>Least.</b> Taking out a column lowers the rank by 1 at most. If every old column was needed, the rank falls to ${r} − ${c} = ${r - c}, and columns of zeros keep it there.` },
+          { html: `<b>Greatest.</b> Adding a column raises the rank by 1 at most. If the old columns weren’t needed, the rank can reach ${lim}.` },
+          { html: `So the rank lies between ${r - c} and ${hi}.` }
+        ]
+      });
+    }
+  });
+
   // =====================================================================
   // §3.2 Nontrivial compatibility of a homogeneous linear system
   // =====================================================================
@@ -5102,6 +5321,219 @@
           ]
         });
       }
+    }
+  });
+
+  // Filling out §3.2: solutions from minors and cofactors, and systems with more equations than unknowns.
+  const solFields = n => [...Array(n)].map((_, j) => 'x' + (j + 1));
+  // A typed solution of a homogeneous system: any one but all zeros.
+  const homTest = A => ans => isZero(ans) ? { ok: false, why: 'All zeros always solves it. Find another solution.' } : mulMV(A, ans).every(v => v === 0) ? { ok: true, why: '' } : { ok: false, why: failingEq(A, A.map(() => 0), ans) };
+  const twoByTwoH = (p, q, r, s) => `${par(p)}·${par(s)} − ${par(q)}·${par(r)}`;
+  // The cofactors of row i of a 3 × 3 matrix, each said with its sign and its minor.
+  function cofRow(A, i) {
+    const R = [0, 1, 2].filter(r => r !== i), c = [0, 1, 2].map(j => cofSign(i, j) * det(minorOf(A, i, j)));
+    const line = j => { const C = [0, 1, 2].filter(x => x !== j); return `<div>${X(j)} = ${cofSign(i, j) < 0 ? '−(' : ''}${twoByTwoH(A[R[0]][C[0]], A[R[0]][C[1]], A[R[1]][C[0]], A[R[1]][C[1]])}${cofSign(i, j) < 0 ? ')' : ''} = ${neg(c[j])}</div>`; };
+    return { c, html: `<div class="sys">${[0, 1, 2].map(line).join('')}</div>` };
+  }
+  kind({
+    id: 'cofactor-solution', sec: '3.2', type: 'gen', name: 'A solution from minors', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        if (level === 0) {
+          const A = [nzRow(t, 3, -3, 4), nzRow(t, 3, -3, 4)], w = cross(A[0], A[1]).map(v => v + 0);
+          if (S.rank(A) < 2 || w.filter(v => v).length < 2 || w.some(v => Math.abs(v) > 20)) continue;
+          const all = [[0, 0, 0], ...A], cf = cofRow(all, 0);
+          return keypad({
+            data: { A }, prompt: `Find a solution of this system other than all zeros, in whole numbers.${homog(A)}`,
+            fields: solFields(3), answer: w, answerHTML: `${vecH(w)}, or any multiple but 0`, test: homTest(A),
+            hint: 'Cover each column of the coefficients in turn, and take the minor that is left. The signs go +, −, +.',
+            walk: () => [
+              { html: `The coefficients are two rows. Cover column 1, then 2, then 3, with signs +, −, +:<div class="pair">${mini(A)}</div>${cf.html}` },
+              { html: `So ${vecH(w)} solves it. Check equation 1: ${A[0].map((a1, j) => `${par(a1)}·${par(w[j])}`).join(' + ')} = 0.` },
+              { html: `Every multiple solves it too${prim(w).join() !== w.join() ? `, such as the smaller ${vecH(prim(w))}` : ''}.` }
+            ]
+          });
+        }
+        const { rows } = rankRows(t, 3, 3, 2, -3, 3), A = rows.map(x => x.v), w = prim(cross(...subsets(3, 2).map(([a1, b1]) => [A[a1], A[b1]]).find(p => S.rank(p) === 2)));
+        if (w.filter(v => v).length < 2 || w.some(v => Math.abs(v) > 12)) continue;
+        const i = [0, 1, 2].find(r => !isZero(cofRow(A, r).c)), cf = cofRow(A, i), c = cf.c.map(v => v + 0);
+        if (level === 1) return keypad({
+          data: { A }, prompt: `Here <i>D</i> = 0, so there are solutions other than all zeros. Find one, in whole numbers.${homog(A)}`,
+          fields: solFields(3), answer: c, answerHTML: `${vecH(c)}, or any multiple but 0`, test: homTest(A),
+          hint: 'When <i>D</i> = 0, the cofactors of any row solve the system, unless they are all 0.',
+          walk: () => [
+            { html: `The cofactors of row ${i + 1}, the minors without row ${i + 1} and with the signs of that row:<div class="pair">${mini(A)}</div>${cf.html}` },
+            { html: `In equation ${i + 1} they give row ${i + 1} times its own cofactors, which is <i>D</i> = 0. In the others they give a row times another row’s cofactors, always 0.` },
+            { html: `So ${vecH(c)} is a solution, and so is every multiple${c.join() !== w.join() ? `, such as ${vecH(w)}` : ''}.` }
+          ]
+        });
+        // k in one place: first D = 0 gives k, then the solution
+        const r = t.int(0, 2), col = t.int(0, 2), cof = cofSign(r, col) * det(minorOf(A, r, col)), k = A[r][col];
+        if (cof === 0 || k === 0) continue;
+        const at = v => A.map((x, a1) => x.map((y, b1) => (a1 === r && b1 === col ? v : y))), shown = at(KK), D0 = det(at(0)), cr = cofRow(A, r);
+        const other = A.findIndex((_, a1) => a1 !== r);
+        return keypad({
+          data: { A, r, col }, prompt: `For one ${KK} this system has solutions other than all zeros. Find ${KK}, and one such solution in whole numbers.${homogK(shown)}`,
+          fields: ['k'].concat(solFields(3)), answer: [k, ...cr.c.map(v => v + 0)], answerHTML: `${KK} = ${neg(k)}, and ${vecH(w)} or any multiple but 0`,
+          test: ans => ans[0] !== k ? { ok: false, why: `With ${KK} = ${neg(ans[0])}, <i>D</i> = ${neg(det(at(ans[0])))}, not 0: only all zeros solves it.` } : homTest(A)(ans.slice(1)),
+          hint: `Expand <i>D</i> along row ${r + 1}, where ${KK} is. Its cofactors don’t hold ${KK}, and they are a solution too.`,
+          walk: () => [
+            { html: `The cofactors of row ${r + 1}, where ${KK} is, don’t depend on ${KK}:<div class="pair">${mini(shown)}</div>${cr.html}` },
+            { html: `<i>D</i> is row ${r + 1} times these: <i>D</i> = ${kPoly([D0, cof])}. <i>D</i> = 0 gives ${KK} = ${neg(k)}.` },
+            { html: `With <i>D</i> = 0 the same cofactors solve the system: ${vecH(cr.c)}, and every multiple. Check equation ${other + 1}: ${A[other].map((a1, j) => `${par(a1)}·${par(cr.c[j])}`).join(' + ')} = 0.` }
+          ]
+        });
+      }
+    }
+  });
+  kind({
+    id: 'tall-system', sec: '3.2', type: 'gen', name: 'More equations than unknowns', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      if (level === 0) {
+        const one = ok => { for (;;) {
+          const u = [t.nz(-3, 3), t.nz(-3, 3)], ms = t.shuffle([1, 2, -1, -2, 3, -3]);
+          const A = [0, 1, 2].map(i => u.map(v => v * ms[i]));
+          if (!ok) { const i = t.int(0, 2); A[i] = t.r() < 0.5 ? [A[i][0], -A[i][1]] : [A[i][0] + t.pick([1, -1]), A[i][1]]; if (A[i][0] === 0 || S.rank(A) < 2) continue; }
+          const bad = subsets(3, 2).find(([i, j]) => det([A[i], A[j]]) !== 0);
+          return { A, ok, why: ok ? 'every equation is a multiple of the first, so the rank is 1, less than 2' : `the minor in rows ${setText(bad)} is ${neg(det(bad.map(i => A[i])))}, not 0, so the rank is 2 and only zeros solves it` };
+        } };
+        let sets; do sets = [one(true), one(false), one(t.r() < 0.5), one(t.r() < 0.5)]; while (new Set(sets.map(x => x.A.join())).size < 4);
+        sets = t.shuffle(sets); const first = x => eq(x.A[0], 0);
+        return choice({
+          prompt: 'Which systems have a solution other than all zeros? Pick every one.', multi: true, fixed: true,
+          options: sets.map(x => homog(x.A)), correct: sets.map((x, i) => (x.ok ? i : -1)).filter(i => i >= 0), data: { sets },
+          diagnose: p => { const x = sets.find((y, i) => y.ok !== p.includes(i)); return x ? `The system starting ${first(x)}: ${x.why}.` : ''; },
+          hint: 'With 2 unknowns, one minor of order 2 that isn’t 0 is enough to leave only all zeros.',
+          walk: () => sets.map(x => ({ html: `<b>${first(x)}, …</b>: ${x.why}.` }))
+        }, seed);
+      }
+      if (level === 1) for (;;) { // 4 equations in 3 unknowns, k in an equation that must follow from two others
+        const { rows } = rankRows(t, 3, 4, 2, -3, 3), A = rows.map(x => x.v), i = t.pick(rows.map((x, j) => (x.how ? j : -1)).filter(j => j >= 0)), kc = t.int(0, 2), k = A[i][kc];
+        const base = [0, 1, 2, 3].filter(j => !rows[j].how), keep = [0, 1, 2].filter(c => c !== kc), sub = base.map(j => keep.map(c => A[j][c]));
+        if (k === 0 || det(sub) === 0 || new Set(A.map(r => prim(r).join())).size < 4) continue;
+        const at = v => A.map((r, a1) => r.map((x, c) => (a1 === i && c === kc ? v : x))), co = rows[i].how, al = baseAt(rows), cs = base.map(j => co[al.indexOf(j)]);
+        const rest = [0, 1, 2, 3].find(j => j !== i && !base.includes(j)), rc = base.map(j => rows[rest].how[al.indexOf(j)]), dd = v => det([A[base[0]], A[base[1]], at(v)[i]]);
+        return keypad({
+          data: { A, i, kc }, prompt: `For which ${KK} does this system have a solution other than all zeros?${homogK(at(KK))}`,
+          fields: ['k'], answer: [k],
+          test: ans => ans[0] === k ? { ok: true, why: '' } : { ok: false, why: `With ${KK} = ${neg(ans[0])}, the minor in rows ${setText([...base, i].sort())} is ${neg(Math.abs(dd(ans[0])) * Math.sign(det([...base, i].sort().map(j => at(ans[0])[j]))))}, not 0: the rank is 3, so only all zeros solves it.` },
+          hint: `The rank must be less than 3, so every minor of order 3 must be 0. Start with the one equation that has no ${KK} and follows from two others.`,
+          walk: () => [
+            { html: `Another solution needs rank below 3: only two independent equations. Without ${KK}, equation ${rest + 1} = ${lineCombo(rc.map((c, n) => [c, base[n]]), 'equation')}, so equations ${setText(base)} are the two.` },
+            { html: `Equation ${i + 1} must be α·equation ${base[0] + 1} + β·equation ${base[1] + 1}. The columns without ${KK}:${entryEqs(sub, ['α', 'β'], keep.map(c => A[i][c]))}so α = ${neg(cs[0])}, β = ${neg(cs[1])}.` },
+            { html: `The column of ${KK} then gives ${KK} = ${par(cs[0])}·${par(A[base[0]][kc])} + ${par(cs[1])}·${par(A[base[1]][kc])} = ${neg(k)}.` }
+          ]
+        });
+      }
+      for (;;) { // rows (a, k), (k, b) with ab = s², and a third that only k = s allows
+        const [a1, b1, s0] = t.pick([[1, 4, 2], [4, 1, 2], [1, 9, 3], [9, 1, 3], [2, 8, 4], [8, 2, 4], [4, 9, 6], [9, 4, 6], [1, 16, 4], [1, 25, 5], [3, 12, 6], [2, 18, 6]]), s = t.pick([1, -1]) * s0;
+        const p = prim([a1, s]), m = t.nz(-3, 3), third = p.map(v => v * m), rows = [[a1, KK], [KK, b1], third];
+        if (third.some(v => Math.abs(v) > 12) || (third[0] === a1 && third[1] === s)) continue;
+        const order = t.perm(3), A = v => order.map(i => rows[i].map(x => (x === KK ? v : x))), D12 = v => a1 * b1 - v * v, D13 = v => a1 * third[1] - v * third[0], at = i => order.indexOf(i) + 1, two = (i, j) => [at(i), at(j)].sort().join(', ');
+        return keypad({
+          data: { a1, b1, third }, prompt: `For which ${KK} does this system have a solution other than all zeros?${homogK(A(KK))}`,
+          fields: ['k'], answer: [s],
+          test: ans => ans[0] === s ? { ok: true, why: '' } : { ok: false, why: ans[0] === -s ? `With ${KK} = ${neg(-s)}, equations ${two(0, 1)} are multiples of each other, but equation ${at(2)} isn’t: the rank is 2.` : `With ${KK} = ${neg(ans[0])}, ${a1}·${b1} − ${par(ans[0])}² = ${neg(D12(ans[0]))}, not 0, so the rank is 2 and only all zeros solves it.` },
+          hint: 'Two unknowns: all three equations must be multiples of one. One pair gives two values. Then test the third equation.',
+          walk: () => [
+            { html: `The rank must be 1, so every minor of order 2 must be 0. Equations ${two(0, 1)}: ${a1}·${b1} − ${KK}² = 0, so ${KK} = ${neg(s0)} or ${neg(-s0)}.` },
+            { html: `Equation ${at(2)} against equation ${at(0)}: ${a1}·${par(third[1])} − ${KK}·${par(third[0])} = 0, so ${KK} = ${neg(s)} only.` },
+            { html: `With ${KK} = ${neg(s)} every equation is a multiple of ${eq(p, 0)}, so there are other solutions, such as ${vecH([p[1], -p[0]])}.` }
+          ]
+        });
+      }
+    }
+  });
+  concept({
+    id: 'c32-relation', sec: '3.2', name: 'What a solution says',
+    prompt: '(2, −1, 3) solves a homogeneous system in 3 unknowns. What does that say about the columns of its matrix?',
+    options: ['2·column 1 − column 2 + 3·column 3 = 0, so they are dependent', 'They are 2, −1 and 3', 'They are independent', 'One of them is all zeros'],
+    correct: 0, explain: 'Equation <i>i</i> is entry <i>i</i> of that line. So a solution other than all zeros is the same thing as a relation between the columns.'
+  });
+  const anc = `${bv('a')}<sub><i>n</i></sub>`, acol = j => `${bv('a')}<sub>${j}</sub>`, xnn = '<i>x<sub>n</sub></i>', cofI = j => `<i>A</i><sub><i>i</i>${j}</sub>`, Ain = '<i>A<sub>in</sub></i>', aRow = (i, j) => `<i>a</i><sub><i>${i}</i>${j}</sub>`, aRn = i => `<i>a<sub>${i}n</sub></i>`;
+  proofOrder({
+    id: 'p32-columns', sec: '3.2', name: 'Solutions and the rank',
+    prompt: 'Put the lines in order to prove that a homogeneous system in <i>n</i> unknowns has another solution than all zeros exactly when its rank <i>r</i> is less than <i>n</i>.',
+    steps: [
+      [`The system says ${X(0)}${acol(1)} + ⋯ + ${xnn}${anc} = ${ZV}, for the columns of <i>A</i>`, 'equation <i>i</i> is entry <i>i</i> of this'],
+      ['Another solution exists exactly when the columns are dependent', `dependent means such a combination gives ${ZV} with some coefficient not 0`],
+      ['At most <i>r</i> of the <i>n</i> columns are independent together', 'the rank is the largest number of independent columns'],
+      ['The <i>n</i> columns are dependent exactly when <i>r</i> &lt; <i>n</i>', 'all <i>n</i> are independent only when <i>r</i> = <i>n</i>'],
+      ['Another solution exists exactly when <i>r</i> &lt; <i>n</i>', 'both say that the columns are dependent']
+    ],
+    alts: [[0, 1, 2, 3, 4], [0, 2, 1, 3, 4], [0, 2, 3, 1, 4], [2, 0, 1, 3, 4], [2, 0, 3, 1, 4], [2, 3, 0, 1, 4]],
+    hint: 'Read the system as one line about columns. When can a combination of columns give 0?',
+    explain: 'A solution is a relation between the columns, and the rank says whether all <i>n</i> columns can be free of relations.'
+  });
+  proofLine({
+    id: 'p32-cofactors', sec: '3.2', name: 'Cofactors solve it',
+    prompt: `<i>n</i> equations, <i>n</i> unknowns, constants 0, and <i>D</i> = 0. This proof that the cofactors ${cofI(1)}, …, ${Ain} of row <i>i</i> solve the system has one wrong line. Tap it.`,
+    lines: [
+      [`Put ${X(0)} = ${cofI(1)}, …, ${xnn} = ${Ain}`, 'the values to test'],
+      [`Equation <i>i</i> gives ${aRow('i', 1)}${cofI(1)} + ⋯ + ${aRn('i')}${Ain} = <i>D</i>`, '<i>D</i>, expanded along row <i>i</i>'],
+      ['= 0', '<i>D</i> = 0 is given'],
+      [`Any other equation <i>k</i> gives ${aRow('k', 1)}${cofI(1)} + ⋯ + ${aRn('k')}${Ain} = <i>D</i>`, '<i>D</i>, expanded along row <i>k</i>'],
+      ['The cofactors of row <i>i</i> solve the system', 'every equation gives 0']
+    ], wrong: 3, hint: 'Which line uses the cofactors of one row with the entries of another?',
+    explain: 'Expanding along row <i>k</i> needs the cofactors of row <i>k</i>. A row times another row’s cofactors is always 0: it is the determinant of a matrix with two equal rows.'
+  });
+  // A formula such as C3H8: its atoms, and how it is written.
+  const atomsIn = f => { const out = {}; f.replace(/([A-Z][a-z]?)(\d*)/g, (_, e, n) => { out[e] = (out[e] || 0) + (+n || 1); return ''; }); return out; };
+  const chemH = f => f.replace(/(\d+)/g, '<sub>$1</sub>');
+  const REACTIONS = [
+    ['C3H8 O2', 'CO2 H2O', [1, 5, 3, 4]], ['C2H6 O2', 'CO2 H2O', [2, 7, 4, 6]], ['C2H4 O2', 'CO2 H2O', [1, 3, 2, 2]], ['C2H2 O2', 'CO2 H2O', [2, 5, 4, 2]],
+    ['C4H10 O2', 'CO2 H2O', [2, 13, 8, 10]], ['C2H6O O2', 'CO2 H2O', [1, 3, 2, 3]], ['Fe2O3 CO', 'Fe CO2', [1, 3, 2, 3]], ['NH3 O2', 'NO H2O', [4, 5, 4, 6]],
+    ['NH3 O2', 'N2 H2O', [4, 3, 2, 6]], ['H2S O2', 'SO2 H2O', [2, 3, 2, 2]], ['Al HCl', 'AlCl3 H2', [2, 6, 2, 3]], ['FeS2 O2', 'Fe2O3 SO2', [4, 11, 2, 8]]
+  ];
+  kind({
+    id: 'b32-balance', sec: '3.2', type: 'boss', name: 'Balance the reaction', levels: 1,
+    make(level, seed) {
+      const t = tools(seed), [l, r, sol] = t.pick(REACTIONS), L = l.split(' '), R = r.split(' '), fs = L.concat(R), at = fs.map(atomsIn);
+      const els = [...new Set(at.flatMap(x => Object.keys(x)))], A = els.map(e => at.map((x, j) => (x[e] || 0) * (j < L.length ? 1 : -1) + 0));
+      const side = (xs, o) => xs.map((f, j) => `${X(j + o)} ${chemH(f)}`).join(' + '), full = (xs, o) => xs.map((f, j) => `${sol[j + o] === 1 ? '' : sol[j + o] + ' '}${chemH(f)}`).join(' + ');
+      return keypad({
+        data: { A, els }, prompt: `Balance this reaction: each element must have as many atoms before as after. Find the smallest positive whole numbers.${show(`${side(L, 0)} →<br>${side(R, L.length)}`)}<p class="note">The small numbers count atoms: ${chemH('H2O')} holds 2 of hydrogen, H, and 1 of oxygen, O.</p>`,
+        fields: solFields(fs.length), answer: sol, answerHTML: `${full(L, 0)} → ${full(R, L.length)}`,
+        test: ans => {
+          if (ans.join() === sol.join()) return { ok: true, why: '' };
+          if (isZero(ans)) return { ok: false, why: 'All zeros balances everything, but then nothing reacts.' };
+          const i = A.findIndex(row => dot(row, ans) !== 0);
+          if (i < 0) return { ok: false, why: ans.some(v => v < 0) ? 'It balances, but amounts must be positive.' : 'It balances, but smaller whole numbers do too: divide out the common factor.' };
+          const n = (a1, b1) => fs.slice(a1, b1).reduce((s, _, j) => s + (at[a1 + j][els[i]] || 0) * ans[a1 + j], 0);
+          return { ok: false, why: `${els[i]}: ${neg(n(0, L.length))} before, ${neg(n(L.length, fs.length))} after.` };
+        },
+        hint: 'Write one equation for each element. It is a homogeneous system with more unknowns than its rank.',
+        walk: () => [
+          { html: `One equation for each element, with what comes after on the left as minus:${cases(els.map((e, i) => [e, eq(A[i], 0)]))}` },
+          { html: `The rank is ${S.rank(A)} and there are ${fs.length} unknowns, so every solution is a multiple of one. ${sol[0] === 1 ? `Put ${X(0)} = 1` : `Try ${X(0)} = 1, 2, …: the first that keeps every amount whole is ${X(0)} = ${sol[0]}`}, and the equations give ${fs.slice(1).map((_, j) => `${X(j + 1)} = ${sol[j + 1]}`).join(', ')}.` },
+          { html: `These share no factor, so they are the smallest:${show(`${full(L, 0)} → ${full(R, L.length)}`)}` }
+        ]
+      });
+    }
+  });
+  kind({
+    id: 'b32-ring', sec: '3.2', type: 'boss', name: 'Round and back', levels: 1,
+    make(level, seed) {
+      const t = tools(seed), s = t.pick([2, 3, 4, 5, 6]);
+      let cs; // four coefficients whose product is s⁴
+      const ds = [...Array(s * s)].map((_, i) => i + 1).filter(d => (s * s) % d === 0 && d <= 12), d1 = t.pick(ds), d2 = t.pick(ds);
+      cs = [d1, s * s / d1, d2, s * s / d2];
+      if (cs.some(v => v > 12)) cs = [s, s, s, s];
+      cs = t.shuffle(cs);
+      const D = v => s ** 4 - v ** 4, kX = j => KK + X(j), one = (c, j) => `${c === 1 ? '' : c}${X(j)}`;
+      return keypad({
+        data: { cs }, prompt: `For which two real numbers ${KK} does this system have a solution other than all zeros?<div class="sys">${cs.map((c, i) => `<div>${one(c, i)} + ${kX((i + 1) % 4)} = 0</div>`).join('')}</div>`,
+        fields: ['k1', 'k2'], answer: [s, -s], answerHTML: `${KK} = ${s} or ${KK} = ${neg(-s)}`,
+        test: twoRoots([s, -s], v => `With ${KK} = ${neg(v)}, <i>D</i> = ${cs.join('·')} − ${par(v)}<sup>4</sup> = ${neg(D(v))}, not 0: only all zeros solves it.`),
+        hint: `Expand <i>D</i> along column 1, where only two entries aren’t 0. Both minors are triangular.`,
+        walk: () => [
+          { html: 'Another solution exists exactly when <i>D</i> = 0.', board: { n: 4, cells: cs.map((c, i) => cs.map((_, j) => (j === i ? String(c) : j === (i + 1) % 4 ? KK : '0'))), bars: 'det' } },
+          { html: `Along column 1 only ${cs[0]} and the ${KK} in row 4 count, and both minors are triangular: ${cs.slice(1).join('·')} and ${KK}<sup>3</sup>. The place in row 4, column 1 has the sign −, so<div class="pair"><span><i>D</i> = ${cs.join('·')} − ${KK}<sup>4</sup> = ${s ** 4} − ${KK}<sup>4</sup></span></div>` },
+          { html: `${KK}<sup>4</sup> = ${s ** 4} for ${KK} = ${s} and ${KK} = ${neg(-s)}. With 3 unknowns the sign would be +, and <i>D</i> = 0 would leave only one real ${KK}.` }
+        ]
+      });
     }
   });
 
@@ -5269,6 +5701,204 @@
           { html: `${L} = ${neg(a)}: every left side is ${neg(a)}(${X(0)} + ${X(1)} + ${X(2)}), so the constants must be equal. They are ${b.map(neg).join(', ')}: ${b[0] === b[1] && b[1] === b[2] ? 'equal, so compatible' : 'not equal, so incompatible'}.` },
           { html: `${L} = ${neg(-2 * a)}: the three left sides add up to 0, so the constants must too. Their sum is ${neg(b[0] + b[1] + b[2])}: ${b[0] + b[1] + b[2] === 0 ? 'compatible' : 'incompatible'}.` },
           { html: `So it is incompatible only for ${L} = ${neg(hit)}.` }
+        ]
+      });
+    }
+  });
+
+  // Filling out §3.3: one equation too many, how many solutions, and Fredholm's alternative.
+  const rkA = 'rank <i>A</i>', rkB = 'rank <i>B</i>';
+  kind({
+    id: 'one-too-many', sec: '3.3', type: 'gen', name: 'One equation too many', levels: 3,
+    make(level, seed) {
+      const t = tools(seed), line = (l, c) => `<div>${l} = ${c}</div>`;
+      for (;;) {
+        const r1 = [t.nz(-4, 4), t.nz(-4, 4)], r2 = [t.nz(-4, 4), t.nz(-4, 4)], D = det([r1, r2]);
+        if (D === 0) continue;
+        if (level === 2) { // the constants are letters: b₃ = αb₁ + βb₂
+          const al = t.nz(-3, 3), be = t.nz(-3, 3), r3 = lcV([al, be], [r1, r2]), bb = j => `<i>b</i><sub>${j}</sub>`;
+          if (r3.some(v => v === 0 || Math.abs(v) > 12)) continue;
+          return keypad({
+            data: { r1, r2, r3 }, prompt: `This system is compatible exactly when ${bb(3)} = α${bb(1)} + β${bb(2)}. Find α and β.<div class="sys">${[r1, r2, r3].map((r, i) => line(linH(r), bb(i + 1))).join('')}</div>`,
+            fields: ['al', 'be'], answer: [al, be], answerHTML: `${bb(3)} = ${lcH([al, be], [bb(1), bb(2)])}`,
+            hint: 'Write the third left side as a combination of the first two. The constants must follow the same combination.',
+            diagnose: ans => `${par(ans[0])}·${vecH(r1)} + ${par(ans[1])}·${vecH(r2)} = ${vecH(lcV(ans, [r1, r2]))}, not the third left side ${vecH(r3)}.`,
+            walk: () => [
+              { html: `The first two left sides are independent (<i>D</i> = ${neg(D)}), so the third is a combination of them:${entryEqs([r1, r2], ['α', 'β'], r3)}` },
+              { html: `That gives α = ${neg(al)}, β = ${neg(be)}.` },
+              { html: `So adding the equations with these multiples gives the third left side, and the right sides must agree:${show(`${bb(3)} = ${lcH([al, be], [bb(1), bb(2)])}`)}Then ${rkB} = ${rkA} = 2.` }
+            ]
+          });
+        }
+        const x0 = [t.nz(-4, 4), t.nz(-4, 4)], r3 = [t.nz(-4, 4), t.nz(-4, 4)], b = [r1, r2, r3].map(r => dot(r, x0));
+        if (b.some(v => Math.abs(v) > 20) || det([r1, r3]) === 0 || det([r2, r3]) === 0) continue;
+        const cr = cramer2([r1, r2], b.slice(0, 2)), pt = vecH(x0);
+        if (level === 0) {
+          const i = t.int(0, 2), rows = [r1, r2], k = b[2];
+          if (k === 0) continue;
+          rows.splice(i, 0, r3); const cs = [b[0], b[1]]; cs.splice(i, 0, KK);
+          return keypad({
+            data: { rows, cs: cs.map(c => (c === KK ? null : c)), i }, prompt: `For which ${KK} is this system compatible?<div class="sys">${rows.map((r, j) => line(linH(r), typeof cs[j] === 'number' ? neg(cs[j]) : cs[j])).join('')}</div>`,
+            fields: ['k'], answer: [k],
+            test: ans => ans[0] === k ? { ok: true, why: '' } : { ok: false, why: `The other two equations have only the solution ${pt}, and it makes the left side of equation ${i + 1} ${neg(k)}, not ${neg(ans[0])}.` },
+            hint: `Two equations without ${KK} already settle both unknowns. What does the other one say then?`,
+            walk: () => [
+              { html: `Solve the two equations without ${KK}.${sys([r1, r2], b.slice(0, 2))}${cr.html}` },
+              { html: `A solution of all three must be this one. So ${KK} = ${par(r3[0])}·${par(x0[0])} + ${par(r3[1])}·${par(x0[1])} = ${neg(k)}.` },
+              { html: `Any other ${KK} gives ${rkB} = 3, while ${rkA} = 2.` }
+            ]
+          });
+        }
+        const c = t.int(0, 1), k = r3[c], o = 1 - c, shown = r3.map((v, j) => (j === c ? KK : v));
+        return keypad({
+          data: { r1, r2, r3, b, c }, prompt: `Three lines of the plane. For which ${KK} does the third go through the point where the first two meet?<div class="sys">${line(linH(r1), neg(b[0]))}${line(linH(r2), neg(b[1]))}${line(c ? `${linH([r3[0], 0])} + ${KK}${X(1)}` : linH(shown), neg(b[2]))}</div>`,
+          fields: ['k'], answer: [k],
+          test: ans => ans[0] === k ? { ok: true, why: '' } : { ok: false, why: `The first two meet at ${pt}. There the third left side is ${neg(ans[0] * x0[c] + r3[o] * x0[o])}, not ${neg(b[2])}.` },
+          hint: 'Find the point where the first two meet, and put it into the third equation.',
+          walk: () => [
+            { html: `The first two meet where both equations hold. ${cr.html}` },
+            { html: `The third line must hold ${pt}: ${KK}·${par(x0[c])} + ${par(r3[o])}·${par(x0[o])} = ${neg(b[2])}, so ${KK} = ${neg(k)}.` },
+            { html: `Then the three equations are compatible: ${rkA} = ${rkB} = 2.` }
+          ]
+        });
+      }
+    }
+  });
+  kind({
+    id: 'how-many', sec: '3.3', type: 'gen', name: 'None, one or many', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      if (level === 0) {
+        const one = w => { const n = t.int(2, 6), rA = w === 'one' ? n : w === 'many' ? t.int(1, n - 1) : t.int(1, n), rB = w === 'none' ? rA + 1 : rA; return { n, rA, rB, w, s: `${rkA} = ${rA}, ${rkB} = ${rB}, ${n} unknowns` }; };
+        let sets; do sets = ['many', t.pick(['many', 'one']), 'none', t.pick(['one', 'none'])].map(one); while (new Set(sets.map(x => x.s)).size < 4);
+        sets = t.shuffle(sets);
+        const why = x => x.w === 'none' ? 'the ranks differ, so there is no solution' : x.w === 'one' ? `the ranks agree and equal the ${x.n} unknowns, so there is exactly one solution` : `the ranks agree, and ${x.rA} is less than ${x.n}, so there are infinitely many`;
+        return choice({
+          prompt: 'Which systems have infinitely many solutions? Pick every one.', multi: true, fixed: true,
+          options: sets.map(x => x.s), correct: sets.map((x, i) => (x.w === 'many' ? i : -1)).filter(i => i >= 0), data: { sets },
+          diagnose: p => { const x = sets.find((y, i) => (y.w === 'many') !== p.includes(i)); return x ? `${x.s}: ${why(x)}.` : ''; },
+          hint: 'Two checks: are the ranks equal, and are they less than the number of unknowns?',
+          walk: () => sets.map(x => ({ html: `<b>${x.s}</b>: ${why(x)}.` }))
+        }, seed);
+      }
+      if (level === 1) { // kx₁ + ax₂ = p, ax₁ + kx₂ = ±p
+        const a1 = t.nz(-6, 6), p = t.nz(-5, 5), s = t.pick([1, -1]), many = s * a1, none = -many, A = v => [[v, a1], [a1, v]], b = [p, s * p];
+        const D = v => v * v - a1 * a1, rows = v => A(v).map((r, i) => eq(r, b[i])).join(' and ');
+        return keypad({
+          data: { a: a1, b }, prompt: `For which ${KK} has this system no solution (${KK}<sub>1</sub>), and for which infinitely many (${KK}<sub>2</sub>)?<div class="sys"><div>${linH([KK, a1])} = ${neg(b[0])}</div><div>${linH([a1, 0])} + ${KK}${X(1)} = ${neg(b[1])}</div></div>`,
+          fields: ['k1', 'k2'], answer: [none, many],
+          diagnose: ans => {
+            const i = ans[0] !== none ? 0 : 1, v = ans[i];
+            return D(v) !== 0 ? `With ${KK} = ${neg(v)}, <i>D</i> = ${par(v)}² − ${par(a1)}² = ${neg(D(v))}, not 0: exactly one solution.` : `With ${KK} = ${neg(v)} the equations are ${rows(v)}: ${v === many ? 'one is a multiple of the other, constants too, so there are infinitely many solutions' : 'the left sides are multiples of each other but the constants don’t follow, so there is none'}.`;
+          },
+          hint: `<i>D</i> ≠ 0 gives exactly one solution. Find the two values with <i>D</i> = 0 and put each back in.`,
+          walk: () => [
+            { html: `<i>D</i> = ${KK}² − ${par(a1)}², which is 0 for ${KK} = ${Math.abs(a1)} and ${KK} = ${neg(-Math.abs(a1))}. Any other ${KK} gives exactly one solution.` },
+            { html: `${KK} = ${neg(many)}:${sys(A(many), b)}The second equation is ${s === 1 ? 'the same as the first' : '−1 times the first'}, constant too: ${rkA} = ${rkB} = 1, infinitely many.` },
+            { html: `${KK} = ${neg(none)}:${sys(A(none), b)}The second left side is ${s === 1 ? '−1 times the first' : 'the same as the first'}, but its constant is ${neg(b[1])}, not ${neg(-b[1])}: ${rkB} = 2, none.` }
+          ]
+        });
+      }
+      for (;;) { // k on the left, m on the right
+        const { rows } = rankRows(t, 3, 3, 2, -3, 3), A = rows.map(x => x.v), i = rows.findIndex(x => x.how), at0 = baseAt(rows), x0 = [t.int(-2, 3), t.int(-2, 3), t.int(-2, 3)], b = mulMV(A, x0), c = t.int(0, 2), k = A[i][c], m = b[i];
+        const base = [0, 1, 2].filter(j => j !== i), co = base.map(j => rows[i].how[at0.indexOf(j)]), keep = [0, 1, 2].filter(j => j !== c), sub = base.map(j => keep.map(h => A[j][h])), ds = det(sub);
+        if (k === 0 || m === 0 || ds === 0 || co.some(v => v === 0) || b.some(v => Math.abs(v) > 15)) continue;
+        const at = v => A.map((r, j) => r.map((x, h) => (j === i && h === c ? v : x))), mm = '<i>m</i>';
+        return keypad({
+          data: { A, b, i, c }, prompt: `Find the ${KK} and ${mm} for which this system has infinitely many solutions.<div class="sys">${at(KK).map((r, j) => `<div>${linH(r)} = ${j === i ? mm : neg(b[j])}</div>`).join('')}</div>`,
+          fields: ['k', 'm'], answer: [k, m],
+          diagnose: ans => ans[0] !== k ? `With ${KK} = ${neg(ans[0])}, <i>D</i> = ${neg(det(at(ans[0])))}, not 0: exactly one solution, whatever ${mm} is.` : `With ${KK} = ${neg(k)} the left sides are dependent, but with ${mm} = ${neg(ans[1])} the constants don’t follow: no solution.`,
+          hint: `Equation ${i + 1} must follow from the other two, constant and all.`,
+          walk: () => [
+            { html: `Infinitely many needs ${rkA} = ${rkB}, less than 3. So equation ${i + 1} = α·equation ${base[0] + 1} + β·equation ${base[1] + 1}. The columns without ${KK}:${entryEqs(sub, ['α', 'β'], keep.map(h => A[i][h]))}give α = ${neg(co[0])}, β = ${neg(co[1])}.` },
+            { html: `The column of ${KK}: ${KK} = ${par(co[0])}·${par(A[base[0]][c])} + ${par(co[1])}·${par(A[base[1]][c])} = ${neg(k)}. Any other ${KK} makes <i>D</i> ≠ 0.` },
+            { html: `The constants: ${mm} = ${par(co[0])}·${par(b[base[0]])} + ${par(co[1])}·${par(b[base[1]])} = ${neg(m)}. Any other ${mm} gives no solution.` }
+          ]
+        });
+      }
+    }
+  });
+  concept({
+    id: 'c33-alternative', sec: '3.3', name: 'One or the other',
+    prompt: 'A system of <i>n</i> equations in <i>n</i> unknowns has no solution for some choice of constants. What about the homogeneous system with the same left sides?',
+    options: ['It has solutions other than all zeros', 'It has no solution either', 'It has only all zeros', 'It can’t be told'],
+    correct: 0, explain: 'If <i>D</i> were not 0, Cramer’s rule would solve it for every choice of constants. So <i>D</i> = 0, the rank is less than <i>n</i>, and the homogeneous system has another solution.'
+  });
+  proofOrder({
+    id: 'p33-converse', sec: '3.3', name: 'Equal ranks are enough',
+    prompt: 'Put the lines in order to prove that a system with rank <i>A</i> = rank <i>B</i> is compatible.',
+    steps: [
+      ['rank <i>A</i> = rank <i>B</i> = <i>r</i>', 'assumed'],
+      ['A basis minor of <i>A</i> is a basis minor of <i>B</i> too', 'it is a minor of <i>B</i>, not 0, and of order <i>r</i>'],
+      [`The constant column ${bv('b')} is a combination of the basis columns of <i>A</i>`, 'the basis minor theorem, for <i>B</i>'],
+      [`${bv('b')} = <i>c</i><sub>1</sub>${acol(1)} + ⋯ + <i>c<sub>n</sub></i>${anc}`, 'give every other column of <i>A</i> the coefficient 0'],
+      ['<i>c</i><sub>1</sub>, …, <i>c<sub>n</sub></i> solve the system', 'entry <i>i</i> of this line is equation <i>i</i>']
+    ],
+    hint: 'Use the basis minor theorem on the larger matrix. What does it say about the last column?',
+    explain: 'With equal ranks, the constant column is just another column outside the basis minor. So it is a combination of the basis columns, and the coefficients are a solution.'
+  });
+  proofOrder({
+    id: 'p33-alternative', sec: '3.3', name: 'Fredholm’s alternative',
+    prompt: 'Take <i>n</i> equations in <i>n</i> unknowns. Put the lines in order to prove that either every choice of constants gives exactly one solution, or the homogeneous system has another solution than all zeros, never both.',
+    steps: [
+      ['Either <i>D</i> ≠ 0 or <i>D</i> = 0', '<i>D</i> is a number'],
+      ['If <i>D</i> ≠ 0, every choice of constants gives exactly one solution', 'Cramer’s rule'],
+      ['If <i>D</i> = 0, the rank is less than <i>n</i>', 'the only minor of order <i>n</i> is <i>D</i>'],
+      ['In that case the homogeneous system has another solution', 'its rank is less than its number of unknowns'],
+      ['One of the two always happens, and never both', 'with exactly one solution for every choice, constants 0 give only all zeros']
+    ],
+    alts: [[0, 1, 2, 3, 4], [0, 2, 3, 1, 4]],
+    hint: 'Everything hangs on one number. Split into two cases.',
+    explain: '<i>D</i> decides: not 0 gives exactly one solution each time, and 0 gives the homogeneous system more than all zeros.'
+  });
+  kind({
+    id: 'b33-study', sec: '3.3', type: 'boss', name: 'One system for every λ', levels: 1,
+    make(level, seed) {
+      const t = tools(seed), L = 'λ', s = t.pick([1, -1]), [m0, c0] = t.pick([[-3, 1], [-3, 2], [2, 4], [3, 5], [-4, 2], [-5, 3]]), c = c0 * t.pick([1, -1]), l0 = s * m0;
+      // With λ = sμ this is s times the system μ, 1, 1 | sc, scμ, scμ²: solution (−(μ+1), 1, (μ+1)²)·sc/(μ+2).
+      const b = v => [c, s * c * v, c * v * v], A = v => [[v, s, s], [s, v, s], [s, s, v]], x = [-(m0 + 1), 1, (m0 + 1) ** 2].map(v => v * s * c / (m0 + 2) + 0), none = -2 * s, many = s;
+      const D = v => det(A(v)), co = v => (v === 1 ? '' : v === -1 ? '−' : neg(v)), fac = r => `(${L} ${r < 0 ? '+' : '−'} ${Math.abs(r)})`;
+      const rhs = [neg(c), `${co(s * c)}${L}`, `${co(c)}${L}²`], sg = s < 0 ? ' − ' : ' + ', f = s < 0 ? '−' : '';
+      const lhs = [`${L}${X(0)}${sg}${X(1)}${sg}${X(2)}`, `${f}${X(0)} + ${L}${X(1)}${sg}${X(2)}`, `${f}${X(0)}${sg}${X(1)} + ${L}${X(2)}`];
+      return keypad({
+        data: { c, s, l0 }, prompt: `Find the ${L}<sub>1</sub> for which this system has no solution, the ${L}<sub>2</sub> for which it has infinitely many, and its solution when ${L} = ${neg(l0)}.<div class="sys">${lhs.map((l, i) => `<div>${l} = ${rhs[i]}</div>`).join('')}</div>`,
+        fields: ['l1', 'l2', 'x1', 'x2', 'x3'], answer: [none, many, ...x], answerHTML: `${L}<sub>1</sub> = ${neg(none)}, ${L}<sub>2</sub> = ${neg(many)}, and ${vecH(x)} for ${L} = ${neg(l0)}`,
+        diagnose: ans => {
+          for (const [i, want] of [[0, none], [1, many]]) if (ans[i] !== want) return D(ans[i]) !== 0 ? `With ${L} = ${neg(ans[i])}, <i>D</i> = ${neg(D(ans[i]))}, not 0: exactly one solution.` : `With ${L} = ${neg(ans[i])}, ${rkA} = ${S.rank(A(ans[i]))} and ${rkB} = ${S.rank(aug(A(ans[i]), b(ans[i])))}: ${i ? 'no solution' : 'infinitely many solutions'}.`;
+          return failingEq(A(l0), b(l0), ans.slice(2));
+        },
+        hint: `Factor <i>D</i> first: ${s > 0 ? 'add all three rows' : 'add all three rows, and look for a common factor'}. Then put each ${L} with <i>D</i> = 0 back in.`,
+        walk: () => [
+          { html: `Adding the rows of <i>D</i> takes out ${L} ${s > 0 ? '+' : '−'} 2, and subtracting rows gives the rest:${show(`<i>D</i> = ${fac(many)}²${fac(none)}`)}So only ${L} = ${neg(many)} and ${L} = ${neg(none)} need a look.` },
+          { html: `${L} = ${neg(many)}:${sys(A(many), b(many))}All three say the same: infinitely many solutions.` },
+          { html: `${L} = ${neg(none)}:${sys(A(none), b(none))}The left sides add up to 0, but the constants add up to ${neg(b(none).reduce((p, q) => p + q, 0))}: no solution.` },
+          { html: `${L} = ${neg(l0)}:${sys(A(l0), b(l0))}Adding all three: ${kc(l0 + 2 * s)}(${X(0)} + ${X(1)} + ${X(2)}) = ${neg(b(l0).reduce((p, q) => p + q, 0))}, so the sum of the unknowns is ${neg(x[0] + x[1] + x[2])}.` },
+          { html: `Take ${s < 0 ? '−1 times ' : ''}that sum from each equation: ${[0, 1, 2].map(i => `${kc(l0 - s)}${X(i)} = ${neg(b(l0)[i] - s * (x[0] + x[1] + x[2]))}`).join(', ')}. So the solution is ${vecH(x)}.` }
+        ]
+      });
+    }
+  });
+  kind({
+    id: 'b33-lines', sec: '3.3', type: 'boss', name: 'Three lines, one point', levels: 1,
+    make(level, seed) {
+      const t = tools(seed);
+      let s, c, k, q; // x₁ + kx₂ = q, kx₁ + x₂ = sq, x₁ + sx₂ = c
+      do { s = t.pick([1, -1]); c = t.nz(-5, 5); k = t.int(-7, 7); q = s === 1 ? c * (k + 1) / 2 : c * (1 - k) / 2; } while (Math.abs(k) <= 1 || q % 1 || q === 0);
+      const flat = s, B = v => [[1, v, q], [v, 1, s * q], [1, s, c]], D = v => det(B(v)), A = v => B(v).map(r => r.slice(0, 2));
+      const sum = s === 1 ? `${X(0)} + ${X(1)}` : `${X(0)} − ${X(1)}`, kf = s === 1 ? `(1 + ${KK})` : `(1 − ${KK})`;
+      return keypad({
+        data: { s, c, q }, prompt: `The determinant of <i>B</i> is 0 for two values of ${KK}. For ${KK}<sub>1</sub> these three lines meet in one point. For ${KK}<sub>2</sub> they only have the same direction. Find both.<div class="sys"><div>${X(0)} + ${KK}${X(1)} = ${neg(q)}</div><div>${KK}${X(0)} + ${X(1)} = ${neg(s * q)}</div><div>${eq([1, s], c)}</div></div>`,
+        fields: ['k1', 'k2'], answer: [k, flat],
+        diagnose: ans => {
+          const i = ans[0] !== k ? 0 : 1, v = ans[i];
+          if (D(v) !== 0) return `With ${KK} = ${neg(v)}, det <i>B</i> = ${neg(D(v))}, not 0: ${rkB} = 3.`;
+          return i ? `With ${KK} = ${neg(v)} the three lines meet in one point. Which ${KK} gives them one direction?` : `With ${KK} = ${neg(v)} every left side is a multiple of ${sum}, so the lines have one direction and no common point.`;
+        },
+        hint: `${s === 1 ? 'Add' : 'Subtract'} the first two equations, and compare with the third. And when are the left sides multiples of each other?`,
+        walk: () => [
+          { html: `${s === 1 ? 'Add' : 'Subtract'} the first two equations: ${kf}(${sum}) = ${neg(2 * q)}. The third says ${sum} = ${neg(c)}.` },
+          { html: `In a common point both hold: ${kf}·${par(c)} = ${neg(2 * q)}, so ${KK} = ${neg(k)}. Then <i>D</i> of the first two lines is 1 − ${par(k)}² = ${neg(1 - k * k)}, not 0: they do meet, and ${rkA} = ${rkB} = 2.` },
+          { html: `${KK} = ${neg(flat)} makes every left side a multiple of ${sum}:${sys(A(flat), [q, s * q, c])}The first two are one line, and the third is parallel to it. ${rkA} = 1 but ${rkB} = 2: det <i>B</i> = 0, and still no common point.` }
         ]
       });
     }
@@ -8911,14 +9541,31 @@
         ['Column 3', '= 2·column 1 − column 2'],
         ['Column 4', '= −column 1 + column 2']])}` },
       { title: 'And rows', html: `Transposing keeps every minor’s value, so rows count the same way.${rule('The rank is also the largest number of independent rows.')}<div class="pair">${mini([[1, 0, 2, -1], [0, 1, 1, 3]])}<span>2 rows, 4 columns: rank 2 either way</span></div>` },
-      { title: 'Rank is a dimension', html: `The columns span a subspace, and so do the rows. Both have the rank as their dimension:${show('dim <i>L</i>(columns) = dim <i>L</i>(rows) = rank')}${rule('The four columns on the first card span a plane in <i>K</i><sub>3</sub>.')}` }
+      { title: 'Rank is a dimension', html: `The columns span a subspace, and so do the rows. Both have the rank as their dimension:${show('dim <i>L</i>(columns) = dim <i>L</i>(rows) = rank')}${rule('The four columns on the first card span a plane in <i>K</i><sub>3</sub>.')}` },
+      { title: 'Choosing the basis columns', html: `With rank <i>r</i>, any <i>r</i> independent columns can be the basis columns. Here the rank is 2:<div class="pair">${mini([[1, 2, 0, 1], [2, 4, 1, 1]])}</div>${cases([
+        ['Columns 1, 3', 'independent: they will do'],
+        ['Columns 1, 2', 'column 2 = 2·column 1: they won’t']])}` },
+      { title: 'Dropping a column', html: `${rule('A column that is a combination of the others can go: the rank stays.')}Drop any other column, and the rank falls by 1.<div class="pair">${mini([[1, 2, 0], [1, 2, 1]])}</div>${cases([
+        ['Column 1 or 2', 'one is a multiple of the other, so either can go'],
+        ['Column 3', 'must stay']])}` },
+      { title: 'Rank 1', html: `In a matrix of rank 1, every row is a multiple of one row. So it is a column times a row:${show('<i>a<sub>ij</sub></i> = <i>a<sub>i</sub>b<sub>j</sub></i>')}<div class="pair">${mini([[2, -1], [4, -2], [6, -3]])}</div>${rule('Here the <i>a</i>’s are 1, 2, 3 and the <i>b</i>’s are 2, −1. Every minor of order 2 is 0.')}` }
     ] },
     { sec: '3.2', title: 'Nontrivial compatibility of a homogeneous linear system', pages: '60–61', cards: [
       { title: 'Homogeneous systems', html: `A system is <b>homogeneous</b> when every constant term is 0:${sys([[1, 1, -1], [1, 2, 1]], [0, 0])}${rule('All zeros always solves it: the <b>trivial</b> solution. Any other solution is <b>nontrivial</b>.')}` },
       { title: 'When there is another', html: `${rule('A homogeneous system in <i>n</i> unknowns has a nontrivial solution exactly when its rank is less than <i>n</i>.')}${cases([
         ['<i>n</i> equations', 'exactly when <i>D</i> = 0'],
         ['Fewer than <i>n</i> equations', 'always: the rank is at most the number of equations']])}` },
-      { title: 'Why it works', html: `Take the system from the first card:${sys([[1, 1, -1], [1, 2, 1]], [0, 0])}Columns 1 and 2 give a basis minor (1·2 − 1·1 = 1), so column 3 is a combination of them:${show('column 3 = −3·column 1 + 2·column 2')}Move it over: −3·column 1 + 2·column 2 − column 3 = 0, so${show('(<i>x</i><sub>1</sub>, <i>x</i><sub>2</sub>, <i>x</i><sub>3</sub>) = (−3, 2, −1)')}${rule('The coefficients, with −1 for the moved column, are a nontrivial solution.')}` }
+      { title: 'Why it works', html: `Take the system from the first card:${sys([[1, 1, -1], [1, 2, 1]], [0, 0])}Columns 1 and 2 give a basis minor (1·2 − 1·1 = 1), so column 3 is a combination of them:${show('column 3 = −3·column 1 + 2·column 2')}Move it over: −3·column 1 + 2·column 2 − column 3 = 0, so${show('(<i>x</i><sub>1</sub>, <i>x</i><sub>2</sub>, <i>x</i><sub>3</sub>) = (−3, 2, −1)')}${rule('The coefficients, with −1 for the moved column, are a nontrivial solution.')}` },
+      { title: 'More equations than unknowns', html: `With <i>n</i> unknowns, look at the minors of order <i>n</i>:${cases([
+        ['One isn’t 0', 'the rank is <i>n</i>: only all zeros'],
+        ['All are 0', 'the rank is less: there is another solution']])}${sys([[1, 2], [2, 4], [1, 3]], [0, 0, 0])}${rule('Equations 1 and 2 are multiples, but equations 1 and 3 give the minor 1·3 − 2·1 = 1: only all zeros.')}` },
+      { title: 'A solution from minors', html: `Two equations, three unknowns: cover each column in turn, with signs +, −, +.${sys([[1, 1, -1], [1, 2, 1]], [0, 0])}${cases([
+        [X(0), '1·1 − (−1)·2 = 3'],
+        [X(1), '−(1·1 − (−1)·1) = −2'],
+        [X(2), '1·2 − 1·1 = 1']])}${rule('(3, −2, 1) is a solution, and so is every multiple.')}` },
+      { title: 'A solution from cofactors', html: `With <i>n</i> equations and <i>D</i> = 0, the cofactors of any row solve the system:${cases([
+        ['That row', 'gives <i>D</i>, which is 0'],
+        ['Any other row', 'a row times another row’s cofactors is always 0']])}${rule('If they come out all 0, try another row. When the rank is less than <i>n</i> − 1, every row gives 0s.')}` }
     ] },
     { sec: '3.3', title: 'The compatibility condition for a general linear system', pages: '61–63', cards: [
       { title: 'The augmented matrix', html: `<i>A</i> holds the coefficients of a system. The <b>augmented matrix</b> <i>B</i> adds the constant terms as one more column:${sys([[1, 1], [1, -1]], [3, 1])}<div class="pair"><span><i>A</i> =</span>${mini([[1, 1], [1, -1]])}<span><i>B</i> =</span>${mini([[1, 1, 3], [1, -1, 1]])}</div>` },
@@ -8931,7 +9578,19 @@
         ['Conversely', 'equal ranks make the constant column a combination of the basis columns, and its coefficients solve the system']]) },
       { title: 'When it fails', html: `${sys([[1, 1], [1, 1]], [1, 3])}${cases([
         ['rank <i>A</i>', '1: the left sides are the same'],
-        ['rank <i>B</i>', '2: the minor in columns 2, 3 of <i>B</i> is 1·3 − 1·1 = 2']])}${rule('One more column raises the rank by at most 1, so rank <i>B</i> is rank <i>A</i> or rank <i>A</i> + 1.')}` }
+        ['rank <i>B</i>', '2: the minor in columns 2, 3 of <i>B</i> is 1·3 − 1·1 = 2']])}${rule('One more column raises the rank by at most 1, so rank <i>B</i> is rank <i>A</i> or rank <i>A</i> + 1.')}` },
+      { title: 'How many solutions', html: `The two ranks and the number <i>n</i> of unknowns say it all:${cases([
+        ['rank <i>A</i> &lt; rank <i>B</i>', 'none'],
+        ['Equal, and = <i>n</i>', 'exactly one'],
+        ['Equal, and &lt; <i>n</i>', 'infinitely many']])}` },
+      { title: 'One equation too many', html: `Three equations, two unknowns. The first two give (2, 1):${sys([[1, 1], [1, -1], [1, 2]], [3, 1, 4])}The third agrees: 2 + 2·1 = 4. With any other constant the system is incompatible.${rule('If the first <i>n</i> equations in <i>n</i> unknowns have <i>D</i> ≠ 0, one more fits exactly when det <i>B</i> = 0.')}` },
+      { title: 'Three lines', html: `An equation in two unknowns is a line. Three lines, no two of them the same:${cases([
+        ['One common point', 'rank <i>A</i> = rank <i>B</i> = 2'],
+        ['Same direction', 'rank <i>A</i> = 1, rank <i>B</i> = 2'],
+        ['Otherwise', 'rank <i>A</i> = 2, rank <i>B</i> = 3']])}${rule('det <i>B</i> = 0 in the first two cases, so det <i>B</i> = 0 alone doesn’t promise a common point.')}` },
+      { title: 'One or the other', html: `For <i>n</i> equations in <i>n</i> unknowns, exactly one of these is true:${cases([
+        ['<i>D</i> ≠ 0', 'every choice of constants gives exactly one solution'],
+        ['<i>D</i> = 0', 'the homogeneous system has another solution than all zeros']])}${rule('This is <b>Fredholm’s alternative</b>.')}` }
     ] },
     { sec: '3.4', title: 'The general solution of a linear system', pages: '63–65', cards: [
       { title: 'Basic and free unknowns', html: `The unknowns of a basis minor are <b>basic</b>. The others are <b>free</b>.${sys([[1, 1, 1], [1, -1, 3]], [3, 1])}${cases([
@@ -9661,6 +10320,16 @@
     ] },
     'p31-rows': { claim: 'the largest number of independent rows of a matrix <i>A</i> is its rank',
       slip: [2, ['<i>A</i>ᵀ has rank <i>r</i> too', '<i>A</i>ᵀ has as many rows as <i>A</i> has columns'], 'Counting rows and columns says nothing about the rank. What carries it over is that each minor keeps its value, so the nonzero minors have the same orders.'] },
+    'c31-some': { more: [
+      { prompt: 'A 4 × 4 matrix has rank 4. Are its columns independent?', options: ['Yes: the rank equals the number of columns', 'Only some 3 of them', 'No: 4 columns are always dependent', 'It can’t be told'], correct: 0,
+        explain: 'Rank 4 means 4 independent columns, and there are only 4. When the rank is less than the number of columns, they are dependent.' },
+      { prompt: 'A matrix has rank 2. Which of these can’t happen?', options: ['Three of its columns are independent', 'Two of its columns are equal', 'One of its columns is all zeros', 'It has 7 columns'], correct: 0,
+        explain: 'The rank is the largest number of independent columns, so any 3 columns are dependent. Equal columns, zero columns and many columns are all fine.' }
+    ] },
+    'p31-basis': { claim: 'the basis columns of a matrix are a basis of the span of its columns',
+      slip: [3, ['Every other column is a multiple of one basis column', 'the basis minor theorem'], 'The theorem gives a combination of all the basis columns, not a multiple of a single one: (1, 1) is a combination of (1, 0) and (0, 1), but a multiple of neither.'] },
+    'p31-rank-one': { claim: `a matrix of rank 1 has entries ${aij} = ${aI}${bJ}`,
+      slip: [1, [`Each ${rowIn} is equal to ${rowPn}`, 'the rank is 1, so only one row can be independent'], `One independent row makes every other row a multiple of it, not a copy: (2, 4) and (1, 2) have rank 1.`] },
     // ---------- §3.2 ----------
     'c32-fewer': { more: [
       { prompt: 'A homogeneous system has 4 equations in 3 unknowns. Must it have a nontrivial solution?', options: ['No: only when its rank is below 3', 'Yes: it has more equations than unknowns', 'Yes, always', 'No, never'], correct: 0,
@@ -9689,6 +10358,25 @@
         [`Those coefficients, −1 for <i>x<sub>j</sub></i>, and 0 for the other unknowns, solve the system`, `move ${bv('a')}<sub><i>j</i></sub> over: the columns combine to ${ZV}, and −1 isn’t 0`]],
       slip: [3, [`${bv('a')}<sub><i>j</i></sub> is the zero column`, 'it lies outside the basis minor'], 'A column outside the basis minor needn’t be 0. What the basis minor theorem gives is that it is a combination of the basis columns.'],
       about: 'Fewer equations than unknowns leaves a column outside the basis minor. Writing it through the basis columns, with −1 for itself, gives a nontrivial solution.' },
+    'c32-relation': { more: [
+      { prompt: `In every solution of a homogeneous system, ${X(1)} = 0. What does that say about column 2?`, options: ['It isn’t a combination of the other columns', 'It is all zeros', 'It is a combination of the other columns', 'It is equal to another column'], correct: 0,
+        explain: `If column 2 were a combination of the others, moving it over would give a solution with ${X(1)} = −1. A column of zeros would give one with ${X(1)} = 1 and the rest 0.` },
+      { prompt: `Four vectors of <i>K</i><sub>3</sub> are the columns of a matrix. Why must they be dependent?`, options: ['3 equations in 4 unknowns always have a solution other than all zeros', 'Because <i>D</i> = 0', 'They needn’t be', 'Because one of them is 0'], correct: 0,
+        explain: 'The homogeneous system with these columns has 3 equations and 4 unknowns, so its rank is less than 4. Its other solution is a relation between the vectors. A 3 × 4 matrix has no <i>D</i>.' }
+    ] },
+    'p32-columns': { claim: 'a homogeneous system in <i>n</i> unknowns has another solution than all zeros exactly when its rank <i>r</i> is less than <i>n</i>',
+      slip: [1, ['Another solution exists exactly when the columns are independent', `independent means such a combination gives ${ZV}`], `It is the other way round: independent columns give ${ZV} only with every coefficient 0, which is the solution of all zeros.`] },
+    'p32-cofactors': { claim: 'when <i>D</i> = 0, the cofactors of row <i>i</i> solve the homogeneous system',
+      fix: [`Any other equation <i>k</i> gives ${aRow('k', 1)}${cofI(1)} + ⋯ + ${aRn('k')}${Ain} = 0`, 'a row times another row’s cofactors is always 0'],
+      alts: [[0, 1, 2, 3, 4], [0, 3, 1, 2, 4]],
+      about: 'Row <i>i</i> times its own cofactors is <i>D</i> = 0, and every other row times them is 0 in any case.',
+      also: [{ lines: [
+        [`Put ${X(0)} = ${cofI(1)}, …, ${xnn} = ${Ain}`, 'the values to test'],
+        [`Equation <i>i</i> gives ${aRow('i', 1)}${cofI(1)} + ⋯ + ${aRn('i')}${Ain} = <i>D</i>`, '<i>D</i>, expanded along row <i>i</i>'],
+        ['= 0', 'a row times its own cofactors is always 0'],
+        [`Any other equation <i>k</i> gives ${aRow('k', 1)}${cofI(1)} + ⋯ + ${aRn('k')}${Ain} = 0`, 'a row times another row’s cofactors is always 0'],
+        ['The cofactors of row <i>i</i> solve the system', 'every equation gives 0']],
+        wrong: 2, explain: 'A row times its own cofactors is <i>D</i>, which can be any number. It is 0 here only because <i>D</i> = 0 is given.' }] },
     // ---------- §3.3 ----------
     'c33-homog': { more: [
       { prompt: `${X(0)} + ${X(1)} = 1 and ${X(0)} + ${X(1)} = 3. What are rank <i>A</i> and rank <i>B</i>?`, options: ['1 and 2: incompatible', '1 and 1: compatible', '2 and 2: compatible', '2 and 1'], correct: 0,
@@ -9717,6 +10405,16 @@
         ['Every minor of <i>B</i> of order <i>r</i> + 1 is 0', 'its columns are combinations of only <i>r</i> columns, so they are dependent'],
         ['rank <i>B</i> = <i>r</i> = rank <i>A</i>', 'the basis minor of <i>A</i> is a nonzero minor of <i>B</i> of order <i>r</i>']],
         wrong: 1, explain: 'Adding the equations gives one equation, not this. The column equation holds because equation <i>i</i> is its entry <i>i</i>.' }] },
+    'c33-alternative': { more: [
+      { prompt: 'A system of <i>n</i> equations in <i>n</i> unknowns has exactly one solution. You change the constants. How many solutions now?', options: ['Exactly one again', 'Maybe none', 'Infinitely many', 'It depends on the new constants'], correct: 0,
+        explain: 'Exactly one solution means rank <i>A</i> = <i>n</i>, so <i>D</i> ≠ 0. The constants don’t change <i>D</i>, and Cramer’s rule solves every choice.' },
+      { prompt: 'A homogeneous system of <i>n</i> equations in <i>n</i> unknowns has only all zeros. Put other constants on the right. Is the system compatible?', options: ['Yes, for every choice of constants', 'Only for some choices', 'No: only zeros on the right work', 'Yes, with infinitely many solutions'], correct: 0,
+        explain: 'Only all zeros means the rank is <i>n</i>, so <i>D</i> ≠ 0. Then every choice of constants gives exactly one solution.' }
+    ] },
+    'p33-converse': { claim: 'a system with rank <i>A</i> = rank <i>B</i> is compatible',
+      slip: [2, [`The constant column ${bv('b')} is one of the basis columns`, 'it is a column of <i>B</i>'], `The basis minor was taken inside <i>A</i>, so ${bv('b')} is outside it. What the basis minor theorem gives is that ${bv('b')} is a combination of the basis columns.`] },
+    'p33-alternative': { claim: 'for <i>n</i> equations in <i>n</i> unknowns, either every choice of constants gives exactly one solution, or the homogeneous system has another solution than all zeros, never both',
+      slip: [2, ['If <i>D</i> = 0, no choice of constants has a solution', 'Cramer’s rule would divide by 0'], 'Cramer’s rule fails, but solutions may still exist: constants that are all 0 always have one. What <i>D</i> = 0 gives is that the rank is less than <i>n</i>.'] },
     // ---------- §3.4 ----------
     'c34-one': { more: [
       { prompt: 'A compatible system in 3 unknowns has rank 2. How many solutions does it have?', options: ['Infinitely many: one for each value of the free unknown', 'Exactly one', 'Exactly two', 'None'], correct: 0,

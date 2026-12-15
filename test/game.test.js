@@ -1192,6 +1192,56 @@ test('§3.1: ranks of wide matrices and combinations through the basis minor mat
   assert.ok(spread('wide-rank', 2, p => p.solution, 0.5).size === 3, 'ranks 1, 2 and 3 all come up');
 });
 
+const colsT = M => M[0].map((_, j) => M.map(r => r[j]));
+const without = (M, js) => M.map(r => r.filter((_, j) => !js.includes(j)));
+const pairsT = n => [...Array(n)].flatMap((_, i) => [...Array(n - i - 1)].map((_, d) => [i, i + d + 1]));
+
+test('§3.1, filled out: dropped columns, matrices of rank 1 and the new Bosses match ranks by elimination', () => {
+  const ranks = new Set();
+  each2('drop-column', (p, l) => {
+    const { M } = p.data, r = O.bigRank(M);
+    if (l === 0) {
+      const good = [0, 1, 2, 3].filter(j => O.bigRank(without(M, [j])) === r);
+      assert.equal(r, 3);
+      assert.ok(good.length >= 2 && good.length < 4, 'some can go, and some must stay');
+      return assert.ok(p.check(good).ok, `columns ${good}`);
+    }
+    if (l === 1) { ranks.add(p.solution.join()); return assert.deepEqual(p.solution, [O.bigRank(without(M, [p.data.p])), O.bigRank(without(M, [p.data.p, p.data.q]))]); }
+    assert.equal(r, 2);
+    assert.equal(p.solution[0], pairsT(5).filter(js => O.bigRank(js.map(j => colsT(M)[j])) === 2).length);
+  });
+  assert.ok(ranks.size >= 4, `pairs of ranks: ${[...ranks]}`);
+  each2('rank-one', (p, l) => {
+    const { M } = p.data;
+    if (l === 0) {
+      const [[i, j], [a, b]] = p.data.at, fill = (k, m) => putAt(putAt(M, [[i, j]], k), [[a, b]], m);
+      assert.equal(O.bigRank(fill(...p.solution)), 1);
+      for (const d of [-1, 1]) { assert.ok(O.bigRank(fill(p.solution[0] + d, p.solution[1])) > 1); assert.ok(O.bigRank(fill(p.solution[0], p.solution[1] + d)) > 1); }
+      return;
+    }
+    if (l === 1) {
+      const u = [0, 0, 0], rest = [0, 1, 2].filter(x => x !== p.data.i);
+      u[p.data.i] = p.data.ai; rest.forEach((x, n) => { u[x] = p.solution[n]; });
+      return assert.deepEqual(u.map(x => [x * p.solution[2], x * p.solution[3]]), M);
+    }
+    assert.equal(O.bigRank(p.data.N), 1);
+    onlyThese(p, p.solution, k => O.bigRank(M.map((r, i) => r.map((x, j) => x - k * p.data.N[i][j]))) === 1);
+  });
+  for (let s = 1; s <= 200; s++) {
+    const p = S.make('b31-minors', 0, s), m = v => [[0, 1], [0, 2], [1, 2]].map(js => O.bareissDet([js.map(j => v[j]), js.map(j => v[3 + j])]));
+    assert.deepEqual(m(p.solution), p.data.want);
+    const other = p.solution.map((x, i) => (i < 3 ? x + p.solution[i + 3] : x)); // row 1 + row 2: the same minors
+    assert.ok(p.check(other).ok, 'any matrix with these minors will do');
+    assert.ok(!p.check([0, 0, 0, 0, 0, 0]).ok);
+    // ranks reached with unit columns: the replaced columns hold as many of the needed ones as they can, or as few
+    const { data: { m: rows, n, r, c }, solution } = S.make('b31-replace', 0, s), e = i => [...Array(rows)].map((_, k) => (k === i ? 1 : 0)), zero = e(-1);
+    const low = [...Array(n)].map((_, j) => (j >= c && j < r ? e(j) : zero)), kept = Math.min(r, n - c), high = [...Array(n)].map((_, j) => (j < c ? (kept + j < rows ? e(kept + j) : zero) : j - c < kept ? e(j - c) : zero));
+    assert.deepEqual(solution, [O.bigRank(low), O.bigRank(high)]);
+    assert.ok(solution[1] <= r + c && solution[1] <= Math.min(rows, n));
+  }
+  spread('drop-column', 2, p => p.solution, 0.45); for (let l = 0; l < 3; l++) spread('rank-one', l, p => p.solution); spread('b31-minors', 0, p => p.solution); spread('b31-replace', 0, p => p.solution);
+});
+
 test('§3.2: homogeneous systems have another solution exactly when the rank is below the unknowns', () => {
   each2('nontrivial-or-not', p => {
     const { sets } = p.data;
@@ -1241,9 +1291,91 @@ test('§3.3: compatibility matches rank A = rank B, by an independent calculatio
   for (let l = 0; l < 3; l++) spread('compat-k', l, p => p.solution);
 });
 
-test('Chapter 3’s Units 1 and 2 hold 33 and 44 stars, and its Chapter review follows Unit 2', () => {
+test('§3.2, filled out: minors and cofactors solve, tall systems need rank below the unknowns, and the new Bosses hold', () => {
+  const homOK = (p, A, w, pre = []) => {
+    assert.ok(w.some(v => v !== 0) && O.solves(A, zeros(A), w));
+    assert.ok(p.check([...pre, ...w]).ok && p.check([...pre, ...w.map(v => -2 * v)]).ok, 'any multiple');
+    assert.ok(!p.check([...pre, 0, 0, 0]).ok, 'not all zeros');
+    assert.ok(!p.check([...pre, w[0] + 1, w[1], w[2]]).ok || O.solves(A, zeros(A), [w[0] + 1, w[1], w[2]]));
+  };
+  each2('cofactor-solution', (p, l) => {
+    const { A, r, col } = p.data;
+    assert.equal(O.bigRank(A), 2, 'one solution up to a multiple');
+    if (l < 2) return homOK(p, A, p.solution);
+    homOK(p, A, p.solution.slice(1), [p.solution[0]]);
+    for (let v = -30; v <= 30; v++) assert.equal(O.bareissDet(putAt(A, [[r, col]], v)) === 0, v === p.solution[0]);
+  });
+  each2('tall-system', (p, l) => {
+    if (l === 0) {
+      const { sets } = p.data;
+      assert.ok(sets.some(x => x.ok) && sets.some(x => !x.ok), 'a mix');
+      return sets.forEach(x => assert.equal(x.ok, O.bigRank(x.A) < 2));
+    }
+    if (l === 1) { const { A, i, kc } = p.data; return onlyThese(p, p.solution, v => O.bigRank(putAt(A, [[i, kc]], v)) < 3); }
+    const { a1, b1, third } = p.data;
+    onlyThese(p, p.solution, v => O.bigRank([[a1, v], [v, b1], third]) < 2);
+  });
+  const seen = new Set(), gcdT = (x, y) => (y ? gcdT(y, x % y) : Math.abs(x));
+  for (let s = 1; s <= 200; s++) {
+    const p = S.make('b32-balance', 0, s), { A } = p.data;
+    seen.add(p.answerHTML);
+    assert.equal(O.bigRank(A), p.solution.length - 1, 'one way to balance it, up to a multiple');
+    assert.ok(O.solves(A, zeros(A), p.solution) && p.solution.every(v => v > 0) && p.solution.reduce(gcdT) === 1);
+    assert.ok(/smaller/.test(p.check(p.solution.map(v => 2 * v)).why));
+    const q = S.make('b32-ring', 0, s), { cs } = q.data;
+    onlyThese(q, q.solution, v => O.bareissDet(cs.map((c, i) => cs.map((_, j) => (j === i ? c : j === (i + 1) % 4 ? v : 0)))) === 0);
+  }
+  assert.equal(seen.size, 12, 'every reaction comes up');
+  for (let l = 0; l < 3; l++) spread('cofactor-solution', l, p => p.solution);
+  for (let l = 1; l < 3; l++) spread('tall-system', l, p => p.solution);
+  spread('b32-ring', 0, p => p.solution, 0.35);
+});
+
+test('§3.3, filled out: compatibility and the number of solutions match ranks by elimination', () => {
+  each2('one-too-many', (p, l) => {
+    if (l === 0) { const { rows, cs, i } = p.data; return onlyThese(p, p.solution, v => O.classify(rows, put(cs, i, v)) !== 'incompatible'); }
+    const { r1, r2, r3 } = p.data;
+    if (l === 1) return onlyThese(p, p.solution, v => O.classify([r1, r2, put(r3, p.data.c, v)], p.data.b) !== 'incompatible');
+    for (const [b1, b2] of [[1, 0], [0, 1], [3, -2]]) for (const d of [0, 1]) assert.equal(O.classify([r1, r2, r3], [b1, b2, p.solution[0] * b1 + p.solution[1] * b2 + d]) !== 'incompatible', d === 0);
+  });
+  each2('how-many', (p, l) => {
+    if (l === 0) {
+      const { sets } = p.data;
+      for (const { n, rA, rB, w } of sets) {
+        assert.ok(rA <= n && rB >= rA && rB <= rA + 1);
+        const A = [...Array(rA + 1)].map((_, i) => [...Array(n)].map((_, j) => (i === j && i < rA ? 1 : 0))), b = [...Array(rA).fill(1), rB - rA]; // a system with these ranks
+        assert.equal({ incompatible: 'none', determinate: 'one' }[O.classify(A, b)] || 'many', w);
+      }
+      return assert.ok(sets.some(x => x.w === 'many') && sets.some(x => x.w === 'none'));
+    }
+    if (l === 1) {
+      const { a, b } = p.data, is = v => O.classify([[v, a], [a, v]], b);
+      for (let v = -30; v <= 30; v++) assert.equal(is(v), v === p.solution[0] ? 'incompatible' : v === p.solution[1] ? 'indeterminate' : 'determinate');
+      return assert.ok(!p.check([p.solution[1], p.solution[0]]).ok, 'the two values play different parts');
+    }
+    const { A, b, i, c } = p.data, is = (k, m) => O.classify(putAt(A, [[i, c]], k), put(b, i, m)), [k, m] = p.solution;
+    assert.equal(is(k, m), 'indeterminate');
+    for (const d of [-2, -1, 1, 2]) { assert.equal(is(k, m + d), 'incompatible'); assert.equal(is(k + d, m), 'determinate'); }
+  });
+  for (let s = 1; s <= 200; s++) {
+    const p = S.make('b33-study', 0, s), { c, s: e, l0 } = p.data, A = v => [[v, e, e], [e, v, e], [e, e, v]], b = v => [c, e * c * v, c * v * v];
+    for (let v = -30; v <= 30; v++) assert.equal(O.classify(A(v), b(v)), v === p.solution[0] ? 'incompatible' : v === p.solution[1] ? 'indeterminate' : 'determinate');
+    assert.ok(O.solves(A(l0), b(l0), p.solution.slice(2)) && l0 !== p.solution[0] && l0 !== p.solution[1]);
+    const q = S.make('b33-lines', 0, s), { s: g, c: h, q: w } = q.data, L = v => [[1, v], [v, 1], [1, g]], r = [w, g * w, h];
+    for (let v = -30; v <= 30; v++) {
+      assert.equal(O.bareissDet(L(v).map((row, i) => [...row, r[i]])) === 0, q.solution.includes(v), 'det B is 0 for these two only');
+      assert.equal(O.classify(L(v), r) === 'determinate', v === q.solution[0], 'one common point');
+    }
+    assert.equal(O.bigRank(L(q.solution[1])), 1, 'one direction');
+  }
+  for (let l = 0; l < 3; l++) spread('one-too-many', l, p => p.solution);
+  for (let l = 1; l < 3; l++) spread('how-many', l, p => p.solution);
+  spread('b33-study', 0, p => p.solution); spread('b33-lines', 0, p => p.solution);
+});
+
+test('Chapter 3’s Units 1 and 2 hold 66 and 44 stars, and its Chapter review follows Unit 2', () => {
   const stars = secs => S.KINDS.filter(k => secs.includes(k.sec)).reduce((n, k) => n + k.levels, 0);
-  assert.equal(stars(['3.1', '3.2', '3.3']), 33);
+  assert.equal(stars(['3.1', '3.2', '3.3']), 66);
   assert.equal(stars(['3.4', '3.5', '3.6']), 44);
   const r1 = S.REVIEWS.find(x => x.id === 'R3.1'), r2 = S.REVIEWS.find(x => x.id === 'R3.2'), whole = S.REVIEWS.find(x => x.id === 'R3.C');
   assert.deepEqual(r1.covers, ['3.1', '3.2', '3.3']);
@@ -1726,7 +1858,7 @@ test('Chapter 5’s Units 1 and 2 hold 33 stars each, and its Chapter review fol
   assert.equal(stars(['5.4', '5.5', '5.6']), 33);
   const built = S.KINDS.filter(k => S.LESSONS.some(l => l.sec === k.sec && !l.later));
   assert.equal(built.length, S.KINDS.length, 'no kind waits for a Lesson');
-  assert.equal(built.reduce((n, k) => n + k.levels, 0), 594, 'the total in the comment above LADDER in js/ui.js');
+  assert.equal(built.reduce((n, k) => n + k.levels, 0), 627, 'the total in the comment above LADDER in js/ui.js');
   assert.equal(S.byId['basis-change'].sec, '5.5', '§4.7’s old change of basis is §5.5’s, under its old id');
   assert.equal(S.byId['c47-similar'].sec, '5.5');
   for (const [id, u, covers] of [['R5.1', 1, ['5.1', '5.2', '5.3']], ['R5.2', 2, ['5.4', '5.5', '5.6']]]) {

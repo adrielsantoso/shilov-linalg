@@ -1,6 +1,6 @@
 # Chapter 3, Systems of linear equations: the plan
 
-Approved by the user on 2026-12-10. Both units are planned in full below and built, with the Chapter review `R3.C`.
+Approved by the user on 2026-12-10. Both units are planned in full below and built, with the Chapter review `R3.C`. *Filling out Chapter 3* brings it to Chapter 1's size; its first step, §3.1–§3.3, is built.
 
 ## The chapter, from the book
 
@@ -224,7 +224,7 @@ Each Lesson again had 11 stars when built, so Chapter 3 held 66. With the kinds 
 
 ## Filling out Chapter 3
 
-Planned on 2026-12-15, not built yet. It brings every Lesson to Chapter 1's size, as `chapter-2.md` did for Chapter 2: about 22 stars, from 4 Generated kinds of 3 levels, 4 Concepts, 3 Proofs and 3 Bosses. Read against pages 58–74 of the book, all 15 Problems included.
+Planned on 2026-12-15. §3.1–§3.3 were built the same day (33 stars), which makes Chapter 3 110 stars and the game 627. §3.4–§3.6 are not built yet. It brings every Lesson to Chapter 1's size, as `chapter-2.md` did for Chapter 2: about 22 stars, from 4 Generated kinds of 3 levels, 4 Concepts, 3 Proofs and 3 Bosses. Read against pages 58–74 of the book, all 15 Problems included.
 
 | Lesson | Now | Adds | Then |
 |---|---|---|---|
@@ -251,8 +251,8 @@ Planned on 2026-12-15, not built yet. It brings every Lesson to Chapter 1's size
 
 | Kind | Level 1 | Level 2 | Level 3 (deeper) |
 |---|---|---|---|
-| `drop-column`: Which can go? | the columns that can be dropped, one at a time, without changing the rank (pick every one) | the rank left after dropping one given column, and after dropping another | counting: in how many ways *r* columns can be chosen as basis columns, when some are multiples of each other |
-| `rank-one`: Column times row | two missing entries of a matrix of rank 1 | the numbers *a*<sub>2</sub>, *a*<sub>3</sub>, *b*<sub>1</sub>, *b*<sub>2</sub> behind it, with *a*<sub>1</sub> = 1 | *M* and *N* are given, *N* of rank 1: the one *k* for which *M* − *kN*, entry by entry, has rank 1 |
+| `drop-column`: Which can go? | the columns that can be dropped, one at a time, without changing the rank (pick every one) | the rank left after dropping one given column, and after dropping a second one too | counting: in how many ways *r* columns can be chosen as basis columns, when some are multiples of each other |
+| `rank-one`: Column times row | two missing entries of a matrix of rank 1 | the numbers *a*<sub>2</sub>, *a*<sub>3</sub>, *b*<sub>1</sub>, *b*<sub>2</sub> behind it, when one of the *a*’s is given | *M* and *N* are given, *N* of rank 1: the one *k* for which *M* − *kN*, entry by entry, has rank 1 |
 
 - **Concept** `c31-some` (the book's 3.12): rank 3 with 5 columns says *some* 3 columns are independent, not any 3. Its other versions: any 4 columns are dependent, and rank equal to the number of columns means they are all independent.
 - **Proof** `p31-basis` (`proofOrder`, 5 lines, the book's 3.11): the basis columns are a basis of the span of the columns.
@@ -262,10 +262,11 @@ Planned on 2026-12-15, not built yet. It brings every Lesson to Chapter 1's size
 
 ### §3.2 Nontrivial compatibility of a homogeneous system: +11
 
-**New cards (2):**
+**New cards (3):**
 
 1. **More equations than unknowns.** With *n* unknowns, look at the minors of order *n*. If one isn't 0, only all zeros solves the system. If every one is 0, there is another solution (the book's 3.22).
-2. **A solution from minors.** Two equations in three unknowns: cover each column in turn, take the minor that is left, with signs +, −, +. For *x*<sub>1</sub> + *x*<sub>2</sub> − *x*<sub>3</sub> = 0, *x*<sub>1</sub> + 2*x*<sub>2</sub> + *x*<sub>3</sub> = 0 this gives (3, −2, 1). When *D* = 0, the cofactors of any row solve an *n* × *n* system in the same way.
+2. **A solution from minors.** Two equations in three unknowns: cover each column in turn, take the minor that is left, with signs +, −, +. For *x*<sub>1</sub> + *x*<sub>2</sub> − *x*<sub>3</sub> = 0, *x*<sub>1</sub> + 2*x*<sub>2</sub> + *x*<sub>3</sub> = 0 this gives (3, −2, 1).
+3. **A solution from cofactors.** When *D* = 0, the cofactors of any row solve an *n* × *n* system. If they come out all 0, try another row; they all are when the rank is less than *n* − 1.
 
 | Kind | Level 1 | Level 2 | Level 3 (deeper) |
 |---|---|---|---|
@@ -278,7 +279,7 @@ Level 3 of `tall-system` uses rows like (1, *k*), (*k*, 4), (3, 6): the first mi
 - **Proof** `p32-columns` (`proofOrder`, 5 lines, the book's 3.21): another solution exists exactly when the columns are dependent, so exactly when *r* < *n*.
 - **Proof** `p32-cofactors` (`proofLine`, 5 lines, **Problem 3**): when *D* = 0, the cofactors of row *i* solve the system. Equation *i* gives *D* = 0, and any other equation gives a row with another row's cofactors, which is 0.
 - **Boss** `b32-balance`: balance a chemical equation, such as C<sub>3</sub>H<sub>8</sub> + O<sub>2</sub> → CO<sub>2</sub> + H<sub>2</sub>O (1, 5, 3, 4). One equation for each element, and the smallest positive whole solution.
-- **Boss** `b32-ring`: 2*x*<sub>1</sub> + *kx*<sub>2</sub> = 0, 2*x*<sub>2</sub> + *kx*<sub>3</sub> = 0, … round to *x*<sub>1</sub>, in 4 unknowns. Both real *k* with another solution (2 and −2), in either order. Three unknowns would give only −2, and the walkthrough says why.
+- **Boss** `b32-ring`: the numbers on the diagonal vary, but their product is always a fourth power. With 2s: 2*x*<sub>1</sub> + *kx*<sub>2</sub> = 0, 2*x*<sub>2</sub> + *kx*<sub>3</sub> = 0, … round to *x*<sub>1</sub>, in 4 unknowns. Both real *k* with another solution (2 and −2), in either order. Three unknowns would give only −2, and the walkthrough says why.
 
 ### §3.3 The compatibility condition: +11
 
@@ -292,12 +293,12 @@ Level 3 of `tall-system` uses rows like (1, *k*), (*k*, 4), (3, 6): the first mi
 | Kind | Level 1 | Level 2 | Level 3 (deeper) |
 |---|---|---|---|
 | `one-too-many`: One equation too many | 3 equations, 2 unknowns: the constant that makes them compatible | the coefficient *k* that sends the third line through the point where the first two meet | the constants are letters: α, β with *b*<sub>3</sub> = α*b*<sub>1</sub> + β*b*<sub>2</sub> whenever the system is compatible (a case of **Problem 15**) |
-| `how-many`: None, one or many | from rank *A*, rank *B* and the number of unknowns: pick every system with infinitely many solutions | *kx*<sub>1</sub> + *ax*<sub>2</sub> = *p*, *ax*<sub>1</sub> + *kx*<sub>2</sub> = *p*: the *k* with none, and the *k* with many | *k* on the left and *m* on the right: the pair that gives a 3 × 3 system infinitely many |
+| `how-many`: None, one or many | from rank *A*, rank *B* and the number of unknowns: pick every system with infinitely many solutions | *kx*<sub>1</sub> + *ax*<sub>2</sub> = *p*, *ax*<sub>1</sub> + *kx*<sub>2</sub> = *p* or −*p*: the *k* with none, and the *k* with many | *k* on the left and *m* on the right: the pair that gives a 3 × 3 system infinitely many |
 
 - **Concept** `c33-alternative`, **Problem 13**: a square system with no solution for some constants: what about the homogeneous one? Its other versions: exactly one solution for one choice of constants, and a homogeneous system with only all zeros.
 - **Proof** `p33-converse` (`proofOrder`, 5 lines, the other half of the book's 3.31): equal ranks make the system compatible.
 - **Proof** `p33-alternative` (`proofOrder`, 5 lines, **Problem 13**): Fredholm's alternative, through *D* ≠ 0 or *D* = 0.
-- **Boss** `b33-study`, **Problem 5**: λ*x* + *y* + *z* = 1, *x* + λ*y* + *z* = λ, *x* + *y* + λ*z* = λ². The λ with no solution (−2), the λ with many (1), and the solution at λ = −3, which is (−2, −1, −4). A seed multiplies the right sides by a constant.
+- **Boss** `b33-study`, **Problem 5**: λ*x* + *y* + *z* = 1, *x* + λ*y* + *z* = λ, *x* + *y* + λ*z* = λ². The λ with no solution (−2), the λ with many (1), and the solution at λ = −3, which is (−2, −1, −4). A seed multiplies the right sides by a constant, and may put −1 for the 1s, which swaps the signs of the two special λ.
 - **Boss** `b33-lines`, **Problem 6**: the determinant of three lines is 0 for two values of *k*. Which makes them meet in one point, and which only gives them the same direction? With *x* + *ky* = 1, *kx* + *y* = 1, *x* + *y* = −1: they meet for *k* = −3. For *k* = 1 the first two are one line, parallel to the third.
 
 ### §3.4 The general solution: +11
