@@ -1383,7 +1383,7 @@
   });
 
   concept({
-    id: 'c15-alien', sec: '1.5', name: 'Someone else’s cofactors',
+    id: 'c15-alien', sec: '1.5', name: 'Another row’s cofactors',
     prompt: 'Multiply each element of row 1 by the cofactor of the element below it in row 2, and add up. What do you get?',
     options: ['0', 'The determinant', 'Minus the determinant', 'The minor <i>M</i><sub>12</sub>'], correct: 0,
     explain: 'That sum is the expansion along row 2 of the determinant whose row 2 has been replaced by row 1. It has two equal rows, so it is 0.'
@@ -2063,7 +2063,7 @@
     explain: 'Laplace’s sum has one product for each minor in rows 1 and 2, and a minor there picks 2 of the 4 columns. Pairs of columns: 1–2, 1–3, 1–4, 2–3, 2–4, 3–4. That is 4·3/2 = 6.'
   });
   concept({
-    id: 'c18-alien', sec: '1.8', name: 'Someone else’s cofactors again',
+    id: 'c18-alien', sec: '1.8', name: 'Another row’s cofactors again',
     prompt: 'Fix rows 1 and 2 of a determinant of order 4. Multiply each of their minors by the cofactor that belongs to the minor in rows 3 and 4 with the same columns, and add up. What do you get? (Problem 12)',
     options: ['0', '<i>D</i>', '−<i>D</i>', '<i>D</i>²'], correct: 0,
     explain: 'That sum is Laplace’s expansion, along rows 3 and 4, of a determinant whose rows 3 and 4 have been replaced by copies of rows 1 and 2. It has two equal rows, so it is 0, just as a row with another row’s cofactors gives 0.'
