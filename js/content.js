@@ -8725,10 +8725,7 @@
       { title: 'A swap flips the sign', html: `Swap two rows and the sign flips.<div class="pair">${mini([[1, 2], [3, 4]])}<span>= −2</span><span>→</span>${mini([[3, 4], [1, 2]])}<span>= 2</span></div>${rule('Two equal rows give 0: swapping them changes nothing, yet flips the sign.')}` },
       { title: 'Factors and zeros', html: `A factor shared by a whole row comes out in front.<div class="pair">${mini([[2, 4], [1, 3]])}<span>= 2 ·</span>${mini([[1, 2], [1, 3]])}<span>= 2</span></div>${rule('A row of zeros makes the determinant 0.')}` },
       { title: 'Splitting a column', html: `If every entry of one column is a sum, split the determinant in two.<div class="pair">${mini([[1, '2 + 5'], [3, '4 + 6']], true)}<span>= ${mini([[1, 2], [3, 4]])}</span><span>+ ${mini([[1, 5], [3, 6]])}</span></div>${show('−11 = −2 + (−9)')}${rule('Split one column at a time. The other columns stay as they are.')}` },
-      { title: 'Adding a multiple', html: `Add a multiple of one row to another: the determinant doesn’t change. Here R2 − 3·R1:<div class="pair">${mini([[1, 2], [3, 4]])}<span>→</span>${mini([[1, 2], [0, -2]])}<span style="margin:0 .8em">(both determinants are −2)</span></div>${rule('This is how you make zeros.')}` },
-      { title: 'Moves on the board', html: `Some puzzles now let you make Moves: tap a row, then another.${cases([
-        ['<b>Add</b>', 'puts a multiple of the first row onto the second. The determinant stays the same.'],
-        ['<b>Swap</b>', 'exchanges the two rows. The sign flips.']])}` }
+      { title: 'Adding a multiple', html: `Add a multiple of one row to another: the determinant doesn’t change. Here R2 − 3·R1:<div class="pair">${mini([[1, 2], [3, 4]])}<span>→</span>${mini([[1, 2], [0, -2]])}<span style="margin:0 .8em">(both determinants are −2)</span></div>${rule('This is how you make zeros.')}` }
     ] },
     { sec: '1.5', title: 'Cofactors and minors', pages: '12–15', cards: [
       { title: 'A minor', html: `Cross out a row and a column. The determinant of what’s left is a <b>minor</b>. Crossing out row 1 and column 2:<div class="pair">${mini([[0, 1], [5, 6]])}<span>= −5 &nbsp;⇒&nbsp; ${Mij(1, 2)} = −5</span></div>`, board: numBoard([[2, 1, 3], [0, 4, 1], [5, 2, 6]], { bars: 'det', circles: [[0, 1]], dim: { r: 0, c: 1 } }) },
@@ -8738,11 +8735,7 @@
         ['Row 1', '1 · 4 + 2 · (−11) + 3 · 6 = 0'],
         ['Row 2', '4 · 4 + 5 · (−11) + 6 · 6 = −3 = <i>D</i>'],
         ['Row 3', '7 · 4 + 8 · (−11) + 10 · 6 = 0']])}${rule('A row with another row’s cofactors always gives 0: it takes that row’s place in <i>D</i>, making two equal rows.')}`, board: numBoard([[1, 2, 3], [4, 5, 6], [7, 8, 10]], { bars: 'det', circles: [[1, 0], [1, 1], [1, 2]] }) },
-      { title: 'Triangular', html: `If everything on one side of the diagonal is 0, only the diagonal counts.${show('2 · 3 · (−1) = −6')}${rule('Zeros above, as here, or zeros below: transposing keeps the value.')}`, board: numBoard([[2, 0, 0], [5, 3, 0], [1, 4, -1]], { bars: 'det', circles: [[0, 0], [1, 1], [2, 2]] }) },
-      { title: 'Moves, then multiply', html: `The quick way to a determinant: make it triangular with Moves, then multiply.${cases([
-        ['<b>Add</b>', 'a multiple of one row to another, to make zeros below the diagonal. The determinant stays the same.'],
-        ['<b>Swap</b>', 'two rows if the diagonal has a 0 in the way. Count your swaps.'],
-        ['<b>Multiply</b>', 'the numbers on the diagonal, and flip the sign once for each swap.']])}` }
+      { title: 'Triangular', html: `If everything on one side of the diagonal is 0, only the diagonal counts.${show('2 · 3 · (−1) = −6')}${rule('Zeros above, as here, or zeros below: transposing keeps the value.')}`, board: numBoard([[2, 0, 0], [5, 3, 0], [1, 4, -1]], { bars: 'det', circles: [[0, 0], [1, 1], [2, 2]] }) }
     ] },
     { sec: '1.6', title: 'Practical evaluation', pages: '16–18', cards: [
       { title: 'Clear, then expand', html: `If a column has just one element that isn’t 0, expanding along it leaves a single term.${rule('So make zeros in one column with Moves, then expand along it.')}` },
