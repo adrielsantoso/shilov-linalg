@@ -8731,7 +8731,7 @@
         ['<b>Swap</b>', 'exchanges the two rows. The sign flips.']])}` }
     ] },
     { sec: '1.5', title: 'Cofactors and minors', pages: '12–15', cards: [
-      { title: 'A minor', html: `Cross out a row and a column. The determinant of what’s left is a <b>minor</b>. Crossing out row 1 and column 2:<div class="pair">${mini([[0, 1], [5, 6]])}<span>= −5, so ${Mij(1, 2)} = −5</span></div>`, board: numBoard([[2, 1, 3], [0, 4, 1], [5, 2, 6]], { bars: 'det', circles: [[0, 1]], dim: { r: 0, c: 1 } }) },
+      { title: 'A minor', html: `Cross out a row and a column. The determinant of what’s left is a <b>minor</b>. Crossing out row 1 and column 2:<div class="pair">${mini([[0, 1], [5, 6]])}<span>= −5 &nbsp;⇒&nbsp; ${Mij(1, 2)} = −5</span></div>`, board: numBoard([[2, 1, 3], [0, 4, 1], [5, 2, 6]], { bars: 'det', circles: [[0, 1]], dim: { r: 0, c: 1 } }) },
       { title: 'A cofactor', html: `A <b>cofactor</b> is a minor with the sign from this checkerboard:${show(`${Aij('<i>i</i>', '<i>j</i>')} = (−1)<sup><i>i</i>+<i>j</i></sup>${Mij('<i>i</i>', '<i>j</i>')}`)}Place (1, 2) has −, so ${Aij(1, 2)} = −${Mij(1, 2)} = −(−5) = 5.`, board: checker(4, []) },
       { title: 'Expanding', html: `Along any row or column, multiply each element by its cofactor and add.${rule('Choose the line with the most zeros.')}Column 2 here holds only the 5, on a − place:<div class="pair"><span><i>D</i> = 5 · (−</span>${mini([[3, 1], [2, 4]])}<span>) = −50</span></div>`, board: numBoard([[3, 0, 1], [2, 0, 4], [1, 5, 2]], { bars: 'det', circles: [[2, 1]] }) },
       { title: 'Someone else’s cofactors', html: `Row 2’s cofactors are 4, −11 and 6. Pair them with row 2, then with row 1:${cases([
