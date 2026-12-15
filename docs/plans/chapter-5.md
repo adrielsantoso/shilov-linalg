@@ -1,6 +1,6 @@
 # Chapter 5, Coordinate transformations: the plan
 
-Drafted on 2026-12-14. **Unit 1 (§5.1–§5.3) and its review `R5.1` are built** (2026-12-14); Unit 2 is not. Written from the book itself (the scan in `library/math/Shilov_Linear_Algebra.pdf`, pp. 118–132).
+Drafted on 2026-12-14. **Built:** Unit 1 (§5.1–§5.3) and its review `R5.1` on 2026-12-14; Unit 2 (§5.4–§5.6), its review `R5.2` and the Chapter review `R5.C` on 2026-12-15. Written from the book itself (the scan in `library/math/Shilov_Linear_Algebra.pdf`, pp. 118–132).
 
 ## The chapter, from the book
 
@@ -35,7 +35,7 @@ The game keeps the book's letters, written the game's way (plain subscripts, mat
 ## What earlier chapters already cover
 
 - **§2.3's `new-basis`** finds a vector's new components by matching coefficients. Chapter 5 asks for the matrix that does it every time.
-- **§4.7's card "A new basis", its kind `basis-change` and the Concept `c47-similar`** teach *C*<sup>−1</sup>*AC* and the trace. In the book that is §5.5 (*P*<sup>−1</sup>*A*<sub>(*e*)</sub>*P*), and §4.7 has no change of basis at all. On 2026-12-14 they moved here: they wait under `sec: '5.5'`, renamed to *P*, and §5.5 takes them up when it is built.
+- **§4.7's card "A new basis", its kind `basis-change` and the Concept `c47-similar`** teach *C*<sup>−1</sup>*AC* and the trace. In the book that is §5.5 (*P*<sup>−1</sup>*A*<sub>(*e*)</sub>*P*), and §4.7 has no change of basis at all. On 2026-12-14 they moved here under `sec: '5.5'`, renamed to *P*, and on 2026-12-15 §5.5 took them up under their old ids, so stars already earned on them still count.
 
 ## Units
 
@@ -134,6 +134,14 @@ The book: η = *P*<sup>−1</sup>ξ, formula (12) (see the notation note above);
 ---
 
 ## Unit 2: What changes, and what stays
+
+**As built (2026-12-15), where it differs from the plan below:**
+- **§5.5's first kind is the old `basis-change`**, renamed "The matrix in a new basis", in place of `matrix-change`. Its levels: an entry of *P*<sup>−1</sup>*AP* (2 × 2), one column (3 × 3), and back to the standard matrix. Keeping its id keeps the stars players earned on it in §4.7.
+- **`c47-similar` stands in for `c55-order`**, for the same reason.
+- **`p55-det` has 5 lines:** "take determinants" is a line of its own, so the proof can also be asked as "which line comes next?".
+- **`b54-first` is generated:** a form on *K*<sub>3</sub> with **f**<sub>2</sub>, **f**<sub>3</sub> on which it is 0, the shape of Problem 5 with new numbers each time.
+- **`tensor-kind`** level 1 asks for a product's order and number of components; level 2 does the same after a contraction.
+- §5.4–§5.6 hold 11 stars each, so Unit 2 has 33 and Chapter 5 has 66.
 
 ### §5.4 Transformation of the Coefficients of a Linear Form (pp. 123–124)
 

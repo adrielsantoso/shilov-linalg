@@ -296,14 +296,18 @@
   }
   const openSecs = ch => S.chapterSecs(ch).filter(unlocked);
   const secKinds = sec => S.KINDS.filter(k => k.sec === sec);
-  // Kinds whose Lesson is built, and kinds waiting for one (§4.7's old change of basis, kept for §5.5) whose stars
-  // were earned before they moved: those stars still count.
+  // Kinds whose Lesson is built, and any kind waiting for a Lesson (as §4.7's old change of basis waited for §5.5)
+  // whose stars were earned before it moved: those stars still count.
   const builtKinds = () => S.KINDS.filter(k => BUILT_SECS.includes(k.sec) || S.stars(store.state, k) > 0);
   const chapterKinds = ch => S.KINDS.filter(k => S.chapterSecs(ch).includes(k.sec));
   const chapterInfo = ch => S.CHAPTERS.find(c => c.ch === ch);
   const starRow = k => { const n = Math.min(S.stars(store.state, k), k.levels); return '★'.repeat(n) + '☆'.repeat(k.levels - n); };
   function fieldLabel(f) {
     if (f === 'det') return 'det';
+    if (f === 'tr') return 'trace';
+    if (f === 'Lx') return '<i>L</i>(<b>x</b>)';
+    const lt = /^(L|T)(\d)(\d)?$/.exec(f); // Chapter 5: a form's old coefficient l₁, or a tensor's new component T₁′₂′
+    if (lt) return lt[1] === 'L' ? `<i>l</i><sub>${lt[2]}${lt[3] || ''}</sub>` : `<i>T</i><sub>${lt[2]}′${lt[3] ? lt[3] + '′' : ''}</sub>`;
     if (f === 'N') return '<i>N</i>';
     if (f === 'Mc') return '<span class="ov"><i>M</i></span>';
     const dj = /^([Dl])(\d)$/.exec(f);
@@ -355,7 +359,7 @@
   /* Prestige: the colour of all your stars, set by how many you have in the whole book. A fixed ladder whose steps
      widen as it climbs. The gems go once round the colour wheel: deep red, coral red, yellow, green, ice blue, deep
      blue, violet; then Rainbow, every colour at once, at 2,000: about all the stars the whole book holds (Chapter 1's
-     198 × 11 chapters). Built so far: 500 stars, Chapter 1's 198, Chapter 2's 93, Chapter 3's 77, Chapter 4's 99 and Chapter 5's 33. Rainbow is the goal, so the stars in How stars work are drawn in it too. */
+     198 × 11 chapters). Built so far: 533 stars, Chapter 1's 198, Chapter 2's 93, Chapter 3's 77, Chapter 4's 99 and Chapter 5's 66. Rainbow is the goal, so the stars in How stars work are drawn in it too. */
   const LADDER = [['Stone', 0], ['Ruby', 100], ['Topaz', 200], ['Citrine', 400], ['Jade', 700], ['Diamond', 1000],
     ['Sapphire', 1300], ['Amethyst', 1600], ['Rainbow', 2000]];
   const prestiges = () => LADDER.map(([name, at]) => ({ name, at, id: name.toLowerCase() }));

@@ -1468,19 +1468,25 @@ test('§4.9: eigenvalues and eigenvectors match an independent calculation', () 
   spread('eigenvector', 2, p => p.solution);
 });
 
-test('Chapter 5’s Unit 1 holds 33 stars and its review follows §5.3; §5.4–§5.6 are not built yet', () => {
+test('Chapter 5’s Units 1 and 2 hold 33 stars each, and its Chapter review follows Unit 2', () => {
   const stars = secs => S.KINDS.filter(k => secs.includes(k.sec)).reduce((n, k) => n + k.levels, 0);
   assert.equal(stars(['5.1', '5.2', '5.3']), 33);
+  assert.equal(stars(['5.4', '5.5', '5.6']), 33);
   const built = S.KINDS.filter(k => S.LESSONS.some(l => l.sec === k.sec && !l.later));
-  assert.equal(built.reduce((n, k) => n + k.levels, 0), 500, 'the total in the comment above LADDER in js/ui.js');
-  const parked = S.KINDS.filter(k => !built.includes(k)).map(k => k.id).sort();
-  assert.deepEqual(parked, ['basis-change', 'c47-similar'], 'only §4.7’s old change of basis waits for §5.5');
-  const r1 = S.REVIEWS.find(x => x.id === 'R5.1');
-  assert.deepEqual(r1.covers, ['5.1', '5.2', '5.3']);
-  assert.ok(r1.name && r1.ch === 5 && r1.unit === 1 && r1.after === '5.3');
-  assert.deepEqual(S.chapterSecs(5), ['5.1', '5.2', '5.3']);
-  assert.deepEqual(S.LESSONS.filter(l => l.later && S.chapterOf(l.sec) === 5).map(l => l.sec), ['5.4', '5.5', '5.6']);
-  assert.ok(!S.REVIEWS.some(r => r.ch === 5 && r.type === 'chapter'), 'no Chapter review until the chapter is built');
+  assert.equal(built.length, S.KINDS.length, 'no kind waits for a Lesson');
+  assert.equal(built.reduce((n, k) => n + k.levels, 0), 533, 'the total in the comment above LADDER in js/ui.js');
+  assert.equal(S.byId['basis-change'].sec, '5.5', '§4.7’s old change of basis is §5.5’s, under its old id');
+  assert.equal(S.byId['c47-similar'].sec, '5.5');
+  for (const [id, u, covers] of [['R5.1', 1, ['5.1', '5.2', '5.3']], ['R5.2', 2, ['5.4', '5.5', '5.6']]]) {
+    const r = S.REVIEWS.find(x => x.id === id);
+    assert.deepEqual(r.covers, covers);
+    assert.ok(r.name && r.ch === 5 && r.unit === u && r.after === covers[2]);
+  }
+  assert.deepEqual(S.chapterSecs(5), ['5.1', '5.2', '5.3', '5.4', '5.5', '5.6']);
+  assert.ok(!S.LESSONS.some(l => l.later && S.chapterOf(l.sec) === 5), 'every Lesson of Chapter 5 is built');
+  const rc = S.REVIEWS.find(x => x.id === 'R5.C');
+  assert.ok(rc && rc.type === 'chapter' && rc.needs === 'R5.2' && rc.after === '5.6');
+  assert.deepEqual(rc.covers, S.chapterSecs(5));
   assert.equal(S.CHAPTERS.find(c => c.ch === 5).pages, '118–132');
 });
 
@@ -1546,4 +1552,68 @@ test('§5.3: components in the new basis, the old one and through three bases ma
     assert.deepEqual(p.solution, [...C.flat(), ...mv(C, xs)]);
   }
   for (let l = 0; l < 3; l++) { spread('new-components', l, p => p.solution); spread('old-components', l, p => p.solution); }
+});
+
+test('§5.4: a form’s new coefficients, its value and Problem 5 match an independent calculation', () => {
+  const colT = (P, l) => cols(P).map(c => dotT(c, l));
+  each2('form-new', (p, l) => {
+    if (l === 0) return assert.deepEqual(p.solution, colT(p.data.P, p.data.l));
+    if (l === 1) return assert.equal(p.solution[0], colT(p.data.P, p.data.l)[p.data.j]);
+    assert.deepEqual(colT(p.data.P, p.solution), p.data.la, 'the old coefficients give the new ones');
+  });
+  each2('form-value', (p, l) => {
+    if (l === 0) return assert.equal(p.solution[0], dotT(p.data.la, p.data.h));
+    if (l === 1) return assert.equal(p.solution[0], dotT(p.data.l, mv(p.data.P, p.data.h)));
+    const { l: f, m, f: v } = p.data;
+    onlyThese(p, p.solution, k => dotT(f, put(v, m, k)) === 0);
+  });
+  for (let s = 1; s <= 200; s++) {
+    const p = S.make('b54-first', 0, s), { l, f2, f3 } = p.data;
+    assert.equal(dotT(l, f2), 0); assert.equal(dotT(l, f3), 0);
+    assert.equal(dotT(l, p.solution), 1);
+    assert.notEqual(O.bareissDet([p.solution, f2, f3]), 0, 'a basis');
+    assert.ok(p.check([p.solution[0], p.solution[1], p.solution[2]]).ok);
+    assert.ok(!p.check(p.solution.map(v => v * 2)).ok || dotT(l, p.solution.map(v => v * 2)) === 1);
+  }
+  for (let l = 0; l < 3; l++) { spread('form-new', l, p => p.solution); spread('form-value', l, p => p.solution); }
+});
+
+test('§5.5: invariants of an operator and Problem 6 match an independent calculation', () => {
+  const tr2 = M => M.reduce((s, r, i) => s + r[i], 0);
+  each2('invariants', (p, l) => {
+    if (l === 0) return assert.deepEqual(p.solution, [tr2(p.data.A), O.bareissDet(p.data.A)]);
+    if (l === 1) { const A = p.data.A; return assert.equal(p.solution[0], [[0, 1], [0, 2], [1, 2]].reduce((s, [i, j]) => s + O.bareissDet([[A[i][i], A[i][j]], [A[j][i], A[j][j]]]), 0)); }
+    const { A, opts } = p.data, scalar = M => M[0][1] === 0 && M[1][0] === 0 && M[0][0] === M[1][1];
+    const similar = M => tr2(M) === tr2(A) && O.bareissDet(M) === O.bareissDet(A) && scalar(M) === scalar(A);
+    const want = opts.map((o, i) => (similar(o.M) ? i : -1)).filter(i => i >= 0);
+    assert.equal(want.length, 2);
+    const shown = p.input.options, picks = want.map(i => shown.indexOf(shown.find((_, k) => k === p.solution.find(x => x === k))));
+    assert.ok(p.check(p.solution).ok && opts.every((o, i) => o.ok === want.includes(i)), 'the right ones are the similar ones');
+  });
+  for (let s = 1; s <= 200; s++) {
+    const p = S.make('b55-invariant', 0, s), { A } = p.data, [b, c, d] = p.solution;
+    for (const x of [-2, 0, 1, 3]) assert.equal(O.bareissDet(A.map((r, i) => r.map((v, j) => v - (i === j ? x : 0)))), (d - x) * (x * x + b * x + c) + 0, 'det(A − λE) = (λ₃ − λ)(λ² + bλ + c)');
+  }
+  for (let l = 0; l < 2; l++) spread('invariants', l, p => p.solution);
+});
+
+test('§5.6: tensor orders, new components and contractions match an independent calculation', () => {
+  const PtTP = (P, T) => O.matMul(O.matMul(cols(P), T), P);
+  each2('tensor-kind', (p, l) => {
+    if (l === 0) return assert.ok(p.check(p.solution).ok);
+    assert.equal(p.solution[1], p.data.n ** p.solution[0]);
+    assert.equal(p.solution[0], p.data.r);
+  });
+  each2('tensor-change', (p, l) => {
+    if (l === 0) { const { T, P, a, b } = p.data; return assert.equal(p.solution[0], PtTP(P, T)[a][b]); }
+    if (l === 1) return assert.equal(p.solution[0], p.data.A.reduce((s, r, i) => s + r[i], 0));
+    const { T, u, m, y } = p.data;
+    onlyThese(p, p.solution, k => { const w = [0, 0]; w[m] = k; w[1 - m] = y; return dotT(u, mv(T, w)) === 0; });
+  });
+  for (let s = 1; s <= 200; s++) {
+    const p = S.make('b56-covariant', 0, s), { T, P } = p.data, N = PtTP(P, T);
+    assert.deepEqual(p.solution, [N[0][0], N[0][1], N[0][2], N[1][1], N[1][2], N[2][2]]);
+  }
+  // tensor-kind has only a few possible orders and sizes, so its answers repeat more
+  for (let l = 1; l < 3; l++) { spread('tensor-kind', l, p => p.solution, 0.4); spread('tensor-change', l, p => p.solution); }
 });
