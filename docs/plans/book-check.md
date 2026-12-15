@@ -33,12 +33,11 @@ Checked on 2026-12-14 against the scan in `library/math/Shilov_Linear_Algebra.pd
 
 | Where | The book says | The game says |
 |---|---|---|
-| §2.7 | **range** and **null space (or kernel)**; epimorphism, monomorphism, isomorphism | "kernel and image" |
 | §3.3 | the augmented matrix is *A*<sub>1</sub> | *B* |
 | §4.1 | a form's coefficients are *l<sub>k</sub>* = *L*(**e**<sub>*k*</sub>) | *a<sub>k</sub>* (Chapter 5 will use *l* and λ, as the book does) |
 | §4.5 | the transpose is written *A*′ | *A*ᵀ |
 
-The game's §4.6 already says range *T*(*A*) and null space *N*(*A*), as the book does; only §2.7 differs.
+§2.7 says "kernel and image"; since 2026-12-15 its cards also give the book's words: null space, range, epimorphism and monomorphism. §4.6 says range *T*(*A*) and null space *N*(*A*), as the book does.
 
 ## Content the game puts in a different section, or adds
 
@@ -53,8 +52,7 @@ The game's §4.6 already says range *T*(*A*) and null space *N*(*A*), as the boo
 | § | Missing from the game |
 |---|---|
 | 2.1 | the book proves 0·**x** = **0** from 0**x** + 1**x** = (0 + 1)**x**; the game splits 0 = 0 + 0 (both valid) |
-| 2.4 | dimension over a subspace (2.44), the complement (2.46), factor spaces K/L and dim K/L = *n* − *l* (2.48–2.49) |
-| 2.7 | epimorphism, monomorphism, isomorphism by name; every *n*-dimensional space is isomorphic to *K<sub>n</sub>* (2.75) |
+| 2.4 | the words “dimension over a subspace” (2.44). The complement and factor spaces were added on 2026-12-15 |
 | 4.1 | linear forms of the second kind, on complex spaces (4.14–4.15) |
 | 4.4 | the matrices that swap or add rows and columns: *B<sub>rs</sub>*, *C<sub>pq</sub>*, *E* + λ*B<sub>rs</sub>* (4.44) |
 | 4.5 | multiplying block and quasi-diagonal matrices (4.51–4.52); the minors of a product (4.54, the Cauchy–Binet formula) |

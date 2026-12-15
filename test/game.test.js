@@ -881,6 +881,31 @@ test('§2.4: sums and intersections have the right dimensions, meets lie in both
   spread('sum-dim', 2, p => p.solution);
 });
 
+test('§2.4, filled out: classes differ by the subspace, the bounds are reached, and three parts add up', () => {
+  each2('factor-space', (p, l) => {
+    if (l === 0) return assert.equal(p.solution[0], 4 - O.bigRank(p.data.M));
+    const { a, x, y, j } = p.data, same = v => O.bigRank([...a, minus(v, x)]) === O.bigRank(a);
+    assert.equal(O.bigRank(a), 2);
+    if (l === 2) return assert.ok(same([0, 0, ...p.solution]) && O.bareissDet(a.map(r => r.slice(0, 2))) !== 0, 'in the class, and the only one that starts 0, 0');
+    assert.notEqual(p.solution[0], 0);
+    onlyThese(p, p.solution, v => same(put(y, j, v)));
+  });
+  for (let s = 1; s <= 200; s++) {
+    const { data: { n, p, q }, solution } = S.make('b24-bounds', 0, s), seen = new Set();
+    // every way to pick a p-set and a q-set of basis vectors: how many can they share?
+    for (let only1 = 0; only1 <= p; only1++) if (p - only1 <= q && only1 + q <= n) seen.add(p - only1);
+    assert.deepEqual(solution, [Math.min(...seen), Math.max(...seen)]);
+    assert.ok(solution[0] > 0);
+    const b = S.make('b24-three', 0, s), { B, x } = b.data;
+    assert.notEqual(O.bareissDet(B), 0, 'a direct sum');
+    assert.equal(O.bigRank([B[2], B[3], b.solution]), 2, 'the part lies in the third');
+    assert.equal(O.bigRank([B[0], B[1], minus(x, b.solution)]), 2, 'the rest lies in the first two');
+  }
+  for (let l = 1; l < 3; l++) spread('factor-space', l, p => p.solution);
+  assert.equal(spread('factor-space', 0, p => p.solution, 0.6).size, 3, 'every dimension comes up');
+  spread('b24-bounds', 0, p => p.solution);
+});
+
 test('§2.5: vectors lie in their linear manifolds, and dimensions match the rank', () => {
   each2('dim-span', (p, l) => {
     if (l < 2) return assert.equal(p.solution[0], O.bigRank(p.data.M));
@@ -906,6 +931,37 @@ test('§2.5: vectors lie in their linear manifolds, and dimensions match the ran
   for (let l = 0; l < 2; l++) assert.ok(spread('dim-span', l, p => p.solution, 0.4).size >= 3, 'dimensions vary');
 });
 
+test('§2.5, filled out: equations hold exactly on their spans, and the new Bosses match ranks by elimination', () => {
+  each2('span-equation', (p, l) => {
+    const { vs } = p.data, n = vs[0].length, w = l === 0 ? [...p.solution, -1] : p.solution;
+    assert.equal(O.bigRank(vs), n - 1, 'the vectors fix one equation');
+    assert.ok(w.some(x => x !== 0));
+    vs.forEach(v => assert.equal(dotT(w, v), 0));
+    if (l && p.seed % 10 === 0) multiples(p, w);
+  });
+  each2('same-span', (p, l) => {
+    const { vs } = p.data;
+    assert.equal(O.bigRank(vs), 2);
+    if (l < 2) {
+      const { sets } = p.data, good = sets.map((x, i) => (O.bigRank([...vs, ...x.vs]) === 2 && O.bigRank(x.vs) === x.vs.length ? i : -1)).filter(i => i >= 0);
+      assert.ok(good.length && good.length < 4, 'a mix');
+      return assert.ok(p.check(good).ok, `same-span level ${l}: ${good}`);
+    }
+    const { ys, js } = p.data, inside = v => O.bigRank([...vs, v]) === 2;
+    assert.equal(O.bigRank(ys), 2);
+    ys.forEach((y, i) => { assert.ok(inside(put(y, js[i], p.solution[i]))); assert.ok(!inside(put(y, js[i], p.solution[i] + 1)), 'only one value'); });
+  });
+  for (let s = 1; s <= 200; s++) {
+    const p = S.make('b25-cycle', 0, s), { n } = p.data, ring = c => [...Array(n)].map((_, i) => [...Array(n)].map((_, j) => (j === i ? 1 : j === (i + 1) % n ? c : 0)));
+    assert.deepEqual(p.solution, [O.bigRank(ring(-1)), O.bigRank(ring(1))]);
+    const q = S.make('b25-roots', 0, s), { a, b, c } = q.data, [k, m] = q.solution, Q = [a * b, -(a + b), 1, 0];
+    assert.equal(O.bigRank([Q, [0, ...Q.slice(0, 3)], [c, m, k, 1]]), 2, 'p lies in the span');
+  }
+  for (let l = 0; l < 3; l++) spread('span-equation', l, p => p.solution);
+  spread('same-span', 2, p => p.solution);
+  spread('b25-roots', 0, p => p.solution);
+});
+
 test('§2.6: points lie on their hyperplanes, and lines and planes are told apart by rank', () => {
   each2('on-manifold', p => {
     const { P, dirs, X, j } = p.data;
@@ -927,6 +983,34 @@ test('§2.6: points lie on their hyperplanes, and lines and planes are told apar
     A.forEach((r, i) => assert.equal(dotT(r, x), b[i]));
   }
   for (let l = 0; l < 3; l++) spread('on-manifold', l, p => p.solution);
+});
+
+test('§2.6, filled out: points lie on their lines and planes, and the smallest hyperplanes match ranks by elimination', () => {
+  each2('line-point', (p, l) => {
+    const { x, y, al, z, x0, u, v } = p.data, e = minus(x, y);
+    if (l === 0) return assert.deepEqual(p.solution, lc([al, 1 - al], [x, y]));
+    if (l === 1) return assert.deepEqual(lc([p.solution[0], 1 - p.solution[0]], [x, y]), z);
+    assert.notEqual(O.bareissDet([u, v, e]), 0, 'the line meets the plane once');
+    assert.equal(O.bigRank([e, minus(p.solution, y)]), 1, 'on the line');
+    assert.equal(O.bigRank([u, v, minus(p.solution, x0)]), 2, 'on the plane');
+  });
+  each2('hyper-through', (p, l) => {
+    if (l === 0) { const { Ps } = p.data; assert.equal(new Set(Ps.map(String)).size, Ps.length, 'different points'); return assert.equal(p.solution[0], O.bigRank(Ps.slice(1).map(P => minus(P, Ps[0])))); }
+    const { x0, u, y0, v, j } = p.data, dim = w => O.bigRank([u, v, minus(w, x0)]);
+    if (l === 1) return assert.equal(p.solution[0], dim(y0));
+    assert.notEqual(p.solution[0], 0);
+    onlyThese(p, p.solution, k => dim(put(y0, j, k)) === 2);
+  });
+  for (let s = 1; s <= 200; s++) {
+    // coordinate hyperplanes that lie as far apart as they can: separate directions, and starts in new directions
+    const { data: { p, q, r }, solution } = S.make('b26-smallest', 0, s), N = p + q + r + 2, e = i => [...Array(N)].map((_, c) => (c === i ? 1 : 0)), dirs = n => [...Array(n)].map((_, i) => e(i));
+    assert.deepEqual(solution, [O.bigRank([...dirs(p + q), e(N - 1)]), O.bigRank([...dirs(p + q + r), e(N - 1), e(N - 2)])]);
+    const m = S.make('b26-meet', 0, s), { M1, M2, s1, s2 } = m.data, rows = M => [[1, 0, ...M[0]], [0, 1, ...M[1]]];
+    assert.equal(O.bigRank([...rows(M1), ...rows(M2)]), 4, 'they meet in a single point');
+    for (const [M, b] of [[M1, s1], [M2, s2]]) assert.equal(O.bigRank([...rows(M), minus(m.solution, [0, 0, ...b])]), 2, 'on both planes');
+  }
+  spread('line-point', 0, p => p.solution); spread('line-point', 2, p => p.solution); spread('hyper-through', 2, p => p.solution);
+  for (let l = 0; l < 2; l++) assert.equal(spread('hyper-through', l, p => p.solution, 0.6).size, 3, 'dimensions 1, 2 and 3 come up');
 });
 
 test('§3.5, one equation: hyperplanes of dimension n − 1 pass through their points, and each missing number is the only one', () => {
@@ -980,13 +1064,39 @@ test('§2.7: images, morphisms and kernels match an independent calculation', ()
   spread('kernel-dim', 2, p => p.solution);
 });
 
-test('Chapter 2’s Units 1, 2 and 3 hold 66, 37 and 15 stars, and its Chapter review mixes the whole chapter', () => {
+test('§2.7, filled out: epimorphisms and monomorphisms match ranks, and the new Bosses keep their images', () => {
+  const count = [0, 0, 0, 0];
+  each2('epi-mono', (p, l) => {
+    if (l === 0) {
+      const { M, d } = p.data, r = O.bigRank(M), want = r === d ? (r === M.length ? 0 : 1) : r === M.length ? 2 : 3;
+      assert.ok(p.check(want).ok, `the answer is option ${want + 1}`);
+      return count[want]++;
+    }
+    if (l === 1) return assert.ok(p.data.sets.some(x => x.f) && p.data.sets.some(x => !x.f), 'a mix');
+    const { M, i, j } = p.data;
+    assert.notEqual(p.solution[0], 0);
+    onlyThese(p, p.solution, v => O.bigRank(M.map((r, a) => (a === i ? put(r, j, v) : r))) < 3);
+  });
+  assert.ok(count.every(c => c > 60), `each answer comes up: ${count}`);
+  for (let s = 1; s <= 200; s++) {
+    const p = S.make('b27-powers', 0, s), { b, i, l, c } = p.data, w = v => c * Math.log(v) / Math.log(b); // the only morphism with ω(b) = c
+    [b, b ** l].forEach((v, t) => assert.ok(Math.abs(w(v) - p.solution[t]) < 1e-9));
+    assert.notEqual(i, l);
+    const q = S.make('b27-same', 0, s), { M, x, z1 } = q.data, z = [z1, ...q.solution];
+    M.forEach(r => assert.equal(dotT(r, z), dotT(r, x)));
+    assert.notDeepEqual(z, x);
+    assert.notEqual(O.bareissDet([[1, 0, 0], ...M]), 0, 'only one such vector');
+  }
+  spread('epi-mono', 2, p => p.solution); spread('b27-powers', 0, p => p.solution); spread('b27-same', 0, p => p.solution);
+});
+
+test('Chapter 2’s Units 1, 2 and 3 hold 66, 66 and 22 stars, and its Chapter review mixes the whole chapter', () => {
   const stars = secs => S.KINDS.filter(k => secs.includes(k.sec)).reduce((n, k) => n + k.levels, 0);
   assert.equal(stars(['2.1', '2.2', '2.3']), 66);
-  for (const sec of ['2.1', '2.2', '2.3']) assert.equal(stars([sec]), 22, `§${sec} is filled out`);
-  assert.equal(stars(['2.4', '2.5', '2.6']), 37);
-  assert.equal(stars(['2.7']), 15);
-    const whole = S.REVIEWS.find(r => r.type === 'chapter' && r.ch === 2);
+  for (const sec of S.chapterSecs(2)) assert.equal(stars([sec]), 22, `§${sec} is filled out`);
+  assert.equal(stars(['2.4', '2.5', '2.6']), 66);
+  assert.equal(stars(['2.7']), 22);
+  const whole = S.REVIEWS.find(r => r.type === 'chapter' && r.ch === 2);
   assert.deepEqual(whole.covers, S.chapterSecs(2));
   assert.equal(whole.needs, 'R2.3');
   assert.ok(S.REVIEWS.filter(r => r.ch === 2 && r.type === 'unit').every(r => r.name), 'every unit has a name');
@@ -1561,7 +1671,7 @@ test('Chapter 5’s Units 1 and 2 hold 33 stars each, and its Chapter review fol
   assert.equal(stars(['5.4', '5.5', '5.6']), 33);
   const built = S.KINDS.filter(k => S.LESSONS.some(l => l.sec === k.sec && !l.later));
   assert.equal(built.length, S.KINDS.length, 'no kind waits for a Lesson');
-  assert.equal(built.reduce((n, k) => n + k.levels, 0), 558, 'the total in the comment above LADDER in js/ui.js');
+  assert.equal(built.reduce((n, k) => n + k.levels, 0), 594, 'the total in the comment above LADDER in js/ui.js');
   assert.equal(S.byId['basis-change'].sec, '5.5', '§4.7’s old change of basis is §5.5’s, under its old id');
   assert.equal(S.byId['c47-similar'].sec, '5.5');
   for (const [id, u, covers] of [['R5.1', 1, ['5.1', '5.2', '5.3']], ['R5.2', 2, ['5.4', '5.5', '5.6']]]) {

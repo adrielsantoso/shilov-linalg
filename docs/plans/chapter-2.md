@@ -282,9 +282,9 @@ Planned in full on 2026-12-09. §2.7 stands alone, as §1.9 does, and leads into
 
 ## Filling out Chapter 2
 
-Planned on 2026-12-15. §2.1–§2.3 were built the same day (25 stars, so Chapter 2 holds 118 and the game 558); §2.4–§2.7 are still to build. The Lessons of Chapters 2–5 were built at about half of Chapter 1's size, which no one had decided. The user asked for them to match it. **The size of a Lesson is now about 22 stars, as Chapter 1 averages: 4 Generated kinds of 3 levels, 4 Concepts, 3 Proofs and 3 Bosses.**
+Planned on 2026-12-15. All of it was built the same day: §2.1–§2.3 first (25 stars), then §2.4–§2.7 (36). Chapter 2 holds 154 stars and the game 594. The Lessons of Chapters 2–5 were built at about half of Chapter 1's size, which no one had decided. The user asked for them to match it. **The size of a Lesson is now about 22 stars, as Chapter 1 averages: 4 Generated kinds of 3 levels, 4 Concepts, 3 Proofs and 3 Bosses.**
 
-| Lesson | Now | Adds | Then |
+| Lesson | Before | Adds | Now |
 |---|---|---|---|
 | §2.1 | 15 | 1 kind, 1 Concept, 1 Proof, 2 Bosses: 7 | 22 |
 | §2.2 | 14 | 1 kind, 1 Concept, 2 Proofs, 2 Bosses: 8 | 22 |
@@ -347,9 +347,9 @@ Planned on 2026-12-15. §2.1–§2.3 were built the same day (25 stars, so Chapt
 
 ### §2.4 Subspaces: +7
 
-This adds what the book has and the game left out: 2.44, 2.46 and 2.48–2.49. Chapter 6 leans on them.
+This adds what the book has and the game left out: 2.46 and 2.48–2.49. Chapter 6 leans on them.
 
-**New cards (2):**
+**New cards (2, built as 3: classes have a card of their own):**
 
 1. **Finishing a basis.** A basis of *L* can always be extended to one of the whole space. The added vectors span a **complement** *M*: *K*<sub>*n*</sub> = *L* ⊕ *M*, and dim *M* = *n* − dim *L*. There are many complements.
 2. **The factor space.** **x** and **y** are in one **class** when **x** − **y** lies in *L*. Classes add and scale like vectors, and make the **factor space** *K*/*L*, of dimension *n* − dim *L*. With *L* the multiples of (0, 0, 1), a class of *K*<sub>3</sub> is a vertical line, and *K*/*L* is a plane of them.
@@ -365,7 +365,9 @@ This adds what the book has and the game left out: 2.44, 2.46 and 2.48–2.49. C
 
 ### §2.5 Linear manifolds: +11
 
-**New card (1): From vectors to an equation.** *L*((1, 0, 2), (0, 1, −1)) holds α(1, 0, 2) + β(0, 1, −1) = (α, β, 2α − β), so it is the plane *x*<sub>3</sub> = 2*x*<sub>1</sub> − *x*<sub>2</sub>. An equation checks a vector at sight.
+**New cards (1, built as 3).** Two more show the equation as a determinant and say when two sets span the same linear manifold, since `span-equation` and `same-span` rely on both.
+
+**From vectors to an equation.** *L*((1, 0, 2), (0, 1, −1)) holds α(1, 0, 2) + β(0, 1, −1) = (α, β, 2α − β), so it is the plane *x*<sub>3</sub> = 2*x*<sub>1</sub> − *x*<sub>2</sub>. An equation checks a vector at sight.
 
 | Kind | Level 1 | Level 2 | Level 3 (deeper) |
 |---|---|---|---|
@@ -380,7 +382,7 @@ This adds what the book has and the game left out: 2.44, 2.46 and 2.48–2.49. C
 
 ### §2.6 Hyperplanes: +11
 
-**New cards (2):**
+**New cards (2, built as 3: a shifted plane's equation, which `line-point` needs at its top level):**
 
 1. **The line through two points.** α**x** + (1 − α)**y** runs through **x** (α = 1) and **y** (α = 0). A hyperplane holds the whole line through any two of its points.
 2. **Holding two hyperplanes.** The smallest hyperplane holding **x**<sub>1</sub> + *L*<sub>1</sub> and **x**<sub>2</sub> + *L*<sub>2</sub> is **x**<sub>1</sub> + *L*<sub>1</sub> + *L*<sub>2</sub> + *L*(**x**<sub>2</sub> − **x**<sub>1</sub>). Two lines that neither meet nor are parallel need dimension 3.
@@ -398,7 +400,9 @@ This adds what the book has and the game left out: 2.44, 2.46 and 2.48–2.49. C
 
 ### §2.7 Morphisms of linear spaces: +7
 
-**New card (1): Onto, and one to one.** An **epimorphism** reaches every vector of the target: the images of a basis span it. A **monomorphism** never sends two vectors to one: the images of a basis are independent. Both at once: an isomorphism. The card "Kernel and image" also gains the book's words, **null space** and **range**, which Chapter 4 uses.
+**New cards (1, built as 2).** The second says which vectors share an image, for `b27-same`.
+
+**Onto, and one to one.** An **epimorphism** reaches every vector of the target: the images of a basis span it. A **monomorphism** never sends two vectors to one: the images of a basis are independent. Both at once: an isomorphism. The card "Kernel and image" also gains the book's words, **null space** and **range**, which Chapter 4 uses.
 
 | Kind | Level 1 | Level 2 | Level 3 (deeper) |
 |---|---|---|---|
