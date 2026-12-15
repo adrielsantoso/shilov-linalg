@@ -110,7 +110,7 @@ Chapter 1 was the first chapter built, and the rules in `docs/plans/chapter-2.md
 
 ### §1.4 Properties of determinants (pp. 8–11)
 
-**Cards (6):** the transpose keeps the value; a swap flips the sign; factors come out, and a row of zeros gives 0; splitting a column; adding a multiple changes nothing; Moves on the board.
+**Cards (5):** the transpose keeps the value; a swap flips the sign; factors come out, and a row of zeros gives 0; splitting a column; adding a multiple changes nothing.
 
 | Kind | Level 1 | Level 2 | Level 3 |
 |---|---|---|---|
@@ -127,7 +127,7 @@ Chapter 1 was the first chapter built, and the rules in `docs/plans/chapter-2.md
 
 ### §1.5 Cofactors and minors (pp. 12–15)
 
-**Cards (6):** a minor; a cofactor and its checkerboard sign; expanding along a line; someone else's cofactors give 0; triangular determinants; Moves, then multiply the diagonal.
+**Cards (5):** a minor; a cofactor and its checkerboard sign; expanding along a line; mismatched cofactors give 0; triangular determinants.
 
 | Kind | Level 1 | Level 2 | Level 3 | Level 4 |
 |---|---|---|---|---|
@@ -138,9 +138,9 @@ Chapter 1 was the first chapter built, and the rules in `docs/plans/chapter-2.md
 | `row-reduce`: Reduce, then multiply | 3 × 3 by Moves | 3 × 3 that needs a swap | 4 × 4 | 5 × 5 |
 | `det-param`: Find x | *x* in one entry | *x* down a column | two values of *x* | — |
 
-**Concept (3):** `c15-alien` (someone else's cofactors), `c15-six` (six ways to expand order 3), `c15-own` (a cofactor ignores its own row).
+**Concept (3):** `c15-alien` (mismatched cofactors), `c15-six` (six ways to expand order 3), `c15-own` (a cofactor ignores its own row).
 
-**Proof (3):** `p15-sign` (`proofOrder`): *A<sub>ij</sub>* = (−1)<sup>*i*+*j*</sup>*M<sub>ij</sub>*. `p15-alien` (`proofNext`): the alien sum is 0. `p15-tri` (`proofLine`): the triangular determinant.
+**Proof (3):** `p15-sign` (`proofOrder`): *A<sub>ij</sub>* = (−1)<sup>*i*+*j*</sup>*M<sub>ij</sub>*. `p15-alien` (`proofNext`): the mismatched sum is 0. `p15-tri` (`proofLine`): the triangular determinant.
 
 **Boss (3):** `b15-vander`: a Vandermonde determinant of order 4. `b15-p7b` (Problem 7): big numbers again. `b15-p8` (Problem 8): the polynomial *P*(*x*) given as a determinant.
 
@@ -192,7 +192,7 @@ Chapter 1 was the first chapter built, and the rules in `docs/plans/chapter-2.md
 | `quasi-tri`: Quasi-triangular determinants | order 4, blocks of 2 | order 5, blocks of 3 and 2 | order 5, zeros in the other corner | — |
 | `laplace-rows`: Expand along two rows | order 4, rows 1 and 2, two columns left | order 4, three columns left | order 4, rows not side by side | order 5 |
 
-**Concept (3):** `c18-k1` (with *k* = 1 it is the row expansion), `c18-count` (how many products “minor × cofactor” Laplace’s theorem sums), `c18-alien` (Problem 12: someone else's cofactors again).
+**Concept (3):** `c18-k1` (with *k* = 1 it is the row expansion), `c18-count` (how many products “minor × cofactor” Laplace’s theorem sums), `c18-alien` (Problem 12: mismatched cofactors again).
 
 **Proof (2):** `p18-laplace` (`proofOrder`): Laplace's theorem. `p18-quasi` (`proofLine`): the quasi-triangular determinant.
 

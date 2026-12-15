@@ -1383,7 +1383,7 @@
   });
 
   concept({
-    id: 'c15-alien', sec: '1.5', name: 'Another row’s cofactors',
+    id: 'c15-alien', sec: '1.5', name: 'Mismatched cofactors',
     prompt: 'Multiply each element of row 1 by the cofactor of the element below it in row 2, and add up. What do you get?',
     options: ['0', 'The determinant', 'Minus the determinant', 'The minor <i>M</i><sub>12</sub>'], correct: 0,
     explain: 'That sum is the expansion along row 2 of the determinant whose row 2 has been replaced by row 1. It has two equal rows, so it is 0.'
@@ -1414,7 +1414,7 @@
     explain: 'The corner is easy because nothing slopes down to it; every other place costs one sign change per neighbour swap.'
   });
   proofNext({
-    id: 'p15-alien', sec: '1.5', name: 'Why the alien sum is 0',
+    id: 'p15-alien', sec: '1.5', name: 'Why the mismatched sum is 0',
     prompt: `Claim: <i>a</i><sub>1<i>k</i></sub>${Aij(1, '<i>j</i>')} + ⋯ + <i>a</i><sub><i>nk</i></sub>${Aij('<i>n</i>', '<i>j</i>')} = 0 for <i>k</i> ≠ <i>j</i>. So far:${sofar([[`<i>D</i> = <i>a</i><sub>1<i>j</i></sub>${Aij(1, '<i>j</i>')} + ⋯ + <i>a<sub>nj</sub></i>${Aij('<i>n</i>', '<i>j</i>')}`, 'expand along column <i>j</i>'], ['No cofactor in this expansion uses column <i>j</i>', 'a cofactor is ± the minor without its own row and column'], ['The expansion stays true whatever numbers stand in column <i>j</i>', 'they appear only as the <i>a</i>’s on the right']])}Which line comes next?`,
     options: [['With column <i>k</i> copied into column <i>j</i>, the left side of the expansion is 0 and the right side is the sum in the claim', 'two equal columns'], ['With zeros in column <i>j</i>, both sides of the expansion are 0', 'a column of zeros'], ['Swapping columns <i>j</i> and <i>k</i> changes the sign of the sum, so it is 0', 'a column swap changes the sign']],
     correct: 0, explain: 'The identity holds whatever sits in column <i>j</i>; choosing a copy of column <i>k</i> makes the determinant vanish.'
@@ -1909,7 +1909,7 @@
       [`<i>D</i><i>c</i><sub>1</sub> = ${Dj(1)}`, `the right side, Σ<sub><i>k</i></sub> <i>b<sub>k</sub></i>${Aij('<i>k</i>', 1)}, is ${Dj(1)} expanded along column 1`]
     ],
     hint: 'Start from a solution; the cofactors are the multipliers.',
-    explain: 'Theorems 1.51 and 1.52 do the work: own cofactors give <i>D</i>, someone else’s give 0.'
+    explain: 'Theorems 1.51 and 1.52 do the work: own cofactors give <i>D</i>, mismatched ones give 0.'
   });
   proofNext({
     id: 'p17-exists', sec: '1.7', name: 'A solution exists',
@@ -2063,7 +2063,7 @@
     explain: 'Laplace’s sum has one product for each minor in rows 1 and 2, and a minor there picks 2 of the 4 columns. Pairs of columns: 1–2, 1–3, 1–4, 2–3, 2–4, 3–4. That is 4·3/2 = 6.'
   });
   concept({
-    id: 'c18-alien', sec: '1.8', name: 'Another row’s cofactors again',
+    id: 'c18-alien', sec: '1.8', name: 'Mismatched cofactors again',
     prompt: 'Fix rows 1 and 2 of a determinant of order 4. Multiply each of their minors by the cofactor that belongs to the minor in rows 3 and 4 with the same columns, and add up. What do you get? (Problem 12)',
     options: ['0', '<i>D</i>', '−<i>D</i>', '<i>D</i>²'], correct: 0,
     explain: 'That sum is Laplace’s expansion, along rows 3 and 4, of a determinant whose rows 3 and 4 have been replaced by copies of rows 1 and 2. It has two equal rows, so it is 0, just as a row with another row’s cofactors gives 0.'
@@ -8730,11 +8730,10 @@
     { sec: '1.5', title: 'Cofactors and minors', pages: '12–15', cards: [
       { title: 'A minor', html: `Cross out a row and a column. The determinant of what’s left is a <b>minor</b>. Crossing out row 1 and column 2:<div class="pair">${mini([[0, 1], [5, 6]])}<span>= −5 &nbsp;⇒&nbsp; ${Mij(1, 2)} = −5</span></div>`, board: numBoard([[2, 1, 3], [0, 4, 1], [5, 2, 6]], { bars: 'det', circles: [[0, 1]], dim: { r: 0, c: 1 } }) },
       { title: 'A cofactor', html: `A <b>cofactor</b> is a minor with the sign from this checkerboard:${show(`${Aij('<i>i</i>', '<i>j</i>')} = (−1)<sup><i>i</i>+<i>j</i></sup>${Mij('<i>i</i>', '<i>j</i>')}`)}Place (1, 2) has −, so ${Aij(1, 2)} = −${Mij(1, 2)} = −(−5) = 5.`, board: checker(4, []) },
-      { title: 'Expanding', html: `Along any row or column, multiply each element by its cofactor and add.${rule('Choose the line with the most zeros.')}Column 2 here holds only the 5, on a − place:<div class="pair"><span><i>D</i> = 5 · <span class="tall">(</span> − ${mini([[3, 1], [2, 4]])} <span class="tall">)</span> = −50</span></div>`, board: numBoard([[3, 0, 1], [2, 0, 4], [1, 5, 2]], { bars: 'det', circles: [[2, 1]] }) },
-      { title: 'Another row’s cofactors', html: `Row 2’s cofactors are 4, −11 and 6. Pair them with each row in turn (columns work the same way):${cases([
-        ['Row 1', '1 · 4 + 2 · (−11) + 3 · 6 = 0'],
-        ['Row 2', '4 · 4 + 5 · (−11) + 6 · 6 = −3 = <i>D</i>'],
-        ['Row 3', '7 · 4 + 8 · (−11) + 10 · 6 = 0']])}${rule('A row with another row’s cofactors always gives 0: it takes that row’s place in <i>D</i>, making two equal rows.')}`, board: numBoard([[1, 2, 3], [4, 5, 6], [7, 8, 10]], { bars: 'det', circles: [[1, 0], [1, 1], [1, 2]] }) },
+      { title: 'Expanding', html: `Along any row or column, multiply each element by its cofactor and add. Down column <i>j</i>:${show(`<i>D</i> = ${a(1, '<i>j</i>')}${Aij(1, '<i>j</i>')} + ⋯ + ${a('<i>n</i>', '<i>j</i>')}${Aij('<i>n</i>', '<i>j</i>')}`)}${rule('Choose the line with the most zeros.')}Column 2 here holds only the 5, on a − place:<div class="pair"><span><i>D</i> = 5 · <span class="tall">(</span> − ${mini([[3, 1], [2, 4]])} <span class="tall">)</span> = −50</span></div>`, board: numBoard([[3, 0, 1], [2, 0, 4], [1, 5, 2]], { bars: 'det', circles: [[2, 1]] }) },
+      { title: 'Mismatched', html: `Pair column <i>k</i> with the cofactors of column <i>j</i>:${show(`${a(1, '<i>k</i>')}${Aij(1, '<i>j</i>')} + ⋯ + ${a('<i>n</i>', '<i>k</i>')}${Aij('<i>n</i>', '<i>j</i>')}`)}${cases([
+        ['<i>k</i> = <i>j</i>', '<i>D</i>, the expansion along column <i>j</i>'],
+        ['<i>k</i> ≠ <i>j</i>', '0, since <i>D</i> with column <i>k</i> in column <i>j</i>’s place has two equal columns']])}Column 2 with column 1’s cofactors, 2, 4, −3:<div class="pair">${mini([[1, 2, 3], [4, 5, 6], [7, 8, 10]])}<span>2 · 2 + 5 · 4 + 8 · (−3) = 0</span></div>${rule('Rows work the same way.')}` },
       { title: 'Triangular', html: `If everything on one side of the diagonal is 0, only the diagonal counts.${show('2 · 3 · (−1) = −6')}${rule('Zeros above, as here, or zeros below: transposing keeps the value.')}`, board: numBoard([[2, 0, 0], [5, 3, 0], [1, 4, -1]], { bars: 'det', circles: [[0, 0], [1, 1], [2, 2]] }) }
     ] },
     { sec: '1.6', title: 'Practical evaluation', pages: '16–18', cards: [
@@ -9317,10 +9316,10 @@
         explain: `<i>D</i> = 1 and <i>D</i><sub>1</sub> = 2${bi}·1 − ${bj}·1 = 2${bi} − ${bj}. Or simply: ${x_(1)} = 2${bi} − ${x_(2)}.` }
     ] },
     'p17-unique': { alts: [[0, 1, 2, 3, 4], [0, 1, 3, 2, 4]], claim: `a solution must have <i>c</i><sub>1</sub> = ${Dj(1)}/<i>D</i>`,
-      slip: [3, ['The coefficient of every other <i>c<sub>j</sub></i> is <i>D</i> as well', 'the same expansion'], `For <i>j</i> ≠ 1 the coefficient is ${a(1, '<i>j</i>')}${Aij(1, 1)} + ⋯ + ${a('<i>n</i>', '<i>j</i>')}${Aij('<i>n</i>', 1)}: column <i>j</i> with the cofactors of column 1. Someone else’s cofactors give 0, not <i>D</i>.`] },
+      slip: [3, ['The coefficient of every other <i>c<sub>j</sub></i> is <i>D</i> as well', 'the same expansion'], `For <i>j</i> ≠ 1 the coefficient is ${a(1, '<i>j</i>')}${Aij(1, 1)} + ⋯ + ${a('<i>n</i>', '<i>j</i>')}${Aij('<i>n</i>', 1)}: column <i>j</i> with the cofactors of column 1. Another column’s cofactors give 0, not <i>D</i>.`] },
     'p17-exists': { claim: 'the numbers <i>c<sub>j</sub></i> = <i>D<sub>j</sub></i>/<i>D</i> really solve the system',
-      steps: [['The left side of equation <i>i</i> = Σ<sub><i>j</i></sub> <i>a<sub>ij</sub></i><i>D<sub>j</sub></i>/<i>D</i>', 'put in <i>c<sub>j</sub></i> = <i>D<sub>j</sub></i>/<i>D</i>'], [`= (1/<i>D</i>) Σ<sub><i>j</i></sub> <i>a<sub>ij</sub></i>(<i>b</i><sub>1</sub>${Aij(1, '<i>j</i>')} + ⋯ + <i>b<sub>n</sub></i>${Aij('<i>n</i>', '<i>j</i>')})`, 'expand each <i>D<sub>j</sub></i> along its column <i>j</i>, the column of <i>b</i>’s'], [`= (1/<i>D</i>) Σ<sub><i>m</i></sub> <i>b<sub>m</sub></i>(${a('<i>i</i>', 1)}${Aij('<i>m</i>', 1)} + ⋯ + ${a('<i>i</i>', '<i>n</i>')}${Aij('<i>m</i>', '<i>n</i>')})`, 'group by the <i>b</i>’s'], ['The bracket is <i>D</i> for <i>m</i> = <i>i</i>, and 0 for <i>m</i> ≠ <i>i</i>', 'row <i>i</i> with its own cofactors, or with someone else’s'], ['The left side of equation <i>i</i> = <i>b<sub>i</sub></i>, so equation <i>i</i> holds', 'only <i>m</i> = <i>i</i> is left: (1/<i>D</i>)·<i>b<sub>i</sub></i>·<i>D</i>']],
-      slip: [3, ['The bracket is <i>D</i> for every <i>m</i>', 'each bracket is an expansion of <i>D</i>'], 'Only for <i>m</i> = <i>i</i> do the elements and the cofactors come from the same row. For <i>m</i> ≠ <i>i</i> the bracket is a sum with someone else’s cofactors, which is 0.'],
+      steps: [['The left side of equation <i>i</i> = Σ<sub><i>j</i></sub> <i>a<sub>ij</sub></i><i>D<sub>j</sub></i>/<i>D</i>', 'put in <i>c<sub>j</sub></i> = <i>D<sub>j</sub></i>/<i>D</i>'], [`= (1/<i>D</i>) Σ<sub><i>j</i></sub> <i>a<sub>ij</sub></i>(<i>b</i><sub>1</sub>${Aij(1, '<i>j</i>')} + ⋯ + <i>b<sub>n</sub></i>${Aij('<i>n</i>', '<i>j</i>')})`, 'expand each <i>D<sub>j</sub></i> along its column <i>j</i>, the column of <i>b</i>’s'], [`= (1/<i>D</i>) Σ<sub><i>m</i></sub> <i>b<sub>m</sub></i>(${a('<i>i</i>', 1)}${Aij('<i>m</i>', 1)} + ⋯ + ${a('<i>i</i>', '<i>n</i>')}${Aij('<i>m</i>', '<i>n</i>')})`, 'group by the <i>b</i>’s'], ['The bracket is <i>D</i> for <i>m</i> = <i>i</i>, and 0 for <i>m</i> ≠ <i>i</i>', 'row <i>i</i> with its own cofactors, or with another row’s'], ['The left side of equation <i>i</i> = <i>b<sub>i</sub></i>, so equation <i>i</i> holds', 'only <i>m</i> = <i>i</i> is left: (1/<i>D</i>)·<i>b<sub>i</sub></i>·<i>D</i>']],
+      slip: [3, ['The bracket is <i>D</i> for every <i>m</i>', 'each bracket is an expansion of <i>D</i>'], 'Only for <i>m</i> = <i>i</i> do the elements and the cofactors come from the same row. For <i>m</i> ≠ <i>i</i> the bracket is a sum with another row’s cofactors, which is 0.'],
       about: 'Uniqueness alone doesn’t give existence: the substitution does. The same cofactor sums appear, and they give <i>D</i> or 0.' },
 
     // ---------- §1.8 ----------
