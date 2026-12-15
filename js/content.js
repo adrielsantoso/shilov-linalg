@@ -8739,7 +8739,10 @@
         ['Row 2', '4 · 4 + 5 · (−11) + 6 · 6 = −3 = <i>D</i>'],
         ['Row 3', '7 · 4 + 8 · (−11) + 10 · 6 = 0']])}${rule('A row with another row’s cofactors always gives 0: it takes that row’s place in <i>D</i>, making two equal rows.')}`, board: numBoard([[1, 2, 3], [4, 5, 6], [7, 8, 10]], { bars: 'det', circles: [[1, 0], [1, 1], [1, 2]] }) },
       { title: 'Triangular', html: `If everything on one side of the diagonal is 0, only the diagonal counts.${show('2 · 3 · (−1) = −6')}${rule('Zeros above, as here, or zeros below: transposing keeps the value.')}`, board: numBoard([[2, 0, 0], [5, 3, 0], [1, 4, -1]], { bars: 'det', circles: [[0, 0], [1, 1], [2, 2]] }) },
-      { title: 'Moves, then multiply', html: `${rule('The quick way to a determinant: use Moves to make zeros below the diagonal, then multiply the diagonal.')}Count your swaps: each one flips the sign.` }
+      { title: 'Moves, then multiply', html: `The quick way to a determinant: make it triangular with Moves, then multiply.${cases([
+        ['<b>Add</b>', 'a multiple of one row to another, to make zeros below the diagonal. The determinant stays the same.'],
+        ['<b>Swap</b>', 'two rows if the diagonal has a 0 in the way. Count your swaps.'],
+        ['<b>Multiply</b>', 'the numbers on the diagonal, and flip the sign once for each swap.']])}` }
     ] },
     { sec: '1.6', title: 'Practical evaluation', pages: '16–18', cards: [
       { title: 'Clear, then expand', html: `If a column has just one element that isn’t 0, expanding along it leaves a single term.${rule('So make zeros in one column with Moves, then expand along it.')}` },
