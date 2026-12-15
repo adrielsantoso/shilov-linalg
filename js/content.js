@@ -1397,8 +1397,8 @@
   concept({
     id: 'c15-own', sec: '1.5', name: 'What a cofactor ignores',
     prompt: `Does the cofactor ${Aij('<i>i</i>', '<i>j</i>')} depend on the elements of row <i>i</i>?`,
-    options: ['No: it uses only the other rows and columns', 'Yes, on the whole of row <i>i</i>', 'Only on <i>a<sub>ij</sub></i> itself', 'Only through its sign'], correct: 0,
-    explain: `${Aij('<i>i</i>', '<i>j</i>')} = ±${Mij('<i>i</i>', '<i>j</i>')}, and the minor is what is left after crossing out row <i>i</i> and column <i>j</i>. That is why the expansion stays true when row <i>i</i> is replaced by other numbers.`
+    options: ['No: it uses only the other rows and columns', 'Yes, on the whole of row <i>i</i>', 'Only on <i>a<sub>ij</sub></i> itself', 'Only on whether the elements of row <i>i</i> are positive or negative'], correct: 0,
+    explain: `${Aij('<i>i</i>', '<i>j</i>')} = ±${Mij('<i>i</i>', '<i>j</i>')}, and the minor is what is left after crossing out row <i>i</i> and column <i>j</i>. The ± comes from the place (<i>i</i>, <i>j</i>), not from the elements. That is why the expansion stays true when row <i>i</i> is replaced by other numbers.`
   });
   proofOrder({
     id: 'p15-sign', sec: '1.5', name: 'Cofactor from minor',
@@ -9260,8 +9260,8 @@
         explain: 'Every row and every column expands to the same number: the determinant.' }
     ]) },
     'c15-own': { more: [
-      { prompt: `Does the cofactor ${Aij('<i>i</i>', '<i>j</i>')} depend on the element ${a('<i>i</i>', '<i>j</i>')} itself?`, options: ['No: row <i>i</i> and column <i>j</i> are crossed out', `Yes: it is ${a('<i>i</i>', '<i>j</i>')} times the minor`, 'Only through its sign', 'Only when <i>i</i> = <i>j</i>'], correct: 0,
-        explain: `${Aij('<i>i</i>', '<i>j</i>')} = ±${Mij('<i>i</i>', '<i>j</i>')}, made from what is left after crossing out row <i>i</i> and column <i>j</i>, and ${a('<i>i</i>', '<i>j</i>')} is in both.` },
+      { prompt: `Does the cofactor ${Aij('<i>i</i>', '<i>j</i>')} depend on the element ${a('<i>i</i>', '<i>j</i>')} itself?`, options: ['No: row <i>i</i> and column <i>j</i> are crossed out', `Yes: it is ${a('<i>i</i>', '<i>j</i>')} times the minor`, `Only on whether ${a('<i>i</i>', '<i>j</i>')} is positive or negative`, 'Only when <i>i</i> = <i>j</i>'], correct: 0,
+        explain: `${Aij('<i>i</i>', '<i>j</i>')} = ±${Mij('<i>i</i>', '<i>j</i>')}, made from what is left after crossing out row <i>i</i> and column <i>j</i>, and ${a('<i>i</i>', '<i>j</i>')} is in both. The ± comes from the place (<i>i</i>, <i>j</i>), not from the element.` },
       { prompt: 'You change every element of row 2. Which cofactors are sure to stay the same?', options: [`${Aij(2, 1)}, ${Aij(2, 2)}, …: the cofactors of row 2`, 'None of them', 'The cofactors of row 1', `Only ${Aij(2, 2)}`], correct: 0,
         explain: 'A cofactor of row 2 crosses out row 2, so it never sees the elements you changed. Every other cofactor keeps part of row 2.' }
     ] },
