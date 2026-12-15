@@ -1,6 +1,6 @@
 # Chapter 3, Systems of linear equations: the plan
 
-Approved by the user on 2026-12-10. Both units are planned in full below and built, with the Chapter review `R3.C`. *Filling out Chapter 3* brings it to Chapter 1's size; its first step, §3.1–§3.3, is built.
+Approved by the user on 2026-12-10. Both units are planned in full below and built, with the Chapter review `R3.C`. *Filling out Chapter 3* brings it to Chapter 1's size, and is built too.
 
 ## The chapter, from the book
 
@@ -224,7 +224,7 @@ Each Lesson again had 11 stars when built, so Chapter 3 held 66. With the kinds 
 
 ## Filling out Chapter 3
 
-Planned on 2026-12-15. §3.1–§3.3 were built the same day (33 stars), which makes Chapter 3 110 stars and the game 627. §3.4–§3.6 are not built yet. It brings every Lesson to Chapter 1's size, as `chapter-2.md` did for Chapter 2: about 22 stars, from 4 Generated kinds of 3 levels, 4 Concepts, 3 Proofs and 3 Bosses. Read against pages 58–74 of the book, all 15 Problems included.
+Planned on 2026-12-15. All of it was built the same day: §3.1–§3.3 first (33 stars), then §3.4–§3.6 (24). Chapter 3 holds 134 stars and the game 651. It brings every Lesson to Chapter 1's size, as `chapter-2.md` did for Chapter 2: about 22 stars, from 4 Generated kinds of 3 levels, 4 Concepts, 3 Proofs and 3 Bosses. Read against pages 58–74 of the book, all 15 Problems included.
 
 | Lesson | Now | Adds | Then |
 |---|---|---|---|
@@ -312,13 +312,13 @@ Level 3 of `tall-system` uses rows like (1, *k*), (*k*, 4), (3, 6): the first mi
 | Kind | Level 1 | Level 2 | Level 3 (deeper) |
 |---|---|---|---|
 | `pick-solution`: The one you want | from a general solution: the solution with *x*<sub>1</sub> = *x*<sub>2</sub>, or with *x*<sub>1</sub> + *x*<sub>2</sub> given | from the system itself, with two free unknowns and two conditions | how many solutions have every unknown a positive whole number |
-| `same-solutions`: Many ways to write it | the value of *t* that gives a certain solution | rewrite the general solution with *x*<sub>1</sub> free instead of *x*<sub>3</sub>: four coefficients | pick every expression that describes the same solutions |
+| `same-solutions`: Many ways to write it | one solution with an entry missing: its *t* and that entry | rewrite the general solution with *x*<sub>1</sub> free instead of *x*<sub>3</sub>: two constants and two coefficients | pick every expression that describes the same solutions |
 
 - **Concept** `c34-forms`: two players write different general solutions: can both be right? Its other versions: an unknown with the same value in every solution can't be free, and another basis minor leaves as many free unknowns.
 - **Proof** `p34-rest` (`proofOrder`, 5 lines, the book's 3.41): solving the equations of the basis minor solves all the others.
 - **Proof** `p34-all` (`proofOrder`, 5 lines, the book's 3.42): the formula leaves no solution out. Put the solution's own free values in; Cramer's rule gives only one set of basic ones.
-- **Boss** `b34-five`, **Problem 4**: four equations in five unknowns. How many equations can be dropped (2), and *x*<sub>1</sub> = *a* + *bx*<sub>3</sub> + *cx*<sub>4</sub> + *dx*<sub>5</sub> (−16, 1, 1, 5). The book's system is one of the versions; the others are built like it.
-- **Boss** `b34-flow`: pipes or one-way streets, where what flows into each junction flows out. One flow is free, and none can be negative. Find the least and greatest value of *x*<sub>1</sub>. For example, *x*<sub>1</sub> + *x*<sub>2</sub> = 10, *x*<sub>1</sub> = *x*<sub>3</sub> + 4, *x*<sub>2</sub> + *x*<sub>3</sub> = 6 gives 4 and 10.
+- **Boss** `b34-five`, **Problem 4**: four equations in five unknowns. How many equations can be dropped (1 or 2; 2 in the book's), and *x*<sub>1</sub> = *a* + *bx*<sub>3</sub> + *cx*<sub>4</sub> + *dx*<sub>5</sub> (−16, 1, 1, 5). The book's system is one of the versions; the others are built like it.
+- **Boss** `b34-flow`: four one-way streets between junctions A, B, C and D, where as many cars come in as go out. One number is free, and none can be negative. Find the least and greatest value of *x*<sub>1</sub>. The player writes the equations from the words.
 
 ### §3.5 Geometric properties: +2
 
@@ -363,6 +363,7 @@ Level 3 of `tall-system` uses rows like (1, *k*), (*k*, 4), (3, 6): the first mi
 
 ### Building it
 
+- **Tables stay on the cards.** `cases` and `rule` have no style in a question, so a question lists its facts in a `sys` block; a test checks it.
 - **Two steps,** each with its tests, `make check`, a browser check of every new kind, and a commit on the user's yes: §3.1–§3.3 (33 stars), then §3.4–§3.6 (24).
 - **`R3.1`, `R3.2` and `R3.C`** cover Lessons, not kinds, so they pick the new puzzles up by themselves.
 - **No new kind of board.** Every puzzle uses the keypad, choices or proof lines the page already draws.
