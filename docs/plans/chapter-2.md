@@ -53,6 +53,7 @@ Units 1 and 2 are built. Unit 3 is planned in full below.
 12. **Browser check.** Each new kind is played at `#/try/<kind>`, at every level, with one right and one wrong answer, and its walkthrough is read.
 13. **Star count.** The total stars go up by Chapter 2's count. The comment above `LADDER` and `ui.js?v=` are updated with them.
 14. **One PR per change.** This plan, then Unit 1. Each is merged only on the user's yes.
+15. **The size of a Lesson: about 22 stars,** as Chapter 1 averages (decided by the user on 2026-12-15): 4 Generated kinds of 3 levels, 4 Concepts, 3 Proofs and 3 Bosses. See *Filling out Chapter 2*.
 
 ---
 
@@ -278,6 +279,143 @@ Planned in full on 2026-12-09. §2.7 stands alone, as §1.9 does, and leads into
 `R2.3` is named *Maps between spaces*, after §2.7, covering §2.7 alone. `R2.C` follows it (`needs: 'R2.3'`) and mixes §2.1–§2.7, like Chapter 1’s `R4`.
 
 **Unit 3 adds** 9 Generated stars, 3 Concept, 2 Proof and 1 Boss: **15 stars**. Chapter 2 then holds 96, and the game 294.
+
+## Filling out Chapter 2
+
+Planned on 2026-12-15. §2.1–§2.3 were built the same day (25 stars, so Chapter 2 holds 118 and the game 558); §2.4–§2.7 are still to build. The Lessons of Chapters 2–5 were built at about half of Chapter 1's size, which no one had decided. The user asked for them to match it. **The size of a Lesson is now about 22 stars, as Chapter 1 averages: 4 Generated kinds of 3 levels, 4 Concepts, 3 Proofs and 3 Bosses.**
+
+| Lesson | Now | Adds | Then |
+|---|---|---|---|
+| §2.1 | 15 | 1 kind, 1 Concept, 1 Proof, 2 Bosses: 7 | 22 |
+| §2.2 | 14 | 1 kind, 1 Concept, 2 Proofs, 2 Bosses: 8 | 22 |
+| §2.3 | 12 | 2 kinds, 1 Concept, 1 Proof, 2 Bosses: 10 | 22 |
+| §2.4 | 15 | 1 kind, 1 Concept, 1 Proof, 2 Bosses: 7 | 22 |
+| §2.5 | 11 | 2 kinds, 1 Concept, 2 Proofs, 2 Bosses: 11 | 22 |
+| §2.6 | 11 | 2 kinds, 1 Concept, 2 Proofs, 2 Bosses: 11 | 22 |
+| §2.7 | 15 | 1 kind, 1 Concept, 1 Proof, 2 Bosses: 7 | 22 |
+| **Chapter 2** | **93** | **61** | **154** |
+
+- **Nothing existing changes:** no kind is renamed, moved or given other levels, so every star and finished Lesson stays. Only the totals grow, and the game goes from 533 to 594.
+- **A Lesson takes no longer to play.** It always has 9 puzzles (6 of them Generated), plus up to 2 due mistakes. More kinds means less repetition inside a run.
+- **Each new kind asks for a new skill,** not the same one with bigger numbers. Where a book Problem fits, the plan says "Problem n" (pp. 56–57).
+- **The rules above still apply:** every idea gets a card first, short cards, whole numbers, a deeper top level, oracle tests, a browser check, two entries in `more` for each Concept, and a `claim` and `slip` for each Proof.
+
+### §2.1 Definitions: +7
+
+**New card (1): The zero vector needn't be 0.** On the whole number line take **x** ⊕ **y** = *x* + *y* − 3 and α ⊙ **x** = α(*x* − 3) + 3. All eight axioms hold, and the zero vector is 3: 5 ⊕ 3 = 5.
+
+| Kind | Level 1 | Level 2 | Level 3 (deeper) |
+|---|---|---|---|
+| `odd-space`: An unusual space | the zero vector, and −**x** for a given **x** | (α ⊙ **x**) ⊕ (β ⊙ **y**) | **x** ⊕ **y** = *x* + *y* + *c*, α ⊙ **x** = α*x* + *k*α + *m*: the *k* and *m* that make it a space (*k* = *c*, *m* = −*c*) |
+
+- **Concept** `c21-plane`, **Problem 2**: why the plane without the vectors parallel to a line isn't a space (two of those left can add up to one that was removed). Its other versions: two opposite quadrants, and which part of the plane is a space. Problem 1, the first quadrant, was already a version of `c21-not-closed`.
+- **Proof** `p21-one-zero` (`proofOrder`, 4 lines, the book's 2.14a): if **0**<sub>1</sub> and **0**<sub>2</sub> are both zero vectors, **0**<sub>1</sub> = **0**<sub>1</sub> + **0**<sub>2</sub> = **0**<sub>2</sub> + **0**<sub>1</sub> = **0**<sub>2</sub>.
+- **Boss** `b21-powers`, from **Problem 3**: in the space of positive numbers, with *xy* as the sum and *x*<sup>α</sup> as the multiple, find whole α, β with (α ⊙ 2) ⊕ (β ⊙ 3) = 72 (3 and 2).
+- **Boss** `b21-sequences`: the sequences with *x*<sub>*n*+2</sub> = *x*<sub>*n*+1</sub> + *x*<sub>*n*</sub> form a space. Two of them are given by their first terms; find α, β that make a third, then its sixth term.
+
+### §2.2 Linear dependence: +8
+
+**New cards (2).** *Vectors you can't see:* combinations of independent vectors are dependent exactly when the rows of their coefficients are; `dep-letters` relies on it. *Functions can be dependent too:* cos² *t* + sin² *t* − 1 = 0 for every *t*, so cos² *t*, sin² *t* and 1 are dependent; 1, *t*, *t*² are independent (the book's 2.22). For functions, "gives **0**" means for every *t*.
+
+| Kind | Level 1 | Level 2 | Level 3 (deeper) |
+|---|---|---|---|
+| `dep-letters`: Vectors you can't see | **x**, **y** are independent: the *k* that makes *a***x** + *b***y** and *c***x** + *k***y** dependent | **x**, **y**, **z** independent: the *k* for three combinations of them | *k* twice, so two answers: **x** + *k***y**, **y** + *k***z**, … |
+
+- **Concept** `c22-functions`: cos² *t*, sin² *t* and 5; its other versions are 2 − *t*, which is 0 at one point only, and (*t* + 1)², *t*², *t*, 1.
+- **Proof** `p22-whole` (`proofOrder`, 4 lines, the book's 2.23a): if some of the vectors are dependent, all of them together are. Give the others the coefficient 0.
+- **Proof** `p22-powers` (`proofOrder`, 5 lines, a case of **Problem 5**): 1, *t*, *t*² are independent. Put *t* = 0, then 1 and −1, into α + β*t* + γ*t*² = 0; add and subtract.
+- **Boss** `b22-cycle`: (*k*, *a*, *a*), (*a*, *k*, *a*), (*a*, *a*, *k*): both *k* that make them dependent, *a* and −2*a*.
+- **Boss** `b22-values`, **Problem 5**: three powers of *t*. Their values at *t* = 1, 2, 3 make a 3 × 3 determinant: find it, and it isn't 0, so they are independent.
+
+### §2.3 Bases, components, dimension: +10
+
+**New cards (3):**
+
+1. **Components add and scale.** In one basis, the components of **x** + **y** are the sums, and those of α**x** are α times as big (the book's 2.33). A basis turns any vector into a row of numbers.
+2. **Counting what's free.** A space's dimension is the number of things you can still choose: rows of *K*<sub>4</sub> with *x*<sub>1</sub> = *x*<sub>2</sub> and *x*<sub>3</sub> = 0 have 2. Each rule that doesn't follow from the others takes one away.
+3. **No finite basis.** All polynomials together need 1, *x*, *x*², … without end: the space is **infinite-dimensional**.
+
+| Kind | Level 1 | Level 2 | Level 3 (deeper) |
+|---|---|---|---|
+| `component-math`: Working in components | the components of α**x** + β**y** from those of **x** and **y** | from the components of *a***x** + **y** and *b***x** + **y** to those of **x** | the *k* for which **x** + *k***y** has no **f**<sub>2</sub> in it, then its other components |
+| `space-dim`: How much is free? | rows with given rules (*x*<sub>1</sub> = *x*<sub>2</sub>, *x*<sub>3</sub> = 0) | polynomials of degree ≤ *n* that are 0 at given points, or equal at two | rows or polynomials with a symmetry: *x*<sub>*i*</sub> = *x*<sub>*n*+1−*i*</sub>, *p*(−*x*) = *p*(*x*), or −*p*(*x*) |
+
+- **Concept** `c23-infinite`: why all the polynomials together have no finite basis.
+- **Proof** `p23-enough` (`proofOrder`, 5 lines, the book's 2.34): in a space of dimension *n*, *n* independent vectors are a basis. Any **x** makes *n* + 1 vectors, so they are dependent; its coefficient isn't 0; solve for **x**.
+- **Boss** `b23-swap`: a basis **f**<sub>1</sub>, **f**<sub>2</sub>, **f**<sub>3</sub>, and **g** = α**f**<sub>1</sub> ± **f**<sub>2</sub> + β**f**<sub>3</sub> in place of **f**<sub>2</sub>. From the components of **x** in the old basis, find the new ones.
+- **Boss** `b23-positive`, **Problems 7 and 8**: the space of positive numbers again. Any number but 1 is a basis. Find the component of 64 in the basis 4 (3), and the dimension (1).
+
+### §2.4 Subspaces: +7
+
+This adds what the book has and the game left out: 2.44, 2.46 and 2.48–2.49. Chapter 6 leans on them.
+
+**New cards (2):**
+
+1. **Finishing a basis.** A basis of *L* can always be extended to one of the whole space. The added vectors span a **complement** *M*: *K*<sub>*n*</sub> = *L* ⊕ *M*, and dim *M* = *n* − dim *L*. There are many complements.
+2. **The factor space.** **x** and **y** are in one **class** when **x** − **y** lies in *L*. Classes add and scale like vectors, and make the **factor space** *K*/*L*, of dimension *n* − dim *L*. With *L* the multiples of (0, 0, 1), a class of *K*<sub>3</sub> is a vertical line, and *K*/*L* is a plane of them.
+
+| Kind | Level 1 | Level 2 | Level 3 (deeper) |
+|---|---|---|---|
+| `factor-space`: Classes | dim *K*/*L*, for a span *L* in *K*<sub>4</sub> | the *k* that puts **y** in the class of **x** | in the class of **x**, the vector whose first dim *L* entries are 0 |
+
+- **Concept** `c24-classes`: two classes share every vector or none. Its other versions: which class is the zero of *K*/*L*, and why dim *K*/*L* isn't dim *K*.
+- **Proof** `p24-whole` (`proofOrder`, 5 lines, **Problem 10**): if *L* has the dimension of *K*, then *L* = *K*.
+- **Boss** `b24-bounds`, the book's 2.47c: subspaces of dimension *p* and *q* in *K*<sub>*n*</sub>, *p* + *q* > *n*. Find the least and the greatest dimension their intersection can have: *p* + *q* − *n*, and the smaller of *p* and *q*.
+- **Boss** `b24-three`: *K*<sub>4</sub> is the direct sum of three subspaces, of dimensions 1, 1 and 2 (the book's 2.45 has any number). Split **x** and give its part in the third.
+
+### §2.5 Linear manifolds: +11
+
+**New card (1): From vectors to an equation.** *L*((1, 0, 2), (0, 1, −1)) holds α(1, 0, 2) + β(0, 1, −1) = (α, β, 2α − β), so it is the plane *x*<sub>3</sub> = 2*x*<sub>1</sub> − *x*<sub>2</sub>. An equation checks a vector at sight.
+
+| Kind | Level 1 | Level 2 | Level 3 (deeper) |
+|---|---|---|---|
+| `span-equation`: The equation of a span | *a*, *b* with *x*<sub>3</sub> = *ax*<sub>1</sub> + *bx*<sub>2</sub>, the vectors given as on the card | *ax*<sub>1</sub> + *bx*<sub>2</sub> + *cx*<sub>3</sub> = 0 for any two vectors of *K*<sub>3</sub> (any multiple accepted) | three vectors of *K*<sub>4</sub>: four coefficients |
+| `same-span`: The same linear manifold? | which vectors lie in *L*(**x**<sub>1</sub>, **x**<sub>2</sub>) (pick every one) | which pairs span the same one (pick every one) | *k* and *m* that put **y**<sub>1</sub> and **y**<sub>2</sub> in *L*(**x**<sub>1</sub>, **x**<sub>2</sub>), so the two spans agree |
+
+- **Concept** `c25-change`: replacing **x**<sub>2</sub> by **x**<sub>2</sub> + 3**x**<sub>1</sub> keeps the linear manifold. Its other versions: replacing it by 0·**x**<sub>2</sub>, and by a multiple of **x**<sub>1</sub>, don't (the vectors being independent).
+- **Proof** `p25-inside` (`proofOrder`, 4 lines, the book's 2.53a): if **x**′, **y**′ lie in *L*(**x**, **y**), so does all of *L*(**x**′, **y**′).
+- **Proof** `p25-most` (`proofOrder`, 5 lines, the book's 2.54): a largest independent part of the vectors is a basis of their linear manifold.
+- **Boss** `b25-cycle`: **x**<sub>1</sub>, …, **x**<sub>*n*</sub> are independent. Find the dimension of the span of the differences **x**<sub>1</sub> − **x**<sub>2</sub>, …, **x**<sub>*n*</sub> − **x**<sub>1</sub> (always *n* − 1), and of the sums **x**<sub>1</sub> + **x**<sub>2</sub>, …, **x**<sub>*n*</sub> + **x**<sub>1</sub> (*n* when *n* is odd, *n* − 1 when even).
+- **Boss** `b25-roots`: *p* = *x*³ + *kx*² + *mx* + *c* lies in the span of (*x* − *a*)(*x* − *b*) and *x*(*x* − *a*)(*x* − *b*). Find *k* and *m*, from *p*(*a*) = *p*(*b*) = 0.
+
+### §2.6 Hyperplanes: +11
+
+**New cards (2):**
+
+1. **The line through two points.** α**x** + (1 − α)**y** runs through **x** (α = 1) and **y** (α = 0). A hyperplane holds the whole line through any two of its points.
+2. **Holding two hyperplanes.** The smallest hyperplane holding **x**<sub>1</sub> + *L*<sub>1</sub> and **x**<sub>2</sub> + *L*<sub>2</sub> is **x**<sub>1</sub> + *L*<sub>1</sub> + *L*<sub>2</sub> + *L*(**x**<sub>2</sub> − **x**<sub>1</sub>). Two lines that neither meet nor are parallel need dimension 3.
+
+| Kind | Level 1 | Level 2 | Level 3 (deeper) |
+|---|---|---|---|
+| `line-point`: Along a line | the point α**x** + (1 − α)**y** | the α of a given point | where the line through two points meets the plane **x**<sub>0</sub> + *L*(**u**, **v**) |
+| `hyper-through`: The smallest one | the dimension of the smallest hyperplane through 3 or 4 points | the same for two lines of *K*<sub>4</sub>: 1, 2 or 3 | the *k* that puts two lines of *K*<sub>3</sub> in one plane |
+
+- **Concept** `c26-line`, **Problem 12**: what holding α**x** + (1 − α)**y** for every α says about a set.
+- **Proof** `p26-one` (`proofOrder`, 5 lines, the book's 2.63): a hyperplane is the shift of only one subspace.
+- **Proof** `p26-solutions` (`proofLine`, 5 lines, the book's 2.62b): the solutions of a system are one solution plus every solution with 0 on the right.
+- **Boss** `b26-smallest`, **Problems 13 and 14**: hyperplanes of dimensions *p*, *q* and *r* in a space of large dimension. What dimension is sure to hold the first two (*p* + *q* + 1), and all three (*p* + *q* + *r* + 2)?
+- **Boss** `b26-meet`: two planes of *K*<sub>4</sub> can meet in a single point. Find it.
+
+### §2.7 Morphisms of linear spaces: +7
+
+**New card (1): Onto, and one to one.** An **epimorphism** reaches every vector of the target: the images of a basis span it. A **monomorphism** never sends two vectors to one: the images of a basis are independent. Both at once: an isomorphism. The card "Kernel and image" also gains the book's words, **null space** and **range**, which Chapter 4 uses.
+
+| Kind | Level 1 | Level 2 | Level 3 (deeper) |
+|---|---|---|---|
+| `epi-mono`: Onto, one to one, both or neither | from the images of a basis: which of the four | maps between different spaces (pick every epimorphism, or every monomorphism) | the *k* for which a map from *K*<sub>4</sub> to *K*<sub>3</sub> is *not* an epimorphism |
+
+- **Concept** `c27-sizes`: no morphism from *K*<sub>3</sub> to *K*<sub>4</sub> is an epimorphism, and none from *K*<sub>4</sub> to *K*<sub>3</sub> is a monomorphism: why.
+- **Proof** `p27-images` (`proofOrder`, 5 lines, the book's 2.73c): if the images of a basis are independent, ω is a monomorphism.
+- **Boss** `b27-powers`, **Problem 15**: ω takes the positive numbers of Problem 3 to the number line, an isomorphism. ω(4) = 6; find ω(2) and ω(32) (3 and 15).
+- **Boss** `b27-same`: the book's 2.76b. ω goes from *K*<sub>3</sub> to *K*<sub>2</sub>, and one **x** with ω**x** = **y** is given. Find the other one whose first entry is a given number: **x** plus a vector of the null space.
+
+### Building it
+
+- **Two steps,** each with its tests, `make check`, a browser check of every new kind, and a commit on the user's yes: §2.1–§2.3 (25 stars), then §2.4–§2.7 (36).
+- **`R2.1`, `R2.2`, `R2.3` and `R2.C`** cover Lessons, not kinds, so they pick the new puzzles up by themselves.
+- **Update with it:** the star totals in `test/game.test.js` and above `LADDER`, the `?v=` of changed scripts, and `book-check.md`, whose §2.4 and §2.7 gaps close.
+
+---
 
 ## Still to check against the book
 

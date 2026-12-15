@@ -760,6 +760,92 @@ function multiples(p, w) {
   if (O.bigRank([off, w]) === 2) assert.ok(!p.check(off).ok, `${p.kindId}: a vector off the answer is refused`);
 }
 
+// Chapter 2 filled out to Chapter 1's size (docs/plans/chapter-2.md).
+test('§2.1, filled out: the unusual spaces keep their axioms, and the new Bosses match an independent calculation', () => {
+  const V = [-7, -2, 0, 1, 3, 8], N = [-3, -1, 0, 1, 2, 5];
+  const space = (add, mul, zero) => V.every(x => add(x, zero) === x && mul(1, x) === x && V.every(y => N.every(a =>
+    mul(a, add(x, y)) === add(mul(a, x), mul(a, y)) && N.every(b => mul(a + b, x) === add(mul(a, x), mul(b, x)) && mul(a * b, x) === mul(a, mul(b, x))))));
+  each2('odd-space', (p, l) => {
+    if (l === 2) {
+      const { c } = p.data, add = (x, y) => x + y + c;
+      for (let k = -12; k <= 12; k++) for (let m = -12; m <= 12; m++)
+        assert.equal(p.check([k, m]).ok, space(add, (a, x) => a * x + k * a + m, -c), `c = ${c}: k = ${k}, m = ${m}`);
+      return;
+    }
+    const { z, x } = p.data, add = (u, v) => u + v - z, mul = (a, u) => a * (u - z) + z;
+    assert.ok(space(add, mul, z));
+    if (l === 0) { assert.equal(add(x, p.solution[0]), x); return assert.equal(add(x, p.solution[1]), p.solution[0]); }
+    assert.equal(p.solution[0], add(mul(p.data.al, x), mul(p.data.be, p.data.y)));
+  });
+  for (let s = 1; s <= 200; s++) {
+    const p = S.make('b21-powers', 0, s), { p: a, q: b, N: n } = p.data, hits = [];
+    for (let i = -9; i <= 9; i++) for (let j = -9; j <= 9; j++) if (Math.abs(a ** i * b ** j / n - 1) < 1e-9) hits.push([i, j]);
+    assert.deepEqual(hits, [p.solution], 'one pair of whole numbers works');
+    const r = S.make('b21-sequences', 0, s), d = r.data, [al, be, w6] = r.solution;
+    const run = v => { const u = v.slice(); for (let i = 2; i < 6; i++) u.push(u[i - 1] + u[i - 2]); return u; };
+    assert.notEqual(O.bareissDet([d.a, d.b]), 0, 'only one α and β');
+    assert.deepEqual(lc([al, be], [run(d.a), run(d.b)]), run(d.c));
+    assert.equal(w6, run(d.c)[5]);
+  }
+  for (let l = 0; l < 3; l++) spread('odd-space', l, p => p.solution);
+  spread('b21-powers', 0, p => p.solution);
+});
+
+test('§2.2, filled out: combinations of unseen vectors and the new Bosses match ranks by elimination', () => {
+  const E = [[1, 2, 0, 3], [0, 1, -1, 2], [2, 0, 1, 1]]; // stand-ins for x, y, z
+  each2('dep-letters', (p, l) => {
+    const at = v => l === 0 ? p.data.M.map(r => r.map(x => (x === null ? v : x)))
+      : p.data.M.map((r, a) => r.map((x, b) => (p.data.holes.some(([i, j]) => i === a && j === b) ? v : x)));
+    assert.ok(p.solution.every(v => v !== 0));
+    onlyThese(p, p.solution, v => p.check(l === 2 ? [v, p.solution.find(r => r !== v)] : [v]).ok);
+    onlyThese(p, p.solution, v => { const M = at(v); return O.bigRank(M.map(r => lc(r, E.slice(0, r.length)))) < M.length; });
+  });
+  for (let l = 0; l < 3; l++) spread('dep-letters', l, p => p.solution);
+  for (let s = 1; s <= 100; s++) {
+    const p = S.make('b22-cycle', 0, s), { a } = p.data;
+    onlyThese(p, p.solution, k => O.bareissDet([[k, a, a], [a, k, a], [a, a, k]]) === 0);
+    const q = S.make('b22-values', 0, s), D = O.bareissDet([1, 2, 3].map(t => q.data.ps.map(e => t ** e)));
+    assert.equal(q.solution[0], D);
+    assert.notEqual(D, 0);
+  }
+  spread('b22-values', 0, p => p.solution);
+});
+
+test('§2.3, filled out: components, free choices and the new Bosses match an independent calculation', () => {
+  const F = [[1, 2, 0], [0, 1, -1], [2, 0, 1]], vec = c => lc(c, F); // any basis will do
+  assert.notEqual(O.bareissDet(F), 0);
+  each2('component-math', (p, l) => {
+    const d = p.data;
+    if (l === 0) return assert.deepEqual(vec(p.solution), lc([d.al, d.be], [vec(d.x), vec(d.y)]));
+    if (l === 1) { // y found from the first vector must fit the second
+      const y = minus(d.p, p.solution.map(v => d.a * v));
+      return assert.deepEqual(lc([d.b, 1], [p.solution, y]).map(v => v + 0), d.q.map(v => v + 0));
+    }
+    const [k, u, v] = p.solution, full = lc([1, k], [d.x, d.y]), rest = [0, 1, 2].filter(i => i !== d.j);
+    assert.equal(full[d.j] + 0, 0);
+    assert.notEqual(d.y[d.j], 0, 'only one k');
+    assert.deepEqual(rest.map(i => full[i]), [u, v]);
+  });
+  each2('space-dim', p => {
+    const { n, E } = p.data;
+    assert.ok(E.every(r => r.length === n));
+    assert.equal(p.solution[0], n - O.bigRank(E));
+    assert.ok(p.solution[0] >= 1);
+    const last = p.walk(p.solution).map(w => w.html).join(' ').replace(/<[^>]+>/g, '');
+    assert.ok(new RegExp(`(= |is |have )${p.solution[0]}\\b`).test(last), `the walkthrough reaches ${p.solution[0]}: ${last}`);
+  });
+  for (let l = 0; l < 3; l++) spread('component-math', l, p => p.solution);
+  for (let l = 0; l < 3; l++) spread('space-dim', l, p => p.solution, 0.5);
+  for (let s = 1; s <= 200; s++) {
+    const p = S.make('b23-swap', 0, s), { g, x, j } = p.data, B = F.map((f, i) => (i === j ? vec(g) : f));
+    assert.notEqual(O.bareissDet(B), 0, 'still a basis');
+    assert.deepEqual(lc(p.solution, B), vec(x));
+    const q = S.make('b23-positive', 0, s), { b, inv, N } = q.data;
+    assert.ok(Math.abs((inv ? 1 / b : b) ** q.solution[0] / N - 1) < 1e-9);
+    assert.equal(q.solution[1], 1);
+  }
+});
+
 test('§2.4: sums and intersections have the right dimensions, meets lie in both, and splits add up', () => {
   each2('sum-dim', (p, l) => {
     if (l === 2) {
@@ -894,9 +980,10 @@ test('§2.7: images, morphisms and kernels match an independent calculation', ()
   spread('kernel-dim', 2, p => p.solution);
 });
 
-test('Chapter 2’s Units 1, 2 and 3 hold 41, 37 and 15 stars, and its Chapter review mixes the whole chapter', () => {
+test('Chapter 2’s Units 1, 2 and 3 hold 66, 37 and 15 stars, and its Chapter review mixes the whole chapter', () => {
   const stars = secs => S.KINDS.filter(k => secs.includes(k.sec)).reduce((n, k) => n + k.levels, 0);
-  assert.equal(stars(['2.1', '2.2', '2.3']), 41);
+  assert.equal(stars(['2.1', '2.2', '2.3']), 66);
+  for (const sec of ['2.1', '2.2', '2.3']) assert.equal(stars([sec]), 22, `§${sec} is filled out`);
   assert.equal(stars(['2.4', '2.5', '2.6']), 37);
   assert.equal(stars(['2.7']), 15);
     const whole = S.REVIEWS.find(r => r.type === 'chapter' && r.ch === 2);
@@ -1474,7 +1561,7 @@ test('Chapter 5’s Units 1 and 2 hold 33 stars each, and its Chapter review fol
   assert.equal(stars(['5.4', '5.5', '5.6']), 33);
   const built = S.KINDS.filter(k => S.LESSONS.some(l => l.sec === k.sec && !l.later));
   assert.equal(built.length, S.KINDS.length, 'no kind waits for a Lesson');
-  assert.equal(built.reduce((n, k) => n + k.levels, 0), 533, 'the total in the comment above LADDER in js/ui.js');
+  assert.equal(built.reduce((n, k) => n + k.levels, 0), 558, 'the total in the comment above LADDER in js/ui.js');
   assert.equal(S.byId['basis-change'].sec, '5.5', '§4.7’s old change of basis is §5.5’s, under its old id');
   assert.equal(S.byId['c47-similar'].sec, '5.5');
   for (const [id, u, covers] of [['R5.1', 1, ['5.1', '5.2', '5.3']], ['R5.2', 2, ['5.4', '5.5', '5.6']]]) {
