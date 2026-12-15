@@ -21,8 +21,12 @@ The step-by-step best solution, shown after a failed retry, marking where the pl
 _Avoid_: Solution, explanation, hint
 
 **Mistakes queue**:
-The Puzzles the player failed, each waiting to come back after about 1, 3 and 7 days.
+The Puzzles the player failed, each waiting to come back after about 1, 3 and 7 days. A clean return moves it one step on, with the easier ones of its kind; a solve on the retry keeps its step; a miss or a Hint takes it back one.
 _Avoid_: Review deck, wrong-answers list
+
+**Today's review**:
+The day's share of the Mistakes queue: up to five due Puzzles, one for each kind, longest waiting first. Mistakes met in Lessons, Review stops and Practice count toward it. The rest wait for another day, or for "Do 5 more".
+_Avoid_: Backlog, daily quota
 
 **Hint**:
 One nudge per Puzzle, such as "look at column 2". Using it means the Puzzle is not a Clean solve.

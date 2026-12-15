@@ -110,6 +110,7 @@
 
   // ---------- the saved state ----------
   const COMEBACK = [1, 3, 7]; // days until a failed Puzzle returns, by how many clean returns it has had
+  const DAILY = 5;            // Mistakes that make a day's review
   const NEED = 2;             // clean solves in a row at a Generated puzzle's level to earn its star
   function freshState(now = Date.now()) {
     return {
@@ -174,11 +175,38 @@
     return regroup(s);
   }
   const dueMistakes = (state, today = dayKey()) => state.mistakes.filter(m => m.due <= today);
+  /* The Mistakes to review: one for each kind of Puzzle with any due, the hardest, since solving it moves the
+     easier ones on too (record). The kinds that have waited longest come first. */
+  function dueReviews(state, today = dayKey()) {
+    const kinds = new Map();
+    for (const m of dueMistakes(state, today)) {
+      const g = kinds.get(m.kindId);
+      if (!g) { kinds.set(m.kindId, { m, since: m.due }); continue; }
+      if (m.level > g.m.level || (m.level === g.m.level && m.due < g.m.due)) g.m = m;
+      if (m.due < g.since) g.since = m.due;
+    }
+    return [...kinds.values()].sort((p, q) => (p.since < q.since ? -1 : p.since > q.since ? 1 : 0)).map(g => g.m);
+  }
+  /* Today's review: at most DAILY Mistakes, counting those already met today in Lessons, reviews and Practice.
+     did: reviewed today; todo: still to do today; more: what another round offers once today's is done. */
+  function dailyReview(state, today = dayKey()) {
+    const did = (state.days[today] || {}).reviewed || 0, waiting = dueReviews(state, today).length, left = Math.max(0, DAILY - did);
+    return { did, todo: Math.min(waiting, left), more: left ? 0 : Math.min(waiting, DAILY) };
+  }
+  /* A Mistake is always due COMEBACK[step] days after it was last failed or reviewed, so its step and due day
+     give that day back. */
+  const schedule = (m, step, today) => { m.step = step; m.due = addDays(today, COMEBACK[step]); };
+  const touched = m => addDays(m.due, -(COMEBACK[m.step] || 0));
 
   /* Record one finished Puzzle.
      score: 1 solved first try without a Hint, 0.5 solved on the retry, 0 failed or Hint used.
      failed: true when both tries were wrong. mistakeId: set when the Puzzle came from the Mistakes queue.
-     Returns how the skill moved: {star: a new star was earned, stars, max, run, need, reset}. */
+     A clean return moves a Mistake one step on, and with it every other Mistake of its kind at the same level or
+     an easier one, except any already failed or reviewed today. A solve on the retry keeps its step, and a miss or
+     a Hint takes it back one; the kind's other due Mistakes then keep their steps and wait too, so a kind is never
+     reviewed twice in a day.
+     Returns how the skill moved: {star: a new star was earned, stars, max, run, need, reset}, and back: the days
+     until this Puzzle returns, if it is in the queue. */
   function record(state, kind, a) {
     const today = dayKey(a.now ? new Date(a.now) : new Date());
     const sk = Object.assign({}, skill(state, kind)), max = maxStars(kind), need = kind.type === 'gen' ? NEED : 1;
@@ -191,19 +219,31 @@
     state.seen[kind.id] = a.now || Date.now();
     if (!a.failed) state.solved[kind.id] = (state.solved[kind.id] || 0) + 1;
 
+    const m = a.mistakeId && state.mistakes.find(x => x.id === a.mistakeId);
+    let back;
     if (a.mistakeId) {
-      const m = state.mistakes.find(x => x.id === a.mistakeId);
       if (m) {
-        if (a.score === 1) { m.step++; if (m.step >= COMEBACK.length) { state.mistakes = state.mistakes.filter(x => x !== m); (state.cleared || (state.cleared = {}))[m.id] = 1; } else m.due = addDays(today, COMEBACK[m.step]); }
-        else { m.step = 0; m.due = addDays(today, COMEBACK[0]); }
+        const others = state.mistakes.filter(x => x !== m && x.kindId === m.kindId);
+        if (a.score === 1) {
+          for (const x of [m, ...others.filter(x => x.level <= m.level && touched(x) !== today)]) {
+            if (x.step + 1 < COMEBACK.length) schedule(x, x.step + 1, today);
+            else { state.mistakes = state.mistakes.filter(y => y !== x); (state.cleared || (state.cleared = {}))[x.id] = 1; }
+          }
+        } else {
+          schedule(m, a.score === 0 ? Math.max(0, m.step - 1) : m.step, today);
+          back = COMEBACK[m.step];
+        }
+        for (const x of others) if (x.due <= today && state.mistakes.includes(x)) schedule(x, x.step, today);
       }
     } else if (a.failed && !state.mistakes.some(x => x.kindId === kind.id && x.seed === a.seed)) {
       if (state.cleared) delete state.cleared[kind.id + '-' + a.seed];
       state.mistakes.push({ id: kind.id + '-' + a.seed, kindId: kind.id, level: a.level, seed: a.seed, step: 0, due: addDays(today, COMEBACK[0]) });
+      back = COMEBACK[0];
     }
     const d = state.days[today] || (state.days[today] = { ms: 0, attempts: 0, solved: 0 });
     d.attempts++; if (!a.failed) d.solved++;
-    return { star, reset, stars: sk.stars, max, run: sk.run, need };
+    if (m) d.reviewed = (d.reviewed || 0) + 1;
+    return { star, reset, stars: sk.stars, max, run: sk.run, need, back };
   }
 
   /* ---------- planning a run ----------
@@ -211,7 +251,8 @@
      slots, ending on a Boss (B), all from that section. A Review run (a Unit or Chapter review on the path): up to 3 due
      mistakes from the sections it covers, then slots spread over those sections. So a Lesson never shows another
      Lesson's puzzles and a Unit review never shows another unit's; only a Chapter review, which covers the whole
-     chapter, mixes its Lessons. Practice and the Mistakes queue draw more widely, as their buttons say.
+     chapter, mixes its Lessons. Each kind brings at most one Mistake (dueReviews). The Mistakes queue's own run is
+     the rest of today's review, or another round once that is done. Practice and the Mistakes queue draw more widely, as their buttons say.
      secs: the sections a run's mistakes may come from (a Lesson's own, or a review's covers).
      Slots are filled one at a time, so each pick sees the newest stars. */
   const LESSON_SLOTS = ['G', 'G', 'C', 'G', 'G', 'P', 'G', 'G', 'B'];
@@ -220,11 +261,12 @@
   function planRun(state, mode, sec, today = dayKey(), secs = sec ? [sec] : []) {
     const slots = [];
     if (mode === 'mistakes') {
-      for (const m of dueMistakes(state, today).slice(0, 10)) slots.push({ mistake: m.id });
+      const day = dailyReview(state, today);
+      for (const m of dueReviews(state, today).slice(0, day.todo || day.more)) slots.push({ mistake: m.id });
       return { mode, sec, slots };
     }
     const mine = m => mode === 'practice' || secs.includes((S.byId && S.byId[m.kindId] || {}).sec);
-    for (const m of dueMistakes(state, today).filter(mine).slice(0, mode === 'review' ? 3 : 2)) slots.push({ mistake: m.id });
+    for (const m of dueReviews(state, today).filter(mine).slice(0, mode === 'review' ? 3 : 2)) slots.push({ mistake: m.id });
     if (mode === 'review') { for (const t of REVIEW_SLOTS) slots.push({ type: t, review: true }); return { mode, sec, slots }; }
     for (const t of (mode === 'lesson' ? LESSON_SLOTS : PRACTICE_SLOTS)) slots.push({ type: t });
     return { mode, sec, slots };
@@ -280,7 +322,8 @@
   // ---------- saving ----------
   /* Combine two saves of the same player, such as this device's and the account's, so that nothing earned on
      either is lost: more stars win, a Lesson done anywhere is done, counts take the larger value, Mistakes are
-     joined unless one side has already cleared them. Neither input is changed. Merging is the same in either order. */
+     joined unless one side has already cleared them, and one in both keeps the side that met it last, so a slip
+     is not undone by an older copy. Neither input is changed. Merging is the same in either order. */
   function mergeStates(x, y) {
     const a = migrate(JSON.parse(JSON.stringify(x))), b = migrate(JSON.parse(JSON.stringify(y)));
     const max = (p, q) => Math.max(p || 0, q || 0);
@@ -292,10 +335,11 @@
     for (const sec in b.lessons) { const p = out.lessons[sec], q = b.lessons[sec]; out.lessons[sec] = p ? { done: !!(p.done || q.done), runs: max(p.runs, q.runs) } : q; }
     for (const key of ['solved', 'seen']) { out[key] = Object.assign({}, a[key]); for (const id in b[key]) out[key][id] = max(out[key][id], b[key][id]); }
     out.days = Object.assign({}, a.days);
-    for (const d in b.days) { const p = out.days[d], q = b.days[d]; out.days[d] = p ? { ms: max(p.ms, q.ms), attempts: max(p.attempts, q.attempts), solved: max(p.solved, q.solved) } : q; }
+    for (const d in b.days) { const p = out.days[d], q = b.days[d]; out.days[d] = p ? { ms: max(p.ms, q.ms), attempts: max(p.attempts, q.attempts), solved: max(p.solved, q.solved), reviewed: max(p.reviewed, q.reviewed) || undefined } : q; }
     out.cleared = Object.assign({}, a.cleared, b.cleared);
     const ms = new Map();
-    for (const m of [...a.mistakes, ...b.mistakes]) { const p = ms.get(m.id); if (!p || m.step > p.step || (m.step === p.step && m.due > p.due)) ms.set(m.id, m); }
+    const later = (m, p) => touched(m) > touched(p) || (touched(m) === touched(p) && m.step > p.step);
+    for (const m of [...a.mistakes, ...b.mistakes]) { const p = ms.get(m.id); if (!p || later(m, p)) ms.set(m.id, m); }
     out.mistakes = [...ms.values()].filter(m => !out.cleared[m.id]).sort((p, q) => (p.id < q.id ? -1 : p.id > q.id ? 1 : 0));
     out.created = Math.min(a.created || Infinity, b.created || Infinity);
     if (out.created === Infinity) out.created = Date.now();
@@ -320,7 +364,7 @@
     rng, tools, newSeed, inversionPairs, inversions, sign, permutations, terms, det,
     fr, F, sameAnswer, rank, classify, satisfies, gcd, rowMove,
     dayKey, addDays, daysBetween, NEED,
-    SAVE_V, newerSave, freshState, wakeUp, migrate, stars, mastered, mastery, chooseLevel, dueMistakes, record, COMEBACK,
+    SAVE_V, newerSave, freshState, wakeUp, migrate, stars, mastered, mastery, chooseLevel, dueMistakes, dueReviews, dailyReview, record, COMEBACK, DAILY,
     REGROUPED, planRun, fillSlot, newer, validState, mergeStates, sameProgress
   });
 })(typeof globalThis !== 'undefined' ? globalThis : this);

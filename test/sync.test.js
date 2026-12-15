@@ -42,6 +42,23 @@ test('a Mistake cleared on one device does not come back from the other', () => 
   assert.equal(S.mergeStates(other, st).mistakes.length, 0);
 });
 
+test('a slip on one device is not undone by an older copy, and Today’s review counts on both', () => {
+  const k = S.byId.det2, at = d => new Date(2026, 11, d, 12).getTime(), st = S.freshState();
+  S.record(st, k, { level: 0, seed: 5, score: 0, failed: true, now: at(7) });
+  const id = st.mistakes[0].id;
+  S.record(st, k, { level: 0, seed: 5, score: 1, mistakeId: id, now: at(8) });
+  const old = copy(st); // the account's copy, from before the slip
+  S.record(st, k, { level: 0, seed: 5, score: 0, failed: true, mistakeId: id, now: at(11) });
+  for (const m of [S.mergeStates(st, old), S.mergeStates(old, st)]) {
+    assert.deepEqual([m.mistakes[0].step, m.mistakes[0].due], [0, '2026-12-12']);
+  }
+  // The same day played on both, one of them on a save from before reviews were counted.
+  const other = copy(old); other.days['2026-12-11'] = { ms: 5, attempts: 1, solved: 1 };
+  for (const m of [S.mergeStates(st, other), S.mergeStates(other, st)]) assert.equal(m.days['2026-12-11'].reviewed, 1);
+  assert.ok(S.sameProgress(S.mergeStates(other, other), other), 'a save without the count merges unchanged');
+  assert.equal(S.dailyReview(other, '2026-12-11').did, 0);
+});
+
 test('an old Rating save merges with a star save', () => {
   const old = S.freshState(); delete old.skills;
   Object.assign(old, { v: 2, player: { r: 1300, rd: 80, vol: 0.06 }, items: { 'det2:0': { r: 1150, rd: 100, vol: 0.06 } }, solved: { det2: 3 } });

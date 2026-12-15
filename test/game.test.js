@@ -150,6 +150,61 @@ test('a failed Puzzle comes back after 1, 3 and 7 days, then leaves', () => {
   assert.equal(st.mistakes.length, 0);
 });
 
+// Mistakes as [kind, level, step, due], for the tests of Today's review.
+const on = d => new Date(2026, 11, d, 12).getTime();
+const queue = list => Object.assign(S.freshState(), { mistakes: list.map(([kindId, level, step, due], i) => ({ id: `${kindId}-${i}`, kindId, level, seed: i, step, due })) });
+const steps = st => Object.fromEntries(st.mistakes.map(m => [m.id, [m.step, m.due]]));
+const review = (st, id, score, d, failed = false) => { const m = st.mistakes.find(x => x.id === id); return S.record(st, S.byId[m.kindId], { level: m.level, seed: m.seed, score, failed, mistakeId: id, now: on(d) }); };
+
+test('a slip on a Mistake: a retry keeps its step, a miss or a Hint takes it back one', () => {
+  for (const [score, failed, step, due] of [[0.5, false, 2, '2026-12-16'], [0, true, 1, '2026-12-12'], [0, false, 1, '2026-12-12']]) {
+    const st = queue([['det2', 0, 2, '2026-12-09']]), r = review(st, 'det2-0', score, 9, failed);
+    assert.deepEqual(steps(st), { 'det2-0': [step, due] });
+    assert.equal(r.back, S.COMEBACK[step]);
+  }
+  const st = queue([['det2', 0, 0, '2026-12-09']]);
+  review(st, 'det2-0', 0, 9, true);
+  assert.deepEqual(steps(st), { 'det2-0': [0, '2026-12-10'] }, 'never below the first step');
+});
+
+test('each kind is reviewed once: its hardest Mistake, longest waiting kind first', () => {
+  const st = queue([['det2', 0, 0, '2026-12-08'], ['det3', 0, 0, '2026-12-05'], ['det2', 1, 0, '2026-12-09'], ['det2', 1, 0, '2026-12-07'], ['det3', 1, 0, '2026-12-20']]);
+  assert.deepEqual(S.dueReviews(st, '2026-12-09').map(m => m.id), ['det3-1', 'det2-3']);
+});
+
+test('a clean return moves the kind’s other Mistakes on, unless they are harder or were failed today', () => {
+  const st = queue([['det2', 1, 0, '2026-12-09'], ['det2', 0, 1, '2026-12-09'], ['det2', 0, 2, '2026-12-11'],
+    ['det2', 2, 1, '2026-12-11'], ['det2', 0, 0, '2026-12-10'], ['det3', 0, 0, '2026-12-09']]);
+  review(st, 'det2-0', 1, 9);
+  assert.deepEqual(steps(st), { 'det2-0': [1, '2026-12-12'], 'det2-1': [2, '2026-12-16'], 'det2-3': [1, '2026-12-11'],
+    'det2-4': [0, '2026-12-10'], 'det3-5': [0, '2026-12-09'] });
+  assert.ok(st.cleared['det2-2'], 'one on its last step is cleared');
+});
+
+test('after a slip the kind’s other due Mistakes keep their steps and wait for another day', () => {
+  const st = queue([['det2', 1, 1, '2026-12-09'], ['det2', 0, 1, '2026-12-09']]);
+  review(st, 'det2-0', 0, 9, true);
+  assert.deepEqual(steps(st), { 'det2-0': [0, '2026-12-10'], 'det2-1': [1, '2026-12-12'] });
+  assert.equal(S.dueReviews(st, '2026-12-09').length, 0);
+});
+
+test('Today’s review is five Mistakes, counting those met in Lessons, then offers five more', () => {
+  const ids = S.KINDS.filter(k => k.type === 'gen').slice(0, 12).map(k => k.id), day = '2026-12-09';
+  const st = queue(ids.map(id => [id, 0, 0, day])), plan = () => S.planRun(st, 'mistakes', null, day).slots.map(x => x.mistake);
+  assert.deepEqual(S.dailyReview(st, day), { did: 0, todo: 5, more: 0 });
+  const sec = S.byId[ids[0]].sec, met = S.planRun(st, 'lesson', sec, day).slots.filter(x => x.mistake);
+  for (const x of met) review(st, x.mistake, 1, 9);
+  assert.ok(met.length);
+  assert.equal(S.dailyReview(st, day).todo, 5 - met.length);
+  const todo = plan(); assert.equal(todo.length, 5 - met.length);
+  todo.forEach((id, i) => review(st, id, i % 2, 9, i % 2 === 0));
+  assert.deepEqual(S.dailyReview(st, day), { did: 5, todo: 0, more: 5 });
+  assert.equal(plan().length, 5);
+  for (const id of plan()) review(st, id, 1, 9);
+  assert.equal(S.dailyReview(st, day).more, 2);
+  assert.equal(S.dailyReview(st, '2026-12-10').did, 0, 'a new day starts again');
+});
+
 test('a Hint or a retry earns nothing, a Hint resets the count, and a Hint alone does not queue', () => {
   const st = S.freshState(); const k = S.byId['det2'];
   S.record(st, k, { level: 0, seed: 1, score: 1 });

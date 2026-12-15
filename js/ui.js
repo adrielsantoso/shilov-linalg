@@ -374,7 +374,11 @@
   const starTag = m => `<span class="sc${m.got ? '' : ' none'}" title="${m.got} of ${m.of} stars">★ ${m.got}<small>/${m.of}</small></span>`;
   function homeHTML() {
     const d = store.state.days[today()] || { ms: 0, solved: 0 };
-    const due = S.dueMistakes(store.state).length;
+    const rv = S.dailyReview(store.state), puzzles = n => `${n} puzzle${n === 1 ? '' : 's'}`;
+    // The day's share of the Mistakes queue, never the whole backlog.
+    const review = rv.todo ? `<button class="btn due wide" data-act="mistakes">Today’s review: ${puzzles(rv.todo)}</button>`
+      : rv.did ? `<span class="note">Today’s review is done</span>${rv.more ? `<button class="btn sm" data-act="mistakes">Do ${rv.more} more</button>` : ''}`
+      : '<span class="note">Nothing to review today</span>';
     // A chapter with Lessons opens its Path; the others are listed, closed.
     const chapterNode = c => {
       const secs = S.chapterSecs(c.ch);
@@ -388,7 +392,7 @@
       <section class="mainc"><ol class="path chapters">${S.CHAPTERS.map(chapterNode).join('')}</ol></section>
       <aside class="side">
         <div class="panel today"><span class="ptl">Today</span><span><b>${Math.round(d.ms / 60000)} min</b> · <b>${d.solved}</b> solved</span>
-        ${due ? `<button class="btn due wide" data-act="mistakes">${due} mistake${due === 1 ? '' : 's'} due: review them</button>` : `<span class="note">No mistakes due</span>`}
+        ${review}
         <button class="howp" data-act="streak" aria-haspopup="dialog">Daily streak${CARET}</button></div>
         ${signedIn() ? '' : `<div class="panel bkrow"><span>${backupAge()}</span><button class="btn sm" data-act="backup">Back up</button></div>`}
         ${S.sound.app() || inClaude ? '' : `<div class="panel bkrow"><span>Play it as an app, with music</span><button class="btn sm" data-act="getapp">Get the app</button></div>`}
@@ -569,7 +573,7 @@
     run.ch = review ? review.ch : sec ? S.chapterOf(sec) : chap; // Practice draws from the chapter it was started in
     if (review) Object.assign(run, { review: review.id, covers: review.covers.filter(x => BUILT_SECS.includes(x)) });
     const where = review ? { mode: 'review', id: review.id } : mode === 'lesson' ? { mode, sec } : { mode };
-    Object.assign(run, { id: runId(), where, i: 0, used: [], results: [], stars0: S.mastery(store.state, builtKinds()).got, ms: 0, queued0: store.state.mistakes.length });
+    Object.assign(run, { id: runId(), where, i: 0, used: [], results: [], stars0: S.mastery(store.state, builtKinds()).got, ms: 0 });
     next();
     moved(how);
   }
@@ -749,7 +753,7 @@
       const st = s.steps[s.step];
       body = (s.step === 0 ? `${s.why ? `<p>${s.why}</p>` : ''}<p><b>Answer:</b> ${inst.answerHTML}</p>` : '') +
         `<div class="walk"><div class="n">Walkthrough, step ${s.step + 1} of ${s.steps.length}</div><div class="prompt">${st.html}</div>${boardHTML(st.board)}</div>` +
-        `<p class="note">This puzzle comes back tomorrow in your Mistakes queue.</p>`;
+        (s.rec.back ? `<p class="note">This puzzle comes back ${s.rec.back === 1 ? 'tomorrow' : `in ${s.rec.back} days`} in your Mistakes queue.</p>` : '');
     } else if (s.seeWalk) {
       const steps = cur.inst.walk(answer()), st = steps[s.step];
       body = `<div class="walk"><div class="n">Walkthrough, step ${s.step + 1} of ${steps.length}</div><div class="prompt">${st.html}</div>${boardHTML(st.board)}</div>`;
@@ -871,12 +875,12 @@
     const rv = run.review && S.REVIEWS.find(r => r.id === run.review);
     const sec = run.sec ? S.mastery(store.state, secKinds(run.sec)) : rv ? S.mastery(store.state, coverKinds(rv)) : null;
     const added = Math.max(0, run.results.filter(x => x === 0).length);
-    const title = run.mode === 'lesson' ? `§${run.sec} ${lessonOf(run.sec).title}: done` : rv ? `${rv.title}: done` : run.mode === 'mistakes' ? 'Mistakes reviewed' : 'Practice done';
+    const title = run.mode === 'lesson' ? `§${run.sec} ${lessonOf(run.sec).title}: done` : rv ? `${rv.title}: done` : run.mode === 'mistakes' ? (S.dailyReview(store.state).todo ? 'Mistakes reviewed' : 'Today’s review: done') : 'Practice done';
     return `<div class="scroll"><div class="wrap narrow"><h1 class="pt">${title}</h1>
       <div class="stats"><div class="stat"><b>${solved} / ${run.results.length}</b><span>solved</span></div>
       <div class="stat"><b>+${d} ★</b><span>${sec ? `${run.sec ? '§' + run.sec : 'These sections'} now ${sec.pct}% mastered` : `${all.pct}% mastered`}</span></div>
       <div class="stat"><b>${Math.max(1, Math.round(run.ms / 60000))} min</b><span>this run</span></div>
-      <div class="stat"><b>${S.dueMistakes(store.state).length + store.state.mistakes.filter(m => m.due > today()).length}</b><span>in the Mistakes queue</span></div></div>
+      <div class="stat"><b>${new Set(store.state.mistakes.map(m => m.kindId)).size}</b><span>kinds of puzzle in the Mistakes queue</span></div></div>
       ${run.mode === 'lesson' ? `<p class="sub">In the book: §${run.sec}, pages ${lessonOf(run.sec).pages}.</p>` : ''}
       <div style="margin-top:20px"><button class="btn pri wide" data-act="up">${base === 'chapter' ? 'Back to the path' : 'Back to the book'}</button></div></div></div>`;
   }
