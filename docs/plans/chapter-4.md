@@ -1,6 +1,6 @@
 # Chapter 4, Linear functions of a vector argument: the plan
 
-All three units are planned in full below and built, with the Chapter review.
+All three units are planned in full below and built, with the Chapter review. *Filling out Chapter 4* plans how to bring it to Chapter 1's size; that part is not built yet.
 
 ## The chapter, from the book
 
@@ -20,8 +20,7 @@ All three units are planned in full below and built, with the Chapter review.
 Chapter 4 runs over pages 75–117, since Chapter 5's §5.1 starts on p. 118.
 
 - **Titles and pages:** checked against the book's contents and the first page of each section, on 2026-12-14. How the game's content compares with the book's text is in `book-check.md`.
-- **Unconfirmed: all page numbers.** Correct them here and in `js/content.js` once checked against the book.
-- **Bosses:** written before the book was read, so none is one of the book's Problems; `book-check.md` lists the Problems that could replace them. Each Boss is a classic problem for its section, and none is labelled "Problem n".
+- **Bosses:** the ones built first were written before the book was read, so none is one of the book's Problems. *Filling out Chapter 4* adds Bosses that are. Each Boss is a classic problem for its section, and none is labelled "Problem n".
 
 ## What earlier chapters already cover
 
@@ -189,3 +188,218 @@ Until 2026-12-14 this Lesson also taught a new basis, *C*<sup>−1</sup>*AC*. Th
 ### Chapter review
 
 `R4.C` follows `R4.3` and mixes §4.1–§4.9.
+
+---
+
+## Filling out Chapter 4
+
+Planned on 2026-12-15, not built yet. It brings every Lesson to Chapter 1's size, as `chapter-3.md` did for Chapter 3: 22 stars, from 4 Generated kinds of 3 levels, 4 Concepts, 3 Proofs and 3 Bosses. Read against pages 75–117 of the book, all 38 Problems included.
+
+| Lessons | Now, each | Adds, each | Then, each |
+|---|---|---|---|
+| §4.1–§4.9 | 11 | 2 kinds, 1 Concept, 2 Proofs, 2 Bosses: 11 | 22 |
+| **Chapter 4** | **99** | **99** | **198** |
+
+- **Nothing existing changes:** no kind is renamed, moved or given other levels, so every star stays. The game goes from 651 to 750.
+- **The new content is mostly what `book-check.md` lists as left out:** one-sided inverses, block matrices, the minors of a product, matrices that make Moves, complex numbers as matrices, and the trace.
+- **Later chapters keep their ideas.** Nothing here asks for a change of basis (§5.5), nilpotent chains (§6.1), a matrix put into its own polynomial (§6.5) or a real block (§6.6). §5.4 already has the form that reads one component, so §4.1 leaves it out.
+- **The trace comes earlier.** The book defines it in Chapter 4's Problem 14, so a §4.5 card does too. §5.5 uses it again and still explains it.
+- **The rules in `chapter-2.md` and `chapter-3.md` still apply:** a card before every idea, short cards, whole numbers, a deeper top level, oracle tests, a browser check, two entries in `more` for each Concept, a `claim` and `slip` for each Proof, and no card tables inside a question.
+
+### §4.1 Linear forms: +11
+
+**New cards (3):**
+
+1. **Values that fit.** A form keeps combinations, so *L*(2**u** − **v**) = 2*L*(**u**) − *L*(**v**). Values can be chosen freely on independent vectors only: on dependent ones they must follow the same relation.
+2. **The space of forms.** Forms add and scale, so they form a linear space. Its dimension is *n*, the same as the space's: the forms ξ<sub>1</sub>, …, ξ<sub>*n*</sub> are a basis.
+3. **The same zeros.** If *L*<sub>2</sub> is 0 wherever *L*<sub>1</sub> is, then *L*<sub>2</sub> = *cL*<sub>1</sub>.
+
+| Kind | Level 1 | Level 2 | Level 3 (deeper) |
+|---|---|---|---|
+| `form-values`: Values that fit | *L*(α**u** + β**v**) from *L*(**u**) and *L*(**v**) | *L*(**w**) with **w** given by its components: first write it through **u**, **v** | four vectors of *K*<sub>3</sub>: the *k* for which a form with these four values exists |
+| `form-space`: Forms as vectors | α, β with *L* = α*L*<sub>1</sub> + β*L*<sub>2</sub>: (5, 1) = 2(1, 2) + 3(1, −1) | the *k* that makes three forms on *K*<sub>3</sub> dependent | the dimension of the space of forms on *K*<sub>4</sub> or *K*<sub>5</sub> that are 0 at the given vectors |
+
+- **Concept** `c41-dual` (**Problem 1**): the dimension of the space of forms on *K<sub>n</sub>*. Its other versions: a basis of it, and three forms on *K*<sub>2</sub>, which are always dependent.
+- **Proof** `p41-dual` (`proofOrder`, 5 lines, **Problem 1**): the component forms are a basis of the space of forms.
+- **Proof** `p41-null` (`proofOrder`, 5 lines): if *L*<sub>1</sub> isn't the zero form and *L*<sub>2</sub> is 0 wherever *L*<sub>1</sub> is, then *L*<sub>2</sub> = *cL*<sub>1</sub>. Take **a** with *L*<sub>1</sub>(**a**) ≠ 0, and take the right multiple of **a** off **x**.
+- **Boss** `b41-poly`: the polynomial of degree at most 2 with given values of three forms, such as *p*(0) = 1, *p*(1) = 2, *p*′(1) = 3: 1 − *x* + 2*x*².
+- **Boss** `b41-mean`: for which *c* do the forms *p*(*a*), *p*(*b*), *p*′(*c*) become dependent on *P*<sub>2</sub>, and what is α in *p*(*b*) − *p*(*a*) = α*p*′(*c*)? Always the midpoint, and α = *b* − *a*: *p*(4) − *p*(2) = 2*p*′(3).
+
+### §4.2 Linear operators: +11
+
+**New cards (3):**
+
+1. **Linear or not.** *A***x** = **x** + **a** isn't linear for **a** ≠ **0**, since *A***0** = **a**. Multiplying a polynomial by *x* is.
+2. **Fixed by a basis.** Send the basis vectors anywhere: exactly one linear operator does it.
+3. **Two spaces, two bases.** An operator from *K<sub>n</sub>* to *K<sub>m</sub>* has an *m* × *n* matrix, one column for each basis vector of the first space, with components in the second.
+
+| Kind | Level 1 | Level 2 | Level 3 (deeper) |
+|---|---|---|---|
+| `two-spaces`: From one space to another | the matrix of a formula from *K*<sub>3</sub> to *K*<sub>2</sub> | the matrix of *p* ↦ (*p*(*a*), *p*′(*b*)), from *P*<sub>2</sub> to *K*<sub>2</sub> | a column of the matrix in a basis **f** on both sides, from the images of the **f**'s (**Problem 4b**) |
+| `plane-maps`: What it does to the plane | pick the matrix of a turn by 90°, a mirror or a stretch, from what it does | the matrix that keeps **u** and turns **w** around: for (1, 1), (1, 2) it is ‖3 −2; 4 −3‖ | *A***u** and *A***w** are known: the **x** with *A***x** = **y** |
+
+- **Concept** `c42-linear` (**Problems 2, 3**): which of these rules is linear? Its other versions: *A***0**, and multiplying by *x* as an operator from *P*<sub>2</sub> to *P*<sub>3</sub>.
+- **Proof** `p42-basis` (`proofOrder`, 5 lines): exactly one linear operator sends a basis to given vectors.
+- **Proof** `p42-proj` (`proofOrder`, 5 lines): a projection is linear, because a vector splits over *L*<sub>1</sub> ⊕ *L*<sub>2</sub> in only one way.
+- **Boss** `b42-images`, **Problem 4**: *A* sends (0, 0, 1), (0, 1, 1), (1, 1, 1) to given vectors. Column 1 of its matrix in the standard basis, and column 1 in the basis of those three vectors. For the book's images (2, 3, 5), (1, 0, 0), (0, 1, −1): (−1, 1, −1) and (2, 1, 2).
+- **Boss** `b42-mirror`: a mirror of *K*<sub>3</sub> that keeps the plane of **u**, **v** and turns **w** around: two columns of its matrix. It is 2*P* − *E* for the projection *P* onto that plane.
+
+### §4.3 Sums and products: +11
+
+**New cards (3):**
+
+1. **Squares.** (*A* + *B*)² = *A*² + *AB* + *BA* + *B*². It is *A*² + 2*AB* + *B*² only when *AB* = *BA*.
+2. **Quarter turns.** Three turns by 90° about the axes of *K*<sub>3</sub>, written as formulas. *A*⁴ = *E*, but *AB* ≠ *BA*.
+3. **Undone from one side.** On all polynomials, let *S* multiply by *x*, and let *T* drop the constant and divide by *x*. Then *TS* = *E*, but *ST* ≠ *E*.
+
+| Kind | Level 1 | Level 2 | Level 3 (deeper) |
+|---|---|---|---|
+| `op-bracket`: *AB* − *BA* | (*AB* − *BA*)**x** on *K*<sub>2</sub> | (*D<sup>m</sup>X* − *XD<sup>m</sup>*)*p* for *m* = 2 or 3 (**Problem 8**: it is *mD*<sup>*m*−1</sup>*p*) | backwards: the *p* with (*D*²*X* − *XD*²)*p* = *q* and *p*(0) = *c* |
+| `quarter-turns`: Quarter turns | where *AB* sends **x**, the order being what matters | a longer word, such as *A*²*BC* | the least number of times a word must be repeated to bring every vector back: 2, 3 or 4 |
+
+- **Concept** `c43-oneway` (**Problems 25, 26**): *TS* = *E*; must *ST* be *E*? Its other versions: what *ST* does to *p*, and whether *T* has an inverse.
+- **Proof** `p43-square` (`proofLine`, 5 lines, **Problem 7**): (*A* + *B*)² = *A*² + 2*AB* + *B*² when *AB* = *BA*. The wrong line moves *B* past *A* before saying they commute.
+- **Proof** `p43-powers` (`proofOrder`, 5 lines, **Problem 8**): *AB* − *BA* = *E* gives *A<sup>m</sup>B* − *BA<sup>m</sup>* = *mA*<sup>*m*−1</sup>, from *m* to *m* + 1.
+- **Boss** `b43-commuting`: *B* commutes with a given *A* on *K*<sub>2</sub>, and *B***x** = **y**. Find *B*: it is α*E* + β*A*. For *A* = ‖1 2; 0 3‖, **x** = (0, 1), **y** = (4, 3): *B* = −3*E* + 2*A* = ‖−1 4; 0 3‖. **x** is never an eigenvector, so the answer is unique.
+- **Boss** `b43-turns`, after **Problem 5**: which words in *A* and *B* make the quarter turn *C*? Pick every one. *ABA*³, *BABA*², *B*²*ABA* and *B*³*AB* all do.
+
+### §4.4 Operations on matrices: +11
+
+**New cards (3):**
+
+1. **Moves by multiplying.** Let *F* be *E* with one more entry *c*, in row *i* and column *j*. Then *FA* adds *c* times row *j* to row *i*.
+2. **Left for rows, right for columns.** *AF* adds *c* times column *i* to column *j*.
+3. **Matrices with one 1.** *E<sub>ij</sub>* has 1 in row *i*, column *j*, and 0 elsewhere. The *mn* of them are a basis of the *m* × *n* matrices.
+
+| Kind | Level 1 | Level 2 | Level 3 (deeper) |
+|---|---|---|---|
+| `move-matrix`: Moves by multiplying | pick the matrix *F* for which *FA* makes a given Move | the row or the column of *A* that *F* changes, on the left or on the right | *F*<sub>2</sub>*F*<sub>1</sub> as one matrix: the entries below its diagonal, for two Moves in a row |
+| `missing-matrix`: Find the matrix | *X* with *A* + α*X* = *B* | *X* = one column, with *AX* = *B* | two missing entries of *X* in *AX* = *B*, when the others are given |
+
+- **Concept** `c44-side`: what a matrix on the right does. Its other versions: swapping two rows, and *E<sub>ij</sub>A*, which is all zeros except for one row.
+- **Proof** `p44-move` (`proofOrder`, 5 lines): (*E* + *cE<sub>ij</sub>*)*A* adds *c* times row *j* to row *i*.
+- **Proof** `p44-units` (`proofOrder`, 5 lines, **Problem 9**): the operators from *K<sub>n</sub>* to *K<sub>m</sub>* form a space of dimension *mn*.
+- **Boss** `b44-zero`, **Problem 10**: two matrices, neither of them 0, with *AB* = 0. Two entries are missing. The book's pair is one of the versions.
+- **Boss** `b44-shears`: a 2 × 2 matrix of determinant 1 as a product ‖1 *a*; 0 1‖‖1 0; *b* 1‖‖1 *c*; 0 1‖: find *a*, *b*, *c*. ‖7 −5; 3 −2‖ gives 2, 3, −1.
+
+### §4.5 Further properties: +11
+
+**New cards (4):**
+
+1. **Blocks.** Matrices cut into fitting blocks multiply as if the blocks were numbers, with the order kept.
+2. **Blocks down the diagonal.** They multiply block by block, so powers do too. The book calls such a matrix quasi-diagonal.
+3. **Minors of a product.** For *A* of size 2 × 3 and *B* of size 3 × 2, det *AB* is a sum of three products: each minor of *A* times the minor of *B* with the same numbers. ‖1 2 0; 0 1 1‖ and ‖1 0; 1 1; 0 1‖: 1·1 + 1·1 + 2·1 = 4.
+4. **The trace.** The sum of the diagonal. tr(*A* + *B*) = tr *A* + tr *B*, and tr *AB* = tr *BA*, even when *AB* ≠ *BA*.
+
+| Kind | Level 1 | Level 2 | Level 3 (deeper) |
+|---|---|---|---|
+| `block-product`: Matrices of blocks | an entry of a product of two quasi-diagonal matrices | the corner block of ‖*A* *B*; 0 *C*‖‖*A*′ *B*′; 0 *C*′‖, shown with other letters | the corner block of ‖*E* *B*; 0 *E*‖<sup>*n*</sup>, which is *nB* |
+| `minor-product`: Minors of a product | det *AB* from the three minors of each | det *AB* from the matrices, 2 × 3 and 3 × 2 | the *k* that gives det *AB* a set value |
+
+- **Concept** `c45-trace` (**Problem 14**): tr *AB* and tr *BA*. Its other versions: tr(*AB* − *BA*), and det *AB* = 0 for a 3 × 2 times a 2 × 3.
+- **Proof** `p45-trace` (`proofOrder`, 5 lines, **Problem 14**): tr *AB* = tr *BA*.
+- **Proof** `p45-never` (`proofOrder`, 5 lines, **Problem 15**): *AB* − *BA* = *E* is impossible on *K<sub>n</sub>*: the left side has trace 0, the right *n*. On all polynomials it happens, as §4.3 shows.
+- **Boss** `b45-commutator`, **Problem 13**: the diagonal of *AB* − *BA* for two 3 × 3 matrices. For the book's first pair it is −9, 14, −5, and the sum 0 is a check.
+- **Boss** `b45-traceless`, **Problem 16**: *A* and *C* of order 2 are given, tr *C* = 0. Find a *B* with *AB* − *BA* = *C*. Many answers are right, and `test` takes any. *C* is always built from a *B*, so there is one.
+
+### §4.6 Range and null space: +11
+
+**New cards (3):**
+
+1. **Onto, and one to one.** *A* from *K<sub>n</sub>* to *K<sub>m</sub>* reaches everything when its rank is *m*, and never sends two vectors to one when its rank is *n*.
+2. **Inverses on one side.** *CA* = *E* for some *C* exactly when the rank is *n*: a left inverse. *AC* = *E* exactly when it is *m*: a right inverse.
+3. **Range inside the null space.** *A*² = 0 exactly when *T*(*A*) lies in *N*(*A*). ‖0 0; 1 0‖ is an example.
+
+| Kind | Level 1 | Level 2 | Level 3 (deeper) |
+|---|---|---|---|
+| `one-sided`: Inverses on one side | pick every matrix that has a left (or a right) inverse | a left inverse of a 3 × 2 matrix, one column given | the *k* for which a 2 × 3 matrix has no right inverse |
+| `range-null`: Range meets null space | *N*(*A*) is the line through **u**, and two columns are given: the third | the dimension of what *T*(*A*) and *N*(*A*) share, from rank *A* and rank *A*² | the *k* that puts *T*(*A*) inside *N*(*A*) |
+
+- **Concept** `c46-onto`: an operator on one space is onto exactly when it is one to one. Its other versions: from *K*<sub>3</sub> to *K*<sub>2</sub>, never one to one; from *K*<sub>2</sub> to *K*<sub>3</sub>, never onto.
+- **Proof** `p46-bound` (`proofOrder`, 5 lines, the book's 4.66): rank *AB* ≥ rank *A* + rank *B* − *n*, through the null spaces.
+- **Proof** `p46-inside` (`proofOrder`, 5 lines, **Problem 36a**): *A*² = 0 exactly when the range lies in the null space.
+- **Boss** `b46-left`: the left inverse *C* of a 3 × 2 matrix that also sends a given **w** to **0**: six entries. For ‖1 0; 1 1; 2 1‖ and **w** = (1, 0, 0): ‖0 −1 1; 0 2 −1‖.
+- **Boss** `b46-rank-one`, **Problem 37**: a 3 × 3 matrix of rank 2 is a sum of two of rank 1, each a column times a row. The two columns are given: find the two rows.
+
+### §4.7 Operators on one space: +11
+
+**New cards (4):**
+
+1. **Turning the plane.** ‖cos φ −sin φ; sin φ cos φ‖ turns by φ, and its *n*th power by *n*φ. For φ = 90° it is ‖0 −1; 1 0‖.
+2. **Complex numbers as matrices.** *a* + *bi* ↦ ‖*a* −*b*; *b* *a*‖ keeps sums and products. So (1 + *i*)⁸ = 16.
+3. **Equations with matrices.** *AX* = *B* gives *X* = *A*<sup>−1</sup>*B*; *XA* = *B* gives *X* = *BA*<sup>−1</sup>. The side matters.
+4. **A square that is 0.** ‖6 4; −9 −6‖² = 0, though the matrix isn't 0.
+
+| Kind | Level 1 | Level 2 | Level 3 (deeper) |
+|---|---|---|---|
+| `complex-matrix`: Numbers in matrix dress | a product of two such matrices | a high power of ‖*a* −*b*; *b* *a*‖, for 1 ± *i* and its multiples | the least *n* with *A<sup>n</sup>* = *E*, for a whole-number 2 × 2 matrix: 2, 3, 4 or 6 |
+| `matrix-equation`: Solve for *X* | *AX* = *B*, with det *A* = ±1 | *XA* = *B* | an *X* ≠ 0 with *XA* = 0, det *A* = 0 (**Problem 23**; any is accepted) |
+
+- **Concept** `c47-roots`: does *A*² = 0 force *A* = 0? Its other versions: *A*² = *E* without *A* = ±*E*, and a projection, *A*² = *A*.
+- **Proof** `p47-cofactors` (`proofOrder`, 5 lines, **Problem 24**): *A* times the matrix of its cofactors, transposed, is (det *A*)*E*.
+- **Proof** `p47-transpose` (`proofOrder`, 5 lines, **Problem 22**): (*A*ᵀ)<sup>−1</sup> = (*A*<sup>−1</sup>)ᵀ.
+- **Boss** `b47-square-zero`, **Problem 12**: *A*² = 0, and the first row of *A* is given. Find the second. (6, 4) gives (−9, −6).
+- **Boss** `b47-halves`, the last matrix of **Problem 21**: a 4 × 4 matrix with entries ±½ is its own inverse. Find **x** with *A***x** = **y**. For **y** = (1, 2, 3, 4) it is (5, −2, −1, 0). The hint says to work out *A*² first.
+
+### §4.8 Invariant subspaces: +11
+
+**New cards (3):**
+
+1. **Two invariant pieces.** If *K* = *L*<sub>1</sub> ⊕ *L*<sub>2</sub>, both invariant, the matrix in a basis through both has two blocks, and 0 elsewhere.
+2. **Counting them.** A diagonal matrix with *n* different entries has exactly 2<sup>*n*</sup> invariant subspaces: one for each choice of basis vectors.
+3. **The smallest one.** The smallest invariant subspace that holds **x** is spanned by **x**, *A***x**, *A*²**x**, ….
+
+| Kind | Level 1 | Level 2 | Level 3 (deeper) |
+|---|---|---|---|
+| `invariant-split`: Two invariant pieces | pick every pair of subspaces that splits a block matrix | the *k* that makes a second piece invariant too | *A*<sup>*n*</sup>**x**, by splitting **x** over the two pieces |
+| `invariant-count`: How many are there? | how many invariant subspaces of dimension *k*, and in all, for *n* different diagonal entries (**Problem 38**) | pick every invariant plane of a diagonal 3 × 3 matrix | the same with two equal diagonal entries, where more planes are invariant |
+
+- **Concept** `c48-inverse` (**Problem 27**): is a subspace invariant under *A* also invariant under *A*<sup>−1</sup>? Its other versions: the sum and the intersection of two invariant subspaces.
+- **Proof** `p48-inverse` (`proofOrder`, 5 lines, **Problem 27**).
+- **Proof** `p48-diagonal` (`proofOrder`, 5 lines, **Problem 38**): if an invariant subspace of a diagonal matrix holds **e**<sub>1</sub> + **e**<sub>2</sub>, and the first two entries differ, it holds **e**<sub>1</sub> and **e**<sub>2</sub>.
+- **Boss** `b48-blocks`: a 3 × 3 matrix with an invariant plane and an invariant line that together give *K*<sub>3</sub>: its two blocks, five numbers.
+- **Boss** `b48-smallest`: for one matrix and three vectors, the dimension of the smallest invariant subspace that holds each. For ‖2 1 0; 0 2 0; 0 0 3‖: **e**<sub>1</sub> gives 1, **e**<sub>2</sub> gives 2, **e**<sub>2</sub> + **e**<sub>3</sub> gives 3.
+
+### §4.9 Eigenvectors: +11
+
+**New cards (4):**
+
+1. **The same vector, new numbers.** If *A***x** = λ**x**, then **x** is an eigenvector of *A*², with λ², of *A* + *cE*, with λ + *c*, and of *A*<sup>−1</sup>, with 1/λ.
+2. **Eigenspaces.** The eigenvectors for λ, with **0**, form a subspace of dimension *n* − rank(*A* − λ*E*). It is never larger than the multiplicity of the root. ‖2 0; 1 2‖ has a double root and only a line.
+3. **No real eigenvalue.** A turn by 90° has λ² + 1 = 0: none in the real numbers, ±*i* in the complex ones.
+4. **Sequences.** *x*<sub>*n*+1</sub> = *x<sub>n</sub>* + 2*x*<sub>*n*−1</sub> is a matrix applied again and again, so *x<sub>n</sub>* = *c*·2<sup>*n*</sup> + *d*·(−1)<sup>*n*</sup>.
+
+| Kind | Level 1 | Level 2 | Level 3 (deeper) |
+|---|---|---|---|
+| `eigen-shift`: New operators, old eigenvectors | *A***x** = λ**x**: the number μ with (*A*² + *bA* + *cE*)**x** = μ**x** (after **Problem 33**) | both *c* for which *A* + *cE* has no inverse, 2 × 2 | the matrix *A*, from two eigenvectors and their eigenvalues |
+| `eigenspace`: All the eigenvectors for λ | the dimension of the eigenspace, 3 × 3 triangular | the *k* that makes it a plane | an eigenvector that also meets one more condition |
+
+- **Concept** `c49-real` (**Problem 34**): a turn by 90° has no real eigenvector, but its square does. Its other versions: over *C* there is always one, and over *R* whenever *n* is odd.
+- **Proof** `p49-sum` (`proofOrder`, 5 lines, **Problem 30**): α**x** + β**y** isn't an eigenvector when the eigenvalues differ and α, β ≠ 0.
+- **Proof** `p49-all` (`proofOrder`, 5 lines, **Problem 31**): if every vector is an eigenvector, *A* = λ*E*.
+- **Boss** `b49-double`, **Problem 35**: a 3 × 3 matrix with a double eigenvalue: both eigenvalues and the dimensions of their eigenspaces. The book's b) gives −1 with dimension 1 and 1 with dimension 2. Versions where the double root has only a line are mixed in.
+- **Boss** `b49-sequence`: *x*<sub>*n*+1</sub> = *px<sub>n</sub>* + *qx*<sub>*n*−1</sub> with two starting values: λ, μ in either order, and a far term. From 2, 1, 5, 7, 17, …: 2 and −1, and *x*<sub>8</sub> = 257.
+
+### Where the book's Problems go
+
+| Problem | Where |
+|---|---|
+| 1 | §4.1: the card "The space of forms", `c41-dual`, `p41-dual` |
+| 2, 3, 4 | §4.2: `c42-linear`, `two-spaces`, `b42-images` |
+| 5, 6, 7, 8, 25, 26 | §4.3: `quarter-turns` and `b43-turns`, the card "Order matters" (built), `p43-square`, `op-bracket` and `p43-powers`, `c43-oneway` |
+| 9, 10 | §4.4: `p44-units`, `b44-zero` |
+| 13, 14, 15, 16 | §4.5: `b45-commutator`, `c45-trace` and `p45-trace`, `p45-never`, `b45-traceless` |
+| 36, 37 | §4.6: `range-null` and `p46-inside`, `b46-rank-one` |
+| 11, 12, 21, 22, 23, 24 | §4.7: `powers` (built), `b47-square-zero`, `inverse` (built) and `b47-halves`, `p47-transpose`, `matrix-equation`, `p47-cofactors` |
+| 27, 28, 38 | §4.8: `c48-inverse` and `p48-inverse`, `p48-commute` (built, for a null space), `invariant-count` and `p48-diagonal` |
+| 30, 31, 33, 34, 35 | §4.9: `p49-sum`, `p49-all`, `eigen-shift`, `c49-real`, `b49-double` |
+| 17–20, 29, 32 | left out: 17–20 need long formulas for minors, and 29 and 32 are longer proofs of what 28 and 31 already show |
+
+Also left out, as before: forms of the second kind on complex spaces (4.14–4.15).
+
+### Building it
+
+- **Three steps, one for each Unit,** 33 stars each: §4.1–§4.3, §4.4–§4.6, §4.7–§4.9. Each has its tests, `make check`, a browser check of every new puzzle, and a commit on the user's yes.
+- **`R4.1`, `R4.2`, `R4.3` and `R4.C`** cover Lessons, not kinds, so they pick the new puzzles up by themselves.
+- **No new kind of board.** Every puzzle uses the keypad, choices or proof lines the page already draws. The questions with five or six answer boxes keep their text to two short sentences, so the matrix stays in view on a phone.
+- **Update with it:** the star totals in `test/game.test.js` and above `LADDER`, the `?v=` of changed scripts, and the lists in `book-check.md` that this plan uses up.
