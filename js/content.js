@@ -9615,6 +9615,188 @@
   });
 
 
+  // §4.7, filled out: complex numbers as matrices, equations with matrices, and squares that are 0.
+  const cpx = (a, b) => [[a, -b + 0], [b, a]], cpxH = (a, b) => `${a ? neg(a) : ''}${b ? `${a ? (b < 0 ? ' − ' : ' + ') : b < 0 ? '−' : ''}${Math.abs(b) === 1 ? '' : Math.abs(b)}<i>i</i>` : a ? '' : '0'}`;
+  // A relation in its plainest form: no common factor, and the first number positive.
+  const plain = v => { const g = v.reduce((x, y) => { while (y) [x, y] = [y, x % y]; return Math.abs(x); }, 0) || 1, f = v.find(x => x) < 0 ? -1 : 1; return v.map(x => f * x / g + 0); };
+  const Pq = [['<i>p</i>', '−<i>q</i>'], ['<i>q</i>', '<i>p</i>']];
+  kind({
+    id: 'complex-matrix', sec: '4.7', type: 'gen', name: 'Numbers in matrix dress', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      if (level === 0) {
+        const [a, b, c, d] = [t.nz(-5, 5), t.nz(-5, 5), t.nz(-5, 5), t.nz(-5, 5)], A = cpx(a, b), B = cpx(c, d), p = a * c - b * d, q = b * c + a * d;
+        return keypad({
+          data: { A, B }, prompt: `${IA}${IB} has the form ${matx(Pq)} too. Find <i>p</i> and <i>q</i>.${named([[IA, A], [IB, B]])}`,
+          fields: ['p', 'q'], answer: [p, q], answerHTML: named([[`${IA}${IB}`, cpx(p, q)]]),
+          hint: `<i>p</i> and <i>q</i> are column 1 of ${IA}${IB}. Or multiply numbers: ${IA} stands for ${cpxH(a, b)} and ${IB} for ${cpxH(c, d)}, with <i>i</i>² = −1.`,
+          diagnose: ans => (ans[0] !== p ? `<i>p</i> = ${rowCol(A, B, 0, 0)}.` : `<i>q</i> = ${rowCol(A, B, 1, 0)}.`),
+          walk: () => [
+            { html: `${matx([['<i>a</i>', '−<i>b</i>'], ['<i>b</i>', '<i>a</i>']])} stands for <i>a</i> + <i>bi</i>, and products stay products.` },
+            { html: `(${cpxH(a, b)})(${cpxH(c, d)}) = ${par(a)}·${par(c)} − ${par(b)}·${par(d)} + (${par(b)}·${par(c)} + ${par(a)}·${par(d)})<i>i</i> = ${cpxH(p, q)}, since <i>i</i>² = −1.` },
+            { html: `So <i>p</i> = ${neg(p)} and <i>q</i> = ${neg(q)}. Row times column gives the same.` }
+          ]
+        });
+      }
+      if (level === 1) {
+        const c = t.pick([1, 1, 1, 2, 3]), a = c * t.pick([1, -1]), b = c * t.pick([1, -1]), n = c === 1 ? t.int(5, 13) : c === 2 ? t.int(3, 5) : t.int(2, 3), A = cpx(a, b), P = powM(A, n), [p, q] = [P[0][0] + 0, P[1][0] + 0], s = 2 * a * b;
+        const half = n >> 1, sq = cpx(0, s), odd = n % 2;
+        return keypad({
+          data: { A, n }, prompt: `${IA}<sup>${n}</sup> = ${matx(Pq)}. Find <i>p</i> and <i>q</i>.${named([[IA, A]])}`,
+          fields: ['p', 'q'], answer: [p, q], answerHTML: named([[`${IA}<sup>${n}</sup>`, cpx(p, q)]]),
+          hint: `Find ${IA}² first: it has zeros on its diagonal. Then ${IA}⁴ = ${IA}²${IA}² is simpler still.`,
+          diagnose: () => `${IA}² = ${matx(sq)} and ${IA}⁴ = ${neg(-s * s)}${IE}. Build ${IA}<sup>${n}</sup> from those.`,
+          walk: () => [
+            { html: `${named([[`${IA}²`, sq]])}${IA} stands for ${cpxH(a, b)}, and (${cpxH(a, b)})² = ${cpxH(0, s)}.` },
+            { html: n >= 4 ? `So ${IA}⁴ stands for (${cpxH(0, s)})² = ${neg(-s * s)}: ${IA}⁴ = ${neg(-s * s)}${IE}.` : `So ${IA}³ = ${IA}²${IA} when you need it.` },
+            { html: `${IA}<sup>${n}</sup> = (${IA}²)<sup>${half}</sup>${odd ? IA : ''} stands for ${cpxH(p, q)}. So <i>p</i> = ${neg(p)} and <i>q</i> = ${neg(q)}.` }
+          ]
+        });
+      }
+      for (;;) { // a whole-number matrix with Aⁿ = E: the trace and the determinant settle n
+        const n = t.pick([2, 3, 4, 6]), [T, D] = { 2: [0, -1], 3: [-1, 1], 4: [0, 1], 6: [1, 1] }[n], a = t.int(-4, 4), d = T - a, bc = a * d - D;
+        if (!bc) continue;
+        const b = t.pick([-7, -6, -5, -4, -3, -2, -1, 1, 2, 3, 4, 5, 6, 7].filter(x => bc % x === 0)), A = [[a, b], [bc / b, d]], N = t.int(10, 99), R = powM(A, N % n);
+        if (big(A, 13) || N % n === 0) continue;
+        const pows = [...Array(n)].map((_, k) => powM(A, k + 1).map(r => r.map(v => v + 0)));
+        return keypad({
+          data: { A, N }, prompt: `Find the least <i>n</i> ≥ 1 with ${IA}<sup><i>n</i></sup> = ${IE}. Then find row 1 of ${IC} = ${IA}<sup>${N}</sup>.${named([[IA, A]])}`,
+          fields: ['n', 'c11', 'c12'], answer: [n, R[0][0] + 0, R[0][1] + 0], answerHTML: `<i>n</i> = ${n}${named([[`${IA}<sup>${N}</sup>`, R.map(r => r.map(v => v + 0))]])}`,
+          hint: `Find ${IA}², ${IA}³, … until ${IE} comes up. If you meet −${IE}, square it. Then only the remainder of ${N} by <i>n</i> counts.`,
+          diagnose: ans => (ans[0] !== n ? (ans[0] > n && ans[0] % n === 0 ? `${IA}<sup>${ans[0]}</sup> = ${IE} is true, but ${IE} comes up sooner.` : `${IA}² = ${matx(pows[1])}${n === 2 ? '' : `. Go on multiplying by ${IA}`}.`) : `${N} = ${n}·${Math.floor(N / n)} + ${N % n}, so ${IA}<sup>${N}</sup> = ${N % n === 1 ? IA : `${IA}<sup>${N % n}</sup>`}.`),
+          walk: () => [
+            { html: `Multiply by ${IA} again and again:${named(pows.slice(1, 3).map((M, k) => [`${IA}<sup>${k + 2}</sup>`, M]))}${n === 4 ? `${IA}² = −${IE}, so ${IA}⁴ = ${IE}.` : n === 6 ? `${IA}³ = −${IE}, so ${IA}⁶ = ${IE}.` : ''}` },
+            { html: `The first ${IE} comes at <i>n</i> = ${n}.` },
+            { html: `${N} = ${n}·${Math.floor(N / n)} + ${N % n}, so ${IA}<sup>${N}</sup> = ${N % n === 1 ? IA : `${IA}<sup>${N % n}</sup>`}:${named([[`${IA}<sup>${N}</sup>`, R.map(r => r.map(v => v + 0))]])}` }
+          ]
+        });
+      }
+    }
+  });
+
+  kind({
+    id: 'matrix-equation', sec: '4.7', type: 'gen', name: 'Solve for X', levels: 3,
+    make(level, seed) {
+      const t = tools(seed), xs = ['x11', 'x12', 'x21', 'x22'], M2 = v => [v.slice(0, 2), v.slice(2)];
+      for (;;) {
+        if (level < 2) {
+          const A = level ? randMat(t, 2, 2, -4, 4) : unimod(t, 2, 5), d = det(A), Z = randMat(t, 2, 2, -4, 4), B = fixZ(level ? mulMM(Z, A) : mulMM(A, Z));
+          if (A.flat().filter(v => v).length < 3 || Z.flat().filter(v => v).length < 3 || big(B, 25) || !d || (level && (Math.abs(d) < 2 || Math.abs(d) > 6))) continue;
+          const adj = [[A[1][1], -A[0][1] + 0], [-A[1][0] + 0, A[0][0]]], lhs = level ? `${MXX}${IA}` : `${IA}${MXX}`, other = fixZ(level ? mulMM(adj, B) : mulMM(B, adj)), num = fixZ(level ? mulMM(B, adj) : mulMM(adj, B)), prod = level ? `${IB}${IAI}` : `${IAI}${IB}`;
+          return keypad({
+            data: { A, B }, prompt: `Find the matrix ${MXX} with ${lhs} = ${IB}.${named([[IA, A], [IB, B]])}`,
+            fields: xs, answer: Z.flat(), answerHTML: named([[MXX, Z]]),
+            hint: `Multiply both sides by ${IAI}, on the side where ${IA} stands: ${MXX} = ${prod}.`,
+            diagnose: ans => (ans.every((v, k) => v * d === other.flat()[k]) ? `That is ${level ? `${IAI}${IB}` : `${IB}${IAI}`}. ${IA} stands on the ${level ? 'right' : 'left'} of ${MXX}, so ${IAI} must come in on the ${level ? 'right' : 'left'}.` : `With that ${MXX}, ${lhs} = ${matx(fixZ(level ? mulMM(M2(ans), A) : mulMM(A, M2(ans))))}, not ${IB}.`),
+            walk: () => [
+              { html: level ? `${IA} stands on the right, so multiply by ${IAI} on the right: ${MXX} = ${MXX}${IA}${IAI} = ${prod}.` : `${IA} stands on the left, so multiply by ${IAI} on the left: ${MXX} = ${IAI}${IA}${MXX} = ${prod}.` },
+              { html: `det ${IA} = ${det2Text(A)}, so ${IAI} is ${d === 1 ? '' : `1/${par(d)} times `}${matx(adj)}.` },
+              { html: `<div class="pair">${level ? matx(B) + matx(adj) : matx(adj) + matx(B)}<span>=</span>${matx(num)}</div>${d === 1 ? `That is ${MXX}.` : `Divide by ${neg(d)}:${named([[MXX, Z]])}`}` }
+            ]
+          });
+        }
+        // XA = 0 with X ≠ 0: each row of X is a relation between the rows of A
+        const r = nzRow(t, 2, -4, 4), [a, b] = [t.nz(-4, 4), t.nz(-4, 4)], A = [r.map(v => a * v), r.map(v => b * v)];
+        if (r.includes(0) || big(A, 12) || a === b || Math.abs(a) === 1 && Math.abs(b) === 1) continue;
+        const v = plain([b, -a]), Z = [v, v.map(x => -x + 0)];
+        return keypad({
+          data: { A }, prompt: `Find a matrix ${MXX} with ${MXX}${IA} = 0 that isn’t 0 itself. Many are right: give one in whole numbers.${named([[IA, A]])}`,
+          fields: xs, answer: Z.flat(), answerHTML: `${named([[MXX, Z]])}or any other whose rows are multiples of ${vecH(v)}, not both ${ZV}`,
+          test: ans => { if (isZero(ans)) return { ok: false, why: `${MXX} must not be the zero matrix.` }; const G = fixZ(mulMM(M2(ans), A)); return isZero(G.flat()) ? { ok: true, why: '' } : { ok: false, why: `Your ${MXX} gives ${MXX}${IA} = ${matx(G)}, not 0.` }; },
+          hint: `A row of ${MXX} combines the rows of ${IA}. Which combination of the two rows is ${ZV}?`,
+          walk: () => [
+            { html: `Row <i>i</i> of ${MXX}${IA} is <i>x</i><sub><i>i</i>1</sub>·row 1 + <i>x</i><sub><i>i</i>2</sub>·row 2 of ${IA}. So each row of ${MXX} must be a relation between the rows.` },
+            { html: `${lcH(v, [vecH(A[0]), vecH(A[1])])} = ${ZV}. So ${vecH(v)} and its multiples will do.` },
+            { html: `Put them in the rows of ${MXX}, not both ${ZV}:${named([[MXX, Z]])}Such an ${MXX} exists because det ${IA} = 0. If ${IA} had an inverse, ${MXX} = 0·${IAI} would be 0.` }
+          ]
+        });
+      }
+    }
+  });
+
+  concept({
+    id: 'c47-roots', sec: '4.7', name: 'When a square is 0',
+    prompt: `${IA}² = 0. Must ${IA} be 0?`,
+    options: [`No: ${matx([[0, 1], [0, 0]])} isn’t 0, and its square is`, `Yes, as for numbers`, `Yes, if ${IA} has no zero entries`, `No, but then ${IA} has an inverse`],
+    correct: 0, explain: `Numbers have no such squares, but matrices do. ${matx([[6, 4], [-9, -6]])} has no zero entry, and its square is 0 as well. Such an ${IA} never has an inverse: det ${IA} = 0.`
+  });
+  const AcH = (i, j) => `<i>A</i><sub><i>${i}${j}</i></sub>`, IAP = `${IA}′`;
+  proofOrder({
+    id: 'p47-cofactors', sec: '4.7', name: 'Why cofactors invert',
+    prompt: `${IC} is the matrix of the cofactors of ${IA}, transposed: its column <i>j</i> holds the cofactors of row <i>j</i>. Put the lines in order to prove that ${IA}${IC} = (det ${IA})${IE}.`,
+    steps: [
+      [`Entry (<i>i</i>, <i>j</i>) of ${IA}${IC} is <i>a</i><sub><i>i</i>1</sub><i>A</i><sub><i>j</i>1</sub> + ⋯ + <i>a<sub>in</sub></i>${AcH('j', 'n')}`, `row <i>i</i> of ${IA} times the cofactors of row <i>j</i>`],
+      [`For <i>i</i> = <i>j</i> that is det ${IA}`, `it is the expansion of det ${IA} along row <i>i</i>`],
+      [`For <i>i</i> ≠ <i>j</i> it is the determinant of ${IAP}: ${IA} with row <i>j</i> replaced by row <i>i</i>`, `expand det ${IAP} along row <i>j</i>: the cofactors there don’t use row <i>j</i>`],
+      [`That determinant is 0`, `${IAP} has two equal rows`],
+      [`So ${IA}${IC} has det ${IA} down the diagonal and 0 elsewhere: it is (det ${IA})${IE}`, 'every entry is accounted for']
+    ],
+    alts: inOrder(5, [[0, 1], [0, 2], [2, 3], [1, 4], [3, 4]]),
+    hint: 'Write one entry of the product as a sum. Then treat the diagonal and the rest separately.',
+    explain: `A row times its own cofactors is the determinant. A row times the cofactors of another row is a determinant with two equal rows, which is 0. Dividing by det ${IA} gives the inverse.`
+  });
+  const trP = M => `(${M})ᵀ`;
+  proofOrder({
+    id: 'p47-transpose', sec: '4.7', name: 'Transpose and inverse',
+    prompt: `${IA} has an inverse. Put the lines in order to prove that (${IAT})<sup>−1</sup> = ${trP(IAI)}. Start from ${IA}${IAI}.`,
+    steps: [
+      [`${IA}${IAI} = ${IE}`, 'what an inverse is'],
+      [`${trP(IA + IAI)} = ${IE}ᵀ = ${IE}`, `transpose both sides; ${IE} stays the same`],
+      [`So ${trP(IAI)}${IAT} = ${IE}`, 'transposing a product reverses its order'],
+      [`In the same way ${IAI}${IA} = ${IE} gives ${IAT}${trP(IAI)} = ${IE}`, 'transpose both sides again'],
+      [`So ${trP(IAI)} is the inverse of ${IAT}`, `the product is ${IE} on both sides`]
+    ],
+    hint: `Transpose the equation that says what ${IAI} is.`,
+    explain: `Transposing turns ${IA}${IAI} = ${IE} into a statement about ${IAT}. The order reverses, but ${IE} is its own transpose, so ${trP(IAI)} undoes ${IAT} from both sides.`
+  });
+
+  kind({
+    id: 'b47-square-zero', sec: '4.7', type: 'boss', name: 'A square that is 0', levels: 1,
+    make(level, seed) {
+      const t = tools(seed), book = t.r() < 0.06;
+      for (;;) {
+        const [a, b] = book ? [6, 4] : [t.nz(-9, 9), t.nz(-12, 12)];
+        if (a * a % b || Math.abs(b) === 1 && t.r() < 0.8 || Math.abs(a * a / b) > 40) continue;
+        const c = -a * a / b, A = [[a, b], [c, -a]], x = ENTX('a', 1, 0), y = ENTX('a', 1, 1);
+        return keypad({
+          data: { A }, prompt: `${IA}² = 0. Row 1 of ${IA} is ${vecH([a, b])}. Find row 2.${named([[IA, [[a, b], [x, y]]]])}`,
+          fields: ['a21', 'a22'], answer: [c, -a], answerHTML: named([[IA, A]]),
+          hint: `Multiply ${IA} by itself with the letters in it. Row 1 of ${IA}² must be (0, 0): that is enough.`,
+          diagnose: ans => `With that row, ${IA}² = ${matx(fixZ(mulMM([[a, b], ans], [[a, b], ans])))}, not 0.`,
+          walk: () => [
+            { html: `Row 1 of ${IA}², row times column:${cases([['Column 2', `${par(a)}·${par(b)} + ${par(b)}·${y} = 0`], ['Column 1', `${par(a)}·${par(a)} + ${par(b)}·${x} = 0`]])}` },
+            { html: `The first gives ${y} = ${neg(-a)}. The second gives ${x} = −${a * a} / ${par(b)} = ${neg(c)}.` },
+            { html: `Row 2 of ${IA}² is then 0 too:${named([[IA, A]])}The trace is 0 and the determinant is 0.` }
+          ]
+        });
+      }
+    }
+  });
+  const HALF4 = [[1, 1, 1, 1], [1, 1, -1, -1], [1, -1, 1, -1], [1, -1, -1, 1]];
+  kind({
+    id: 'b47-halves', sec: '4.7', type: 'boss', name: 'Its own inverse', levels: 1,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        // the book's matrix, with the basis vectors reordered and some of them turned round: still its own inverse
+        const o = t.shuffle([0, 1, 2, 3]), s = [0, 1, 2, 3].map(() => t.pick([1, -1])), H = o.map((p, i) => o.map((q, j) => HALF4[p][q] * s[i] * s[j])), y = [0, 1, 2, 3].map(() => t.int(-6, 6));
+        if (y.reduce((x, v) => x + v, 0) % 2 || y.filter(v => v).length < 3 || new Set(y).size < 3) continue;
+        const x = mulMV(H, y).map(v => v / 2 + 0), half = M => `<div class="pair"><span>${IA} = ½</span>${matx(M)}</div>`;
+        return keypad({
+          data: { H, y }, prompt: `Find ${bv('x')} with ${IA}${bv('x')} = ${bv('y')}, for ${bv('y')} = ${vecH(y)}.${half(H)}`,
+          fields: ['x1', 'x2', 'x3', 'x4'], answer: x, answerHTML: `${bv('x')} = ${vecH(x)}`,
+          hint: `There is no need to solve a system. Work out ${IA}² first: what does it say about ${IAI}?`,
+          diagnose: ans => `${IA}${vecH(ans)} isn’t ${vecH(y)}. ${IA}² = ${IE}, so ${bv('x')} = ${IA}${bv('y')}, and its first component is ½(${H[0].map((h, j) => par(h * y[j] + 0)).join(' + ')}) = ${neg(x[0])}.`,
+          walk: () => [
+            { html: `${IA}² = ¼ of the square of the matrix of ±1’s. Each row times its own column gives 4, and two different ones give 0. So ${IA}² = ${IE}.` },
+            { html: `Then ${IAI} = ${IA}, and ${bv('x')} = ${IAI}${bv('y')} = ${IA}${bv('y')}.` },
+            { html: cases(H.map((r, i) => [X(i), `½(${r.map((h, j) => par(h * y[j] + 0)).join(' + ')}) = ${neg(x[i])}`])) }
+          ]
+        });
+      }
+    }
+  });
+
   // =====================================================================
   // §4.8 Invariant subspaces
   // =====================================================================
@@ -9797,6 +9979,199 @@
           diagnose: ans => { const f = keys.findIndex(([i, j], k) => ans[k] !== B[i][j]); if (f < 0) return ''; const j = keys[f][1]; return `${IA}${N[j]} = ${vecH(mulMV(A, columns(F)[j]))} = ${B.map((r, i) => (r[j] ? `${neg(r[j])}·${N[i]}` : '')).filter(Boolean).join(' + ').replace(/\+ −/g, '− ')}.`; },
           walk: () => [0, 1, 2].map(j => ({ html: `${IA}${N[j]} = ${vecH(mulMV(A, columns(F)[j]))} = ${B.map((r, i) => (r[j] ? `${neg(r[j])}·${N[i]}` : '')).filter(Boolean).join(' + ').replace(/\+ −/g, '− ') || ZV}: column ${j + 1}.` }))
             .concat([{ html: `So the matrix is ${matx(B)}. Each invariant subspace in the chain puts zeros below it.` }])
+        });
+      }
+    }
+  });
+
+  // §4.8, filled out: two invariant pieces, counting invariant subspaces, and the smallest one.
+  const spanE = ks => ks.map(k => ev(k)).join(', '), holdsE = (A, ks) => A.every((r, i) => ks.includes(i) || ks.every(j => !r[j]));
+  // How A acts on the plane through u and v, one kind of block each: the columns of the block, and its name.
+  const BLOCKS2 = [
+    { B: [[0, -1], [1, 0]], say: 'comes back after 4 steps' }, { B: [[0, 1], [1, 0]], say: 'comes back after 2 steps' },
+    { B: [[0, -1], [1, -1]], say: 'comes back after 3 steps' }, { B: [[1, 1], [0, 1]], shear: 1, say: 'is a shear' }, { B: [[1, 2], [0, 1]], shear: 2, say: 'is a shear' }
+  ];
+  kind({
+    id: 'invariant-split', sec: '4.8', type: 'gen', name: 'Two invariant pieces', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        if (level === 0) {
+          const o = t.shuffle([0, 1, 2, 3]), shape = t.pick([[2, 2], [1, 3], [1, 1, 2], [2, 2], [1, 1, 2]]), A = [...Array(4)].map(() => [0, 0, 0, 0]);
+          let at = 0;
+          for (const m of shape) { const b = o.slice(at, at + m); at += m; b.forEach(i => b.forEach(j => { A[i][j] = t.r() < 0.85 ? t.nz(-4, 4) : 0; })); }
+          if (t.r() < 0.5) { const [i, j] = [o[0], o[3]]; A[i][j] = t.nz(-4, 4); }   // one piece may stay while the other doesn't
+          const all = [[0], [1], [2], [3], [0, 1], [0, 2], [0, 3]].map(ks => { const other = [0, 1, 2, 3].filter(k => !ks.includes(k)); return { ks, other, a: holdsE(A, ks), b: holdsE(A, other) }; });
+          all.forEach(x => { x.ok = x.a && x.b; });
+          const good = all.filter(x => x.ok), badOnes = t.shuffle(all.filter(x => !x.ok)).sort((x, y) => (y.a || y.b) - (x.a || x.b));
+          if (!good.length || good.length > 3 || A.flat().filter(v => v).length < 6) continue;
+          const opts = t.shuffle(good.concat(badOnes).slice(0, 4));
+          const why = x => (x.ok ? 'both pieces stay' : `${x.a ? '' : `${spanE(x.ks)} ${x.ks.length > 1 ? 'don’t' : 'doesn’t'} stay`}${!x.a && !x.b ? ', and ' : ''}${x.b ? '' : `${spanE(x.other)} don’t stay`}`);
+          return choice({
+            prompt: `Which of these split <i>K</i><sub>4</sub> into two pieces that are both invariant under ${IA}? Pick every one.${named([[IA, A]])}`, multi: true, fixed: true,
+            options: opts.map(x => `${spanE(x.ks)} &nbsp;and&nbsp; ${spanE(x.other)}`), correct: opts.map((x, k) => (x.ok ? k : -1)).filter(k => k >= 0), data: { A, opts },
+            diagnose: pk => { const x = opts.find((y, k) => y.ok !== pk.includes(k)); return x ? `${spanE(x.ks)} and ${spanE(x.other)}: ${why(x)}.` : ''; },
+            hint: `Column <i>j</i> is ${IA}${bv('e')}<sub><i>j</i></sub>. A piece is invariant when its columns have 0 in every row outside the piece.`,
+            walk: () => [{ html: `Column <i>j</i> is ${IA}${bv('e')}<sub><i>j</i></sub>: its nonzero entries say which basis vectors it needs.${cases([0, 1, 2, 3].map(j => [`${IA}${ev(j)}`, isZero(colOf(A, j)) ? ZV : lcH(colOf(A, j).filter(v => v), [0, 1, 2, 3].filter(i => A[i][j]).map(ev))]))}` }]
+              .concat(opts.map(x => ({ html: `${spanE(x.ks)} and ${spanE(x.other)}: ${why(x)}.` })))
+          }, seed);
+        }
+        if (level === 1) { // ‖B q; 0 l‖ keeps the plane e₁, e₂; the line through (w, 1) stays when Bw + q = l·w
+          const B = randMat(t, 2, 2, -4, 4), l = t.int(-4, 4), w = [t.nz(-3, 3), t.nz(-3, 3)], q = subV(w.map(v => l * v), mulMV(B, w)), A = [[...B[0], q[0] + 0], [...B[1], q[1] + 0], [0, 0, l]], i = t.int(0, 1), j = t.int(0, 2), k = A[i][j], x = [...w, 1];
+          if (big(A, 12) || !k || A.flat().filter(v => v).length < 6 || S.rank([[B[0][0] - l, B[0][1]], [B[1][0], B[1][1] - l]]) < 2) continue;
+          const sh = withAt(A, i, j, KK), rest = dotV(A[i], x) - k * x[j];
+          return keypad({
+            data: { A, i, j, x }, prompt: `The plane through ${ev(0)}, ${ev(1)} is invariant under ${IA}. For which ${KK} is the line through ${BV} = ${vecH(x)} invariant too?${named([[IA, sh]])}`,
+            fields: ['k'], answer: [k],
+            test: ans => { const y = mulMV(withAt(A, i, j, ans[0]), x); return ans[0] === k ? { ok: true, why: '' } : { ok: false, why: `With ${KK} = ${neg(ans[0])}, ${IA}${BV} = ${vecH(y)}, not a multiple of ${BV}.` }; },
+            hint: `${IA}${BV} must be a multiple of ${BV}. The last component of ${BV} is 1, so the last row tells you which multiple.`,
+            walk: () => [
+              { html: `The last component of ${IA}${BV} is ${neg(l)}, and that of ${BV} is 1. So ${IA}${BV} must be ${neg(l)}${BV} = ${vecH(x.map(v => l * v + 0))}.` },
+              { html: `Component ${i + 1}: ${rest ? `${neg(rest)} ${plusK(x[j], KK)}` : kc(x[j]) + KK} = ${neg(l * x[i] + 0)}, so ${KK} = ${neg(k)}.` },
+              { html: `Now the plane and the line are both invariant, and together they give all of <i>K</i><sub>3</sub>. In a basis through both, the matrix has two blocks.` }
+            ]
+          });
+        }
+        const bl = t.pick(BLOCKS2), B = bl.B, l = t.pick([-1, 2, -2, 3, 2, -2]), n = Math.abs(l) === 3 ? t.int(3, 4) : t.int(4, 7), c = [t.nz(-4, 4), t.nz(-4, 4), t.nz(-3, 3)];
+        const pl = powM(B, n), y = [...mulMV(pl, c.slice(0, 2)), c[2] * l ** n].map(v => v + 0), UV = [BU, BV], cols = columns(B);
+        if (Math.abs(y[2]) > 400) continue;
+        const path = [...Array(bl.shear ? 2 : Math.min(n, 4))].map((_, k) => lcH(mulMV(powM(B, k + 1), c.slice(0, 2)).map(v => v + 0), UV));
+        return keypad({
+          data: { B, l, n, c }, prompt: `Find ${IA}<sup>${n}</sup>${bv('x')} = <i>y</i><sub>1</sub>${BU} + <i>y</i><sub>2</sub>${BV} + <i>y</i><sub>3</sub>${BW}, for ${bv('x')} = ${lcH(c, [BU, BV, BW])}.<div class="sys"><div>${IA}${BU} = ${lcH(cols[0], UV)}</div><div>${IA}${BV} = ${lcH(cols[1], UV)}</div><div>${IA}${BW} = ${lcH([l], [BW])}</div></div>`,
+          fields: ['y1', 'y2', 'y3'], answer: y, answerHTML: `${IA}<sup>${n}</sup>${bv('x')} = ${lcH(y, [BU, BV, BW])}`,
+          hint: `The plane through ${BU}, ${BV} and the line through ${BW} are both invariant. So follow ${lcH(c.slice(0, 2), UV)} and ${lcH([c[2]], [BW])} separately.`,
+          diagnose: ans => (ans[2] !== y[2] ? `On the line, each step multiplies by ${neg(l)}: ${par(c[2])}·${par(l)}<sup>${n}</sup> = ${neg(y[2])}.` : `In the plane, one step takes ${lcH(c.slice(0, 2), UV)} to ${path[0]}. Go on from there.`),
+          walk: () => [
+            { html: `Split ${bv('x')} over the two invariant pieces: ${lcH(c.slice(0, 2), UV)} in the plane, and ${lcH([c[2]], [BW])} on the line.` },
+            { html: `In the plane, step by step: ${path.join(';&ensp;')}; ….` },
+            { html: bl.shear ? `Each step adds ${bl.shear === 1 ? '' : `${bl.shear} times `}the ${BV} part, ${neg(c[1])}, to the ${BU} part. After ${n} steps it is ${lcH(y.slice(0, 2), UV)}.` : `The plane part ${bl.say}, so after ${n} steps it is ${lcH(y.slice(0, 2), UV)}.` },
+            { html: `On the line: ${par(c[2])}·${par(l)}<sup>${n}</sup> = ${neg(y[2])}. Together, ${lcH(y, [BU, BV, BW])}.` }
+          ]
+        });
+      }
+    }
+  });
+
+  // Two vectors that span the plane with this normal, not both basis vectors.
+  const planeBy = (t, a) => { for (;;) { const u = nzRow(t, 3, -2, 2), v = nzRow(t, 3, -2, 2); if (!dotV(a, u) && !dotV(a, v) && S.rank([u, v]) === 2 && [u, v].some(x => x.filter(y => y).length > 1)) return [u, v]; } };
+  kind({
+    id: 'invariant-count', sec: '4.8', type: 'gen', name: 'How many are there?', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      if (level === 0) {
+        const n = t.int(4, 8), k = t.int(1, n - 1), ds = t.shuffle([-4, -3, -2, -1, 0, 1, 2, 3, 4, 5]).slice(0, n), ch = [...Array(k)].reduce((s, _, i) => s * (n - i) / (i + 1), 1);
+        return keypad({
+          data: { n, k }, prompt: `${IA} is diagonal, with the different entries ${ds.map(neg).join(', ')}. How many invariant subspaces of dimension ${k} does it have (<i>m</i><sub>1</sub>), and how many in all (<i>m</i><sub>2</sub>)?`,
+          fields: ['m1', 'm2'], answer: [ch, 2 ** n],
+          hint: `With different entries, an invariant subspace is always spanned by some of the basis vectors. So count choices of basis vectors. {${ZV}} counts too.`,
+          diagnose: ans => (ans[0] !== ch ? `Choose ${k} of the ${n} basis vectors: ${ch} ways.` : ans[1] === 2 ** n - 1 || ans[1] === 2 ** n - 2 ? `Don’t forget {${ZV}} and the whole space: both are invariant.` : `Each of the ${n} basis vectors is in or out: 2<sup>${n}</sup> choices.`),
+          walk: () => [
+            { html: `The ${n} entries differ, so every invariant subspace is spanned by some of ${ev(0)}, …, ${ev(n - 1)}.` },
+            { html: `Dimension ${k}: choose ${k} of the ${n} vectors. ${k === 1 ? `That is ${n} ways.` : `(${[...Array(k)].map((_, i) => n - i).join('·')}) / (${[...Array(k)].map((_, i) => k - i).join('·')}) = ${ch}.`}` },
+            { html: `In all: each vector is in or out, 2<sup>${n}</sup> = ${2 ** n}. That counts {${ZV}} and the whole space.` }
+          ]
+        });
+      }
+      for (;;) {
+        const same = level === 2, [p, q, r] = t.shuffle([0, 1, 2]), ds = t.shuffle([-3, -2, -1, 0, 1, 2, 3, 4]).slice(0, 3), d = [0, 0, 0];
+        d[p] = ds[0]; d[q] = same ? ds[0] : ds[1]; d[r] = ds[2];
+        const unit = i => [0, 1, 2].map(x => +(x === i)), ok = a => S.rank([a, a.map((v, i) => v * d[i])]) < 2;
+        const mixPQ = () => { const a = [0, 0, 0]; a[p] = t.nz(-2, 2); a[q] = t.nz(-2, 2); return a; }, mixR = () => { const a = [0, 0, 0]; a[r] = t.nz(-2, 2); a[t.pick([p, q])] = t.nz(-2, 2); return a; }, full = () => [0, 1, 2].map(() => t.nz(-2, 2));
+        const cand = (same ? [unit(r), mixPQ(), mixPQ(), unit(p), mixR(), mixR(), full()] : [unit(p), unit(q), unit(r), mixPQ(), mixR(), full(), full()]);
+        const opts = t.shuffle(cand).slice(0, 4).map(a => ({ a, uv: planeBy(t, a), ok: ok(a) }));
+        if (!opts.some(o => o.ok) || opts.every(o => o.ok) || opts.some((o, i) => opts.some((x, j) => j < i && S.rank([o.a, x.a]) < 2))) continue;
+        const eqn = a => `${lcH(plain(a), [X(0), X(1), X(2)])} = 0`, im = v => v.map((x, i) => x * d[i] + 0), why = o => `${IA} sends ${o.uv.map(vecH).join(' and ')} to ${o.uv.map(v => vecH(im(v))).join(' and ')}. ${o.ok ? 'Both stay in the plane' : 'One leaves the plane'}, ${eqn(o.a)}`;
+        return choice({
+          prompt: `Each option gives two vectors that span a plane. Which planes are invariant under ${IA}? Pick every one.${named([[IA, diag(d)]])}`, multi: true, fixed: true,
+          options: opts.map(o => `${vecH(o.uv[0])} &nbsp;and&nbsp; ${vecH(o.uv[1])}`), correct: opts.map((o, k) => (o.ok ? k : -1)).filter(k => k >= 0), data: { d, opts },
+          diagnose: pk => { const o = opts.find((x, k) => x.ok !== pk.includes(k)); return o ? `${why(o)}.` : ''; },
+          hint: same ? `${IA} multiplies every vector through ${ev(Math.min(p, q))} and ${ev(Math.max(p, q))} by ${neg(d[p])}. So more planes stay than the three through two basis vectors. Test both vectors of each.` : `With three different entries only three planes stay: those through two of ${ev(0)}, ${ev(1)}, ${ev(2)}. Each can be spanned by other vectors too.`,
+          walk: () => [{ html: same ? `The plane through ${ev(Math.min(p, q))}, ${ev(Math.max(p, q))} is only stretched, by ${neg(d[p])}. So the invariant planes are that one, and every plane that holds ${ev(r)}.` : `The entries differ, so the only invariant planes are ${X(0)} = 0, ${X(1)} = 0 and ${X(2)} = 0.` }]
+            .concat(opts.map(o => ({ html: `${why(o)}.` })))
+        }, seed);
+      }
+    }
+  });
+
+  concept({
+    id: 'c48-inverse', sec: '4.8', name: 'Going back',
+    prompt: `${IA} on <i>K<sub>n</sub></i> has an inverse, and the subspace <i>L</i> is invariant under ${IA}. Is <i>L</i> invariant under ${IAI} too?`,
+    options: [`Yes: ${IA} takes <i>L</i> onto all of <i>L</i>, so ${IAI} brings it back`, `Only if <i>L</i> is a line`, `Only if ${IAI} = ${IA}`, `No: ${IAI} takes <i>L</i> somewhere else`],
+    correct: 0, explain: `${IA} sends <i>L</i> into <i>L</i> and loses no dimension, so it reaches every vector of <i>L</i>. Each one came from <i>L</i>, and ${IAI} sends it back there.`
+  });
+  const IL = '<i>L</i>', AL = `${IA}${IL}`;
+  proofOrder({
+    id: 'p48-inverse', sec: '4.8', name: 'Invariant both ways',
+    prompt: `${IL} is invariant under ${IA}, and ${IA} has an inverse. ${AL} is the set of all ${IA}${bv('x')} with ${bv('x')} in ${IL}. Put the lines in order to prove that ${IL} is invariant under ${IAI}.`,
+    steps: [
+      [`${IA} sends only ${ZV} to ${ZV}`, `${IA} has an inverse`],
+      [`So dim ${AL} = dim ${IL}`, `range and null space add up, for ${IA} on ${IL}`],
+      [`${AL} lies in ${IL}`, `${IL} is invariant under ${IA}`],
+      [`So ${AL} = ${IL}`, 'a subspace with the same dimension is the whole space'],
+      [`Any ${bv('y')} in ${IL} is ${IA}${bv('x')} with ${bv('x')} in ${IL}, so ${IAI}${bv('y')} = ${bv('x')} lies in ${IL}`, `${AL} is all of ${IL}`]
+    ],
+    alts: inOrder(5, [[0, 1], [1, 3], [2, 3], [3, 4]]),
+    hint: `First show that ${IA} reaches every vector of ${IL}, by comparing dimensions.`,
+    explain: `Being sent into ${IL} isn’t enough by itself: ${IAI} needs every vector of ${IL} to come from ${IL}. Counting dimensions gives that.`
+  });
+  const l12 = [`<i>λ</i><sub>1</sub>`, `<i>λ</i><sub>2</sub>`];
+  proofOrder({
+    id: 'p48-diagonal', sec: '4.8', name: 'A sum gives up its parts',
+    prompt: `${IA} is diagonal with entries ${l12[0]} ≠ ${l12[1]}, …, and ${IL} is an invariant subspace that holds ${bv('x')} = ${ev(0)} + ${ev(1)}. Put the lines in order to prove that ${IL} holds ${ev(1)}, and then ${ev(0)}.`,
+    steps: [
+      [`${IA}${bv('x')} = ${l12[0]}${ev(0)} + ${l12[1]}${ev(1)} lies in ${IL}`, `${IL} is invariant`],
+      [`So ${IA}${bv('x')} − ${l12[0]}${bv('x')} lies in ${IL}`, `${IL} is a subspace`],
+      [`= (${l12[1]} − ${l12[0]})${ev(1)}`, `the ${ev(0)} parts cancel`],
+      [`So ${ev(1)} lies in ${IL}`, `divide by ${l12[1]} − ${l12[0]} ≠ 0`],
+      [`Then ${bv('x')} − ${ev(1)} = ${ev(0)} lies in ${IL} too`, `${IL} is a subspace`]
+    ],
+    hint: `Apply ${IA} once. Then remove ${ev(0)} with a multiple of ${bv('x')}.`,
+    explain: `${IA} stretches the two parts differently, so ${bv('x')} and ${IA}${bv('x')} together separate them. That is why a diagonal matrix with different entries has only the invariant subspaces spanned by basis vectors.`
+  });
+
+  kind({
+    id: 'b48-blocks', sec: '4.8', type: 'boss', name: 'The other piece', levels: 1,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) { // A keeps the plane x₁ + x₂ + x₃ = 0, and a line through v outside it
+        const v = [t.int(-3, 3), t.int(-3, 3), t.int(-3, 3)], sg = v[0] + v[1] + v[2], s = t.int(-4, 4), B = randMat(t, 2, 2, -3, 3);
+        if (Math.abs(sg) !== 1 || v.filter(x => x).length < 2) continue;
+        const P = tr([[1, -1, 0], [0, 1, -1], v]), A = fixZ(mulMM(mulMM(P, [[...B[0], 0], [...B[1], 0], [0, 0, s]]), invU(P)));
+        if (big(A, 12) || A.flat().filter(x => x).length < 7 || S.rank([[B[0][0] - s, B[0][1]], [B[1][0], B[1][1] - s]]) < 2) continue;
+        const sum = x => x[0] + x[1] + x[2], pl = `${X(0)} + ${X(1)} + ${X(2)} = 0`;
+        return keypad({
+          data: { A, v }, prompt: `The plane ${pl} is invariant under ${IA}. Find a vector outside it whose line is invariant too.${named([[IA, A]])}`,
+          fields: ['x1', 'x2', 'x3'], answer: v, answerHTML: `${vecH(v)}, or any multiple of it but ${ZV}`,
+          test: ans => { if (!sum(ans)) return { ok: false, why: `The components of ${vecH(ans)} add up to 0, so it lies in the plane.` }; const y = mulMV(A, ans); return S.rank([ans, y]) < 2 ? { ok: true, why: '' } : { ok: false, why: `${IA}${vecH(ans)} = ${vecH(y)}, not a multiple of ${vecH(ans)}.` }; },
+          hint: `Every column of ${IA} has the same sum. So if the components of ${BV} add up to <i>s</i>, what do those of ${IA}${BV} add up to?`,
+          walk: () => [
+            { html: `Every column of ${IA} adds up to ${neg(s)}. So the components of ${IA}${BV} add up to ${neg(s)} times those of ${BV}.` },
+            { html: `If ${IA}${BV} = <i>λ</i>${BV} and the sum isn’t 0, then <i>λ</i> = ${neg(s)}. Solve (${AmL(s)})${bv('x')} = ${ZV}:${sys(minusLam(A, s), [0, 0, 0])}` },
+            { html: `A solution is ${vecH(v)}, with sum ${neg(sg)}. Check: ${IA}${vecH(v)} = ${vecH(mulMV(A, v))}. The plane and this line split <i>K</i><sub>3</sub>.` }
+          ]
+        });
+      }
+    }
+  });
+  kind({
+    id: 'b48-smallest', sec: '4.8', type: 'boss', name: 'The smallest one', levels: 1,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        const [a, b] = t.shuffle([-2, -1, 0, 1, 2, 3]).slice(0, 2), J = t.pick([[[a, 1, 0], [0, a, 0], [0, 0, b]], [[a, 1, 0], [0, a, 1], [0, 0, a]], [[a, 0, 0], [0, a, 0], [0, 0, b]], [[a, 0, 0], [0, b, 0], [0, 0, a + b + 4]]]);
+        const P = unimod(t, 3, 2), A = fixZ(mulMM(mulMM(P, J), invU(P)));
+        if (big(A, 9) || A.flat().filter(v => v).length < 5) continue;
+        const chain = x => [x, mulMV(A, x), mulMV(A, mulMV(A, x))].map(v => v.map(y => y + 0)), dimOf = x => S.rank(chain(x));
+        const vs = [0, 1, 2].map(() => mulMV(P, nzRow(t, 3, -1, 1)).map(y => y + 0)), ds = vs.map(dimOf), N = [BU, BV, BW];
+        if (big(vs, 5) || new Set(ds).size < 2 || new Set(vs.map(vecH)).size < 3) continue;
+        const why = (x, i) => { const c = chain(x), d = ds[i]; return `${IA}${N[i]} = ${vecH(c[1])}${d === 1 ? `, a multiple of ${N[i]}: dimension 1` : `, not a multiple. ${IA}²${N[i]} = ${vecH(c[2])} ${d === 2 ? 'is a combination of the two: dimension 2' : 'is independent of them: dimension 3'}`}`; };
+        return keypad({
+          data: { A, vs }, prompt: `What dimension has the smallest invariant subspace holding ${BU} (<i>d</i><sub>1</sub>), ${BV} (<i>d</i><sub>2</sub>), ${BW} (<i>d</i><sub>3</sub>)?${named([[IA, A]])}<div class="sys"><div>${N[0]} = ${vecH(vs[0])}, &nbsp;${N[1]} = ${vecH(vs[1])}</div><div>${N[2]} = ${vecH(vs[2])}</div></div>`,
+          fields: ['d1', 'd2', 'd3'], answer: ds,
+          hint: `An invariant subspace that holds ${BU} must hold ${IA}${BU}, and then ${IA}²${BU}. How many of these are independent?`,
+          diagnose: ans => { const i = ds.findIndex((v, k) => ans[k] !== v); return i < 0 ? '' : `${why(vs[i], i)}.`; },
+          walk: () => [{ html: `The smallest one that holds ${bv('x')} is spanned by ${bv('x')}, ${IA}${bv('x')}, ${IA}²${bv('x')}. Stop at the first that adds nothing new.` }]
+            .concat(vs.map((x, i) => ({ html: `${why(x, i)}.` })))
         });
       }
     }
@@ -9986,6 +10361,208 @@
 
   // Lessons and their worked examples
   // =====================================================================
+  // §4.9, filled out: new operators with the old eigenvectors, eigenspaces, and sequences.
+  kind({
+    id: 'eigen-shift', sec: '4.9', type: 'gen', name: 'New operators, old eigenvectors', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        if (level === 0) {
+          const l = t.pick([-5, -4, -3, -2, -1, 2, 3, 4, 5]), xt = c => lcH([c], [IX]), cs = t.pick([[0, 1], [0, 1], [1, 0]]).concat([t.nz(-5, 5), t.nz(-9, 9)]), m = cs[0] * l ** 3 + cs[1] * l * l + cs[2] * l + cs[3]; // A³ or A², then bA + cE
+          if (Math.abs(m) > 150) continue;
+          const pw = cs[0] ? 3 : 2, op = `${IA}<sup>${pw}</sup> ${plusK(cs[2], IA)} ${plusK(cs[3], IE)}`;
+          return keypad({
+            data: { l, cs }, prompt: `${IA}${IX} = ${xt(l)}, with ${IX} ≠ ${ZV}. Find the number ${MU} with (${op})${IX} = ${MU}${IX}.`,
+            fields: ['mu'], answer: [m],
+            hint: `${IA}${IX} = ${xt(l)}, so ${IA}²${IX} = ${IA}(${xt(l)}) = ${xt(l * l)}. Each term only multiplies ${IX} by a number.`,
+            diagnose: ans => (ans[0] === m - cs[3] ? `${IE}${IX} = ${IX}, so the last term adds ${neg(cs[3])}.` : `The terms multiply ${IX} by ${neg(l ** pw)}, ${neg(cs[2] * l)} and ${neg(cs[3])}.`),
+            walk: () => [
+              { html: cases([[`${IA}<sup>${pw}</sup>${IX}`, `${par(l)}<sup>${pw}</sup>${IX} = ${xt(l ** pw)}`], [`${kc(cs[2])}${IA}${IX}`, `${par(cs[2])}·${par(l)}${IX} = ${xt(cs[2] * l)}`], [`${kc(cs[3])}${IE}${IX}`, xt(cs[3])]]) },
+              { html: `Add them: ${MU} = ${neg(l ** pw)} + ${par(cs[2] * l)} + ${par(cs[3])} = ${neg(m)}. ${IX} is an eigenvector of the new operator too.` }
+            ]
+          });
+        }
+        if (level === 1) {
+          const l1 = t.int(-6, 6), l2 = t.int(-6, 6);
+          if (l1 === l2) continue;
+          const { A } = similarTo(t, [l1, l2], 3), ks = [-l1 + 0, -l2 + 0], at = v => (A[0][0] + v) * (A[1][1] + v) - A[0][1] * A[1][0];
+          if (big(A, 12) || !A[0][1] || !A[1][0]) continue;
+          return keypad({
+            data: { A }, prompt: `For which two numbers ${KK} does ${IA} + ${KK}${IE} have no inverse? Give them in either order.${named([[IA, A]])}`,
+            fields: ['k1', 'k2'], answer: ks, answerHTML: `${KK} = ${neg(ks[0])} and ${KK} = ${neg(ks[1])}`,
+            test: twoRoots(ks, v => `det(${AmL(-v)}) = ${neg(at(v))}, not 0, so ${AmL(-v)} has an inverse.`),
+            hint: `${IA} + ${KK}${IE} has no inverse when det(${IA} + ${KK}${IE}) = 0. Compare det(${IA} − ${LAM}${IE}) = 0: how do ${KK} and ${LAM} go together?`,
+            walk: () => [
+              { html: `${IA} + ${KK}${IE} is ${IA} − ${LAM}${IE} with ${LAM} = −${KK}. It has no inverse exactly when −${KK} is an eigenvalue.` },
+              { html: `det(${IA} − ${LAM}${IE}) = ${charH(A)}, so the eigenvalues are ${neg(l1)} and ${neg(l2)}.` },
+              { html: `So ${KK} = ${neg(ks[0])} or ${KK} = ${neg(ks[1])}.` }
+            ]
+          });
+        }
+        const C = unimod(t, 2, 3), [l1, l2] = [t.int(-4, 5), t.int(-4, 5)], A = fixZ(mulMM(mulMM(C, diag([l1, l2])), invU(C))), [u, v] = columns(C);
+        if (l1 === l2 || big(A, 30) || A.flat().filter(x => x).length < 3 || C.flat().filter(x => x).length < 4) continue;
+        const r1 = [ENTX('a', 0, 0), ENTX('a', 0, 1)], r2 = [ENTX('a', 1, 0), ENTX('a', 1, 1)], Lu = u.map(x => l1 * x + 0), Lv = v.map(x => l2 * x + 0);
+        return keypad({
+          data: { l1, l2, u, v }, prompt: `${IA} has the eigenvector ${BU} = ${vecH(u)} with eigenvalue ${neg(l1)}, and ${BV} = ${vecH(v)} with eigenvalue ${neg(l2)}. Find ${IA}.`,
+          fields: ['a11', 'a12', 'a21', 'a22'], answer: A.flat(), answerHTML: named([[IA, A]]),
+          hint: `${IA}${BU} = ${vecH(Lu)} and ${IA}${BV} = ${vecH(Lv)}. Each row of ${IA} is fixed by two equations.`,
+          diagnose: ans => { const M = [ans.slice(0, 2), ans.slice(2)], a = mulMV(M, u).map(x => x + 0), b = mulMV(M, v).map(x => x + 0); return vecH(a) !== vecH(Lu) ? `Your matrix sends ${BU} to ${vecH(a)}, not to ${neg(l1)}${BU} = ${vecH(Lu)}.` : `Your matrix sends ${BV} to ${vecH(b)}, not to ${neg(l2)}${BV} = ${vecH(Lv)}.`; },
+          walk: () => [
+            { html: `${IA} must send ${BU} to ${neg(l1)}${BU} = ${vecH(Lu)} and ${BV} to ${neg(l2)}${BV} = ${vecH(Lv)}.` },
+            { html: `Row 1:${entryEqs(tr([u, v]), r1, [Lu[0], Lv[0]])}So it is ${vecH(A[0])}.` },
+            { html: `Row 2:${entryEqs(tr([u, v]), r2, [Lu[1], Lv[1]])}So it is ${vecH(A[1])}. The trace, ${neg(trc(A))}, is ${neg(l1)} + ${par(l2)}, as it must be.` }
+          ]
+        });
+      }
+    }
+  });
+
+  kind({
+    id: 'eigenspace', sec: '4.9', type: 'gen', name: 'All the eigenvectors for λ', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      if (level === 0) { // 4 × 4 triangular, with the entries a, a, b, b or a, a, a, b in some order
+        const want = t.pick([[2, 1, 1], [3, 1, 1], [2, 1, 2], [2, 1, 2], [2, 2, 1], [3, 2, 1], [2, 2, 2], [2, 2, 2], [3, 3, 1], [3, 3, 1]]);
+        for (;;) {
+          const [a, b] = t.shuffle([-3, -2, -1, 1, 2, 3, 4]).slice(0, 2), d = t.shuffle([0, 1, 2, 3].map(i => (i < want[0] ? a : b))), thin = t.r() * 0.7;
+          const A = d.map((x, i) => d.map((_, j) => (i === j ? x : j > i && t.r() > thin ? t.nz(-4, 4) : 0))), dim = l => 4 - S.rank(minusLam(A, l));
+          if (dim(a) !== want[1] || dim(b) !== want[2] || A.flat().filter(v => v).length < 6) continue;
+          const line = l => `${AmL(l)} = ${matx(minusLam(A, l))} has rank ${S.rank(minusLam(A, l))}, so the dimension is 4 − ${S.rank(minusLam(A, l))} = ${dim(l)}`;
+          return keypad({
+            data: { A, a, b }, prompt: `${IA} has the eigenvalues ${neg(a)} and ${neg(b)}. What are the dimensions of their eigenspaces: <i>d</i><sub>1</sub> for ${neg(a)}, <i>d</i><sub>2</sub> for ${neg(b)}?${named([[IA, A]])}`,
+            fields: ['d1', 'd2'], answer: [dim(a), dim(b)],
+            hint: `The eigenspace for ${LAM} is the null space of ${IA} − ${LAM}${IE}. Its dimension is 4 − rank(${IA} − ${LAM}${IE}).`,
+            diagnose: ans => `${line(ans[0] !== dim(a) ? a : b)}.`,
+            walk: () => [
+              { html: `The eigenvectors for ${LAM}, with ${ZV}, are the null space of ${IA} − ${LAM}${IE}.` }, { html: `${line(a)}.` }, { html: `${line(b)}.` },
+              { html: `${neg(a)} stands ${want[0]} times on the diagonal, and its eigenspace has dimension ${dim(a)}: it can be smaller, never larger.` }
+            ]
+          });
+        }
+      }
+      for (;;) { // A − λE = c·w, of rank 1: the eigenspace is the plane w·x = 0
+        const c = [t.nz(-2, 2), t.nz(-2, 2), t.nz(-2, 2)], w = [t.nz(-3, 3), t.nz(-3, 3), t.nz(-3, 3)], l = t.nz(-4, 4), R = c.map(x => w.map(y => x * y)), A = R.map((r, i) => r.map((v, j) => (i === j ? v + l : v)));
+        if (big(A, 9) || w[0] < 0 || ((x, y, z) => { const g = (p, q) => (q ? g(q, p % q) : Math.abs(p)); return g(g(x, y), z); })(...w) !== 1 || new Set(w.map(Math.abs)).size < 2) continue;
+        const eqn = `${lcH(w, [X(0), X(1), X(2)])} = 0`;
+        if (level === 1) {
+          const i = t.int(0, 2), j = t.int(0, 2), k = A[i][j], sh = withAt(A, i, j, KK), i2 = (i + 1) % 3, rk = v => S.rank(minusLam(withAt(A, i, j, v), l));
+          if (!k) continue;
+          const shR = minusLam(A, l).map((r, x) => r.map((v, y) => (x === i && y === j ? (i === j ? kMinus(l) : KK) : v)));
+          return keypad({
+            data: { A, i, j, l }, prompt: `For which ${KK} do the eigenvectors of ${IA} for the eigenvalue ${neg(l)} fill a whole plane?${named([[IA, sh]])}`,
+            fields: ['k'], answer: [k],
+            test: ans => (ans[0] === k ? { ok: true, why: '' } : { ok: false, why: `With ${KK} = ${neg(ans[0])}, ${AmL(l)} has rank ${rk(ans[0])}, so the eigenvectors for ${neg(l)} are ${rk(ans[0]) === 2 ? 'only a line' : 'none'}.` }),
+            hint: `The eigenspace has dimension 3 − rank(${AmL(l)}). For a plane the rank must be 1: every row a multiple of one row.`,
+            walk: () => [
+              { html: `Subtract ${neg(l)} down the diagonal:${named([[AmL(l), shR]])}` },
+              { html: `The eigenspace has dimension 3 − rank, so a plane needs rank 1: all rows are multiples of one.` },
+              { html: `Row ${i2 + 1} is ${vecH(R[i2])}, so row ${i + 1} must be ${vecH(R[i])}. That gives ${i === j && l ? `${kMinus(l)} = ${neg(R[i][j])}, so ` : ''}${KK} = ${neg(k)}.` }
+            ]
+          });
+        }
+        const n = plain(nzRow(t, 3, -2, 2)), x0 = plain(crossR(w, n));
+        if (n.filter(v => v).length < 2 || isZero(x0) || x0.some(v => Math.abs(v) > 12) || x0.filter(v => v).length < 2 || S.rank([w, n]) < 2) continue;
+        const eq2 = `${lcH(n, [X(0), X(1), X(2)])} = 0`;
+        return keypad({
+          data: { A, l, n }, prompt: `Find an eigenvector of ${IA} for the eigenvalue ${neg(l)} that also has ${eq2}.${named([[IA, A]])}`,
+          fields: ['x1', 'x2', 'x3'], answer: x0, answerHTML: `${vecH(x0)}, or any multiple of it but ${ZV}`,
+          test: ans => { if (isZero(ans)) return { ok: false, why: `An eigenvector is never ${ZV}.` }; const y = mulMV(A, ans);
+            if (y.some((v, i) => v !== l * ans[i])) return { ok: false, why: `${IA}${vecH(ans)} = ${vecH(y)}, not ${par(l)}·${vecH(ans)}.` };
+            return dotV(n, ans) === 0 ? { ok: true, why: '' } : { ok: false, why: `It is an eigenvector, but ${lcH(n, [X(0), X(1), X(2)])} = ${neg(dotV(n, ans))}, not 0.` }; },
+          hint: `The eigenvectors for ${neg(l)} solve (${AmL(l)})${IX} = ${ZV}. Its three equations are multiples of one, so there is room for one more.`,
+          walk: () => [
+            { html: `${named([[AmL(l), R]])}Every row is a multiple of ${vecH(w)}, so the eigenvectors fill the plane ${eqn}.` },
+            { html: `Add the condition:${sys([w, n], [0, 0])}Two equations in three unknowns leave a line.` },
+            { html: `It is the line through ${vecH(x0)}. Check: ${IA}${vecH(x0)} = ${vecH(mulMV(A, x0))} = ${par(l)}·${vecH(x0)}.` }
+          ]
+        });
+      }
+    }
+  });
+
+  concept({
+    id: 'c49-real', sec: '4.9', name: 'No real eigenvector',
+    prompt: `${IA} turns the plane by 90°: ${matx([[0, -1], [1, 0]])}. What are its eigenvectors over the real numbers?`,
+    options: [`It has none, but every vector ≠ ${ZV} is an eigenvector of ${IA}²`, `It has none, and neither has ${IA}²`, `Every vector ≠ ${ZV}, with eigenvalue 1`, '(1, 1) and (1, −1)'],
+    correct: 0, explain: `${LAM}² + 1 = 0 has no real root, and a turn by 90° moves every line. ${IA}² is the turn by 180°: ${IA}² = −${IE}, so every vector ≠ ${ZV} has eigenvalue −1.`
+  });
+  const NU = '<i>ν</i>', aXbY = `<i>α</i>${IX} + <i>β</i>${IY}`;
+  proofOrder({
+    id: 'p49-sum', sec: '4.9', name: 'A mix is no eigenvector',
+    prompt: `${IA}${IX} = ${LAM}${IX} and ${IA}${IY} = ${MU}${IY}, with ${LAM} ≠ ${MU}, ${IX} and ${IY} ≠ ${ZV}, and <i>α</i>, <i>β</i> ≠ 0. Put the lines in order to prove that ${aXbY} isn’t an eigenvector of ${IA}. Start with what you suppose.`,
+    steps: [
+      [`Suppose ${IA}(${aXbY}) = ${NU}(${aXbY}) for some number ${NU}`, 'to reach a contradiction'],
+      [`Also ${IA}(${aXbY}) = <i>α</i>${LAM}${IX} + <i>β</i>${MU}${IY}`, `${IA} is linear, and ${IX}, ${IY} are eigenvectors`],
+      [`So <i>α</i>(${LAM} − ${NU})${IX} + <i>β</i>(${MU} − ${NU})${IY} = ${ZV}`, 'subtract one from the other'],
+      [`So <i>α</i>(${LAM} − ${NU}) = 0 and <i>β</i>(${MU} − ${NU}) = 0`, 'eigenvectors with different eigenvalues are independent'],
+      [`So ${LAM} = ${NU} = ${MU}, which is false`, `<i>α</i> and <i>β</i> aren’t 0, and ${LAM} ≠ ${MU}`]
+    ],
+    hint: `Work out ${IA}(${aXbY}) in two ways and compare.`,
+    explain: `${IA} stretches the two parts by different numbers, so the mix changes direction. Only a multiple of one of the two eigenvectors keeps its line.`
+  });
+  const eAi = `${bv('e')}<sub><i>i</i></sub>`, eAj = `${bv('e')}<sub><i>j</i></sub>`, lamI = `${LAM}<sub><i>i</i></sub>`, lamJ = `${LAM}<sub><i>j</i></sub>`;
+  proofOrder({
+    id: 'p49-all', sec: '4.9', name: 'When every vector is one',
+    prompt: `Every vector ≠ ${ZV} of <i>K<sub>n</sub></i> is an eigenvector of ${IA}. Put the lines in order to prove that ${IA} = ${LAM}${IE} for one number ${LAM}.`,
+    steps: [
+      [`${IA}${eAi} = ${lamI}${eAi} for each basis vector`, `each ${eAi} is an eigenvector`],
+      [`So ${IA}(${eAi} + ${eAj}) = ${lamI}${eAi} + ${lamJ}${eAj}`, `${IA} is linear`],
+      [`But ${IA}(${eAi} + ${eAj}) = ${NU}(${eAi} + ${eAj}) for some number ${NU}`, `${eAi} + ${eAj} is an eigenvector too`],
+      [`So ${lamI} = ${NU} = ${lamJ}`, `compare the parts along ${eAi} and ${eAj}`],
+      [`All the ${lamI} are one number ${LAM}, and ${IA} = ${LAM}${IE}`, 'the two agree on a basis']
+    ],
+    alts: inOrder(5, [[0, 1], [1, 3], [2, 3], [3, 4]]),
+    hint: `Start with the basis vectors. Then use that ${eAi} + ${eAj} is an eigenvector as well.`,
+    explain: `Each basis vector could have its own eigenvalue. The sum of two of them is an eigenvector only if those two numbers agree, so all of them agree.`
+  });
+
+  kind({
+    id: 'b49-double', sec: '4.9', type: 'boss', name: 'A double eigenvalue', levels: 1,
+    make(level, seed) {
+      const t = tools(seed), book = t.r() < 0.06;
+      for (;;) {
+        const plane = book || t.r() < 0.5, [a, b] = book ? [1, -1] : t.shuffle([-3, -2, -1, 0, 1, 2, 3, 4]).slice(0, 2), P = unimod(t, 3, 2);
+        const A = book ? [[0, 0, 1], [0, 1, 0], [1, 0, 0]] : fixZ(mulMM(mulMM(P, [[a, plane ? 0 : 1, 0], [0, a, 0], [0, 0, b]]), invU(P)));
+        if (!book && (big(A, 10) || A.flat().filter(v => v).length < 6)) continue;
+        const dim = plane ? 2 : 1, R = minusLam(A, a), cv = v => det(minusLam(A, v));
+        return keypad({
+          data: { A }, prompt: `${IA} has a double eigenvalue ${LAM}<sub>1</sub> and another one, ${LAM}<sub>2</sub>. Find both, and the dimension <i>d</i> of the eigenspace for ${LAM}<sub>1</sub>.${named([[IA, A]])}`,
+          fields: ['l1', 'l2', 'd'], answer: [a, b, dim], answerHTML: `${LAM}<sub>1</sub> = ${neg(a)}, ${LAM}<sub>2</sub> = ${neg(b)}, <i>d</i> = ${dim}`,
+          hint: `Find det(${IA} − ${LAM}${IE}) and its roots. Then <i>d</i> = 3 − rank(${IA} − ${LAM}<sub>1</sub>${IE}): a double root may have a plane of eigenvectors, or only a line.`,
+          diagnose: ans => (ans[0] === b && ans[1] === a ? `Those are the two eigenvalues, but the double one is ${neg(a)}: twice it plus the other gives the trace, ${neg(trc(A))}.` : [ans[0], ans[1]].some(v => cv(v)) ? (v => `det(${AmL(v)}) = ${neg(cv(v))}, not 0, so ${neg(v)} isn’t an eigenvalue.`)([ans[0], ans[1]].find(v => cv(v))) : `${AmL(a)} has rank ${3 - dim}, so <i>d</i> = 3 − ${3 - dim} = ${dim}.`),
+          walk: () => [
+            { html: `det(${IA} − ${LAM}${IE}) = ${charH(A)} = −${a === 0 ? `${LAM}²` : `${lamMinus(a)}²`}${lamMinus(b)}.` },
+            { html: `So ${LAM}<sub>1</sub> = ${neg(a)}, twice, and ${LAM}<sub>2</sub> = ${neg(b)}. Check with the trace: ${neg(a)} + ${par(a)} + ${par(b)} = ${neg(trc(A))}.` },
+            { html: `${named([[AmL(a), R]])}Its rank is ${3 - dim}${plane ? ': every row is a multiple of one' : ': two rows are independent'}. So <i>d</i> = 3 − ${3 - dim} = ${dim}: ${plane ? 'a plane of eigenvectors' : 'only a line, though the root is double'}.` }
+          ]
+        });
+      }
+    }
+  });
+  const xn = s => `<i>x</i><sub>${s}</sub>`;
+  kind({
+    id: 'b49-sequence', sec: '4.9', type: 'boss', name: 'A sequence jumps ahead', levels: 1,
+    make(level, seed) {
+      const t = tools(seed), book = t.r() < 0.06;
+      for (;;) {
+        const [l, m] = book ? [2, -1] : t.shuffle([-3, -2, -1, 1, 2, 3, 4]).slice(0, 2), [c, d] = book ? [1, 1] : [t.nz(-3, 3), t.nz(-3, 3)], N = book ? 8 : t.int(6, 9), x = n => c * l ** n + d * m ** n, p = l + m, q = -l * m;
+        if (!p || Math.abs(x(N)) > 3000 || Math.abs(l) === 1 && Math.abs(m) === 1) continue;
+        const L = [1, 2].map(i => `${LAM}<sub>${i}</sub>`), rec = `${xn('<i>n</i>+1')} = ${kc(p)}${xn('<i>n</i>')} ${plusK(q, xn('<i>n</i>−1'))}`, chk = twoRoots([l, m], v => `${LAM}² = ${kc(p)}${LAM} ${q < 0 ? '−' : '+'} ${Math.abs(q)} fails for ${LAM} = ${neg(v)}: ${v * v} isn’t ${neg(p * v + q)}.`);
+        return keypad({
+          data: { p, q, x0: x(0), x1: x(1), N }, prompt: `${rec}, with ${xn(0)} = ${neg(x(0))} and ${xn(1)} = ${neg(x(1))}. Then ${xn('<i>n</i>')} = <i>c</i>·${L[0]}<sup><i>n</i></sup> + <i>d</i>·${L[1]}<sup><i>n</i></sup>. Find ${L[0]} and ${L[1]}, in either order, and ${xn(N)}.`,
+          fields: ['l1', 'l2', `x${N}`], answer: [l, m, x(N)], answerHTML: `${neg(l)} and ${neg(m)}, and ${xn(N)} = ${neg(x(N))}`,
+          test: ans => { const r = chk(ans.slice(0, 2)); return !r.ok ? r : ans[2] === x(N) ? { ok: true, why: '' } : { ok: false, why: `${L[0]} and ${L[1]} are right. Now find <i>c</i> and <i>d</i> from ${xn(0)} and ${xn(1)}, or go step by step: ${xn(2)} = ${neg(x(2))}, ${xn(3)} = ${neg(x(3))}, ….` }; },
+          hint: `The pair (${xn('<i>n</i>+1')}, ${xn('<i>n</i>')}) is multiplied by ${matx([[p, q], [1, 0]])} at each step. Its eigenvalues are ${L[0]} and ${L[1]}.`,
+          walk: () => [
+            { html: `Each step multiplies the pair (${xn('<i>n</i>')}, ${xn('<i>n</i>−1')}) by ${matx([[p, q], [1, 0]])}. Its characteristic equation is ${descH([1, -p, -q], LAM)} = 0, so ${LAM} = ${neg(l)} or ${neg(m)}.` },
+            { html: `So ${xn('<i>n</i>')} = <i>c</i>·${par(l)}<sup><i>n</i></sup> + <i>d</i>·${par(m)}<sup><i>n</i></sup>. The first two terms give:<div class="sys"><div><i>c</i> + <i>d</i> = ${neg(x(0))}</div><div>${lcH([l, m], ['<i>c</i>', '<i>d</i>'])} = ${neg(x(1))}</div></div>` },
+            { html: `So <i>c</i> = ${neg(c)} and <i>d</i> = ${neg(d)}, and ${xn(N)} = ${par(c)}·${par(l)}<sup>${N}</sup> + ${par(d)}·${par(m)}<sup>${N}</sup> = ${neg(x(N))}.` }
+          ]
+        });
+      }
+    }
+  });
+
   // =====================================================================
   // Chapter 5, Coordinate transformations. The change matrix P holds the new basis vectors as its columns, as in
   // the book (§5.11). Where an answer needs P⁻¹, P has determinant ±1, so every answer is a whole number.
@@ -11460,18 +12037,46 @@
       { title: 'The inverse', html: `${IAI} undoes ${IA}: ${IA}${IAI} = ${IAI}${IA} = ${IE}.${rule(`${IA} has an inverse exactly when det ${IA} ≠ 0.`)}When det ${IA} = 0, some ${bv('x')} ≠ ${ZV} has ${IA}${bv('x')} = ${ZV}, and nothing can bring it back.` },
       { title: 'The inverse matrix', html: `${rule(`Entry (<i>i</i>, <i>j</i>) of ${IAI} is the cofactor of entry (<i>j</i>, <i>i</i>) of ${IA}, divided by det ${IA}.`)}For a 2 × 2 matrix: swap the diagonal, change the other signs, divide by the determinant.<div class="pair">${matx([[2, 1], [1, 1]])}<sup>−1</sup><span>=</span>${matx([[1, -1], [-1, 2]])}</div>` },
       { title: 'Undoing a product', html: `${rule(`(${IA}${IB})<sup>−1</sup> = ${INV(IB)}${IAI}`)}${IA}${IB} applies ${IB} first, so undoing it starts with ${IA}.${show(`${IA}${IB}·${INV(IB)}${IAI} = ${IA}${IE}${IAI} = ${IE}`)}` },
+      { title: 'Turning the plane', html: `A turn by the angle <i>φ</i> has the matrix<div class="pair">${matx([['cos <i>φ</i>', '−sin <i>φ</i>'], ['sin <i>φ</i>', 'cos <i>φ</i>']])}</div>${rule('Its <i>n</i>th power turns by <i>nφ</i>.')}For 90° it is ${matx([[0, -1], [1, 0]])}. Four of those turns bring everything back: ${IA}⁴ = ${IE}.` },
+      { title: 'Complex numbers as matrices', html: `Let <i>a</i> + <i>bi</i> stand for this matrix:<div class="pair">${matx([['<i>a</i>', '−<i>b</i>'], ['<i>b</i>', '<i>a</i>']])}</div>${rule('Sums stay sums, and products stay products.')}${cases([
+        ['<i>i</i>² = −1', `the square of ${matx([[0, -1], [1, 0]])} is −${IE}`],
+        ['(1 + <i>i</i>)² = 2<i>i</i>', 'so (1 + <i>i</i>)⁸ = (2<i>i</i>)⁴ = 16']])}` },
+      { title: 'Equations with matrices', html: `${cases([
+        [`${IA}${MXX} = ${IB}`, `${MXX} = ${IAI}${IB}: multiply on the left`],
+        [`${MXX}${IA} = ${IB}`, `${MXX} = ${IB}${IAI}: multiply on the right`]])}${rule('The side matters, since products don’t commute.')}When ${IA} has no inverse, there may be no ${MXX}, or many.` },
+      { title: 'A square that is 0', html: `A matrix can have the square 0 without being 0:${named([[IA, [[6, 4], [-9, -6]]], [`${IA}²`, [[0, 0], [0, 0]]]])}${cases([
+        ['Row 1', '6·6 + 4·(−9) = 0 and 6·4 + 4·(−6) = 0']])}${rule(`Such an ${IA} never has an inverse.`)}` }
     ] },
     { sec: '4.8', title: 'Invariant subspaces', pages: '106–108', cards: [
       { title: 'Invariant subspaces', html: `A subspace <i>L</i> is <b>invariant</b> under ${IA} when ${IA}${bv('x')} lies in <i>L</i> for every ${bv('x')} in <i>L</i>.${cases([['Always', `{${ZV}} and the whole space`], ['Also', `the null space and the range of ${IA}`]])}` },
       { title: 'Invariant lines', html: `${rule(`The line through ${bv('v')} ≠ ${ZV} is invariant exactly when ${IA}${bv('v')} = ${LAM}${bv('v')} for a number ${LAM}.`)}<div class="pair">${matx([[2, 1], [0, 3]])}<span>sends (1, 0) to (2, 0) = 2·(1, 0)</span></div>` },
       { title: 'A basis that starts inside', html: `Let ${bv('f')}<sub>1</sub>, …, ${bv('f')}<sub><i>k</i></sub> span an invariant subspace, and finish the basis with more vectors.${rule(`In that basis, columns 1 to <i>k</i> are 0 below row <i>k</i>.`)}<div class="pair">${matx([['∗', '∗', '∗'], ['∗', '∗', '∗'], [0, 0, '∗']])}<span>for <i>k</i> = 2</span></div>` },
-      { title: 'An example', html: `<i>D</i> = <i>d</i>/<i>dx</i> on ${P2} lowers the degree, so it keeps the constants and the polynomials of degree at most 1. In the basis 1, <i>x</i>, <i>x</i>²:<div class="pair">${matx([[0, 1, 0], [0, 0, 2], [0, 0, 0]])}</div>Both invariant subspaces start the basis, so the zeros sit below the diagonal.` }
+      { title: 'An example', html: `<i>D</i> = <i>d</i>/<i>dx</i> on ${P2} lowers the degree, so it keeps the constants and the polynomials of degree at most 1. In the basis 1, <i>x</i>, <i>x</i>²:<div class="pair">${matx([[0, 1, 0], [0, 0, 2], [0, 0, 0]])}</div>Both invariant subspaces start the basis, so the zeros sit below the diagonal.` },
+      { title: 'Two invariant pieces', html: `Let two invariant subspaces together give the whole space, sharing only ${ZV}. Take a basis of each.${rule('In that basis the matrix has two blocks down the diagonal, and 0 elsewhere.')}<div class="pair">${matx([['∗', '∗', 0], ['∗', '∗', 0], [0, 0, '∗']])}</div>Each block works alone, so powers are easier.` },
+      { title: 'Counting them', html: `${matx([[1, 0], [0, 2]])} keeps four subspaces: {${ZV}}, the line through ${ev(0)}, the line through ${ev(1)}, and the plane.${rule('A diagonal matrix with <i>n</i> different entries has exactly 2<sup><i>n</i></sup> invariant subspaces: one for each choice of basis vectors.')}With equal entries there are more: ${IE} keeps every subspace.` },
+      { title: 'The smallest one', html: `${rule(`The smallest invariant subspace that holds ${bv('x')} is spanned by ${bv('x')}, ${IA}${bv('x')}, ${IA}²${bv('x')}, ….`)}Stop at the first that adds nothing new.${named([[IA, [[2, 1], [0, 2]]]])}${cases([
+        [ev(0), `${IA}${ev(0)} = 2${ev(0)}: dimension 1`],
+        [ev(1), `${IA}${ev(1)} = ${ev(0)} + 2${ev(1)}: dimension 2`]])}` }
     ] },
     { sec: '4.9', title: 'Eigenvectors and eigenvalues', pages: '108–113', cards: [
       { title: 'Eigenvectors', html: `A vector ${bv('x')} ≠ ${ZV} with ${IA}${bv('x')} = ${LAM}${bv('x')} is an <b>eigenvector</b>, and ${LAM} its <b>eigenvalue</b>. It spans an invariant line.<div class="pair">${matx([[2, 1], [1, 2]])}<span>sends (1, 1) to (3, 3): eigenvalue 3</span></div>` },
       { title: 'Finding eigenvalues', html: `${IA}${bv('x')} = ${LAM}${bv('x')} says (${IA} − ${LAM}${IE})${bv('x')} = ${ZV}, which has ${bv('x')} ≠ ${ZV} exactly when:${rule(`det(${IA} − ${LAM}${IE}) = 0, the <b>characteristic equation</b>.`)}${cases([['For ' + matx([[2, 1], [1, 2]]), `${LAM}² − 4${LAM} + 3 = (${LAM} − 1)(${LAM} − 3)`], ['Eigenvalues', '1 and 3']])}` },
       { title: 'Finding eigenvectors', html: `For each eigenvalue, solve (${IA} − ${LAM}${IE})${bv('x')} = ${ZV}.${cases([[`${LAM} = 3`, `−${X(0)} + ${X(1)} = 0: ${bv('x')} = (1, 1)`], [`${LAM} = 1`, `${X(0)} + ${X(1)} = 0: ${bv('x')} = (1, −1)`]])}Any multiple but ${ZV} is an eigenvector too.` },
-      { title: 'A basis of eigenvectors', html: `${rule('Eigenvectors with different eigenvalues are independent.')}With <i>n</i> different eigenvalues on <i>K<sub>n</sub></i>, the eigenvectors are a basis, and in it the matrix is diagonal:<div class="pair">${matx([[3, 0], [0, 1]])}</div>Powers are then easy: ${IA}<sup>5</sup> multiplies (1, 1) by 3<sup>5</sup>.` }
+      { title: 'A basis of eigenvectors', html: `${rule('Eigenvectors with different eigenvalues are independent.')}With <i>n</i> different eigenvalues on <i>K<sub>n</sub></i>, the eigenvectors are a basis, and in it the matrix is diagonal:<div class="pair">${matx([[3, 0], [0, 1]])}</div>Powers are then easy: ${IA}<sup>5</sup> multiplies (1, 1) by 3<sup>5</sup>.` },
+      { title: 'The same vector, new numbers', html: `Let ${IA}${bv('x')} = ${LAM}${bv('x')}. Then ${bv('x')} is an eigenvector of these too:${cases([
+        [`${IA}²`, `${LAM}²`],
+        [`${IA} + <i>c</i>${IE}`, `${LAM} + <i>c</i>`],
+        [IAI, `1/${LAM}`]])}Apply each to ${bv('x')} to see why.` },
+      { title: 'Eigenspaces', html: `The eigenvectors for ${LAM}, with ${ZV}, form a subspace: the <b>eigenspace</b>.${rule(`Its dimension is <i>n</i> − rank(${IA} − ${LAM}${IE}). It is never more than the number of times ${LAM} is a root.`)}${cases([
+        [matx([[2, 0], [0, 2]]), '2 is a double root: a plane'],
+        [matx([[2, 0], [1, 2]]), '2 is a double root: only a line']])}` },
+      { title: 'No real eigenvalue', html: `Turn the plane by 90°, and every line moves.${named([[IA, [[0, -1], [1, 0]]]])}${cases([
+        ['Equation', `${LAM}² + 1 = 0`],
+        ['Real numbers', 'no root: no eigenvector'],
+        ['Complex numbers', `${LAM} = ±<i>i</i>`]])}` },
+      { title: 'Sequences', html: `Let ${xn('<i>n</i>+1')} = ${xn('<i>n</i>')} + 2${xn('<i>n</i>−1')}. One step multiplies the last two terms by a matrix:<div class="pair">${matx([[1, 2], [1, 0]])}<span>eigenvalues 2 and −1</span></div>${rule(`So ${xn('<i>n</i>')} = <i>c</i>·2<sup><i>n</i></sup> + <i>d</i>·(−1)<sup><i>n</i></sup>.`)}${cases([
+        ['2, 1, 5, 7, 17, …', `<i>c</i> = <i>d</i> = 1`],
+        [xn(8), '256 + 1 = 257']])}` }
     ] },
     { sec: '5.1', title: 'Transformation to a new basis', pages: '118–120', cards: [
       { title: 'The change matrix', html: `Write each new basis vector through the old ones. Their coefficients, stood up as columns, make the <b>change matrix</b> ${IP}.<div class="sys"><div>${fv(0)} = ${ev(0)} + ${ev(1)}</div><div>${fv(1)} = ${ev(1)}</div></div>${named([[IP, [[1, 0], [1, 1]]]])}` },
@@ -12498,6 +13103,16 @@
     ] },
     'p47-inverse': { claim: `(${IA}${IB})<sup>−1</sup> = ${INV(IB)}${IAI}`,
       slip: [1, [`= ${IB}${INV(IB)}${IA}${IAI}`, 'matrices can be moved past each other'], `Matrices don’t commute in general (§4.5). Only the grouping can change, so ${IB}${INV(IB)} must stay where it is, between ${IA} and ${IAI}.`] },
+    'c47-roots': { more: [
+      { prompt: `${IA}² = ${IE} for a 2 × 2 matrix. Must ${IA} be ${IE} or −${IE}?`, options: [`No: ${matx([[0, 1], [1, 0]])} works too`, 'Yes, as for numbers', `Yes, since det ${IA} = ±1`, `No, but ${IA} must be diagonal`], correct: 0,
+        explain: `Swapping twice changes nothing, so the matrix that swaps the two components has square ${IE}. Every mirror does.` },
+      { prompt: `${IA}² = ${IA}, and ${IA} isn’t ${IE}. Can ${IA} have an inverse?`, options: [`No: multiplying by ${IAI} would give ${IA} = ${IE}`, `Yes, and it is ${IA} itself`, `Yes, if ${IA} isn’t 0`, 'Yes, if its entries are whole numbers'], correct: 0,
+        explain: `If ${IAI} existed, ${IA}²${IAI} = ${IA}${IAI} would say ${IA} = ${IE}. A projection, such as ${matx([[1, 0], [0, 0]])}, loses something, so it can’t be undone.` }
+    ] },
+    'p47-cofactors': { claim: `${IA}${IC} = (det ${IA})${IE}, where column <i>j</i> of ${IC} holds the cofactors of row <i>j</i> of ${IA}`,
+      slip: [3, ['That determinant is 0', `${IAP} has a row of zeros`], `${IAP} has no row of zeros. Row <i>i</i> stands in it twice, in places <i>i</i> and <i>j</i>, and two equal rows make a determinant 0.`] },
+    'p47-transpose': { claim: `(${IAT})<sup>−1</sup> = ${trP(IAI)}`,
+      slip: [2, [`So ${IAT}${trP(IAI)} = ${IE}`, 'transposing a product keeps its order'], `Transposing reverses the order: ${trP(IA + IAI)} = ${trP(IAI)}${IAT}.`] },
     // ---------- §4.8 ----------
     'c48-def': { more: [
       { prompt: `Is the null space of ${IA} invariant under ${IA}?`, options: [`Yes: ${IA} sends each of its vectors to ${ZV}, which lies in it`, 'Only if it is {0}', 'Only if A has an inverse', 'No'], correct: 0,
@@ -12521,6 +13136,16 @@
     'p48-commute': { claim: `${IA} sends the null space of ${IB} into itself when ${IA}${IB} = ${IB}${IA}`, fix: P48[3],
       also: [{ lines: P48.map((s, i) => (i === 2 ? [`= (${IA}${IB})${bv('x')}`, 'any two operators commute'] : s)), wrong: 2,
         explain: `Operators don’t commute in general. Line 3 is right only because ${IA}${IB} = ${IB}${IA} was given.` }] },
+    'c48-inverse': { more: [
+      { prompt: `<i>L</i> and <i>M</i> are invariant under ${IA}. What about their sum, all ${bv('x')} + ${bv('y')} with ${bv('x')} in <i>L</i> and ${bv('y')} in <i>M</i>?`, options: [`It is invariant too: ${IA}(${bv('x')} + ${bv('y')}) = ${IA}${bv('x')} + ${IA}${bv('y')}`, `Only if <i>L</i> and <i>M</i> share just ${ZV}`, `Only if one holds the other`, 'It isn’t a subspace'], correct: 0,
+        explain: `${IA}${bv('x')} stays in <i>L</i> and ${IA}${bv('y')} in <i>M</i>, so their sum stays in the sum of the two.` },
+      { prompt: `<i>L</i> and <i>M</i> are planes in <i>K</i><sub>3</sub>, both invariant under ${IA}, and they meet in a line. What follows?`, options: [`The line is invariant, so it holds an eigenvector of ${IA}`, `${IA} sends the line to ${ZV}`, `${IA} = ${IE}`, 'Nothing about the line'], correct: 0,
+        explain: `A vector of the line lies in both planes, and so does its image. The image is on the line again: what two invariant subspaces share is invariant.` }
+    ] },
+    'p48-inverse': { claim: `if ${IL} is invariant under ${IA}, and ${IA} has an inverse, then ${IL} is invariant under ${IAI}`,
+      slip: [3, [`So ${AL} = ${IL}`, `${AL} lies in ${IL}`], `Lying in ${IL} isn’t enough: ${AL} could be smaller. It is all of ${IL} because the two have the same dimension.`] },
+    'p48-diagonal': { claim: `for a diagonal ${IA} with ${l12[0]} ≠ ${l12[1]}, an invariant subspace ${IL} that holds ${bv('x')} = ${ev(0)} + ${ev(1)} holds ${ev(0)} and ${ev(1)}`,
+      slip: [0, [`${IA}${bv('x')} = ${l12[0]}${bv('x')} lies in ${IL}`, `${IL} is invariant`], `${bv('x')} isn’t an eigenvector: ${IA} multiplies ${ev(0)} by ${l12[0]} and ${ev(1)} by ${l12[1]}, and these differ.`] },
     // ---------- §4.9 ----------
     'c49-char': { more: [
       { prompt: `When is 0 an eigenvalue of ${IA}?`, options: [`When det ${IA} = 0`, `When ${IA} has a 0 on its diagonal`, 'Never', 'Always'], correct: 0,
@@ -12549,6 +13174,16 @@
         ['α = 0', `line 1 becomes α${IX} = ${ZV}, and ${IX} ≠ ${ZV}`]],
       slip: [2, [`β(${MU} − ${LAM})${IY} = ${ZV}`, 'line 2 minus line 1'], `Line 2 minus line 1 leaves α(${LAM} − 1)${IX} behind. It is ${LAM} times line 1 that removes ${IX}.`],
       about: `Applying ${IA} and subtracting ${LAM} times the start removes ${IX}, which forces β = 0, and then α = 0.` },
+    'c49-real': { more: [
+      { prompt: `${IA} is a linear operator on <i>K<sub>n</sub></i> with complex numbers. Does it always have an eigenvector?`, options: [`Yes: det(${IA} − ${LAM}${IE}) = 0 always has a complex root`, `Only if <i>n</i> is even`, `Only if det ${IA} ≠ 0`, 'Only if its matrix is real'], correct: 0,
+        explain: `Every polynomial of degree <i>n</i> ≥ 1 has a complex root. A turn by 90° has ±<i>i</i>.` },
+      { prompt: `${IA} is a 3 × 3 matrix of real numbers. Must it have a real eigenvalue?`, options: ['Yes: a cubic always has a real root', 'Only if it is triangular', `Only if det ${IA} = 0`, 'No: a turn of space has none'], correct: 0,
+        explain: `det(${IA} − ${LAM}${IE}) is a cubic, positive at one end and negative at the other, so it is 0 in between. A turn of space keeps its axis: eigenvalue 1.` }
+    ] },
+    'p49-sum': { claim: `${aXbY} isn’t an eigenvector of ${IA}, when ${IA}${IX} = ${LAM}${IX}, ${IA}${IY} = ${MU}${IY}, ${LAM} ≠ ${MU}, ${IX} and ${IY} ≠ ${ZV}, and <i>α</i>, <i>β</i> ≠ 0`,
+      slip: [1, [`Also ${IA}(${aXbY}) = ${LAM}${MU}(${aXbY})`, `${IA} is linear, and ${IX}, ${IY} are eigenvectors`], `Each part is stretched by its own eigenvalue: ${IA}(${aXbY}) = <i>α</i>${LAM}${IX} + <i>β</i>${MU}${IY}.`] },
+    'p49-all': { claim: `if every vector ≠ ${ZV} is an eigenvector of ${IA}, then ${IA} = ${LAM}${IE}`,
+      slip: [1, [`So ${IA}(${eAi} + ${eAj}) = (${lamI} + ${lamJ})(${eAi} + ${eAj})`, `${IA} is linear`], `Being linear gives ${lamI}${eAi} + ${lamJ}${eAj}: each vector keeps its own number. The eigenvalues don’t add.`] },
     // ---------- §5.1 ----------
     'c51-columns': { more: [
       { prompt: `${fv(0)} = ${ev(0)} + 2${ev(1)} and ${fv(1)} = ${ev(1)}. Which is ${IP}?`, options: [matx([[1, 0], [2, 1]]), matx([[1, 2], [0, 1]]), matx([[2, 1], [1, 0]]), matx([[1, 0], [0, 2]])], correct: 0,

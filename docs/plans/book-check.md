@@ -55,11 +55,11 @@ Checked on 2026-12-14 against the scan in `library/math/Shilov_Linear_Algebra.pd
 | 2.4 | the words “dimension over a subspace” (2.44). The complement and factor spaces were added on 2026-12-15 |
 | 4.1 | linear forms of the second kind, on complex spaces (4.14–4.15) |
 | 4.6 | any null space and range whose dimensions add to *n* occur (4.64) |
-| 4.7 | the book's examples: similarity λ*E*, rotation, projection, diagonal operators (4.72); powers and *A*<sup>0</sup> = *E* (4.73); the space of *n* × *n* matrices has dimension *n*² (4.73b); a complex number as ‖α −β; β α‖ and the shift operator (4.74) |
+| 4.7 | the shift operator (4.74) |
 
 ## Bosses: the book's Problems that could replace them
 
-Chapter 1's Bosses already are the book's Problems. In Chapters 2–4 only `b21-strange` is (Chapter 2, Problem 3). Chapter 3's Problems 4, 5, 6, 8, 10 and 12 and Chapter 4's Problems 4, 5, 10, 13, 16 and 37 have since become Bosses, and are left out here. Problems that make fair whole-number Bosses:
+Chapter 1's Bosses already are the book's Problems. In Chapters 2–4 only `b21-strange` is (Chapter 2, Problem 3). Chapter 3's Problems 4, 5, 6, 8, 10 and 12 and Chapter 4's Problems 4, 5, 10, 12, 13, 16, 21, 35 and 37 have since become Bosses, and are left out here. Problems that make fair whole-number Bosses:
 
 | Chapter | Problem | Fits |
 |---|---|---|
@@ -68,8 +68,6 @@ Chapter 1's Bosses already are the book's Problems. In Chapters 2–4 only `b21-
 | 2 | 13, 14: the smallest hyperplane holding two (three) given ones | §2.6 |
 | 4 | 6: *D* and multiplication by *t* on polynomials: *DX* − *XD* | §4.3 (already a card) |
 | 4 | 11: the *n*th power of ‖1 1; 0 1‖ | §4.7 |
-| 4 | 21: the inverses of ‖1 2; 2 5‖ and ‖1 2 −3; 0 1 2; 0 0 1‖ | §4.7 |
-| 4 | 35: eigenvalues and eigenvectors of four given matrices | §4.9 |
 
 ## Not checked
 

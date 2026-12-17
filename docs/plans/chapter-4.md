@@ -1,6 +1,6 @@
 # Chapter 4, Linear functions of a vector argument: the plan
 
-All three units are planned in full below and built, with the Chapter review. *Filling out Chapter 4* brings it to Chapter 1's size; §4.1–§4.6 are built so far.
+All three units are planned in full below and built, with the Chapter review. *Filling out Chapter 4* brings it to Chapter 1's size, and is built too.
 
 ## The chapter, from the book
 
@@ -193,7 +193,7 @@ Until 2026-12-14 this Lesson also taught a new basis, *C*<sup>−1</sup>*AC*. Th
 
 ## Filling out Chapter 4
 
-Planned on 2026-12-15. §4.1–§4.6 were built on 2026-12-17 (66 stars), which makes Chapter 4 165 stars and the game 717. §4.7–§4.9 are not built yet. It brings every Lesson to Chapter 1's size, as `chapter-3.md` did for Chapter 3: 22 stars, from 4 Generated kinds of 3 levels, 4 Concepts, 3 Proofs and 3 Bosses. Read against pages 75–117 of the book, all 38 Problems included.
+Planned on 2026-12-15. §4.1–§4.6 were built on 2026-12-17 (66 stars) and §4.7–§4.9 on 2026-12-18 (33). Chapter 4 holds 198 stars and the game 750. It brings every Lesson to Chapter 1's size, as `chapter-3.md` did for Chapter 3: 22 stars, from 4 Generated kinds of 3 levels, 4 Concepts, 3 Proofs and 3 Bosses. Read against pages 75–117 of the book, all 38 Problems included.
 
 | Lessons | Now, each | Adds, each | Then, each |
 |---|---|---|---|
@@ -333,7 +333,7 @@ Planned on 2026-12-15. §4.1–§4.6 were built on 2026-12-17 (66 stars), which 
 
 | Kind | Level 1 | Level 2 | Level 3 (deeper) |
 |---|---|---|---|
-| `complex-matrix`: Numbers in matrix dress | a product of two such matrices | a high power of ‖*a* −*b*; *b* *a*‖, for 1 ± *i* and its multiples | the least *n* with *A<sup>n</sup>* = *E*, for a whole-number 2 × 2 matrix: 2, 3, 4 or 6 |
+| `complex-matrix`: Numbers in matrix dress | a product of two such matrices | a high power of ‖*a* −*b*; *b* *a*‖, for 1 ± *i* and its multiples | the least *n* with *A<sup>n</sup>* = *E*, for a whole-number 2 × 2 matrix (2, 3, 4 or 6), and row 1 of a high power, so it isn't a guess |
 | `matrix-equation`: Solve for *X* | *AX* = *B*, with det *A* = ±1 | *XA* = *B* | an *X* ≠ 0 with *XA* = 0, det *A* = 0 (**Problem 23**; any is accepted) |
 
 - **Concept** `c47-roots`: does *A*² = 0 force *A* = 0? Its other versions: *A*² = *E* without *A* = ±*E*, and a projection, *A*² = *A*.
@@ -352,13 +352,13 @@ Planned on 2026-12-15. §4.1–§4.6 were built on 2026-12-17 (66 stars), which 
 
 | Kind | Level 1 | Level 2 | Level 3 (deeper) |
 |---|---|---|---|
-| `invariant-split`: Two invariant pieces | pick every pair of subspaces that splits a block matrix | the *k* that makes a second piece invariant too | *A*<sup>*n*</sup>**x**, by splitting **x** over the two pieces |
-| `invariant-count`: How many are there? | how many invariant subspaces of dimension *k*, and in all, for *n* different diagonal entries (**Problem 38**) | pick every invariant plane of a diagonal 3 × 3 matrix | the same with two equal diagonal entries, where more planes are invariant |
+| `invariant-split`: Two invariant pieces | pick every pair of subspaces that splits a 4 × 4 matrix, its blocks shuffled | the *k* that makes a second piece invariant too | *A*<sup>*n*</sup>**x**, by splitting **x** over the two pieces |
+| `invariant-count`: How many are there? | how many invariant subspaces of dimension *k*, and in all, for *n* different diagonal entries (**Problem 38**) | pick every invariant plane of a diagonal 3 × 3 matrix, each plane given by two vectors | the same with two equal diagonal entries, where more planes are invariant |
 
 - **Concept** `c48-inverse` (**Problem 27**): is a subspace invariant under *A* also invariant under *A*<sup>−1</sup>? Its other versions: the sum and the intersection of two invariant subspaces.
 - **Proof** `p48-inverse` (`proofOrder`, 5 lines, **Problem 27**).
 - **Proof** `p48-diagonal` (`proofOrder`, 5 lines, **Problem 38**): if an invariant subspace of a diagonal matrix holds **e**<sub>1</sub> + **e**<sub>2</sub>, and the first two entries differ, it holds **e**<sub>1</sub> and **e**<sub>2</sub>.
-- **Boss** `b48-blocks`: a 3 × 3 matrix with an invariant plane and an invariant line that together give *K*<sub>3</sub>: its two blocks, five numbers.
+- **Boss** `b48-blocks`, "The other piece": *A* keeps the plane *x*<sub>1</sub> + *x*<sub>2</sub> + *x*<sub>3</sub> = 0. Find a vector outside it whose line is invariant too. The column sums of *A* give its eigenvalue. (The first idea, the two blocks, needed five boxes and three vectors: too tall for a phone.)
 - **Boss** `b48-smallest`: for one matrix and three vectors, the dimension of the smallest invariant subspace that holds each. For ‖2 1 0; 0 2 0; 0 0 3‖: **e**<sub>1</sub> gives 1, **e**<sub>2</sub> gives 2, **e**<sub>2</sub> + **e**<sub>3</sub> gives 3.
 
 ### §4.9 Eigenvectors: +11
@@ -373,12 +373,12 @@ Planned on 2026-12-15. §4.1–§4.6 were built on 2026-12-17 (66 stars), which 
 | Kind | Level 1 | Level 2 | Level 3 (deeper) |
 |---|---|---|---|
 | `eigen-shift`: New operators, old eigenvectors | *A***x** = λ**x**: the number μ with (*A*² + *bA* + *cE*)**x** = μ**x** (after **Problem 33**) | both *c* for which *A* + *cE* has no inverse, 2 × 2 | the matrix *A*, from two eigenvectors and their eigenvalues |
-| `eigenspace`: All the eigenvectors for λ | the dimension of the eigenspace, 3 × 3 triangular | the *k* that makes it a plane | an eigenvector that also meets one more condition |
+| `eigenspace`: All the eigenvectors for λ | the dimensions of both eigenspaces, 4 × 4 triangular | the *k* that makes it a plane | an eigenvector from a plane of them that also meets one more condition |
 
 - **Concept** `c49-real` (**Problem 34**): a turn by 90° has no real eigenvector, but its square does. Its other versions: over *C* there is always one, and over *R* whenever *n* is odd.
 - **Proof** `p49-sum` (`proofOrder`, 5 lines, **Problem 30**): α**x** + β**y** isn't an eigenvector when the eigenvalues differ and α, β ≠ 0.
 - **Proof** `p49-all` (`proofOrder`, 5 lines, **Problem 31**): if every vector is an eigenvector, *A* = λ*E*.
-- **Boss** `b49-double`, **Problem 35**: a 3 × 3 matrix with a double eigenvalue: both eigenvalues and the dimensions of their eigenspaces. The book's b) gives −1 with dimension 1 and 1 with dimension 2. Versions where the double root has only a line are mixed in.
+- **Boss** `b49-double`, **Problem 35**: a 3 × 3 matrix with a double eigenvalue: both eigenvalues, and the dimension of the eigenspace for the double one. The book's b) gives −1 with dimension 1 and 1 with dimension 2. Versions where the double root has only a line are mixed in.
 - **Boss** `b49-sequence`: *x*<sub>*n*+1</sub> = *px<sub>n</sub>* + *qx*<sub>*n*−1</sub> with two starting values: λ, μ in either order, and a far term. From 2, 1, 5, 7, 17, …: 2 and −1, and *x*<sub>8</sub> = 257.
 
 ### Where the book's Problems go

@@ -1639,11 +1639,11 @@ const pDer = c => c.slice(1).map((v, i) => v * (i + 1));
 const randP = (s, n) => [...Array(n)].map((_, i) => ((s * (i + 3) * 7 + i * 11) % 9) - 4);
 const D2 = (a, b, p) => { const d = pDer(p), dd = pDer(d); return p.map((v, i) => (dd[i] || 0) + a * (d[i] || 0) + b * v); };
 
-test('Chapter 4’s Units 1, 2 and 3 hold 66, 66 and 33 stars, and its Chapter review follows Unit 3', () => {
+test('Chapter 4’s Units 1, 2 and 3 hold 66 stars each, and its Chapter review follows Unit 3', () => {
   const stars = secs => S.KINDS.filter(k => secs.includes(k.sec)).reduce((n, k) => n + k.levels, 0);
   assert.equal(stars(['4.1', '4.2', '4.3']), 66);
   assert.equal(stars(['4.4', '4.5', '4.6']), 66);
-  assert.equal(stars(['4.7', '4.8', '4.9']), 33);
+  assert.equal(stars(['4.7', '4.8', '4.9']), 66);
   const r1 = S.REVIEWS.find(x => x.id === 'R4.1');
   assert.deepEqual(r1.covers, ['4.1', '4.2', '4.3']);
   assert.ok(r1.name && r1.ch === 4 && r1.unit === 1);
@@ -2230,13 +2230,143 @@ test('§4.9: eigenvalues and eigenvectors match an independent calculation', () 
   spread('eigenvector', 2, p => p.solution);
 });
 
+test('§4.7, filled out: complex numbers, matrix equations and the new Bosses match an independent calculation', () => {
+  const pow = (A, n) => { let M = E_(A.length); for (let k = 0; k < n; k++) M = O.matMul(M, A); return M; }, at = (M, x) => flat(O.matMul(M, col(x)));
+  const two = v => [v.slice(0, 2), v.slice(2)], plus0 = M => M.map(r => r.map(v => v + 0)), orders = new Set();
+  each2('complex-matrix', (p, l) => {
+    const { A, B, n, N } = p.data;
+    if (l < 2) { const [x, y] = p.solution; return assert.deepEqual(plus0(l ? pow(A, n) : O.matMul(A, B)), plus0([[x, -y], [y, x]])); }
+    const [m, ...row] = p.solution;
+    orders.add(m);
+    for (let k = 1; k <= m; k++) assert.equal(isE(plus0(pow(A, k))), k === m, 'the least power that is E');
+    assert.deepEqual(row, plus0(pow(A, N % m))[0]);
+    assert.ok(N % m > 0);
+  });
+  assert.deepEqual([...orders].sort(), [2, 3, 4, 6]);
+  each2('matrix-equation', (p, l) => {
+    const { A, B } = p.data, Z = two(p.solution);
+    if (l < 2) { assert.deepEqual(plus0(l ? O.matMul(Z, A) : O.matMul(A, Z)), B); return assert.notEqual(O.bareissDet(A), 0, 'so X is the only one'); }
+    assert.ok(Z.flat().some(v => v) && O.matMul(Z, A).flat().every(v => v === 0));
+    assert.ok(p.check(p.solution.map(v => v * 3)).ok && !p.check([0, 0, 0, 0]).ok && !p.check([1, 0, 0, 0]).ok);
+  });
+  let book = 0;
+  for (let s = 1; s <= 300; s++) {
+    const p = S.make('b47-square-zero', 0, s), A = [p.data.A[0], p.solution];
+    assert.ok(O.matMul(A, A).flat().every(v => v === 0));
+    if (sameT(A, [[6, 4], [-9, -6]])) book++;
+    const q = S.make('b47-halves', 0, s), { H, y } = q.data;
+    assert.deepEqual(at(H, q.solution).map(v => v / 2 + 0), y);
+    assert.notEqual(O.bareissDet(H), 0);
+    assert.ok(isE(O.matMul(H, H).map(r => r.map(v => v / 4 + 0))), 'its own inverse');
+  }
+  assert.ok(book > 0, 'the book’s Problem 12 comes up');
+  const H = [[1, 1, 1, 1], [1, 1, -1, -1], [1, -1, 1, -1], [1, -1, -1, 1]];
+  assert.deepEqual(at(H, [1, 2, 3, 4]).map(v => v / 2 + 0), [5, -2, -1, 0], 'the book’s Problem 21');
+  for (let l = 0; l < 3; l++) { spread('complex-matrix', l, p => p.solution); spread('matrix-equation', l, p => p.solution); }
+  spread('b47-square-zero', 0, p => p.solution); spread('b47-halves', 0, p => p.solution);
+});
+
+test('§4.8, filled out: pieces stay, counts are right and smallest subspaces match ranks by elimination', () => {
+  const at = (M, x) => flat(O.matMul(M, col(x))), unit = (n, i) => [...Array(n)].map((_, j) => +(i === j));
+  const keepsSpan = (A, vs) => O.bigRank([...vs, ...vs.map(v => at(A, v))]) === O.bigRank(vs);
+  const picks = ok => ok.map((v, i) => (v ? i : -1)).filter(i => i >= 0);
+  each2('invariant-split', (p, l) => {
+    if (l === 0) {
+      const { A, opts } = p.data, span = ks => ks.map(k => unit(4, k)), ok = opts.map(o => keepsSpan(A, span(o.ks)) && keepsSpan(A, span(o.other)));
+      assert.ok(opts.length === 4 && ok.includes(true) && ok.includes(false));
+      return assert.deepEqual(p.solution, picks(ok));
+    }
+    if (l === 1) {
+      const { A, i, j, x } = p.data, A1 = v => putAt(A, [[i, j]], v);
+      assert.ok(keepsSpan(A1(p.solution[0]), [unit(3, 0), unit(3, 1)]));
+      return onlyThese(p, p.solution, v => keepsSpan(A1(v), [x]));
+    }
+    const { B, l: m, n, c } = p.data, M = [[...B[0], 0], [...B[1], 0], [0, 0, m]];
+    let x = c;
+    for (let k = 0; k < n; k++) x = at(M, x);
+    assert.deepEqual(p.solution, x.map(v => v + 0));
+  });
+  each2('invariant-count', (p, l) => {
+    if (l === 0) {
+      const { n, k } = p.data;
+      let m = 0;
+      for (let set = 0; set < 2 ** n; set++) if ([...set.toString(2)].filter(b => b === '1').length === k) m++;
+      return assert.deepEqual(p.solution, [m, 2 ** n]);
+    }
+    const { d, opts } = p.data, D = d.map((v, i) => d.map((_, j) => (i === j ? v : 0))), ok = opts.map(o => keepsSpan(D, o.uv));
+    assert.equal(new Set(d).size, l === 1 ? 3 : 2);
+    opts.forEach(o => assert.equal(O.bigRank(o.uv), 2));
+    assert.ok(ok.includes(true) && ok.includes(false));
+    assert.deepEqual(p.solution, picks(ok));
+  });
+  const dims = new Set();
+  for (let s = 1; s <= 300; s++) {
+    const p = S.make('b48-blocks', 0, s), { A } = p.data, v = p.solution, sum = x => x[0] + x[1] + x[2];
+    assert.ok(keepsSpan(A, [[1, -1, 0], [0, 1, -1]]) && keepsSpan(A, [v]) && sum(v) !== 0);
+    assert.equal(O.bigRank(subLam(A, sum(A.map(r => r[0])))), 2, 'only one such line');
+    assert.ok(p.check(v.map(x => -2 * x)).ok && !p.check([0, 0, 0]).ok && !p.check([1, -1, 0]).ok);
+    const q = S.make('b48-smallest', 0, s), ds = q.data.vs.map(x => {
+      let span = [x];   // add images until nothing new comes
+      for (;;) { const more = [...span, at(q.data.A, span[span.length - 1])]; if (O.bigRank(more) === span.length) return span.length; span = more; }
+    });
+    ds.forEach(d => dims.add(d));
+    assert.deepEqual(q.solution, ds);
+  }
+  assert.deepEqual([...dims].sort(), [1, 2, 3]);
+  spread('invariant-split', 0, p => p.data.A); spread('invariant-split', 1, p => p.solution); spread('invariant-split', 2, p => p.solution);
+  spread('invariant-count', 0, p => p.solution); for (const l of [1, 2]) spread('invariant-count', l, p => p.data.opts);
+  spread('b48-blocks', 0, p => p.solution); spread('b48-smallest', 0, p => p.solution);
+});
+
+test('§4.9, filled out: shifted eigenvalues, eigenspaces and sequences match an independent calculation', () => {
+  const at = (M, x) => flat(O.matMul(M, col(x)));
+  each2('eigen-shift', (p, l) => {
+    if (l === 0) { const { l: m, cs } = p.data; return assert.equal(p.solution[0], pVal(cs.slice().reverse(), m)); }
+    if (l === 1) {
+      const { A } = p.data, hits = [];
+      for (let k = -40; k <= 40; k++) if (O.bareissDet(subLam(A, -k)) === 0) hits.push(k);
+      assert.deepEqual(hits, p.solution.slice().sort((x, y) => x - y).map(v => v + 0));
+      return assert.ok(p.check(p.solution.slice().reverse()).ok, 'either order');
+    }
+    const { l1, l2, u, v } = p.data, A = [p.solution.slice(0, 2), p.solution.slice(2)];
+    assert.deepEqual(at(A, u).map(x => x + 0), u.map(x => l1 * x + 0)); assert.deepEqual(at(A, v).map(x => x + 0), v.map(x => l2 * x + 0));
+    assert.equal(O.bigRank([u, v]), 2, 'so A is the only one');
+  });
+  each2('eigenspace', (p, l) => {
+    const { A } = p.data;
+    if (l === 0) return assert.deepEqual(p.solution, [p.data.a, p.data.b].map(m => 4 - O.bigRank(subLam(A, m))));
+    if (l === 1) { const { i, j, l: m } = p.data; return onlyThese(p, p.solution, v => O.bigRank(subLam(putAt(A, [[i, j]], v), m)) === 1); }
+    const { l: m, n } = p.data, x = p.solution;
+    assert.ok(isEigen(A, x)); assert.deepEqual(at(A, x).map(v => v + 0), x.map(v => m * v + 0)); assert.equal(dotT(n, x), 0);
+    assert.equal(O.bigRank([...subLam(A, m), n]), 2, 'only one such line');
+    assert.ok(p.check(x.map(v => -3 * v)).ok && !p.check([0, 0, 0]).ok);
+  });
+  const ds = new Set(); let books = 0;
+  for (let s = 1; s <= 300; s++) {
+    const p = S.make('b49-double', 0, s), { A } = p.data, [a, b, d] = p.solution;
+    ds.add(d);
+    for (let x = -6; x <= 6; x++) assert.equal(O.bareissDet(subLam(A, x)) + 0, (a - x) ** 2 * (b - x) + 0, 'det(A − xE) has a twice and b once');
+    assert.ok(a !== b); assert.equal(d, 3 - O.bigRank(subLam(A, a)));
+    const q = S.make('b49-sequence', 0, s), { p: P, q: Q, x0, x1, N } = q.data, [l, m, x] = q.solution, seq = [x0, x1];
+    while (seq.length <= N) seq.push(P * seq[seq.length - 1] + Q * seq[seq.length - 2]);
+    assert.equal(x, seq[N]);
+    assert.ok(l !== m && [l, m].every(r => r * r === P * r + Q));
+    assert.ok(q.check([m, l, x]).ok && !q.check([l, m, x + 1]).ok && !q.check([l, l, x]).ok);
+    if (sameT(seq.slice(0, 5), [2, 1, 5, 7, 17])) { books++; assert.equal(x, 257); }
+  }
+  assert.deepEqual([...ds].sort(), [1, 2]);
+  assert.ok(books > 0, 'the card’s sequence comes up');
+  for (let l = 0; l < 3; l++) { spread('eigen-shift', l, p => p.solution); spread('eigenspace', l, p => p.solution); }
+  spread('b49-double', 0, p => p.solution); spread('b49-sequence', 0, p => p.solution);
+});
+
 test('Chapter 5’s Units 1 and 2 hold 33 stars each, and its Chapter review follows Unit 2', () => {
   const stars = secs => S.KINDS.filter(k => secs.includes(k.sec)).reduce((n, k) => n + k.levels, 0);
   assert.equal(stars(['5.1', '5.2', '5.3']), 33);
   assert.equal(stars(['5.4', '5.5', '5.6']), 33);
   const built = S.KINDS.filter(k => S.LESSONS.some(l => l.sec === k.sec && !l.later));
   assert.equal(built.length, S.KINDS.length, 'no kind waits for a Lesson');
-  assert.equal(built.reduce((n, k) => n + k.levels, 0), 717, 'the total in the comment above LADDER in js/ui.js');
+  assert.equal(built.reduce((n, k) => n + k.levels, 0), 750, 'the total in the comment above LADDER in js/ui.js');
   assert.equal(S.byId['basis-change'].sec, '5.5', '§4.7’s old change of basis is §5.5’s, under its old id');
   assert.equal(S.byId['c47-similar'].sec, '5.5');
   for (const [id, u, covers] of [['R5.1', 1, ['5.1', '5.2', '5.3']], ['R5.2', 2, ['5.4', '5.5', '5.6']]]) {
