@@ -1639,10 +1639,10 @@ const pDer = c => c.slice(1).map((v, i) => v * (i + 1));
 const randP = (s, n) => [...Array(n)].map((_, i) => ((s * (i + 3) * 7 + i * 11) % 9) - 4);
 const D2 = (a, b, p) => { const d = pDer(p), dd = pDer(d); return p.map((v, i) => (dd[i] || 0) + a * (d[i] || 0) + b * v); };
 
-test('Chapter 4’s Units 1, 2 and 3 hold 66, 33 and 33 stars, and its Chapter review follows Unit 3', () => {
+test('Chapter 4’s Units 1, 2 and 3 hold 66, 66 and 33 stars, and its Chapter review follows Unit 3', () => {
   const stars = secs => S.KINDS.filter(k => secs.includes(k.sec)).reduce((n, k) => n + k.levels, 0);
   assert.equal(stars(['4.1', '4.2', '4.3']), 66);
-  assert.equal(stars(['4.4', '4.5', '4.6']), 33);
+  assert.equal(stars(['4.4', '4.5', '4.6']), 66);
   assert.equal(stars(['4.7', '4.8', '4.9']), 33);
   const r1 = S.REVIEWS.find(x => x.id === 'R4.1');
   assert.deepEqual(r1.covers, ['4.1', '4.2', '4.3']);
@@ -1949,6 +1949,161 @@ test('§4.6: ranges and ranks of products match an independent calculation', () 
   assert.equal(spread('rank-product', 2, p => p.solution, 0.6).size, 2, 'ranks 1 and 2 both come up');
 });
 
+test('§4.4, filled out: Moves by multiplying and missing matrices match an independent calculation', () => {
+  const copy = M => M.map(r => r.slice()), I3 = () => [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+  // Each Move done on the rows themselves, not by a matrix
+  const doMove = (M, m) => { const R = copy(M); if (m.type === 'add') R[m.i] = M[m.i].map((v, j) => v + m.c * M[m.j][j]); else if (m.type === 'swap') [R[m.i], R[m.j]] = [M[m.j], M[m.i]]; else R[m.i] = M[m.i].map(v => v * m.c); return R; };
+  const types = new Set(), sides = new Set();
+  each2('move-matrix', (p, l) => {
+    if (l === 0) {
+      const shown = p.data.opts.map(m => JSON.stringify(doMove(I3(), m)));
+      types.add(p.data.opts[0].type);
+      assert.equal(new Set(shown).size, shown.length, 'one right answer');
+      return assert.ok(p.input.options.length >= 4);
+    }
+    if (l === 1) {
+      const { A, F, left } = p.data, P = left ? O.matMul(F, A) : O.matMul(A, F), [n, ...y] = p.solution, line = M => (left ? M : colsT(M));
+      sides.add(left);
+      assert.deepEqual(line(P)[n - 1], y);
+      line(P).forEach((r, i) => assert.equal(sameT(r, line(A)[i]), i !== n - 1, 'only that one changes'));
+      return;
+    }
+    const M = p.data.ms.reduce(doMove, I3());
+    assert.deepEqual(p.solution, [M[1][0], M[2][0], M[2][1]]);
+    assert.ok(M[0][1] === 0 && M[0][2] === 0 && M[1][2] === 0 && M.every((r, i) => r[i] === 1));
+  });
+  assert.equal(types.size, 3); assert.equal(sides.size, 2);
+  each2('missing-matrix', (p, l) => {
+    const { A, B, C } = p.data;
+    if (l === 0) return p.solution.forEach((v, k) => assert.equal(A.flat()[k] + p.data.al * v, B.flat()[k]));
+    if (l === 1) {
+      const { right, b } = p.data;
+      assert.deepEqual(right ? flat(O.matMul(A, col(p.solution))) : O.matMul([p.solution], A)[0], b);
+      return assert.equal(O.bigRank(A), 2, 'so it is the only one');
+    }
+    const { i, m, l: r, j } = p.data, at = (u, v) => O.matMul(putAt(A, [[i, m]], u), putAt(B, [[r, j]], v));
+    let n = 0;
+    for (let u = -12; u <= 12; u++) for (let v = -12; v <= 12; v++) if (sameT(at(u, v), C)) { n++; assert.deepEqual([u, v], p.solution); }
+    assert.equal(n, 1);
+  });
+  for (let s = 1; s <= 300; s++) {
+    const p = S.make('b44-zero', 0, s), { A, i, j } = p.data, [k, ...x] = p.solution, A1 = putAt(A, [[i, j]], k);
+    assert.ok(x.some(v => v) && flat(O.matMul(A1, col(x))).every(v => v === 0));
+    assert.notEqual(O.bareissDet(putAt(A, [[i, j]], k + 1)), 0, 'only one k');
+    assert.ok(p.check([k, ...x.map(v => -2 * v)]).ok, 'any multiple');
+    assert.ok(!p.check([k, 0, 0, 0]).ok);
+    const q = S.make('b44-shears', 0, s), [a, b, c] = q.solution;
+    assert.deepEqual(O.matMul(O.matMul([[1, a], [0, 1]], [[1, 0], [b, 1]]), [[1, c], [0, 1]]), q.data.M);
+  }
+  const book = O.matMul([[1, 2, 3], [2, 4, 6], [3, 6, 9]], [[-1, -2, -4], [-1, -2, -4], [1, 2, 4]]);
+  assert.ok(book.flat().every(v => v === 0), 'the book’s Problem 10, on the card');
+  spread('move-matrix', 0, p => p.data.opts[0]);
+  for (const l of [1, 2]) spread('move-matrix', l, p => p.solution);
+  for (let l = 0; l < 3; l++) spread('missing-matrix', l, p => p.solution);
+  spread('b44-zero', 0, p => p.solution); spread('b44-shears', 0, p => p.solution);
+});
+
+test('§4.5, filled out: blocks, minors of a product and traces match the products multiplied out', () => {
+  const signs = new Set();
+  each2('block-product', (p, l) => {
+    const { A, B, n } = p.data;
+    let C = l < 2 ? O.matMul(A, B) : A;
+    if (l === 2) { for (let i = 1; i < n; i++) C = O.matMul(C, A); signs.add(A[0][0]); }
+    assert.deepEqual(p.solution, sub(C, l === 2 ? [0, 1] : [p.data.r], [2, 3]).flat());
+    assert.ok(sub(A, [2, 3], [0, 1]).flat().every(v => v === 0));
+  });
+  assert.equal(signs.size, 2);
+  each2('minor-product', (p, l) => {
+    if (l === 0) { const { ma, mb } = p.data; return assert.equal(p.solution[0], ma.reduce((s, v, k) => s + v * mb[k], 0)); }
+    const { A, B, i, j, D } = p.data;
+    if (l === 1) return assert.equal(p.solution[0], O.bareissDet(O.matMul(A, B)));
+    onlyThese(p, p.solution, v => O.bareissDet(O.matMul(putAt(A, [[i, j]], v), B)) === D);
+  });
+  const diff = (A, B) => { const P = O.matMul(A, B), Q = O.matMul(B, A); return P.map((r, i) => r.map((v, j) => v - Q[i][j])); };
+  let book = 0;
+  for (let s = 1; s <= 300; s++) {
+    const p = S.make('b45-commutator', 0, s), C = diff(p.data.A, p.data.B);
+    assert.deepEqual(p.solution, [C[0][0], C[1][1]]);
+    assert.equal(C[0][0] + C[1][1] + C[2][2], 0);
+    if (sameT(p.solution, [-9, 14])) book++;
+    const q = S.make('b45-traceless', 0, s), { A, C: C2 } = q.data, [a, b, c, d] = q.solution;
+    assert.deepEqual(diff(A, [[a, b], [c, d]]), C2);
+    assert.equal(C2[0][0] + C2[1][1], 0);
+    assert.ok(q.check([a + 3, b, c, d + 3]).ok, 'plus a multiple of E');
+    assert.ok(q.check([a + A[0][0], b + A[0][1], c + A[1][0], d + A[1][1]]).ok, 'plus A');
+    assert.ok(!q.check([a, b, c, d + 1]).ok);
+  }
+  assert.ok(book > 0, 'the book’s Problem 13 comes up');
+  for (let l = 0; l < 3; l++) { spread('block-product', l, p => p.solution); spread('minor-product', l, p => p.solution); }
+  spread('b45-commutator', 0, p => p.solution); spread('b45-traceless', 0, p => p.solution);
+});
+
+test('§4.6, filled out: inverses on one side, ranges and null spaces match ranks by elimination', () => {
+  const E2 = [[1, 0], [0, 1]];
+  // AC = E can be solved exactly when each column of E adds nothing to the rank; CA = E is the same for the transpose.
+  const hasRight = A => A.every((_, i) => O.bigRank(augT(A, A.map((r, k) => +(k === i)))) === O.bigRank(A)), hasLeft = A => hasRight(colsT(A));
+  const sides = new Set();
+  each2('one-sided', (p, l) => {
+    if (l === 0) {
+      const { opts, left } = p.data, ok = opts.map(o => (left ? hasLeft : hasRight)(o.M));
+      sides.add(left);
+      assert.ok(ok.includes(true) && ok.includes(false));
+      assert.equal(new Set(opts.map(o => JSON.stringify(o.M))).size, 4);
+      return assert.deepEqual(p.solution, ok.map((v, i) => (v ? i : -1)).filter(i => i >= 0));
+    }
+    if (l === 1) {
+      const { A, g, col: given } = p.data, C = [0, 1].map(i => { const r = p.solution.slice(2 * i, 2 * i + 2); r.splice(g, 0, given[i]); return r; });
+      assert.deepEqual(O.matMul(C, A), E2);
+      return assert.equal(O.bigRank(A.filter((_, i) => i !== g)), 2, 'so it is the only one');
+    }
+    const { A, cells } = p.data, at = v => A.map((r, i) => r.map((x, j) => (cells[i][j] ? v : x)));
+    assert.equal(cells.flat().filter(Boolean).length, 2);
+    onlyThese(p, p.solution, v => O.bigRank(at(v)) < 2);
+    assert.ok(!(A.length === 2 ? hasRight : hasLeft)(at(p.solution[0])));
+  });
+  assert.equal(sides.size, 2);
+  const free = new Set();
+  each2('range-null', (p, l) => {
+    if (l === 0) {
+      const { A, u, m } = p.data;
+      assert.deepEqual(p.solution, A.map(r => r[m]));
+      assert.ok(flat(O.matMul(A, col(u))).every(v => v === 0));
+      return assert.equal(O.bigRank(A), 2, 'the null space is only that line');
+    }
+    if (l === 1) {
+      // Build such an operator from chains, and count: T(A) ∩ N(A) by ranks.
+      const { n, r, r2 } = p.data, both = p.solution[1], J = [...Array(n)].map(() => Array(n).fill(0));
+      let at = 0;
+      const put = k => { for (let i = 0; i < k - 1; i++) J[at + i][at + i + 1] = 1; at += k; };
+      for (let i = 0; i < both; i++) put(2);
+      for (let i = 0; i < r - both; i++) { J[at][at] = 1; at++; }
+      assert.ok(at <= n, 'there is such an operator');
+      const J2 = O.matMul(J, J);
+      assert.deepEqual([O.bigRank(J), O.bigRank(J2)], [r, r2]);
+      free.add(p.solution[0] === both);
+      const N = J[0].map((_, j) => j).filter(j => J.every(row => row[j] === 0)), T = J.map((row, i) => i).filter(i => J[i].some(v => v));
+      return assert.deepEqual(p.solution, [N.length, T.filter(i => N.includes(i)).length]);
+    }
+    const { A, i, j } = p.data;
+    onlyThese(p, p.solution, v => { const M = putAt(A, [[i, j]], v); return O.matMul(M, M).flat().every(x => x === 0); });
+  });
+  assert.equal(free.size, 2);
+  for (let s = 1; s <= 300; s++) {
+    const p = S.make('b46-left', 0, s), { A, w } = p.data, C = [p.solution.slice(0, 3), p.solution.slice(3)];
+    assert.deepEqual(O.matMul(C, A), E2);
+    assert.ok(flat(O.matMul(C, col(w))).every(v => v === 0));
+    assert.equal(O.bigRank(augT(A, w)), 3, 'so it is the only one');
+    const q = S.make('b46-rank-one', 0, s), { A: M, u, v } = q.data;
+    const row = q.solution.slice(0, 3), left = M.map((r, i) => r.map((x, j) => x - u[i] * row[j])); // what is left must be v times a row
+    assert.equal(O.bigRank([v, ...colsT(left)]), 1);
+    left.forEach((r, i) => assert.equal(r[0], v[i] * q.solution[3] + 0));
+    assert.equal(O.bigRank([u, v]), 2, 'so the rows are the only ones');
+    assert.equal(O.bigRank(M), 2);
+  }
+  for (let l = 0; l < 3; l++) { spread('one-sided', l, p => (l ? p.solution : p.data.opts)); spread('range-null', l, p => p.solution); }
+  spread('b46-left', 0, p => p.solution); spread('b46-rank-one', 0, p => p.solution);
+});
+
 // ---------- Chapter 4, Unit 3 ----------
 const E_ = n => [...Array(n)].map((_, i) => [...Array(n)].map((_, j) => +(i === j)));
 const isE = M => JSON.stringify(M) === JSON.stringify(E_(M.length));
@@ -2081,7 +2236,7 @@ test('Chapter 5’s Units 1 and 2 hold 33 stars each, and its Chapter review fol
   assert.equal(stars(['5.4', '5.5', '5.6']), 33);
   const built = S.KINDS.filter(k => S.LESSONS.some(l => l.sec === k.sec && !l.later));
   assert.equal(built.length, S.KINDS.length, 'no kind waits for a Lesson');
-  assert.equal(built.reduce((n, k) => n + k.levels, 0), 684, 'the total in the comment above LADDER in js/ui.js');
+  assert.equal(built.reduce((n, k) => n + k.levels, 0), 717, 'the total in the comment above LADDER in js/ui.js');
   assert.equal(S.byId['basis-change'].sec, '5.5', '§4.7’s old change of basis is §5.5’s, under its old id');
   assert.equal(S.byId['c47-similar'].sec, '5.5');
   for (const [id, u, covers] of [['R5.1', 1, ['5.1', '5.2', '5.3']], ['R5.2', 2, ['5.4', '5.5', '5.6']]]) {

@@ -1,6 +1,6 @@
 # Chapter 4, Linear functions of a vector argument: the plan
 
-All three units are planned in full below and built, with the Chapter review. *Filling out Chapter 4* brings it to Chapter 1's size; its first step, §4.1–§4.3, is built.
+All three units are planned in full below and built, with the Chapter review. *Filling out Chapter 4* brings it to Chapter 1's size; §4.1–§4.6 are built so far.
 
 ## The chapter, from the book
 
@@ -193,7 +193,7 @@ Until 2026-12-14 this Lesson also taught a new basis, *C*<sup>−1</sup>*AC*. Th
 
 ## Filling out Chapter 4
 
-Planned on 2026-12-15. §4.1–§4.3 were built on 2026-12-17 (33 stars), which makes Chapter 4 132 stars and the game 684. §4.4–§4.9 are not built yet. It brings every Lesson to Chapter 1's size, as `chapter-3.md` did for Chapter 3: 22 stars, from 4 Generated kinds of 3 levels, 4 Concepts, 3 Proofs and 3 Bosses. Read against pages 75–117 of the book, all 38 Problems included.
+Planned on 2026-12-15. §4.1–§4.6 were built on 2026-12-17 (66 stars), which makes Chapter 4 165 stars and the game 717. §4.7–§4.9 are not built yet. It brings every Lesson to Chapter 1's size, as `chapter-3.md` did for Chapter 3: 22 stars, from 4 Generated kinds of 3 levels, 4 Concepts, 3 Proofs and 3 Bosses. Read against pages 75–117 of the book, all 38 Problems included.
 
 | Lessons | Now, each | Adds, each | Then, each |
 |---|---|---|---|
@@ -265,21 +265,22 @@ Planned on 2026-12-15. §4.1–§4.3 were built on 2026-12-17 (33 stars), which 
 
 ### §4.4 Operations on matrices: +11
 
-**New cards (3):**
+**New cards (4):**
 
 1. **Moves by multiplying.** Let *F* be *E* with one more entry *c*, in row *i* and column *j*. Then *FA* adds *c* times row *j* to row *i*.
 2. **Left for rows, right for columns.** *AF* adds *c* times column *i* to column *j*.
 3. **Matrices with one 1.** *E<sub>ij</sub>* has 1 in row *i*, column *j*, and 0 elsewhere. The *mn* of them are a basis of the *m* × *n* matrices.
+4. **A product that is 0.** The book's pair from Problem 10, and why it works: *A* sends every column of *B* to **0**.
 
 | Kind | Level 1 | Level 2 | Level 3 (deeper) |
 |---|---|---|---|
-| `move-matrix`: Moves by multiplying | pick the matrix *F* for which *FA* makes a given Move | the row or the column of *A* that *F* changes, on the left or on the right | *F*<sub>2</sub>*F*<sub>1</sub> as one matrix: the entries below its diagonal, for two Moves in a row |
-| `missing-matrix`: Find the matrix | *X* with *A* + α*X* = *B* | *X* = one column, with *AX* = *B* | two missing entries of *X* in *AX* = *B*, when the others are given |
+| `move-matrix`: Moves by multiplying | pick the matrix *F* for which *FA* makes a given Move | the row or the column of *A* that *F* changes, on the left or on the right | *F*<sub>3</sub>*F*<sub>2</sub>*F*<sub>1</sub> as one matrix: the entries below its diagonal, for three Moves in a row |
+| `missing-matrix`: Find the matrix | *X* with *A* + α*X* = *B* | *X* = one column with *AX* = *B*, or one row with *XA* = *B* | a missing entry of *A* and one of *B*, from *AB* |
 
 - **Concept** `c44-side`: what a matrix on the right does. Its other versions: swapping two rows, and *E<sub>ij</sub>A*, which is all zeros except for one row.
-- **Proof** `p44-move` (`proofOrder`, 5 lines): (*E* + *cE<sub>ij</sub>*)*A* adds *c* times row *j* to row *i*.
+- **Proof** `p44-move` (`proofOrder`, 6 lines): (*E* + *cE<sub>ij</sub>*)*A* adds *c* times row *j* to row *i*.
 - **Proof** `p44-units` (`proofOrder`, 5 lines, **Problem 9**): the operators from *K<sub>n</sub>* to *K<sub>m</sub>* form a space of dimension *mn*.
-- **Boss** `b44-zero`, **Problem 10**: two matrices, neither of them 0, with *AB* = 0. Two entries are missing. The book's pair is one of the versions.
+- **Boss** `b44-zero`, **Problem 10**: *AB* = 0 though *B* isn't 0. Find the missing entry of *A*, and a column that *B* can have.
 - **Boss** `b44-shears`: a 2 × 2 matrix of determinant 1 as a product ‖1 *a*; 0 1‖‖1 0; *b* 1‖‖1 *c*; 0 1‖: find *a*, *b*, *c*. ‖7 −5; 3 −2‖ gives 2, 3, −1.
 
 ### §4.5 Further properties: +11
@@ -293,13 +294,13 @@ Planned on 2026-12-15. §4.1–§4.3 were built on 2026-12-17 (33 stars), which 
 
 | Kind | Level 1 | Level 2 | Level 3 (deeper) |
 |---|---|---|---|
-| `block-product`: Matrices of blocks | an entry of a product of two quasi-diagonal matrices | the corner block of ‖*A* *B*; 0 *C*‖‖*A*′ *B*′; 0 *C*′‖, shown with other letters | the corner block of ‖*E* *B*; 0 *E*‖<sup>*n*</sup>, which is *nB* |
+| `block-product`: Matrices of blocks | a row of the lower right block of a product of two quasi-diagonal matrices | a row of the corner block of ‖*A* *B*; 0 *C*‖‖*A*′ *B*′; 0 *C*′‖, shown with other letters | the corner block of ‖*E* *B*; 0 *E*‖<sup>*n*</sup>, which is *nB*, or of the same with −*E* |
 | `minor-product`: Minors of a product | det *AB* from the three minors of each | det *AB* from the matrices, 2 × 3 and 3 × 2 | the *k* that gives det *AB* a set value |
 
 - **Concept** `c45-trace` (**Problem 14**): tr *AB* and tr *BA*. Its other versions: tr(*AB* − *BA*), and det *AB* = 0 for a 3 × 2 times a 2 × 3.
 - **Proof** `p45-trace` (`proofOrder`, 5 lines, **Problem 14**): tr *AB* = tr *BA*.
 - **Proof** `p45-never` (`proofOrder`, 5 lines, **Problem 15**): *AB* − *BA* = *E* is impossible on *K<sub>n</sub>*: the left side has trace 0, the right *n*. On all polynomials it happens, as §4.3 shows.
-- **Boss** `b45-commutator`, **Problem 13**: the diagonal of *AB* − *BA* for two 3 × 3 matrices. For the book's first pair it is −9, 14, −5, and the sum 0 is a check.
+- **Boss** `b45-commutator`, **Problem 13**: the first two diagonal entries of *AB* − *BA* for two 3 × 3 matrices (two boxes, so both matrices fit on a phone). For the book's first pair the diagonal is −9, 14, −5, and the sum 0 is a check.
 - **Boss** `b45-traceless`, **Problem 16**: *A* and *C* of order 2 are given, tr *C* = 0. Find a *B* with *AB* − *BA* = *C*. Many answers are right, and `test` takes any. *C* is always built from a *B*, so there is one.
 
 ### §4.6 Range and null space: +11
@@ -312,14 +313,14 @@ Planned on 2026-12-15. §4.1–§4.3 were built on 2026-12-17 (33 stars), which 
 
 | Kind | Level 1 | Level 2 | Level 3 (deeper) |
 |---|---|---|---|
-| `one-sided`: Inverses on one side | pick every matrix that has a left (or a right) inverse | a left inverse of a 3 × 2 matrix, one column given | the *k* for which a 2 × 3 matrix has no right inverse |
-| `range-null`: Range meets null space | *N*(*A*) is the line through **u**, and two columns are given: the third | the dimension of what *T*(*A*) and *N*(*A*) share, from rank *A* and rank *A*² | the *k* that puts *T*(*A*) inside *N*(*A*) |
+| `one-sided`: Inverses on one side | pick every matrix that has a left (or a right) inverse | a left inverse of a 3 × 2 matrix, one column given | the *k* for which a 2 × 3 matrix has no right inverse, or a 3 × 2 one no left inverse |
+| `range-null`: Range meets null space | *N*(*A*) is the line through **u**, and two columns are given: the third | the dimensions of *N*(*A*) and of what it shares with *T*(*A*), from rank *A* and rank *A*² | the *k* that puts *T*(*A*) inside *N*(*A*) |
 
 - **Concept** `c46-onto`: an operator on one space is onto exactly when it is one to one. Its other versions: from *K*<sub>3</sub> to *K*<sub>2</sub>, never one to one; from *K*<sub>2</sub> to *K*<sub>3</sub>, never onto.
 - **Proof** `p46-bound` (`proofOrder`, 5 lines, the book's 4.66): rank *AB* ≥ rank *A* + rank *B* − *n*, through the null spaces.
 - **Proof** `p46-inside` (`proofOrder`, 5 lines, **Problem 36a**): *A*² = 0 exactly when the range lies in the null space.
 - **Boss** `b46-left`: the left inverse *C* of a 3 × 2 matrix that also sends a given **w** to **0**: six entries. For ‖1 0; 1 1; 2 1‖ and **w** = (1, 0, 0): ‖0 −1 1; 0 2 −1‖.
-- **Boss** `b46-rank-one`, **Problem 37**: a 3 × 3 matrix of rank 2 is a sum of two of rank 1, each a column times a row. The two columns are given: find the two rows.
+- **Boss** `b46-rank-one`, **Problem 37**: a 3 × 3 matrix of rank 2 is a sum of two of rank 1, each a column times a row. The two columns are given: find one row and the first entry of the other, four boxes, so the question fits on a phone.
 
 ### §4.7 Operators on one space: +11
 

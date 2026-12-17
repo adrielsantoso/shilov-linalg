@@ -7886,7 +7886,7 @@
         if (C.flat().some(x => Math.abs(x) > 5) || M.flat().some(x => Math.abs(x) > 20) || ms.some(m => C[2][m] === 0)) continue;
         const part = m => { const g = C[2][m]; return `${ev(m)} = ${lcH(C.map(r => r[m]), [BU, BV, BW])}. Turning ${BW} around takes off ${kc(2 * g)}${BW}: ${OA}${ev(m)} = ${ev(m)} ${g < 0 ? '+' : '−'} ${Math.abs(2 * g)}${BW} = ${vecH(M.map(r => r[m]))}`; };
         return keypad({
-          data: { F, ms, M }, prompt: `${OA} is linear. It keeps ${BU} and ${BV}, and turns ${BW} around: ${OA}${BW} = −${BW}. Find columns ${ms[0] + 1} and ${ms[1] + 1} of its matrix in the standard basis.<div class="sys"><div>${BU} = ${vecH(u)}, &nbsp; ${BV} = ${vecH(v)}</div><div>${BW} = ${vecH(w)}</div></div>`,
+          data: { F, ms, M }, prompt: `${OA} is linear: ${OA}${BU} = ${BU}, ${OA}${BV} = ${BV}, ${OA}${BW} = −${BW}. Find columns ${ms[0] + 1} and ${ms[1] + 1} of its matrix in the standard basis.<div class="sys"><div>${BU} = ${vecH(u)}, &nbsp; ${BV} = ${vecH(v)}</div><div>${BW} = ${vecH(w)}</div></div>`,
           fields: ms.flatMap(m => [0, 1, 2].map(i => matField(i, m))), answer: ms.flatMap(m => M.map(r => r[m])), answerHTML: ms.map(m => `column ${m + 1} = ${vecH(M.map(r => r[m]))}`).join(', '),
           hint: `Split ${ev(ms[0])} over ${BU}, ${BV}, ${BW}. Only the part along ${BW} changes: it turns around.`,
           diagnose: ans => `${part(ans.slice(0, 3).some((x, i) => x !== M[i][ms[0]]) ? ms[0] : ms[1])}.`,
@@ -8462,6 +8462,223 @@
     }
   });
 
+  // §4.4, filled out: Moves as products, and finding a missing matrix.
+  const MF = '<i>F</i>', MXX = '<i>X</i>', ENTX = (l, i, j) => `<i>${l}</i><sub>${i + 1}${j + 1}</sub>`;
+  const idM = n => [...Array(n)].map((_, i) => [...Array(n)].map((_, j) => (i === j ? 1 : 0)));
+  const unitE = (n, i, j, c) => idM(n).map((r, a) => r.map((v, b) => (a === i && b === j ? v + c : v)));   // E with c added in row i, column j
+  const EijH = (i = '<i>i</i>', j = '<i>j</i>') => `<i>E</i><sub>${i}${j}</sub>`;
+  // A matrix that makes a Move: its matrix, and the Move in words.
+  const moveF = m => (m.type === 'add' ? unitE(3, m.i, m.j, m.c) : idM(3).map((r, a) => (m.type === 'swap' ? idM(3)[a === m.i ? m.j : a === m.j ? m.i : a] : r.map(v => (a === m.i ? m.c * v : v)))));
+  const moveT = (m, base) => { // "adds 3 times row 1 to row 2", or "Add 3 times row 1 to row 2" as an order
+    const s = m.type === 'add' ? (m.c === -1 ? `subtracts row ${m.j + 1} from row ${m.i + 1}` : `adds ${m.c === 1 ? '' : `${neg(m.c)} times `}row ${m.j + 1} to row ${m.i + 1}`) : m.type === 'swap' ? `swaps rows ${Math.min(m.i, m.j) + 1} and ${Math.max(m.i, m.j) + 1}` : `multiplies row ${m.i + 1} by ${neg(m.c)}`;
+    return base ? upper(s.replace('adds', 'add').replace('subtracts', 'subtract').replace('swaps', 'swap').replace('multiplies', 'multiply')) : s;
+  };
+  const withAt = (M, i, j, v) => M.map((r, a) => r.map((x, b) => (a === i && b === j ? v : x)));             // M with v put in row i, column j
+  kind({
+    id: 'move-matrix', sec: '4.4', type: 'gen', name: 'Moves by multiplying', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      if (level === 0) {
+        const [i, j, l] = t.shuffle([0, 1, 2]), c = t.pick([-4, -3, -2, 2, 3, 4]), type = t.pick(['add', 'add', 'swap', 'scale']);
+        const ms = type === 'add' ? [{ i, j, c }, { i: j, j: i, c }, { i, j, c: -c }, { i: l, j, c }] : type === 'swap' ? [{ i, j }, { i, j: l }, { i: j, j: l }] : [{ i, c }, { i: j, c }, { i: l, c }, { i, c: -c }];
+        const opts = ms.map(m => ({ type, ...m })).concat(type === 'swap' ? [{ type: 'add', i, j, c: 1 }] : []), m = opts[0], M = moveF(m);
+        const rowT = r => lcH(r, [0, 1, 2].map(b => `row ${b + 1}`)).replace(/(\d)row/g, '$1·row');
+        return choice({
+          prompt: `${IA} has 3 rows. For which ${MF} is ${MF}${IA} the matrix ${IA} after this Move?<div class="sys"><div>${moveT(m, 1)}</div></div>`,
+          data: { opts }, options: opts.map(o => matx(moveF(o))), correct: 0,
+          diagnose: ([k]) => `That one ${moveT(opts[k])}.`,
+          hint: `Row <i>p</i> of ${MF}${IA} is the combination of the rows of ${IA} that row <i>p</i> of ${MF} gives. Try it on ${IA} = ${OE}: ${MF} is what the Move makes of ${OE}.`,
+          walk: () => [
+            { html: `${MF}${OE} = ${MF}, so ${MF} is what the Move makes of ${OE} itself.` },
+            { html: `Row <i>p</i> of ${MF} says which rows of ${IA} to add up:${cases(M.map((r, a) => [`Row ${a + 1}`, `${vecH(r)}: ${rowT(r)}`]))}` },
+            { html: `So it is<div class="pair">${matx(M)}</div>` }
+          ]
+        }, seed);
+      }
+      if (level === 1) {
+        for (;;) {
+          const left = t.r() < 0.5, [i, j] = t.shuffle([0, 1, 2]), c = t.nz(-3, 3), A = left ? randMat(t, 3, 2, -4, 4) : randMat(t, 2, 3, -4, 4), F = unitE(3, i, j, c), P = left ? mulMM(F, A) : mulMM(A, F);
+          // FA changes row i by c·row j; AF changes column j by c·column i
+          const n = left ? i : j, from = left ? j : i, line = M => (left ? M[n] : colOf(M, n)), src = left ? A[from] : colOf(A, from), y = line(P), w = left ? 'row' : 'column';
+          if (A.flat().filter(v => v).length < 5 || src.includes(0)) continue;
+          const nm = left ? `${MF}${IA}` : `${IA}${MF}`;
+          return keypad({
+            data: { A, F, left }, prompt: `Only one ${w} of ${nm} differs from ${IA}. Find its number <i>n</i> and its entries <i>y</i><sub>1</sub>, <i>y</i><sub>2</sub>.${named(left ? [[MF, F], [IA, A]] : [[IA, A], [MF, F]])}`,
+            fields: ['n', 'y1', 'y2'], answer: [n + 1].concat(y), answerHTML: `${w} ${n + 1}: ${vecH(y)}`,
+            hint: `${MF} is ${OE} with one more entry. On the left it works on the rows of ${IA}, on the right on the columns.`,
+            diagnose: ans => (ans[0] !== n + 1 ? `${nm} changes ${w} ${n + 1}: ${left ? `row ${n + 1} is the only row of ${MF} that isn’t a row of ${OE}` : `column ${n + 1} is the only column of ${MF} that isn’t a column of ${OE}`}.` : `${w[0].toUpperCase() + w.slice(1)} ${n + 1} is ${vecH(line(A))} ${c < 0 ? '−' : '+'} ${Math.abs(c)}·${vecH(src)} = ${vecH(y)}.`),
+            walk: () => [
+              { html: left ? `${MF} stands on the left, so it makes a Move on the rows. Row ${n + 1} of ${MF} is ${vecH(F[n])}: row ${n + 1} of ${IA}, plus ${neg(c)} times row ${from + 1}.` : `${MF} stands on the right, so it works on the columns. Column ${n + 1} of ${MF} is ${vecH(colOf(F, n))}: column ${n + 1} of ${IA}, plus ${neg(c)} times column ${from + 1}.` },
+              { html: `${vecH(line(A))} ${c < 0 ? '−' : '+'} ${Math.abs(c)}·${vecH(src)} = ${vecH(y)}.` },
+              { html: `So <i>n</i> = ${n + 1}, with ${vecH(y)}. The other ${w}s stay.` }
+            ]
+          });
+        }
+      }
+      // three Moves in a row, as one matrix: all add an upper row to a lower one
+      const ms = t.shuffle([[1, 0], [2, 1], [2, 0]]).map(([i, j]) => ({ type: 'add', i, j, c: t.nz(-4, 4) })), steps = [idM(3)];
+      ms.forEach(m => steps.push(mulMM(moveF(m), steps[steps.length - 1])));
+      const M = steps[3], own = ms.find(m => m.i === 2 && m.j === 0).c, early = ms.findIndex(m => m.i === 1) < ms.findIndex(m => m.i === 2 && m.j === 1);
+      return keypad({
+        data: { ms }, prompt: `One matrix ${MF} makes these three Moves, in this order. Find its entries below the diagonal.<div class="sys">${ms.map((m, k) => `<div>${k + 1}. Row ${m.i + 1} ${m.c < 0 ? '−' : '+'} ${kc(Math.abs(m.c))}${Math.abs(m.c) === 1 ? '' : '·'}row ${m.j + 1}</div>`).join('')}</div>`,
+        fields: ['f21', 'f31', 'f32'], answer: [M[1][0], M[2][0], M[2][1]], answerHTML: named([[MF, M]]),
+        hint: `${MF} = ${MF}${OE}: make the three Moves on ${OE}, one after the other.`,
+        diagnose: ans => (ans[1] === own && own !== M[2][0] ? `Row 2 already held a multiple of row 1 when it was added to row 3, so row 3 gets more of row 1.` : `After the Moves, ${OE} has the rows ${M.map(vecH).join(', ')}.`),
+        walk: () => [{ html: `${MF}${OE} = ${MF}, so make the Moves on ${OE}.` }]
+          .concat(ms.map((m, k) => ({ html: `Move ${k + 1} ${moveT(m)}:<div class="pair">${matx(steps[k + 1])}</div>` })))
+          .concat([{ html: `The result is ${MF}. ${early ? 'Row 2 changed before it was added to row 3, so row 3 took some of row 1 along.' : 'Row 2 was still a row of ' + OE + ' when it was added to row 3, so nothing else came along.'}` }])
+      });
+    }
+  });
+
+  kind({
+    id: 'missing-matrix', sec: '4.4', type: 'gen', name: 'Find the matrix', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        if (level === 0) {
+          const A = randMat(t, 2, 2, -5, 5), Z = randMat(t, 2, 2, -5, 5), al = t.pick([-3, -2, 2, 3, 4]), B = A.map((r, i) => r.map((v, j) => v + al * Z[i][j]));
+          if (Z.flat().filter(v => v).length < 3 || isZero(A.flat())) continue;
+          const eqn = `${IA} ${plusK(al, MXX)} = ${IB}`;
+          return keypad({
+            data: { A, al, B }, prompt: `Find the matrix ${MXX} with ${eqn}.${named([[IA, A], [IB, B]])}`,
+            fields: ['x11', 'x12', 'x21', 'x22'], answer: Z.flat(), answerHTML: named([[MXX, Z]]),
+            hint: `Sums and multiples go entry by entry, so this is one small equation for each entry.`,
+            diagnose: ans => { const f = Z.flat().findIndex((v, k) => ans[k] !== v), i = f >> 1, j = f & 1; return f < 0 ? '' : `${ENTX('x', i, j)}: ${neg(A[i][j])} ${plusK(al, ENTX('x', i, j))} = ${neg(B[i][j])}, so it is ${neg(Z[i][j])}.`; },
+            walk: () => [
+              { html: `Matrices add and scale entry by entry, so ${neg(al)}${MXX} = ${IB} − ${IA}:${named([[`${IB} − ${IA}`, B.map((r, i) => r.map((v, j) => v - A[i][j]))]])}` },
+              { html: `Divide every entry by ${neg(al)}:${named([[MXX, Z]])}` }
+            ]
+          });
+        }
+        if (level === 1) { // one column on the right, or one row on the left
+          const right = t.r() < 0.5, A = right ? randMat(t, 3, 2) : randMat(t, 2, 3), x = [t.nz(-4, 4), t.nz(-4, 4)], lines = right ? columns(A) : A, b = lcV(x, lines);
+          if (S.rank(A) < 2 || lines.some(l => l.filter(v => v).length < 2) || [0, 1, 2].some(e => lines.every(l => !l[e])) || b.some(v => Math.abs(v) > 20)) continue;
+          const eqn = right ? `${IA}${MXX} = ${IB}` : `${MXX}${IA} = ${IB}`, us = [X(0), X(1)], w = right ? 'column' : 'row', XM = right ? [[us[0]], [us[1]]] : [us];
+          return keypad({
+            data: { A, right, b }, prompt: `${MXX} is a single ${w}, and ${eqn}. Find it.${named(right ? [[IA, A], [MXX, XM], [IB, b.map(v => [v])]] : [[MXX, XM], [IA, A]])}${right ? '' : named([[IB, [b]]])}`,
+            fields: ['x1', 'x2'], answer: x, answerHTML: `${MXX} is the ${w} ${vecH(x)}`,
+            hint: right ? `${IA} times a column is ${X(0)}·column 1 + ${X(1)}·column 2.` : `A row times ${IA} is ${X(0)}·row 1 + ${X(1)}·row 2.`,
+            diagnose: ans => { const got = lcV(ans, lines); return `With these, ${right ? IA + MXX : MXX + IA} is ${vecH(got)}, not ${vecH(b)}.`; },
+            walk: () => [
+              { html: right ? `${IA}${MXX} is ${X(0)}·column 1 + ${X(1)}·column 2 of ${IA}.` : `${MXX}${IA} is ${X(0)}·row 1 + ${X(1)}·row 2 of ${IA}: a row on the left combines the rows.` },
+              { html: `Entry by entry:${entryEqs(lines, us, b)}` },
+              { html: `Two of the equations fix ${X(0)} = ${neg(x[0])} and ${X(1)} = ${neg(x[1])}, and the third agrees.` }
+            ]
+          });
+        }
+        // an entry p of A and an entry q of B, from the whole product
+        const A = randMat(t, 2, 2, -4, 4), B = randMat(t, 2, 2, -4, 4), i = t.int(0, 1), m = t.int(0, 1), l = t.int(0, 1), j = t.int(0, 1), C = mulMM(A, B), p = A[i][m], q = B[l][j], i2 = 1 - i, j2 = 1 - j;
+        if (!p || !q || A.concat(B).flat().filter(v => v).length < 7 || !B[m][j2] || !A[i2][l] || C.flat().some(v => Math.abs(v) > 30)) continue;
+        const P = '<i>p</i>', Q = '<i>q</i>', sA = withAt(A, i, m, P), sB = withAt(B, l, j, Q);
+        const at = (u, v) => mulMM(withAt(A, i, m, u), withAt(B, l, j, v)), r1 = C[i][j2] - p * B[m][j2], r2 = C[i2][j] - q * A[i2][l];
+        const lineT = (a, b, x, y) => `${sA[a].map((v, k) => `${typeof v === 'number' ? par(v) : v}·${typeof sB[k][b] === 'number' ? par(sB[k][b]) : sB[k][b]}`).join(' + ')} = ${neg(C[a][b])}`;
+        return keypad({
+          data: { A, B, C, i, m, l, j }, prompt: `${IA}${IB} = ${IC}, but two entries were lost. Find ${P} and ${Q}.${named([[IA, sA], [IB, sB]])}${named([[IC, C]])}`,
+          fields: ['p', 'q'], answer: [p, q],
+          hint: `Look for an entry of ${IC} that uses only one of them: row ${i2 + 1} of ${IA} has no ${P}, and column ${j2 + 1} of ${IB} has no ${Q}.`,
+          diagnose: ans => { const G = at(...ans), f = C.flat().findIndex((v, k) => G.flat()[k] !== v); return f < 0 ? '' : `With these, ${cij(f >> 1, f & 1)} is ${neg(G.flat()[f])}, not ${neg(C.flat()[f])}.`; },
+          walk: () => [
+            { html: `Column ${j2 + 1} of ${IB} has no ${Q}. So ${cij(i, j2)} holds only ${P}: ${lineT(i, j2)}. That is ${r1 ? `${neg(r1)} ${plusK(B[m][j2], P)}` : kc(B[m][j2]) + P} = ${neg(C[i][j2])}, so ${P} = ${neg(p)}.` },
+            { html: `Row ${i2 + 1} of ${IA} has no ${P}. So ${cij(i2, j)} holds only ${Q}: ${lineT(i2, j)}. That is ${r2 ? `${neg(r2)} ${plusK(A[i2][l], Q)}` : kc(A[i2][l]) + Q} = ${neg(C[i2][j])}, so ${Q} = ${neg(q)}.` },
+            { html: `Check with ${cij(i, j)}, which holds both: ${rowCol(A, B, i, j)}.` }
+          ]
+        });
+      }
+    }
+  });
+
+  concept({
+    id: 'c44-side', sec: '4.4', name: 'Left or right',
+    prompt: `${MF} is ${OE} with one more entry, 5, in row 1 and column 3. What does ${IA}${MF} do to ${IA}, with ${MF} on the right?`,
+    options: ['It adds 5 times column 1 to column 3', 'It adds 5 times column 3 to column 1', 'It adds 5 times row 3 to row 1', 'It adds 5 times row 1 to row 3'],
+    correct: 0, explain: `On the right, column 3 of ${MF} tells what column 3 of ${IA}${MF} is: 5·column 1 + column 3. On the left, ${MF}${IA} would add 5 times row 3 to row 1.`
+  });
+  const RP = '<i>p</i>', rw = (x, M = IA) => `row ${x} of ${M}`, FAn = `${MF}${IA}`;
+  const inOrder = (n, before) => { // every order of n lines that keeps each pair of before, the plain order first
+    const all = S.permutations(n).filter(o => before.every(([a, b]) => o.indexOf(a) < o.indexOf(b))), plain = o => o.every((v, i) => v === i);
+    return all.filter(plain).concat(all.filter(o => !plain(o)));
+  };
+  proofOrder({
+    id: 'p44-move', sec: '4.4', name: 'Why a product makes a Move',
+    prompt: `${MF} is ${OE} with one more entry <i>c</i>, in row <i>i</i> and column <i>j</i> ≠ <i>i</i>. Put the lines in order to prove that ${FAn} adds <i>c</i> times row <i>j</i> of ${IA} to row <i>i</i>.`,
+    steps: [
+      [`Row ${RP} of ${FAn} is <i>f</i><sub><i>p</i>1</sub>·(row 1 of ${IA}) + <i>f</i><sub><i>p</i>2</sub>·(row 2 of ${IA}) + ⋯`, 'row times column, for every column at once'],
+      [`For ${RP} ≠ <i>i</i>, row ${RP} of ${MF} has a 1 in place ${RP} and 0 elsewhere`, `only row <i>i</i> of ${OE} was changed`],
+      [`So ${rw(RP, FAn)} is ${rw(RP)}, for ${RP} ≠ <i>i</i>`, 'only one term is left'],
+      [`Row <i>i</i> of ${MF} has a 1 in place <i>i</i> and <i>c</i> in place <i>j</i>`, `the 1 comes from ${OE}`],
+      [`So ${rw('<i>i</i>', FAn)} is ${rw('<i>i</i>')} plus <i>c</i> times ${rw('<i>j</i>')}`, 'two terms are left'],
+      [`${FAn} is ${IA} after the Move`, 'every row is accounted for']
+    ],
+    alts: inOrder(6, [[0, 2], [0, 4], [1, 2], [3, 4], [2, 5], [4, 5]]),
+    hint: `First say what a row of a product is. Then take the rows of ${MF} in two kinds.`,
+    explain: `A row of ${MF} is a recipe: it says how much of each row of ${IA} to take. The rows of ${OE} copy, and the changed one adds <i>c</i> times row <i>j</i>.`
+  });
+  const MN = '<i>mn</i>';
+  proofOrder({
+    id: 'p44-units', sec: '4.4', name: 'How many operators there are',
+    prompt: `Put the lines in order to prove that the linear operators from <i>K<sub>n</sub></i> to <i>K<sub>m</sub></i> form a space of dimension ${MN}.`,
+    steps: [
+      [`Each operator has one <i>m</i> × <i>n</i> matrix, and each such matrix belongs to one operator`, 'fix a basis in each space: an operator is fixed by where it sends a basis'],
+      ['Sums and multiples of operators become sums and multiples of matrices', 'entry by entry, so the two spaces have the same dimension'],
+      [`Every matrix is a sum <i>a</i><sub>11</sub>${EijH(1, 1)} + <i>a</i><sub>12</sub>${EijH(1, 2)} + ⋯ over all its places`, `${EijH()} has a 1 in row <i>i</i>, column <i>j</i>, and 0 elsewhere`],
+      ['Such a sum is the zero matrix only when every number in it is 0', 'the numbers are its entries'],
+      [`The matrices ${EijH()} are a basis, and there are ${MN} of them`, 'they are independent, and every matrix is a combination of them']
+    ],
+    alts: inOrder(5, [[0, 1], [2, 3], [1, 4], [3, 4]]),
+    hint: 'Go from operators to matrices first. Then find a basis of the matrices.',
+    explain: `A matrix is ${MN} free numbers, one for each place. The matrices with a single 1 pick them out one at a time, so they are a basis.`
+  });
+
+  kind({
+    id: 'b44-zero', sec: '4.4', type: 'boss', name: 'A product that is 0', levels: 1,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        const A = rank2(t), i = t.int(0, 2), j = t.int(0, 2), k = A[i][j], at = v => det(withAt(A, i, j, v)), c1 = at(1) - at(0);
+        if (!k || !c1) continue;
+        const rs = [[0, 1], [0, 2], [1, 2]].find(([a, b]) => S.rank([A[a], A[b]]) === 2), x = crossR(A[rs[0]], A[rs[1]]);
+        if (x.some(v => Math.abs(v) > 9) || x.filter(v => v).length < 2) continue;
+        return keypad({
+          data: { A, i, j, x }, prompt: `${IA}${IB} is the zero matrix, though the 3 × 3 matrix ${IB} isn’t. Find ${KK}, and a column (<i>x</i><sub>1</sub>, <i>x</i><sub>2</sub>, <i>x</i><sub>3</sub>) ≠ ${ZV} that ${IB} can have.${named([[IA, withAt(A, i, j, KK)]])}`,
+          fields: ['k', 'x1', 'x2', 'x3'], answer: [k].concat(x), answerHTML: `${KK} = ${neg(k)}, and the column ${vecH(x)} or any multiple of it but ${ZV}`,
+          test: ans => { const [v, ...y] = ans;
+            if (v !== k) return { ok: false, why: `With ${KK} = ${neg(v)}, det ${IA} = ${neg(at(v))} isn’t 0, so ${IA} sends only ${ZV} to ${ZV}, and ${IB} would be 0.` };
+            if (isZero(y)) return { ok: false, why: `The column must not be ${ZV}.` };
+            const im = mulMV(A, y); return isZero(im) ? { ok: true, why: '' } : { ok: false, why: `${KK} is right, but ${IA} times that column is ${vecH(im)}, not ${ZV}.` }; },
+          hint: `Each column of ${IB} is a vector that ${IA} sends to ${ZV}. When does such a vector exist, other than ${ZV}?`,
+          walk: () => [
+            { html: `Column by column, ${IA}${IB} = 0 says that ${IA} sends every column of ${IB} to ${ZV}. Some column isn’t ${ZV}, so the homogeneous system has a solution besides ${ZV}: det ${IA} = 0.` },
+            { html: `det ${IA} = ${kPoly([at(0), c1])}, which is 0 for ${KK} = ${neg(k)}.` },
+            { html: `Then solve the system:${sys(A, [0, 0, 0])}One solution is ${vecH(x)}, and the others are its multiples.` }
+          ]
+        });
+      }
+    }
+  });
+  kind({
+    id: 'b44-shears', sec: '4.4', type: 'boss', name: 'Three Moves make it', levels: 1,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        const a = t.nz(-5, 5), b = t.nz(-4, 4), c = t.nz(-5, 5), M = [[1 + a * b, a + c * (1 + a * b)], [b, 1 + b * c]], [la, lb, lc] = ['a', 'b', 'c'].map(x => `<i>${x}</i>`);
+        if (M.flat().some(v => Math.abs(v) > 40) || M.flat().includes(0)) continue;
+        const U = v => [[1, v], [0, 1]], V = v => [[1, 0], [v, 1]], mul = (x, y, z) => mulMM(mulMM(U(x), V(y)), U(z));
+        return keypad({
+          data: { M }, prompt: `Each factor makes one Move. Find ${la}, ${lb}, ${lc}.${named([[IA, M]])}<div class="pair"><span>${IA} =</span>${matx(U(la))}${matx(V(lb))}${matx(U(lc))}</div>`,
+          fields: ['a', 'b', 'c'], answer: [a, b, c], answerHTML: `<div class="pair">${matx(U(a))}${matx(V(b))}${matx(U(c))}</div>`,
+          hint: `Multiply the three matrices with the letters in them. Which entry of the product holds only one letter?`,
+          diagnose: ans => { const G = mul(...ans), f = M.flat().findIndex((v, k) => G.flat()[k] !== v); return f < 0 ? '' : `With these, the entry in row ${(f >> 1) + 1}, column ${(f & 1) + 1} is ${neg(G.flat()[f])}, not ${neg(M.flat()[f])}.`; },
+          walk: () => [
+            { html: `Multiply the last two, then put the first in front:<div class="pair">${matx([[`1 + ${la}${lb}`, `${la} + ${lc}(1 + ${la}${lb})`], [lb, `1 + ${lb}${lc}`]])}</div>` },
+            { html: `${cases([['Row 2, column 1', `${lb} = ${neg(b)}`], ['Row 1, column 1', `1 ${plusK(b, la)} = ${neg(M[0][0])}, so ${la} = ${neg(a)}`], ['Row 2, column 2', `1 ${plusK(b, lc)} = ${neg(M[1][1])}, so ${lc} = ${neg(c)}`]])}` },
+            { html: `Check row 1, column 2: ${neg(a)} + ${par(c)}·${par(M[0][0])} = ${neg(M[0][1])}. Each factor has determinant 1, and so has ${IA}.` }
+          ]
+        });
+      }
+    }
+  });
+
   // =====================================================================
   // §4.5 Further properties of matrix multiplication
   // =====================================================================
@@ -8636,6 +8853,193 @@
     }
   });
 
+  // §4.5, filled out: blocks, the minors of a product, and the trace.
+  const blocks = (P, Q, R, T) => P.map((r, i) => r.concat(Q[i])).concat(R.map((r, i) => r.concat(T[i])));   // ‖P Q; R T‖ from 2 × 2 blocks
+  const O2 = [[0, 0], [0, 0]], E2 = [[1, 0], [0, 1]], addM = (P, Q) => P.map((r, i) => r.map((v, j) => v + Q[i][j])), subMM = (P, Q) => P.map((r, i) => r.map((v, j) => v - Q[i][j])), mulC = (c, P) => P.map(r => r.map(v => c * v + 0));
+  kind({
+    id: 'block-product', sec: '4.5', type: 'gen', name: 'Matrices of blocks', levels: 3,
+    make(level, seed) {
+      const t = tools(seed), full = (lo, hi) => { let M; do M = randMat(t, 2, 2, lo, hi); while (M.flat().filter(v => v).length < 3 || S.rank(M) < 2); return M; };
+      const g = t.int(0, 1), r = (level ? 0 : 2) + g, rowF = [`c${r + 1}3`, `c${r + 1}4`], rowAsk = `Find ${cij(r, 2)} and ${cij(r, 3)} of ${IC} = ${IA}${IB}.`; // two boxes, so two 4 × 4 matrices fit on a phone
+      const wrongAt = (ans, M, how) => { const f = M[g].findIndex((v, k) => ans[k] !== v); return f < 0 ? '' : how(g, f); };
+      if (level === 0) {
+        const A1 = full(-4, 4), A2 = full(-4, 4), B1 = full(-4, 4), B2 = full(-4, 4), A = blocks(A1, O2, O2, A2), B = blocks(B1, O2, O2, B2), D = mulMM(A2, B2);
+        return keypad({
+          data: { A, B, r }, prompt: `${rowAsk}${named([[IA, A]])}${named([[IB, B]])}`,
+          fields: rowF, answer: D[g], answerHTML: `${D[g].map(neg).join(' and ')}, from the lower right block <div class="pair">${matx(D)}</div>`,
+          hint: 'Cut both matrices into four blocks of 2 × 2. Two of the blocks of each are 0, and the two entries lie in the lower right one.',
+          diagnose: ans => wrongAt(ans, D, (a, b) => `${cij(a + 2, b + 2)} = ${rowCol(A2, B2, a, b)}.`),
+          walk: () => [
+            { html: `Blocks multiply like entries. The lower right block of ${IA}${IB} is 0·0 + (lower right of ${IA})(lower right of ${IB}).` },
+            { html: `<div class="pair">${matx(A2)}${matx(B2)}<span>=</span>${matx(D)}</div>` },
+            { html: `Row ${g + 1} of that block is the answer. The upper blocks multiply on their own, and the corners stay 0.` }
+          ]
+        });
+      }
+      if (level === 1) {
+        for (;;) {
+          const P = full(-2, 2), Q = full(-2, 2), R = full(-2, 2), U = full(-2, 2), V = full(-2, 2), W = full(-2, 2), A = blocks(P, Q, O2, R), B = blocks(U, V, O2, W), pv = mulMM(P, V), qw = mulMM(Q, W), D = addM(pv, qw);
+          if (D.flat().filter(v => v).length < 3) continue;
+          return keypad({
+            data: { A, B, r }, prompt: `${rowAsk}${named([[IA, A]])}${named([[IB, B]])}`,
+            fields: rowF, answer: D[g], answerHTML: `${D[g].map(neg).join(' and ')}, from the upper right block <div class="pair">${matx(D)}</div>`,
+            hint: 'Cut both into 2 × 2 blocks. The two entries lie in the upper right block: the upper row of blocks times the right column of blocks.',
+            diagnose: ans => (ans.every((v, k) => v === mulMM(Q, V)[g][k]) ? 'Corner times corner isn’t it: blocks multiply row times column, like entries.' : wrongAt(ans, D, (a, b) => `${cij(a, b + 2)} = ${rowCol(A, B, a, b + 2)}.`)),
+            walk: () => [
+              { html: `Blocks multiply like entries: the upper right block of ${IA}${IB} is (upper left of ${IA})(upper right of ${IB}) + (upper right of ${IA})(lower right of ${IB}).` },
+              { html: `<div class="pair">${matx(P)}${matx(V)}<span>=</span>${matx(pv)}</div><div class="pair">${matx(Q)}${matx(W)}<span>=</span>${matx(qw)}</div>` },
+              { html: `Add them:<div class="pair">${matx(D)}</div>Row ${g + 1} of it is the answer.` }
+            ]
+          });
+        }
+      }
+      const s = t.pick([1, 1, -1]), B = full(-4, 4), n = t.int(5, 12), A = blocks(mulC(s, E2), B, O2, mulC(s, E2)), sg = s ** (n - 1), D = mulC(n * sg, B), sE = s < 0 ? `−${OE}` : OE;
+      return keypad({ // ‖sE B; 0 sE‖ⁿ has the corner n·sⁿ⁻¹·B
+        data: { A, n }, prompt: `Find the upper right block of ${IC} = ${IA}<sup>${n}</sup>.${named([[IA, A]])}`,
+        fields: ['c13', 'c14', 'c23', 'c24'], answer: D.flat(), answerHTML: `the block <div class="pair">${matx(D)}</div>`,
+        hint: `In 2 × 2 blocks, with <i>M</i> for the corner:${named([[IA, [[sE, '<i>M</i>'], [0, sE]]]])}Find ${IA}² and ${IA}³ with the letter <i>M</i>, and watch the corner.`,
+        diagnose: ans => (s < 0 && ans.every((v, k) => v === -D.flat()[k]) ? `Check the sign: each ${sE} brings a −1, and there are ${n - 1} of them in each term.` : `The corner of ${IA}<sup>${n}</sup> is ${neg(n * sg)} times the corner of ${IA}.`),
+        walk: () => [
+          { html: `Write <i>M</i> for the corner block:${named([[IA, [[sE, '<i>M</i>'], [0, sE]]]])}` },
+          { html: s > 0 ? `The corner of ${IA}² is ${OE}<i>M</i> + <i>M</i>${OE} = 2<i>M</i>, and each further ${IA} adds one more <i>M</i>.` : `The corner of ${IA}² is −<i>M</i> − <i>M</i> = −2<i>M</i>, with ${OE} on the diagonal. The corner of ${IA}³ is <i>M</i> + 2<i>M</i> = 3<i>M</i>, and so on: the sign changes each time.` },
+          { html: `So the corner of ${IA}<sup>${n}</sup> is ${neg(n * sg)}<i>M</i>:<div class="pair">${matx(D)}</div>` }
+        ]
+      });
+    }
+  });
+
+  const PAIRS3 = [[0, 1], [0, 2], [1, 2]], rowMin = (A, [a, b]) => det(A.map(r => [r[a], r[b]])), colMin = (B, [a, b]) => det([B[a], B[b]]);
+  kind({
+    id: 'minor-product', sec: '4.5', type: 'gen', name: 'Minors of a product', levels: 3,
+    make(level, seed) {
+      const t = tools(seed), nm = ([a, b]) => `${a + 1}, ${b + 1}`;
+      for (;;) {
+        const A = randMat(t, 2, 3, -3, 3), B = randMat(t, 3, 2, -3, 3), i = t.int(0, 1), j = t.int(0, 2);
+        if (level === 2) A[i][j] = t.nz(-7, 7);
+        const ma = PAIRS3.map(p => rowMin(A, p)), mb = PAIRS3.map(p => colMin(B, p)), D = dotV(ma, mb);
+        if (!D || Math.abs(D) > 99 || ma.filter(v => v).length < 3 || mb.filter(v => v).length < 2 || A.concat(B).flat().filter(v => v).length < 9) continue;
+        const sum = `${ma.map((v, k) => `${par(v)}·${par(mb[k])}`).join(' + ')} = ${neg(D)}`, rule3 = `det ${IA}${IB} is the sum, over the pairs 1, 2; 1, 3; 2, 3, of the minor of ${IA} in those columns times the minor of ${IB} in those rows.`;
+        if (level === 0) {
+          const o = t.shuffle([0, 1, 2]);
+          return keypad({
+            data: { ma, mb }, prompt: `${IA} is 2 × 3 and ${IB} is 3 × 2. Find det ${IA}${IB} from their minors.<div class="sys">${PAIRS3.map((p, k) => `<div>${IA}, columns ${nm(p)}: ${neg(ma[k])}</div>`).join('')}${o.map(k => `<div>${IB}, rows ${nm(PAIRS3[k])}: ${neg(mb[k])}</div>`).join('')}</div>`,
+            fields: ['det'], answer: [D],
+            hint: `Pair each minor of ${IA} with the minor of ${IB} that has the same numbers.`,
+            diagnose: () => `Pair by the numbers: ${sum}.`,
+            walk: () => [
+              { html: rule3 },
+              { html: cases(PAIRS3.map((p, k) => [nm(p), `${par(ma[k])}·${par(mb[k])} = ${neg(ma[k] * mb[k])}`])) },
+              { html: `The sum is ${neg(D)}.` }
+            ]
+          });
+        }
+        const work = { html: cases(PAIRS3.map((p, k) => [nm(p), `${neg(ma[k])} for ${IA}, ${neg(mb[k])} for ${IB}`])) };
+        if (level === 1) return keypad({
+          data: { A, B }, prompt: `Find det ${IA}${IB}.${named([[IA, A], [IB, B]])}`,
+          fields: ['det'], answer: [D],
+          hint: `Use three products of minors: columns 1, 2 of ${IA} with rows 1, 2 of ${IB}, and so on. Or multiply out, as a check.`,
+          diagnose: () => `The minors of ${IA} are ${ma.map(neg).join(', ')} and those of ${IB} are ${mb.map(neg).join(', ')}, for the pairs 1, 2; 1, 3; 2, 3.`,
+          walk: () => [{ html: rule3 }, work, { html: `${sum}. Multiplying out gives the same:${named([[`${IA}${IB}`, mulMM(A, B)]])}` }]
+        });
+        const k = A[i][j], at = v => PAIRS3.reduce((s, p) => s + rowMin(withAt(A, i, j, v), p) * colMin(B, p), 0), c0 = at(0), c1 = at(1) - c0;
+        if (!k || !c1) continue;
+        const us = PAIRS3.map(p => { const f = v => rowMin(withAt(A, i, j, v), p); return kPoly([f(0), f(1) - f(0)]); });
+        return keypad({
+          data: { A, B, i, j, D }, prompt: `For which ${KK} is det ${IA}${IB} = ${neg(D)}?${named([[IA, withAt(A, i, j, KK)], [IB, B]])}`,
+          fields: ['k'], answer: [k],
+          test: ans => (ans[0] === k ? { ok: true, why: '' } : { ok: false, why: `With ${KK} = ${neg(ans[0])}, det ${IA}${IB} = ${neg(at(ans[0]))}, not ${neg(D)}.` }),
+          hint: `Find the three minors of ${IA} with ${KK} in them, and pair them with those of ${IB}.`,
+          walk: () => [
+            { html: rule3 },
+            { html: cases(PAIRS3.map((p, q) => [nm(p), `${us[q]} for ${IA}, ${neg(mb[q])} for ${IB}`])) },
+            { html: `The sum of the products is ${kPoly([c0, c1])} = ${neg(D)}, so ${KK} = ${neg(k)}.` }
+          ]
+        });
+      }
+    }
+  });
+
+  concept({
+    id: 'c45-trace', sec: '4.5', name: 'The trace of a product',
+    prompt: `The trace is the sum of the diagonal. For square ${IA} and ${IB} of one size, how do the traces of ${IA}${IB} and ${IB}${IA} compare?`,
+    options: ['They are always equal', `They are equal only when ${IA}${IB} = ${IB}${IA}`, `Each is the trace of ${IA} times the trace of ${IB}`, 'Nothing can be said'],
+    correct: 0, explain: `Both are the sum of all products <i>a<sub>ij</sub>b<sub>ji</sub></i>, added up in another order. ${IA}${IB} and ${IB}${IA} can still be different matrices.`
+  });
+  const TRC = 'trace ', sAB = `${IA}${IB}`, sBA = `${IB}${IA}`;
+  proofOrder({
+    id: 'p45-trace', sec: '4.5', name: 'Two products, one trace',
+    prompt: `The trace is the sum of the diagonal. Put the lines in order to prove that ${TRC}${sAB} = ${TRC}${sBA}.`,
+    steps: [
+      [`Entry (<i>i</i>, <i>i</i>) of ${sAB} is the sum over <i>j</i> of <i>a<sub>ij</sub>b<sub>ji</sub></i>`, `row <i>i</i> of ${IA} times column <i>i</i> of ${IB}`],
+      [`${TRC}${sAB} is the sum over all <i>i</i> and <i>j</i> of <i>a<sub>ij</sub>b<sub>ji</sub></i>`, 'add up the diagonal'],
+      ['= the sum over all <i>i</i> and <i>j</i> of <i>b<sub>ji</sub>a<sub>ij</sub></i>', 'numbers commute'],
+      [`For each <i>j</i>, the sum over <i>i</i> of <i>b<sub>ji</sub>a<sub>ij</sub></i> is entry (<i>j</i>, <i>j</i>) of ${sBA}`, `row <i>j</i> of ${IB} times column <i>j</i> of ${IA}`],
+      [`So the whole sum is ${TRC}${sBA}`, 'add up the diagonal']
+    ],
+    alts: [[0, 1, 2, 3, 4], [0, 3, 1, 2, 4], [3, 0, 1, 2, 4]],
+    hint: 'Write one diagonal entry as a sum. Then add them all, and read the sum the other way.',
+    explain: `The trace of ${sAB} adds <i>a<sub>ij</sub>b<sub>ji</sub></i> over all pairs. Taken row by row it comes from ${sAB}, and column by column from ${sBA}.`
+  });
+  proofOrder({
+    id: 'p45-never', sec: '4.5', name: 'A difference that is never E',
+    prompt: `Put the lines in order to prove that no two matrices of order <i>n</i> have ${sAB} − ${sBA} = ${OE}.`,
+    steps: [
+      [`Suppose ${sAB} − ${sBA} = ${OE}`, 'to reach a contradiction'],
+      [`Then ${TRC}(${sAB} − ${sBA}) = ${TRC}${OE}`, 'equal matrices have equal traces'],
+      [`The left side is ${TRC}${sAB} − ${TRC}${sBA} = 0`, `${TRC}${sAB} = ${TRC}${sBA}`],
+      [`The right side is <i>n</i>`, `${OE} has <i>n</i> ones on its diagonal`],
+      ['So 0 = <i>n</i>, which is false: there are no such matrices', 'a contradiction']
+    ],
+    alts: [[0, 1, 2, 3, 4], [0, 1, 3, 2, 4]],
+    hint: 'Suppose there were two. One number, the trace, then gives them away.',
+    explain: `The trace of ${sAB} − ${sBA} is always 0, and the trace of ${OE} is <i>n</i>. On all polynomials ${OD}${OX} − ${OX}${OD} = ${OE} does happen: that space has no finite basis, so there is no matrix and no trace.`
+  });
+
+  kind({
+    id: 'b45-commutator', sec: '4.5', type: 'boss', name: 'The diagonal of AB − BA', levels: 1,
+    make(level, seed) {
+      const t = tools(seed), book = t.r() < 0.12;
+      for (;;) {
+        const A = book ? [[1, 2, 2], [2, 1, 2], [1, 2, 3]] : randMat(t, 3, 3, -3, 3), B = book ? [[4, 1, 1], [-4, 2, 0], [1, 2, 1]] : randMat(t, 3, 3, -3, 3), AB = mulMM(A, B), BA = mulMM(B, A), d = [0, 1, 2].map(i => AB[i][i] - BA[i][i]);
+        if (A.concat(B).flat().filter(v => v).length < 14 || d.includes(0) || d.some(v => Math.abs(v) > 25)) continue;
+        return keypad({
+          data: { A, B }, prompt: `Find ${cij(0, 0)} and ${cij(1, 1)} of ${IC} = ${sAB} − ${sBA}.${named([[IA, A], [IB, B]])}`,
+          fields: ['c11', 'c22'], answer: d.slice(0, 2), answerHTML: `${cij(0, 0)} = ${neg(d[0])} and ${cij(1, 1)} = ${neg(d[1])}. The whole diagonal is ${d.map(neg).join(', ')}`,
+          hint: `You need only the diagonals of ${sAB} and ${sBA}. As a check, find ${cij(2, 2)} too: ${TRC}${sAB} = ${TRC}${sBA}, so the three add up to 0.`,
+          diagnose: ans => { const i = ans[0] !== d[0] ? 0 : 1; return `${cij(i, i)} = ${par(AB[i][i])} − ${par(BA[i][i])} = ${neg(d[i])}.`; },
+          walk: () => [
+            { html: `The diagonal of ${sAB}, row <i>i</i> of ${IA} times column <i>i</i> of ${IB}:${cases([0, 1, 2].map(i => [`Place ${i + 1}`, rowCol(A, B, i, i)]))}` },
+            { html: `The diagonal of ${sBA}, row <i>i</i> of ${IB} times column <i>i</i> of ${IA}:${cases([0, 1, 2].map(i => [`Place ${i + 1}`, rowCol(B, A, i, i)]))}` },
+            { html: `Subtract: ${d.map(neg).join(', ')}. They add up to 0, as they must: the two traces are equal.` }
+          ]
+        });
+      }
+    }
+  });
+  kind({
+    id: 'b45-traceless', sec: '4.5', type: 'boss', name: 'Trace 0 is enough', levels: 1,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        const A = randMat(t, 2, 2, -3, 3), B0 = randMat(t, 2, 2, -3, 3), B = subMM(B0, mulC(B0[1][1], E2)), com = M => subMM(mulMM(A, M), mulMM(M, A)), C = com(B).map(r => r.map(v => v + 0));
+        const [[a, b], [c, d]] = A, [[p, q], [r]] = C;
+        if (!b || !c || A.flat().filter(v => v).length < 3 || C.flat().filter(v => v).length < 3 || C.flat().some(v => Math.abs(v) > 20) || B.flat().filter(v => v).length < 2) continue;
+        const u = (i, j) => ENTX('b', i, j), us = [u(0, 0), u(0, 1), u(1, 0)], eqn = (cs, v) => `<div>${lcH(cs, us)} = ${neg(v)}</div>`;
+        return keypad({
+          data: { A, C }, prompt: `${TRC}${IC} = 0. Find a matrix ${IB} with ${sAB} − ${sBA} = ${IC}. Many are right: give one in whole numbers.${named([[IA, A], [IC, C]])}`,
+          fields: ['b11', 'b12', 'b21', 'b22'], answer: B.flat(), answerHTML: `${named([[IB, B]])}and others, such as this plus any multiple of ${OE} or of ${IA}`,
+          test: ans => { const G = com([ans.slice(0, 2), ans.slice(2)]).map(x => x.map(v => v + 0)); return sameM(G, C) ? { ok: true, why: '' } : { ok: false, why: `Your ${IB} gives ${sAB} − ${sBA} = ${matx(G)}, not ${IC}.` }; },
+          hint: `Adding a multiple of ${OE} to ${IB} changes nothing, so you may take ${u(1, 1)} = 0. Then write out ${sAB} − ${sBA} entry by entry.`,
+          walk: () => [
+            { html: `${OE} commutes with ${IA}, so adding a multiple of it to ${IB} changes nothing. Take ${u(1, 1)} = 0.` },
+            { html: `Entry by entry, ${sAB} − ${sBA} = ${IC} says:<div class="sys">${eqn([0, -c, b], p)}${eqn([-b, a - d, 0], q)}${eqn([c, 0, d - a], r)}</div>Row 2, column 2 only repeats the first with the other sign, since both traces are 0.` },
+            { html: `One solution in whole numbers is ${us.map((x, k) => `${x} = ${neg([B[0][0], B[0][1], B[1][0]][k])}`).join(', ')}:${named([[IB, B]])}Put it back in to check.` }
+          ]
+        });
+      }
+    }
+  });
+
   // =====================================================================
   // §4.6 The range and null space of a linear operator. T(A) is the range, N(A) the null space.
   // =====================================================================
@@ -8798,6 +9202,212 @@
             { html: `rank ${IA}: reduce ${IA} with Moves, or find its largest minor that isn’t 0. It is ${rs[0]}.` },
             { html: `${named([[`${IA}²`, A2]])} rank ${rs[1]}.` },
             { html: `${named([[`${IA}³`, A3]])} rank ${rs[2]}. Each range sits inside the one before: ${TA} ⊇ <i>T</i>(${IA}²) ⊇ <i>T</i>(${IA}³), so ${rs.join(' ≥ ')}.` }
+          ]
+        });
+      }
+    }
+  });
+
+  // §4.6, filled out: onto and one to one, inverses on one side, and a range inside the null space.
+  const shareTN = `${TA} and ${NA}`;
+  kind({
+    id: 'one-sided', sec: '4.6', type: 'gen', name: 'Inverses on one side', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      if (level === 0) {
+        const left = t.r() < 0.5, side = left ? 'left' : 'right', eqn = left ? `${IC}${IA} = ${OE}` : `${IA}${IC} = ${OE}`;
+        const sizes = [[3, 2], [2, 3], [2, 2], [3, 3], [3, 2], [2, 3]], need = ([m, n]) => (left ? n : m), opts = [];
+        const build = (m, n, r) => { for (;;) { const M = randMat(t, m, n, -3, 3); if (r < Math.min(m, n)) { const { rows } = rankRows(t, n, m, r, -2, 2); rows.forEach((x, i) => { M[i] = x.v; }); } if (S.rank(M) === r && !M.some(isZero) && !columns(M).some(isZero) && !big(M, 6)) return M; } };
+        for (const [m, n] of t.shuffle(sizes).slice(0, 4)) { const M = build(m, n, Math.min(m, n) - (t.r() < 0.35 ? 1 : 0)); opts.push({ M, r: S.rank(M), need: need([m, n]) }); }
+        opts.forEach(o => { o.ok = o.r === o.need; });
+        // at least one of each: the first option is rebuilt if need be
+        if (opts.every(o => o.ok)) { const o = opts[0]; o.M = build(o.M.length, o.M[0].length, o.need - 1); o.r = o.need - 1; o.ok = false; }
+        if (!opts.some(o => o.ok)) { const m = left ? 3 : 2, n = left ? 2 : 3; opts[0] = { M: build(m, n, 2), r: 2, need: 2, ok: true }; }
+        const what = o => `${o.M.length} × ${o.M[0].length}, rank ${o.r}. A ${side} inverse needs rank ${o.need}, the number of ${left ? 'columns' : 'rows'}`;
+        return choice({
+          prompt: `Which of these matrices ${IA} have a ${side} inverse, a matrix ${IC} with ${eqn}? Pick every one.`, multi: true, fixed: true,
+          options: opts.map(o => matx(o.M)), correct: opts.map((o, i) => (o.ok ? i : -1)).filter(i => i >= 0), data: { opts, left },
+          diagnose: pk => { const o = opts.find((x, i) => x.ok !== pk.includes(i)); return o ? `${matx(o.M)} is ${what(o)}.` : ''; },
+          hint: left ? `${IC}${IA} = ${OE} undoes ${IA}, so ${IA} must never send two vectors to one: its rank is its number of columns.` : `${IA}${IC} = ${OE} reaches every vector through ${IA}, so ${IA} must be onto: its rank is its number of rows.`,
+          walk: () => [{ html: left ? `A left inverse exists exactly when the rank is the number of columns: then ${IA} never sends two vectors to one.` : `A right inverse exists exactly when the rank is the number of rows: then ${IA} reaches every vector.` }]
+            .concat(opts.map(o => ({ html: `${matx(o.M)}: ${what(o)}. ${o.ok ? 'It has one.' : 'It has none.'}` })))
+        }, seed);
+      }
+      if (level === 1) {
+        for (;;) {
+          const A = randMat(t, 3, 2, -3, 3), g = t.int(0, 2), [a, b] = [0, 1, 2].filter(i => i !== g), col = [t.nz(-3, 3), t.int(-3, 3)], d = det([A[a], A[b]]);
+          if (Math.abs(d) !== 1 || A.some(isZero) || A.flat().filter(v => v).length < 5) continue;
+          // rows of C: c_g·row g + c_a·row a + c_b·row b = row of E
+          const inv = invU([A[a], A[b]]), rest = [0, 1].map(i => idM(2)[i].map((v, j) => v - col[i] * A[g][j])), two2 = mulMM(rest, inv), C = [0, 1].map(i => { const r = [0, 0, 0]; r[g] = col[i]; r[a] = two2[i][0] + 0; r[b] = two2[i][1] + 0; return r; });
+          if (big(C, 15)) continue;
+          const shown = C.map((r, i) => r.map((v, j) => (j === g ? v : ENTX('c', i, j)))), fs = [0, 1].flatMap(i => [a, b].map(j => [i, j]));
+          return keypad({
+            data: { A, g, col }, prompt: `${IC} is a left inverse of ${IA}: ${IC}${IA} = ${OE}. One column of it is given. Find the rest.${named([[IA, A], [IC, shown]])}`,
+            fields: fs.map(([i, j]) => `c${i + 1}${j + 1}`), answer: fs.map(([i, j]) => C[i][j]), answerHTML: named([[IC, C]]),
+            hint: `Row 1 of ${IC} times ${IA} must be (1, 0): two equations in two unknowns. Row 2 must give (0, 1).`,
+            diagnose: ans => { const G = [0, 1].map(i => { const r = [0, 0, 0]; r[g] = col[i]; r[a] = ans[2 * i]; r[b] = ans[2 * i + 1]; return r; }), P = mulMM(G, A); return `With these, ${IC}${IA} = ${matx(P)}, not ${OE}.`; },
+            walk: () => [0, 1].map(i => ({ html: `Row ${i + 1} of ${IC} combines the rows of ${IA} into ${vecH(idM(2)[i])}:${entryEqs([A[a], A[b]], [ENTX('c', i, a), ENTX('c', i, b)], rest[i])}${col[i] ? `Here ${neg(col[i])}·${vecH(A[g])} has gone to the right. ` : ''}So ${ENTX('c', i, a)} = ${neg(C[i][a])} and ${ENTX('c', i, b)} = ${neg(C[i][b])}.` }))
+              .concat([{ html: `${named([[IC, C]])}Another first choice gives another left inverse: there are many.` }])
+          });
+        }
+      }
+      for (;;) { // the rank drops for one k, though a minor is 0 for −k too
+        const flip = t.r() < 0.5, a = t.pick([1, -1, 2, -2]), s = t.pick([2, -2, 3, -3]), c = t.nz(-4, 4), k = a * s, sw = t.r() < 0.5, o = t.shuffle([0, 1, 2]);
+        const num = [[a, k, c], [k, a * s * s, c * s]], sym = [[a, KK, c], [KK, a * s * s, c * s]], lay = M => { const R = M.map(r => o.map(j => r[j])), Q = sw ? [R[1], R[0]] : R; return flip ? tr(Q) : Q; };
+        if (big(num, 18)) continue;
+        const side = flip ? 'left' : 'right', line = flip ? 'column' : 'row';
+        return keypad({
+          data: { A: lay(num), cells: lay(sym).map(r => r.map(v => v === KK)) }, prompt: `For which ${KK} does ${IA} have no ${side} inverse?${named([[IA, lay(sym)]])}`,
+          fields: ['k'], answer: [k],
+          test: ans => (ans[0] === k ? { ok: true, why: '' } : { ok: false, why: ans[0] === -k ? `${KK} = ${neg(-k)} makes the minor with both ${KK}’s 0, but not the others. The rank is still 2.` : `With ${KK} = ${neg(ans[0])}, the two ${line}s aren’t multiples of each other, so the rank is 2 and there is a ${side} inverse.` }),
+          hint: `${IA} has a ${side} inverse exactly when its rank is 2, the number of ${line}s. So when are the two ${line}s dependent?`,
+          walk: () => [
+            { html: `A ${side} inverse exists exactly when the rank is the number of ${line}s, 2. It is missing when the two ${line}s are multiples of each other.` },
+            { html: `The ${flip ? 'row' : 'column'} without ${KK} holds ${neg(c)} and ${neg(c * s)}, so the factor is ${neg(s)}. Then ${KK} = ${neg(s)}·${par(a)} = ${neg(k)}.` },
+            { html: `Check the last pair: ${neg(s)}·${par(k)} = ${neg(a * s * s)}. With ${KK} = ${neg(-k)} that pair fits another factor, so the rank stays 2.` }
+          ]
+        });
+      }
+    }
+  });
+
+  kind({
+    id: 'range-null', sec: '4.6', type: 'gen', name: 'Range meets null space', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      if (level === 0) {
+        for (;;) {
+          const u = [t.nz(-3, 3), t.nz(-3, 3), t.nz(-3, 3)], m = t.int(0, 2); u[m] = t.pick([1, -1]);
+          const [p, q] = [0, 1, 2].filter(i => i !== m), cp = nzRow(t, 3, -3, 3), cq = nzRow(t, 3, -3, 3), cm = cp.map((v, i) => (-u[p] * v - u[q] * cq[i]) / u[m] + 0);
+          if (S.rank([cp, cq]) < 2 || cm.some(v => Math.abs(v) > 15) || cm.filter(v => v).length < 2) continue;
+          const cols = []; cols[p] = cp; cols[q] = cq; cols[m] = cm;
+          const A = tr(cols), shown = A.map((r, i) => r.map((v, j) => (j === m ? ENTX('a', i, m) : v)));
+          return keypad({
+            data: { A, u, m }, prompt: `The null space of ${IA} is the line through ${BU} = ${vecH(u)}. Find the missing column.${named([[IA, shown]])}`,
+            fields: [0, 1, 2].map(i => matField(i, m)), answer: cm, answerHTML: `column ${m + 1} = ${vecH(cm)}`,
+            hint: `${IA}${BU} = ${ZV} says that a combination of the columns is ${ZV}, with the entries of ${BU} as coefficients.`,
+            diagnose: ans => { const im = cp.map((v, i) => u[p] * v + u[q] * cq[i] + u[m] * ans[i]); return `With that column, ${IA}${BU} = ${vecH(im)}, not ${ZV}.`; },
+            walk: () => [
+              { html: `${IA}${BU} is ${lcH(u, [1, 2, 3].map(j => `column ${j}`)).replace(/(\d)column/g, '$1·column')}, and it must be ${ZV}.` },
+              { html: `So column ${m + 1} = ${lcH([-u[p] / u[m], -u[q] / u[m]], [`column ${p + 1}`, `column ${q + 1}`]).replace(/(\d)column/g, '$1·column')} = ${vecH(cm)}.` },
+              { html: 'The two given columns are independent, so the rank is 2, and the null space is this line and no more.' }
+            ]
+          });
+        }
+      }
+      if (level === 1) {
+        for (;;) {
+          const n = t.int(4, 9), r = t.int(2, n - 1), r2 = t.int(Math.max(0, 2 * r - n), r - 1), nul = n - r, both = r - r2;
+          if (nul === both && t.r() < 0.7) continue;
+          return keypad({
+            data: { n, r, r2 }, prompt: `${IA} works on <i>K</i><sub>${n}</sub>, with rank ${IA} = ${r} and rank ${IA}² = ${r2}. Find <i>m</i><sub>1</sub>, the dimension of ${NA}, and <i>m</i><sub>2</sub>, the dimension of what ${shareTN} have in common.`,
+            fields: ['m1', 'm2'], answer: [nul, both],
+            hint: `Apply ${IA} once more, to the vectors of ${TA} only. Which of them does it send to ${ZV}, and what does it reach?`,
+            diagnose: ans => (ans[0] !== nul ? `dim ${TA} + dim ${NA} = ${n}, so dim ${NA} = ${n} − ${r} = ${nul}.` : `${IA} takes ${TA}, of dimension ${r}, onto the range of ${IA}², of dimension ${r2}. The difference is sent to ${ZV}.`),
+            walk: () => [
+              { html: `dim ${TA} + dim ${NA} = ${n}, so <i>m</i><sub>1</sub> = ${n} − ${r} = ${nul}.` },
+              { html: `Now let ${IA} work on ${TA} alone, a space of dimension ${r}. It reaches the range of ${IA}², of dimension ${r2}. What it sends to ${ZV} there is the common part of ${shareTN}.` },
+              { html: `Range and null space add up there too: <i>m</i><sub>2</sub> = ${r} − ${r2} = ${both}.` }
+            ]
+          });
+        }
+      }
+      for (;;) { // A = column c times row w with w·c = 0, so A² = 0
+        const c = [t.nz(-2, 2), t.nz(-2, 2), t.nz(-2, 2)], w = [t.nz(-3, 3), t.nz(-3, 3), t.nz(-3, 3)];
+        if (dotV(c, w) !== 0 || new Set(w).size < 2) continue;
+        const A = c.map(x => w.map(y => x * y)), i = t.int(0, 2), j = t.int(0, 2), k = A[i][j], a = [0, 1, 2].find(r => r !== i), b = j;
+        if (big(A, 9)) continue;
+        // row a of A times column j: the only k is a_{ai}·k
+        const cf = A[a][i], rest = [0, 1, 2].reduce((s, l) => (l === i ? s : s + A[a][l] * A[l][b]), 0), sh = withAt(A, i, j, KK), sq = v => mulMM(withAt(A, i, j, v), withAt(A, i, j, v));
+        return keypad({
+          data: { A, i, j }, prompt: `For which ${KK} does the range of ${IA} lie inside its null space?${named([[IA, sh]])}`,
+          fields: ['k'], answer: [k],
+          test: ans => { if (ans[0] === k) return { ok: true, why: '' }; const f = sq(ans[0]).flat().findIndex(v => v); return { ok: false, why: `With ${KK} = ${neg(ans[0])}, ${IA}² isn’t 0: its entry in row ${Math.floor(f / 3) + 1}, column ${f % 3 + 1} is ${neg(sq(ans[0]).flat()[f])}.` }; },
+          hint: `The range is spanned by the columns, so ${IA} must send each of its own columns to ${ZV}. What is ${IA}² then?`,
+          walk: () => [
+            { html: `The columns of ${IA} span its range, so ${IA} must send each of them to ${ZV}. Column by column, that says ${IA}² = 0.` },
+            { html: `Take an entry of ${IA}² where ${KK} comes in once, row ${a + 1} times column ${b + 1}: ${sh[a].map((v, l) => `${typeof v === 'number' ? par(v) : v}·${typeof sh[l][b] === 'number' ? par(sh[l][b]) : sh[l][b]}`).join(' + ')} = 0.` },
+            { html: `That is ${rest ? `${neg(rest)} ${plusK(cf, KK)}` : kc(cf) + KK} = 0, so ${KK} = ${neg(k)}. Then every row of ${IA} is a multiple of one row, and all of ${IA}² is 0.` }
+          ]
+        });
+      }
+    }
+  });
+
+  concept({
+    id: 'c46-onto', sec: '4.6', name: 'Onto and one to one',
+    prompt: `${IA} is a linear operator on <i>K<sub>n</sub></i> that reaches every vector of <i>K<sub>n</sub></i>. Can it send two different vectors to the same one?`,
+    options: ['No: its null space has dimension 0', 'Yes, if <i>n</i> is large enough', `Yes, unless ${IA} = ${OE}`, `Only the vector ${ZV}`],
+    correct: 0, explain: `Its range has dimension <i>n</i>, so dim ${NA} = <i>n</i> − <i>n</i> = 0. If ${IA}${bv('x')} = ${IA}${bv('y')}, then ${bv('x')} − ${bv('y')} lies in ${NA}, so ${bv('x')} = ${bv('y')}.`
+  });
+  const TB = `<i>T</i>(${IB})`, TAB = `<i>T</i>(${IA}${IB})`, rk = M => `rank ${M}`;
+  proofOrder({
+    id: 'p46-bound', sec: '4.6', name: 'How far the rank can fall',
+    prompt: `${IA} and ${IB} are operators on <i>K<sub>n</sub></i>. Put the lines in order to prove that ${rk(IA + IB)} ≥ ${rk(IA)} + ${rk(IB)} − <i>n</i>.`,
+    steps: [
+      [`${IA} takes ${TB}, of dimension ${rk(IB)}, onto ${TAB}`, `${TAB} is all ${IA}(${IB}${bv('x')})`],
+      [`So ${rk(IA + IB)} = ${rk(IB)} − <i>d</i>, where <i>d</i> is the dimension of what ${IA} sends to ${ZV} in ${TB}`, `range and null space add up, for ${IA} on ${TB}`],
+      [`That part of ${TB} lies in ${NA}`, `${IA} sends it to ${ZV}`],
+      [`So <i>d</i> ≤ dim ${NA} = <i>n</i> − ${rk(IA)}`, 'a subspace is no larger than the space around it'],
+      [`${rk(IA + IB)} ≥ ${rk(IB)} − (<i>n</i> − ${rk(IA)}) = ${rk(IA)} + ${rk(IB)} − <i>n</i>`, 'take away at most that much']
+    ],
+    hint: `Let ${IA} work on the range of ${IB} only. How much of it can ${IA} send to ${ZV}?`,
+    explain: `${IA} can only destroy what lies in its null space, and that has dimension <i>n</i> − ${rk(IA)}. So the range of ${IB} loses at most that much.`
+  });
+  proofOrder({
+    id: 'p46-inside', sec: '4.6', name: 'When a square is 0',
+    prompt: `Put the lines in order to prove that ${IA}² = 0 exactly when ${TA} lies in ${NA}. Take “${IA}² = 0” as the start of the first half.`,
+    steps: [
+      [`Suppose ${IA}² = 0, and take any ${bv('y')} = ${IA}${bv('x')} in ${TA}`, `${TA} is all ${IA}${bv('x')}`],
+      [`${IA}${bv('y')} = ${IA}²${bv('x')} = ${ZV}, so ${bv('y')} lies in ${NA}`, `${NA} is all that ${IA} sends to ${ZV}`],
+      [`So ${TA} lies in ${NA}`, `${bv('y')} was any vector of ${TA}`],
+      [`Now suppose ${TA} lies in ${NA}, and take any ${bv('x')}. Then ${IA}${bv('x')} lies in ${NA}`, `${IA}${bv('x')} is in ${TA}`],
+      [`So ${IA}²${bv('x')} = ${IA}(${IA}${bv('x')}) = ${ZV} for every ${bv('x')}: ${IA}² = 0`, `${IA} sends all of ${NA} to ${ZV}`]
+    ],
+    hint: `“Exactly when” needs two halves. In each, follow one vector through ${IA} twice.`,
+    explain: `${IA}² applies ${IA} to the vectors of its own range. They all go to ${ZV} exactly when the range lies in the null space.`
+  });
+
+  kind({
+    id: 'b46-left', sec: '4.6', type: 'boss', name: 'The one left inverse', levels: 1,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        const F = unimod(t, 3, 3), A = tr(F.slice(0, 2)), w = F[2], I = invU(tr(F)), C = I.slice(0, 2).map(r => r.map(v => v + 0));
+        if (big(C, 9) || C.flat().filter(v => v).length < 4) continue;
+        const us = i => [0, 1, 2].map(j => ENTX('c', i, j));
+        return keypad({
+          data: { A, w }, prompt: `Find ${IC}: ${IC}${IA} = ${OE}, ${IC}${BW} = ${ZV}, ${BW} = ${vecH(w)}.${named([[IA, A]])}`,
+          fields: [0, 1].flatMap(i => [0, 1, 2].map(j => `c${i + 1}${j + 1}`)), answer: C.flat(), answerHTML: named([[IC, C]]),
+          hint: `${IC} sends column 1 of ${IA} to (1, 0), column 2 to (0, 1), and ${BW} to (0, 0). That fixes each row of ${IC}.`,
+          diagnose: ans => { const G = [ans.slice(0, 3), ans.slice(3)], P = mulMM(G, A); return sameM(P, idM(2)) ? `That is a left inverse, but it sends ${BW} to ${vecH(mulMV(G, w))}, not ${ZV}.` : `With these, ${IC}${IA} = ${matx(P)}, not ${OE}.`; },
+          walk: () => [
+            { html: `${IC} is 2 × 3. It sends column 1 of ${IA} to (1, 0), column 2 to (0, 1), and ${BW} to (0, 0). Those three vectors are a basis, so ${IC} is fixed.` },
+            { html: `Row 1 of ${IC}:${entryEqs(tr(F), us(0), [1, 0, 0])}So it is ${vecH(C[0])}.` },
+            { html: `Row 2 of ${IC}:${entryEqs(tr(F), us(1), [0, 1, 0])}So it is ${vecH(C[1])}.` },
+            { html: `${named([[IC, C]])}Without ${BW} there would be many left inverses.` }
+          ]
+        });
+      }
+    }
+  });
+  kind({
+    id: 'b46-rank-one', sec: '4.6', type: 'boss', name: 'A sum of two of rank 1', levels: 1,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        const u = nzRow(t, 3, -3, 3), v = nzRow(t, 3, -3, 3), p = nzRow(t, 3, -3, 3), q = nzRow(t, 3, -3, 3), A = u.map((x, i) => p.map((y, j) => x * y + v[i] * q[j] + 0));
+        if (S.rank([u, v]) < 2 || S.rank([p, q]) < 2 || [u, v, p, q].some(x => x.filter(y => y).length < 2) || big(A, 15) || A.some(isZero)) continue;
+        const bp = '<b>p</b>', bq = '<b>q</b>', [a, b] = [[0, 1], [0, 2], [1, 2]].find(([i, j]) => u[i] * v[j] !== u[j] * v[i]);
+        return keypad({
+          data: { A, u, v }, prompt: `${IA} = ${BU}${bp} + ${BV}${bq}: the columns ${BU} = ${vecH(u)} and ${BV} = ${vecH(v)}, each times a row. Find the row ${bp} and the first entry of ${bq}.${named([[IA, A]])}`,
+          fields: ['p1', 'p2', 'p3', 'q1'], answer: p.concat(q[0]), answerHTML: `${bp} = ${vecH(p)}, and ${bq} = ${vecH(q)} starts with ${neg(q[0])}`,
+          hint: `Column <i>j</i> of ${IA} is <i>p<sub>j</sub></i>${BU} + <i>q<sub>j</sub></i>${BV}. So write each column of ${IA} through ${BU} and ${BV}.`,
+          diagnose: ans => { const j = [0, 1, 2].find(c => ans[c] !== p[c] || (!c && ans[3] !== q[0])); return j === undefined ? '' : `Column ${j + 1} of ${IA} is ${vecH(colOf(A, j))} = ${lcH([p[j], q[j]], [BU, BV])}.`; },
+          walk: () => [
+            { html: `A column times a row has rank 1: each of its columns is a multiple of the column. So column <i>j</i> of ${IA} is <i>p<sub>j</sub></i>${BU} + <i>q<sub>j</sub></i>${BV}.` },
+            { html: `${BU} and ${BV} are independent, and entries ${a + 1} and ${b + 1} are enough to find the two numbers:${cases([0, 1, 2].map(j => [`Column ${j + 1}`, `${vecH(colOf(A, j))} = ${lcH([p[j], q[j]], [BU, BV])}`]))}` },
+            { html: `So ${bp} = ${vecH(p)} and ${bq} = ${vecH(q)}. Any matrix of rank <i>r</i> is a sum of <i>r</i> matrices of rank 1 in the same way, starting from a basis of its range.` }
           ]
         });
       }
@@ -10798,7 +11408,11 @@
         ['(<i>m</i> × <i>n</i>)(<i>n</i> × <i>p</i>)', '<i>m</i> × <i>p</i>'],
         ['(2 × 3)(3 × 4)', '2 × 4'],
         ['(2 × 3)(2 × 3)', 'not defined']])}` },
-      { title: 'The identity', html: `<i>E</i>, with 1 down the diagonal and 0 elsewhere, is the matrix of the identity operator in any basis:${show(`${IA}<i>E</i> = <i>E</i>${IA} = ${IA}`)}${rule('Any matrices of fitting sizes multiply this way, with or without operators.')}` }
+      { title: 'The identity', html: `<i>E</i>, with 1 down the diagonal and 0 elsewhere, is the matrix of the identity operator in any basis:${show(`${IA}<i>E</i> = <i>E</i>${IA} = ${IA}`)}${rule('Any matrices of fitting sizes multiply this way, with or without operators.')}` },
+      { title: 'Moves by multiplying', html: `Put one more entry <i>c</i> into ${OE}, in row <i>i</i> and column <i>j</i>, and call it ${MF}.${rule(`${MF}${IA} is ${IA} with <i>c</i> times row <i>j</i> added to row <i>i</i>.`)}<div class="pair">${matx([[1, 0], [-3, 1]])}${matx([[1, 2], [3, 4]])}</div><div class="pair"><span>=</span>${matx([[1, 2], [0, -2]])}</div>${cases([['Row 2', '(−3)·row 1 + row 2']])}` },
+      { title: 'Left for rows, right for columns', html: `${rule('On the left a matrix combines rows. On the right it combines columns.')}<div class="pair">${matx([[1, 2], [3, 4]])}${matx([[1, -2], [0, 1]])}</div><div class="pair"><span>=</span>${matx([[1, 0], [3, -2]])}</div>${cases([['Column 2', '(−2)·column 1 + column 2']])}Swapping two rows works too: use ${OE} with those rows swapped.` },
+      { title: 'Matrices with a single 1', html: `${EijH()} has a 1 in row <i>i</i>, column <i>j</i>, and 0 elsewhere.<div class="pair">${matx([[2, 3], [0, -1]])}<span>= 2${EijH(1, 1)} + 3${EijH(1, 2)} − ${EijH(2, 2)}</span></div>${rule(`The <i>m</i> × <i>n</i> matrices form a space of dimension <i>mn</i>, with the ${EijH()} as a basis.`)}The operators from <i>K<sub>n</sub></i> to <i>K<sub>m</sub></i> form one of dimension <i>mn</i> too.` },
+      { title: 'A product that is 0', html: `Neither of these is 0, but their product is:<div class="pair">${matx([[1, 2, 3], [2, 4, 6], [3, 6, 9]])}${matx([[-1, -2, -4], [-1, -2, -4], [1, 2, 4]])}</div>${rule(`${IA}${IB} = 0 when ${IA} sends every column of ${IB} to ${ZV}.`)}Here (−1, −1, 1) solves ${X(0)} + 2${X(1)} + 3${X(2)} = 0, and the other columns are multiples of it.` }
     ] },
     { sec: '4.5', title: 'Further properties of matrix multiplication', pages: '88–93', cards: [
       { title: 'Grouping', html: `${rule(`(${IA}${IB})${IC} = ${IA}(${IB}${IC}): both are the matrix of applying ${IC}, then ${IB}, then ${IA}.`)}So ${IA}${IB}${IC} needs no brackets, and powers ${IA}² = ${IA}${IA}, ${IA}³ = ${IA}${IA}${IA} make sense.` },
@@ -10806,7 +11420,16 @@
       { title: 'Transposing a product', html: `${rule(`(${IA}${IB})ᵀ = ${IB}ᵀ${IA}ᵀ: transposing reverses the order.`)}${cases([
         [`Entry (<i>i</i>, <i>j</i>) of (${IA}${IB})ᵀ`, `row <i>j</i> of ${IA} times column <i>i</i> of ${IB}`],
         ['', `= row <i>i</i> of ${IB}ᵀ times column <i>j</i> of ${IA}ᵀ`]])}` },
-      { title: 'Determinants multiply', html: `${rule(`det ${IA}${IB} = det ${IA} · det ${IB}, for square matrices of one size.`)}On the second card: det ${IA} = 1, det ${IB} = 1, and det ${IA}${IB} = 2·1 − 1·1 = 1.` }
+      { title: 'Determinants multiply', html: `${rule(`det ${IA}${IB} = det ${IA} · det ${IB}, for square matrices of one size.`)}On the second card: det ${IA} = 1, det ${IB} = 1, and det ${IA}${IB} = 2·1 − 1·1 = 1.` },
+      { title: 'Blocks', html: `Cut two matrices into blocks of fitting sizes. ${rule('Blocks multiply as if they were entries, with the order kept.')}${cases([
+        ['Upper left', `${IA}<sub>11</sub>${IB}<sub>11</sub> + ${IA}<sub>12</sub>${IB}<sub>21</sub>`],
+        ['Upper right', `${IA}<sub>11</sub>${IB}<sub>12</sub> + ${IA}<sub>12</sub>${IB}<sub>22</sub>`]])}Here ${IA}<sub>12</sub> is the upper right block of ${IA}, and so on.` },
+      { title: 'Blocks down the diagonal', html: `When everything outside the diagonal blocks is 0, each block multiplies on its own. The book calls such a matrix quasi-diagonal.<div class="pair">${matx([[1, 1, 0], [0, 1, 0], [0, 0, 5]])}${matx([[2, 0, 0], [1, 1, 0], [0, 0, 3]])}</div><div class="pair"><span>=</span>${matx([[3, 1, 0], [1, 1, 0], [0, 0, 15]])}</div>So its powers go block by block too.` },
+      { title: 'Minors of a product', html: `Let ${IA} be 2 × 3 and ${IB} be 3 × 2. ${rule(`det ${IA}${IB} is a sum of three products: each minor of ${IA} times the minor of ${IB} with the same numbers.`)}<div class="pair">${matx([[1, 2, 0], [0, 1, 1]])}${matx([[1, 0], [1, 1], [0, 1]])}<span>=</span>${matx([[3, 2], [1, 2]])}</div>${cases([
+        ['1, 2', '1·1 = 1'], ['1, 3', '1·1 = 1'], ['2, 3', '2·1 = 2'], ['Sum', '4 = 3·2 − 2·1']])}` },
+      { title: 'The trace', html: `The trace of a square matrix is the sum of its diagonal.${rule(`trace ${IA}${IB} = trace ${IB}${IA}, even when ${IA}${IB} ≠ ${IB}${IA}.`)}${cases([
+        [`${IA}${IB}`, `${matx([[2, 1], [1, 1]])} has trace 3`],
+        [`${IB}${IA}`, `${matx([[1, 1], [1, 2]])} has trace 3`]])}So ${IA}${IB} − ${IB}${IA} always has trace 0.` }
     ] },
     { sec: '4.6', title: 'The range and null space of a linear operator', pages: '93–98', cards: [
       { title: 'The range', html: `The <b>range</b> ${TA} is every ${IA}${bv('x')}: the image of Chapter 2.${show(`${IA}${bv('x')} = ${X(0)}·column 1 + ⋯ + <i>x<sub>n</sub></i>·column <i>n</i>`)}${rule('The range is spanned by the columns, and its dimension is the rank.')}` },
@@ -10815,7 +11438,17 @@
         ['Rank', '2: row 2 is twice row 1'],
         [TA, 'the plane spanned by (1, 2, 0) and (0, 0, 1)'],
         [NA, 'the line through (2, −1, 0): 2 + 1 = 3']])}` },
-      { title: 'The rank of a product', html: `${rule(`rank ${IA}${IB} ≤ rank ${IA} and rank ${IA}${IB} ≤ rank ${IB}.`)}The range of ${IA}${IB} lies in the range of ${IA}, and ${IA}${IB} sends to ${ZV} all that ${IB} does. On <i>K<sub>n</sub></i> it can’t fall too far either:${show(`rank ${IA}${IB} ≥ rank ${IA} + rank ${IB} − <i>n</i>`)}` }
+      { title: 'The rank of a product', html: `${rule(`rank ${IA}${IB} ≤ rank ${IA} and rank ${IA}${IB} ≤ rank ${IB}.`)}The range of ${IA}${IB} lies in the range of ${IA}, and ${IA}${IB} sends to ${ZV} all that ${IB} does. On <i>K<sub>n</sub></i> it can’t fall too far either:${show(`rank ${IA}${IB} ≥ rank ${IA} + rank ${IB} − <i>n</i>`)}` },
+      { title: 'Onto, and one to one', html: `Let ${IA} send <i>K<sub>n</sub></i> to <i>K<sub>m</sub></i>.${cases([
+        ['Rank <i>m</i>', 'it reaches every vector: onto'],
+        ['Rank <i>n</i>', `${NA} = {${ZV}}: it never sends two vectors to one`]])}${rule('On one space, <i>m</i> = <i>n</i>, so the two go together.')}` },
+      { title: 'Inverses on one side', html: `${cases([
+        [`${IC}${IA} = ${OE}`, `a left inverse: ${IC} undoes ${IA}. It exists when the rank is the number of columns`],
+        [`${IA}${IC} = ${OE}`, 'a right inverse. It exists when the rank is the number of rows']])}<div class="pair">${matx([[1, 0, 0], [0, 1, 0]])}${matx([[1, 0], [0, 1], [5, 7]])}<span>=</span>${matx([[1, 0], [0, 1]])}</div>The 5 and 7 could be anything: an inverse on one side is seldom the only one.` },
+      { title: 'Range inside the null space', html: `${rule(`${IA}² = 0 exactly when ${TA} lies in ${NA}.`)}${named([[IA, [[0, 0], [1, 0]]]])}${cases([
+        [TA, 'the line through (0, 1)'],
+        [NA, `${X(0)} = 0: the same line`],
+        [`${IA}²`, '0']])}` }
     ] },
     { sec: '4.7', title: 'Linear operators mapping a space Kₙ into itself', pages: '98–106', cards: [
       { title: 'Operators on one space', html: `An operator on <i>K<sub>n</sub></i> uses one basis for both sides, so its matrix is square.${cases([
@@ -11757,6 +12390,16 @@
     ] },
     'p44-entry': { claim: `the matrix of ${OA}${OB} has entries <i>c</i><sub><i>ij</i></sub> = <i>a</i><sub><i>i</i>1</sub><i>b</i><sub>1<i>j</i></sub> + ⋯ + <i>a</i><sub><i>in</i></sub><i>b</i><sub><i>nj</i></sub>`,
       slip: [1, [`(${OA}${OB})${bv('e')}<sub><i>j</i></sub> = <i>b</i><sub>1<i>j</i></sub>${OA}${ev(0)} + ⋯ + <i>b</i><sub><i>nj</i></sub>${OA}${ein}`, `${OB} keeps sums and multiples`], `Here ${OA} acts on the combination ${OB}${bv('e')}<sub><i>j</i></sub>, so it is ${OA} that must keep sums and multiples, not ${OB}.`] },
+    'c44-side': { more: [
+      { prompt: `Which matrix ${MF} makes ${MF}${IA} equal to ${IA} with rows 1 and 2 swapped, for a ${IA} with 2 rows?`, options: [matx([[0, 1], [1, 0]]), matx([[1, 0], [0, 1]]), matx([[1, 1], [1, 1]]), matx([[-1, 0], [0, -1]])], correct: 0,
+        explain: `Row 1 of ${MF} must pick row 2 of ${IA}, so it is (0, 1), and row 2 must pick row 1, so it is (1, 0). That is ${OE} with its rows swapped.` },
+      { prompt: `${EijH(1, 2)} has a 1 in row 1, column 2, and 0 elsewhere. What is ${EijH(1, 2)}${IA}?`, options: [`Row 2 of ${IA}, moved to row 1, and 0 in every other row`, `Row 1 of ${IA}, moved to row 2, and 0 in every other row`, `${IA} with rows 1 and 2 swapped`, 'The zero matrix'], correct: 0,
+        explain: `Row 1 of ${EijH(1, 2)} picks row 2 of ${IA}. Every other row of ${EijH(1, 2)} is 0, so it picks nothing.` }
+    ] },
+    'p44-move': { claim: `${FAn} adds <i>c</i> times row <i>j</i> of ${IA} to row <i>i</i>, where ${MF} is ${OE} with one more entry <i>c</i> in row <i>i</i>, column <i>j</i> ≠ <i>i</i>`,
+      slip: [4, [`So ${rw('<i>j</i>', FAn)} is ${rw('<i>j</i>')} plus <i>c</i> times ${rw('<i>i</i>')}`, 'two terms are left'], `Row <i>i</i> of ${MF} makes row <i>i</i> of the product. Its <i>c</i> stands in place <i>j</i>, so it brings in row <i>j</i>: row <i>i</i> changes, and row <i>j</i> stays.`] },
+    'p44-units': { claim: `the linear operators from <i>K<sub>n</sub></i> to <i>K<sub>m</sub></i> form a space of dimension ${MN}`,
+      slip: [3, ['Such a sum is the zero matrix only when its numbers add up to 0', 'the numbers are its entries'], 'A matrix is 0 only when every entry is 0. Here the entries are the numbers themselves, one in each place, so each must be 0.'] },
     // ---------- §4.5 ----------
     'c45-assoc': { more: [
       { prompt: `Is ${IA}${IB} = ${IB}${IA} for all square matrices of one size?`, options: ['No: ‖1 1; 0 1‖ and ‖1 0; 1 1‖ give different products', 'Yes', 'Yes, if both are 2 × 2', 'Only their determinants differ'], correct: 0,
@@ -11779,6 +12422,16 @@
     'p45-transpose': { claim: `(${IA}${IB})ᵀ = ${IBT}${IAT}`, fix: P45[3],
       also: [{ lines: P45.map((s, i) => (i === 0 ? [`Entry (<i>i</i>, <i>j</i>) of (${IA}${IB})ᵀ is entry (<i>i</i>, <i>j</i>) of ${IA}${IB}`, 'transposing keeps each entry'] : s)), wrong: 0,
         explain: 'Transposing moves entry (j, i) to place (i, j). It keeps the numbers, but not their places.' }] },
+    'c45-trace': { more: [
+      { prompt: `The trace is the sum of the diagonal. Which of these can’t be ${sAB} − ${sBA} for any 2 × 2 matrices?`, options: [matx([[1, 0], [0, 1]]), matx([[1, 0], [0, -1]]), matx([[0, 1], [0, 0]]), matx([[0, 0], [0, 0]])], correct: 0,
+        explain: `${TRC}${sAB} = ${TRC}${sBA}, so the difference has trace 0. The identity has trace 2.` },
+      { prompt: `${IA} is 3 × 2 and ${IB} is 2 × 3, so ${sAB} is 3 × 3. What is det ${sAB}?`, options: ['0, always', `det ${IA} · det ${IB}`, `det ${sBA}`, 'It depends on the entries'], correct: 0,
+        explain: `rank ${sAB} ≤ rank ${IA} ≤ 2, so the 3 × 3 matrix ${sAB} has determinant 0. ${IA} and ${IB} aren’t square, so they have no determinants of their own.` }
+    ] },
+    'p45-trace': { claim: `${TRC}${sAB} = ${TRC}${sBA}, where the trace is the sum of the diagonal`,
+      slip: [0, [`Entry (<i>i</i>, <i>i</i>) of ${sAB} is <i>a<sub>ii</sub>b<sub>ii</sub></i>`, 'multiply the diagonals'], `Entry (<i>i</i>, <i>i</i>) is a whole row times a whole column: the sum over <i>j</i> of <i>a<sub>ij</sub>b<sub>ji</sub></i>, not one product.`] },
+    'p45-never': { claim: `no two matrices of order <i>n</i> have ${sAB} − ${sBA} = ${OE}`,
+      slip: [2, [`The left side is ${TRC}${sAB} − ${TRC}${sBA} = 0`, `${sAB} = ${sBA}`], `${sAB} and ${sBA} may well differ. Only their traces are equal, and that is enough.`] },
     // ---------- §4.6 ----------
     'c46-range': { more: [
       { prompt: `${IA} is a 3 × 3 matrix of rank 2. What is its range?`, options: ['A plane through 0 in K₃', 'A line', 'All of K₃', 'Two vectors'], correct: 0,
@@ -11807,6 +12460,16 @@
         [`rank ${IA}${IB} ≤ rank ${IA}`, 'the rank is the dimension of the range']],
       slip: [2, [`<i>T</i>(${IA}${IB}) = ${TA}`, 'line 2 holds for every vector of it'], `Line 2 only puts <i>T</i>(${IA}${IB}) inside ${TA}. It can be smaller: with ${IB} the zero matrix, it is {${ZV}}.`],
       about: `The range of ${IA}${IB} sits inside the range of ${IA}, so its dimension, the rank, is no larger.` },
+    'c46-onto': { more: [
+      { prompt: `${IA} sends <i>K</i><sub>3</sub> to <i>K</i><sub>2</sub>. Can it have a left inverse ${IC}, with ${IC}${IA} = ${OE}?`, options: [`No: its rank is at most 2, so it sends some ${bv('x')} ≠ ${ZV} to ${ZV}`, 'Yes, if its rows are independent', 'Yes, if its rank is 2', 'Yes, always'], correct: 0,
+        explain: `dim ${NA} ≥ 3 − 2 = 1. Once ${bv('x')} has gone to ${ZV}, no ${IC} can bring it back. With rank 2 it does have a right inverse.` },
+      { prompt: `${IA} sends <i>K</i><sub>2</sub> to <i>K</i><sub>3</sub>. Can it reach every vector of <i>K</i><sub>3</sub>?`, options: ['No: its range has dimension at most 2', 'Yes, if its columns are independent', 'Yes, if its rank is 3', 'Yes: there are infinitely many vectors to send'], correct: 0,
+        explain: `The range is spanned by 2 columns, so its dimension is at most 2. So ${IA} never has a right inverse. With independent columns it has a left one.` }
+    ] },
+    'p46-bound': { claim: `${rk(IA + IB)} ≥ ${rk(IA)} + ${rk(IB)} − <i>n</i> for operators on <i>K<sub>n</sub></i>`,
+      slip: [3, [`So <i>d</i> = dim ${NA} = <i>n</i> − ${rk(IA)}`, `the part is all of ${NA}`], `The part lies in ${NA}, but it need not be all of it: some of ${NA} may lie outside ${TB}. So <i>d</i> is at most <i>n</i> − ${rk(IA)}.`] },
+    'p46-inside': { claim: `${IA}² = 0 exactly when ${TA} lies in ${NA}`,
+      slip: [4, [`So ${IA}${bv('x')} = ${ZV} for every ${bv('x')}: ${IA} = 0`, `${IA} sends all of ${NA} to ${ZV}`], `It is ${IA}${bv('x')} that lies in ${NA}, not ${bv('x')}. So ${IA} sends ${IA}${bv('x')} to ${ZV}: that is ${IA}²${bv('x')} = ${ZV}, and ${IA} itself need not be 0.`] },
     // ---------- §4.7 ----------
     'c47-invertible': { more: [
       { prompt: `${IA} on <i>K<sub>n</sub></i> sends only ${ZV} to ${ZV}. What follows?`, options: [`${IA} has an inverse`, `${IA} = ${IE}`, `det ${IA} = 0`, 'Nothing'], correct: 0,
