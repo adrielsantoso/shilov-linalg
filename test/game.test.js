@@ -1639,9 +1639,9 @@ const pDer = c => c.slice(1).map((v, i) => v * (i + 1));
 const randP = (s, n) => [...Array(n)].map((_, i) => ((s * (i + 3) * 7 + i * 11) % 9) - 4);
 const D2 = (a, b, p) => { const d = pDer(p), dd = pDer(d); return p.map((v, i) => (dd[i] || 0) + a * (d[i] || 0) + b * v); };
 
-test('Chapter 4’s Units 1, 2 and 3 hold 33 stars each, and its Chapter review follows Unit 3', () => {
+test('Chapter 4’s Units 1, 2 and 3 hold 66, 33 and 33 stars, and its Chapter review follows Unit 3', () => {
   const stars = secs => S.KINDS.filter(k => secs.includes(k.sec)).reduce((n, k) => n + k.levels, 0);
-  assert.equal(stars(['4.1', '4.2', '4.3']), 33);
+  assert.equal(stars(['4.1', '4.2', '4.3']), 66);
   assert.equal(stars(['4.4', '4.5', '4.6']), 33);
   assert.equal(stars(['4.7', '4.8', '4.9']), 33);
   const r1 = S.REVIEWS.find(x => x.id === 'R4.1');
@@ -1749,6 +1749,112 @@ test('§4.3: sums, products and commuting operators match an independent calcula
     for (const d of [1, -1]) assert.ok(!p.check(p.solution.map(v => v + d)).ok);
   }
   spread('op-compose', 2, p => p.solution);
+});
+
+test('§4.1, filled out: values keep relations, forms are vectors of coefficients, and the new Bosses hold', () => {
+  const dims = new Set();
+  each2('form-values', (p, l) => {
+    if (l === 0) { const { cs, vals } = p.data; return assert.equal(p.solution[0], cs.reduce((s, c, i) => s + c * vals[i], 0)); }
+    if (l === 1) { // two values fix L(w): adding the row (w | r) must not raise the rank, and any other value must
+      const { vs, vals, w } = p.data, M = augT(vs, vals);
+      for (const d of [-1, 0, 1]) assert.equal(O.bigRank([...M, [...w, p.solution[0] + d]]), d ? 3 : 2);
+      return;
+    }
+    const { vs, vals, at } = p.data;
+    assert.equal(O.bigRank(vs), 3);
+    onlyThese(p, p.solution, v => O.classify(vs, vals.map((x, i) => (i === at ? v : x))) !== 'incompatible');
+  });
+  each2('form-space', (p, l) => {
+    if (l === 0) { const { fs, g } = p.data; assert.equal(O.bigRank(fs), 2); return assert.deepEqual(lc(p.solution, fs), g); }
+    if (l === 1) { const { M, i, c } = p.data; return onlyThese(p, p.solution, v => O.minorRank(putAt(M, [[i, c]], v)) < 3); }
+    dims.add(p.solution[0]);
+    assert.equal(p.solution[0], p.data.n - O.minorRank(p.data.vs));
+  });
+  assert.ok(dims.size >= 3, 'the dimension varies');
+  for (let s = 1; s <= 300; s++) {
+    const p = S.make('b41-poly', 0, s), { cs, b } = p.data;
+    cs.forEach((c, i) => assert.equal(pVal(c.d ? pDer(p.solution) : p.solution, c.r), b[i]));
+    assert.equal(O.classify(cs.map(c => [0, 1, 2].map(k => pVal(c.d ? pDer([0, 1, 2].map(j => +(j === k))) : [0, 1, 2].map(j => +(j === k)), c.r))), b), 'determinate');
+    const q = S.make('b41-mean', 0, s), { a, b: e } = q.data, [c, al] = q.solution;
+    for (let k = 1; k <= 5; k++) { const r = randP(k + s, 3); assert.equal(pVal(r, e) - pVal(r, a), al * pVal(pDer(r), c)); }
+  }
+  for (let l = 0; l < 2; l++) { spread('form-values', l, p => p.solution); spread('form-space', l, p => p.solution); }
+  spread('form-values', 2, p => p.solution); spread('form-space', 2, p => p.solution, 0.5);
+  spread('b41-poly', 0, p => p.solution); spread('b41-mean', 0, p => p.solution);
+});
+
+test('§4.2, filled out: matrices between spaces, maps of the plane and mirrors do what they say', () => {
+  const at = (M, x) => flat(O.matMul(M, col(x))), basis = n => [...Array(n)].map((_, i) => [...Array(n)].map((_, j) => +(i === j)));
+  each2('two-spaces', (p, l) => {
+    const M = [p.solution.slice(0, 3), p.solution.slice(3)];
+    if (l === 0) return assert.deepEqual(M, p.data.M);
+    if (l === 1) { for (let k = 1; k <= 4; k++) { const q = randP(k + p.seed, 3); assert.deepEqual(at(M, q), p.data.cs.map(c => pVal(c.d ? pDer(q) : q, c.r))); } return; }
+    const { F, G, k } = p.data;
+    assert.deepEqual(lc(p.solution, F), G[k]);
+    assert.ok(!p.check(G[k]).ok && /standard basis/.test(p.check(G[k]).why));
+  });
+  const TURN = [x => [-x[1], x[0]], x => [x[1], -x[0]], x => [-x[0], -x[1]], x => [x[0], -x[1]], x => [-x[0], x[1]], x => [x[1], x[0]], x => [-x[1], -x[0]]];
+  each2('plane-maps', (p, l) => {
+    if (l === 0) { const { i, dg, M } = p.data; assert.equal(new Set(p.input.options).size, 4); return assert.deepEqual(at(M, [3, 5]), TURN[i]([3, 5]).map((v, j) => v * dg[j])); }
+    if (l === 1) { const { F: [u, w], c } = p.data, M = [p.solution.slice(0, 2), p.solution.slice(2)]; assert.deepEqual(at(M, u), u); return assert.deepEqual(at(M, w), w.map(v => c * v)); }
+    const { F, G, y } = p.data, [[a, b], [c, d]] = F, e = O.bareissDet(F), [x1, x2] = p.solution; // the components of x in F, by Cramer's rule
+    assert.deepEqual(lc([(x1 * d - x2 * c) / e, (a * x2 - b * x1) / e], G), y);
+    assert.equal(O.bigRank(G), 2, 'one x only');
+  });
+  let book = 0;
+  for (let s = 1; s <= 300; s++) {
+    const p = S.make('b42-images', 0, s), { F, G, k, i } = p.data, std = p.solution.slice(0, 3), e = O.bareissDet(F);
+    const own = [0, 1, 2].map(j => O.bareissDet(F.map((f, r) => (r === j ? G[k] : f))) / e + 0); // the components of Af_k, by Cramer's rule
+    assert.equal(p.solution[3], own[i]);
+    // e_k = the combination cs of F exactly when the column is the same combination of G: no rank is added
+    assert.equal(O.bigRank([...F.map((f, i) => [...f, ...G[i]]), [...basis(3)[k], ...std]]), 3);
+    if (JSON.stringify(F) === '[[0,0,1],[0,1,1],[1,1,1]]' && G[0][2] === 5) { book++; assert.deepEqual(own, [[2, 1, 2], [0, -1, 1], [-2, 1, 0]][k]); }
+    const q = S.make('b42-mirror', 0, s), { F: B, M, ms } = q.data;
+    assert.deepEqual(O.matMul(M, M), basis(3), 'a mirror twice is E');
+    B.forEach((f, j) => assert.deepEqual(at(M, f), j < 2 ? f : minus([0, 0, 0], f)));
+    assert.deepEqual(q.solution, ms.flatMap(m => M.map(r => r[m])));
+  }
+  assert.ok(book > 10, 'the book’s Problem 4 comes up');
+  for (let l = 0; l < 3; l++) spread('two-spaces', l, p => p.solution);
+  for (let l = 1; l < 3; l++) spread('plane-maps', l, p => p.solution);
+  spread('b42-images', 0, p => p.solution); spread('b42-mirror', 0, p => p.solution);
+});
+
+test('§4.3, filled out: commutators, quarter turns and commuting operators match an independent calculation', () => {
+  const at = (M, x) => flat(O.matMul(M, col(x))), times = p => [0, ...p], der = (p, m) => (m ? der(pDer(p), m - 1) : p);
+  const bracket = (m, p) => x => pVal(der(times(p), m), x) - x * pVal(der(p, m), x);
+  // Each turn as a rule, not a matrix
+  const TURN = { A: ([x, y, z]) => [x, 0 - z, y], B: ([x, y, z]) => [z, y, 0 - x], C: ([x, y, z]) => [0 - y, x, z] };
+  const go = (w, x) => [...w].reverse().reduce((v, l) => TURN[l](v), x), periods = new Set();
+  each2('op-bracket', (p, l) => {
+    if (l === 0) { const { A, B, x } = p.data; assert.deepEqual(p.solution, minus(at(A, at(B, x)), at(B, at(A, x)))); return assert.ok(p.solution.some(v => v)); }
+    if (l === 1) { const f = bracket(p.data.m, p.data.p); for (let x = -3; x <= 3; x++) assert.equal(pVal(p.solution, x) + 0, f(x) + 0); return; }
+    const f = bracket(2, [p.data.p[0], ...p.solution]);
+    for (let x = -3; x <= 3; x++) assert.equal(f(x) + 0, pVal(p.data.q, x) + 0);
+  });
+  each2('quarter-turns', (p, l) => {
+    const { w, x } = p.data;
+    if (l < 2) return assert.deepEqual(p.solution.map(v => v + 0), go(w, x));
+    const [n, ...y] = p.solution, pow = (k, v) => { for (let i = 0; i < k; i++) v = go(w, v); return v; };
+    periods.add(n);
+    for (let k = 1; k <= n; k++) assert.equal([[1, 0, 0], [0, 1, 0], [0, 0, 1]].every(e => JSON.stringify(pow(k, e)) === JSON.stringify(e)), k === n, 'the least power that is E');
+    assert.deepEqual(y, pow(p.data.N, x));
+  });
+  assert.deepEqual([...periods].sort(), [2, 3, 4]);
+  const goals = new Set();
+  for (let s = 1; s <= 300; s++) {
+    const p = S.make('b43-commuting', 0, s), { A, x, y } = p.data, B = [p.solution.slice(0, 2), p.solution.slice(2)];
+    assert.deepEqual(O.matMul(A, B), O.matMul(B, A));
+    assert.deepEqual(at(B, x), y);
+    assert.equal(O.bigRank([x, at(A, x)]), 2, 'so B is the only one');
+    const q = S.make('b43-turns', 0, s), { opts, goal } = q.data, ok = opts.map(w => JSON.stringify(go(w, [1, 2, 3])) === JSON.stringify(go(goal, [1, 2, 3])));
+    goals.add(goal);
+    assert.ok(ok.includes(true) && ok.includes(false) && opts.length === 5);
+    assert.deepEqual(q.solution, ok.map((v, i) => (v ? i : -1)).filter(i => i >= 0));
+  }
+  assert.equal(goals.size, 6);
+  for (let l = 0; l < 3; l++) { spread('op-bracket', l, p => p.solution); spread('quarter-turns', l, p => p.solution); }
+  spread('b43-commuting', 0, p => p.solution); spread('b43-turns', 0, p => p.data.opts);
 });
 
 // ---------- Chapter 4, Unit 2 ----------
@@ -1975,7 +2081,7 @@ test('Chapter 5’s Units 1 and 2 hold 33 stars each, and its Chapter review fol
   assert.equal(stars(['5.4', '5.5', '5.6']), 33);
   const built = S.KINDS.filter(k => S.LESSONS.some(l => l.sec === k.sec && !l.later));
   assert.equal(built.length, S.KINDS.length, 'no kind waits for a Lesson');
-  assert.equal(built.reduce((n, k) => n + k.levels, 0), 651, 'the total in the comment above LADDER in js/ui.js');
+  assert.equal(built.reduce((n, k) => n + k.levels, 0), 684, 'the total in the comment above LADDER in js/ui.js');
   assert.equal(S.byId['basis-change'].sec, '5.5', '§4.7’s old change of basis is §5.5’s, under its old id');
   assert.equal(S.byId['c47-similar'].sec, '5.5');
   for (const [id, u, covers] of [['R5.1', 1, ['5.1', '5.2', '5.3']], ['R5.2', 2, ['5.4', '5.5', '5.6']]]) {

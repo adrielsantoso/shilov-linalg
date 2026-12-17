@@ -1,6 +1,6 @@
 # Chapter 4, Linear functions of a vector argument: the plan
 
-All three units are planned in full below and built, with the Chapter review. *Filling out Chapter 4* plans how to bring it to Chapter 1's size; that part is not built yet.
+All three units are planned in full below and built, with the Chapter review. *Filling out Chapter 4* brings it to Chapter 1's size; its first step, §4.1–§4.3, is built.
 
 ## The chapter, from the book
 
@@ -193,7 +193,7 @@ Until 2026-12-14 this Lesson also taught a new basis, *C*<sup>−1</sup>*AC*. Th
 
 ## Filling out Chapter 4
 
-Planned on 2026-12-15, not built yet. It brings every Lesson to Chapter 1's size, as `chapter-3.md` did for Chapter 3: 22 stars, from 4 Generated kinds of 3 levels, 4 Concepts, 3 Proofs and 3 Bosses. Read against pages 75–117 of the book, all 38 Problems included.
+Planned on 2026-12-15. §4.1–§4.3 were built on 2026-12-17 (33 stars), which makes Chapter 4 132 stars and the game 684. §4.4–§4.9 are not built yet. It brings every Lesson to Chapter 1's size, as `chapter-3.md` did for Chapter 3: 22 stars, from 4 Generated kinds of 3 levels, 4 Concepts, 3 Proofs and 3 Bosses. Read against pages 75–117 of the book, all 38 Problems included.
 
 | Lessons | Now, each | Adds, each | Then, each |
 |---|---|---|---|
@@ -236,12 +236,12 @@ Planned on 2026-12-15, not built yet. It brings every Lesson to Chapter 1's size
 | Kind | Level 1 | Level 2 | Level 3 (deeper) |
 |---|---|---|---|
 | `two-spaces`: From one space to another | the matrix of a formula from *K*<sub>3</sub> to *K*<sub>2</sub> | the matrix of *p* ↦ (*p*(*a*), *p*′(*b*)), from *P*<sub>2</sub> to *K*<sub>2</sub> | a column of the matrix in a basis **f** on both sides, from the images of the **f**'s (**Problem 4b**) |
-| `plane-maps`: What it does to the plane | pick the matrix of a turn by 90°, a mirror or a stretch, from what it does | the matrix that keeps **u** and turns **w** around: for (1, 1), (1, 2) it is ‖3 −2; 4 −3‖ | *A***u** and *A***w** are known: the **x** with *A***x** = **y** |
+| `plane-maps`: What it does to the plane | pick the matrix of a turn by 90°, a mirror or a stretch, from what it does | the matrix that keeps **u** and turns **w** around, or stretches it: for (1, 1), (1, 2) it is ‖3 −2; 4 −3‖ | *A***u** and *A***w** are known: the **x** with *A***x** = **y** |
 
 - **Concept** `c42-linear` (**Problems 2, 3**): which of these rules is linear? Its other versions: *A***0**, and multiplying by *x* as an operator from *P*<sub>2</sub> to *P*<sub>3</sub>.
 - **Proof** `p42-basis` (`proofOrder`, 5 lines): exactly one linear operator sends a basis to given vectors.
 - **Proof** `p42-proj` (`proofOrder`, 5 lines): a projection is linear, because a vector splits over *L*<sub>1</sub> ⊕ *L*<sub>2</sub> in only one way.
-- **Boss** `b42-images`, **Problem 4**: *A* sends (0, 0, 1), (0, 1, 1), (1, 1, 1) to given vectors. Column 1 of its matrix in the standard basis, and column 1 in the basis of those three vectors. For the book's images (2, 3, 5), (1, 0, 0), (0, 1, −1): (−1, 1, −1) and (2, 1, 2).
+- **Boss** `b42-images`, **Problem 4**: *A* sends (0, 0, 1), (0, 1, 1), (1, 1, 1) to given vectors. A column of its matrix in the standard basis, and one entry of its matrix in the basis of those three vectors: four boxes, so the question fits on a phone. For the book's images (2, 3, 5), (1, 0, 0), (0, 1, −1), the first columns are (−1, 1, −1) and (2, 1, 2).
 - **Boss** `b42-mirror`: a mirror of *K*<sub>3</sub> that keeps the plane of **u**, **v** and turns **w** around: two columns of its matrix. It is 2*P* − *E* for the projection *P* onto that plane.
 
 ### §4.3 Sums and products: +11
@@ -255,13 +255,13 @@ Planned on 2026-12-15, not built yet. It brings every Lesson to Chapter 1's size
 | Kind | Level 1 | Level 2 | Level 3 (deeper) |
 |---|---|---|---|
 | `op-bracket`: *AB* − *BA* | (*AB* − *BA*)**x** on *K*<sub>2</sub> | (*D<sup>m</sup>X* − *XD<sup>m</sup>*)*p* for *m* = 2 or 3 (**Problem 8**: it is *mD*<sup>*m*−1</sup>*p*) | backwards: the *p* with (*D*²*X* − *XD*²)*p* = *q* and *p*(0) = *c* |
-| `quarter-turns`: Quarter turns | where *AB* sends **x**, the order being what matters | a longer word, such as *A*²*BC* | the least number of times a word must be repeated to bring every vector back: 2, 3 or 4 |
+| `quarter-turns`: Quarter turns | where *AB* sends **x**, the order being what matters | a longer word, such as *A*²*BC* | the least *n* with *W<sup>n</sup>* = *E* for a word *W* (2, 3 or 4), and *W*<sup>*N*</sup>**x** for a large *N* |
 
 - **Concept** `c43-oneway` (**Problems 25, 26**): *TS* = *E*; must *ST* be *E*? Its other versions: what *ST* does to *p*, and whether *T* has an inverse.
 - **Proof** `p43-square` (`proofLine`, 5 lines, **Problem 7**): (*A* + *B*)² = *A*² + 2*AB* + *B*² when *AB* = *BA*. The wrong line moves *B* past *A* before saying they commute.
 - **Proof** `p43-powers` (`proofOrder`, 5 lines, **Problem 8**): *AB* − *BA* = *E* gives *A<sup>m</sup>B* − *BA<sup>m</sup>* = *mA*<sup>*m*−1</sup>, from *m* to *m* + 1.
-- **Boss** `b43-commuting`: *B* commutes with a given *A* on *K*<sub>2</sub>, and *B***x** = **y**. Find *B*: it is α*E* + β*A*. For *A* = ‖1 2; 0 3‖, **x** = (0, 1), **y** = (4, 3): *B* = −3*E* + 2*A* = ‖−1 4; 0 3‖. **x** is never an eigenvector, so the answer is unique.
-- **Boss** `b43-turns`, after **Problem 5**: which words in *A* and *B* make the quarter turn *C*? Pick every one. *ABA*³, *BABA*², *B*²*ABA* and *B*³*AB* all do.
+- **Boss** `b43-commuting`: *B* commutes with a given *A* on *K*<sub>2</sub>, and *B***x** = **y**. Find *B*: it is α*E* + β*A*. For *A* = ‖−2 3; −2 2‖, **x** = (−1, −1), **y** = (−5, −2): *B* = 2*E* + 3*A* = ‖−4 9; −6 8‖. **x** and *A***x** are always a basis, and *B*(*A***x**) = *A***y**, so the answer is unique.
+- **Boss** `b43-turns`, after **Problem 5**: which words in two of the quarter turns make the third, or its cube? Pick every one. For *C*: *ABA*³, *BABA*², *B*²*ABA* and *B*³*AB* all do.
 
 ### §4.4 Operations on matrices: +11
 

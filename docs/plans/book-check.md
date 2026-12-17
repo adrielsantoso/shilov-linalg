@@ -61,14 +61,13 @@ Checked on 2026-12-14 against the scan in `library/math/Shilov_Linear_Algebra.pd
 
 ## Bosses: the book's Problems that could replace them
 
-Chapter 1's Bosses already are the book's Problems. In Chapters 2–4 only `b21-strange` is (Chapter 2, Problem 3). Chapter 3's Problems 4, 5, 6, 8, 10 and 12 have since become Bosses, and are left out here. Problems that make fair whole-number Bosses:
+Chapter 1's Bosses already are the book's Problems. In Chapters 2–4 only `b21-strange` is (Chapter 2, Problem 3). Chapter 3's Problems 4, 5, 6, 8, 10 and 12 and Chapter 4's Problems 4 and 5 have since become Bosses, and are left out here. Problems that make fair whole-number Bosses:
 
 | Chapter | Problem | Fits |
 |---|---|---|
 | 2 | 4: a determinant test for independence in *K<sub>n</sub>* | §2.2 |
 | 2 | 9: the intersection and sum of two planes through the origin in *V*<sub>3</sub> | §2.4 |
 | 2 | 13, 14: the smallest hyperplane holding two (three) given ones | §2.6 |
-| 4 | 4: the matrix of the operator sending (0,0,1), (0,1,1), (1,1,1) to (2,3,5), (1,0,0), (0,1,−1) | §4.2 |
 | 4 | 6: *D* and multiplication by *t* on polynomials: *DX* − *XD* | §4.3 (already a card) |
 | 4 | 10: *AB* for ‖1 2 3; 2 4 6; 3 6 9‖ and ‖−1 −2 −4; −1 −2 −4; 1 2 4‖ (it is 0) | §4.4 |
 | 4 | 11: the *n*th power of ‖1 1; 0 1‖ | §4.7 |

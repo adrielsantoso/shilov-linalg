@@ -7302,6 +7302,211 @@
     }
   });
 
+  // §4.1, filled out to Chapter 1's size: values that fit together, and the space of forms.
+  const BU = '<b>u</b>', BV = '<b>v</b>', BW = '<b>w</b>', LFi = i => `${LF}<sub>${i}</sub>`;
+  const valList = (vs, names, vals) => `<div class="sys">${vs.map((v, j) => `<div>${names[j]} = ${vecH(v)}, &nbsp; ${LF}(${names[j]}) = ${cell(vals[j])}</div>`).join('')}</div>`;
+  kind({
+    id: 'form-values', sec: '4.1', type: 'gen', name: 'Values that fit', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      const through = (cs, names) => lcH(cs, names.map(n => `${LF}(${n})`)), worked = (cs, vals) => cs.map((c, i) => `${par(c)}·${par(vals[i])}`).join(' + ');
+      if (level === 0) {
+        const n = t.pick([2, 3]), names = [BU, BV, BW].slice(0, n), cs = names.map(() => t.nz(-4, 4)), vals = names.map(() => t.nz(-7, 7)), r = dotV(cs, vals);
+        return keypad({
+          data: { cs, vals }, prompt: `${LF} is a linear form with ${names.map((x, i) => `${LF}(${x}) = ${neg(vals[i])}`).join(n === 2 ? ' and ' : ', ')}. Find <i>r</i>:<div class="big"><i>r</i> = ${LF}(${lcH(cs, names)})</div>`,
+          fields: ['r'], answer: [r], answerHTML: neg(r),
+          hint: `A linear form keeps sums and multiples, so it goes through the combination term by term.`,
+          diagnose: () => `${LF}(${lcH(cs, names)}) = ${through(cs, names)} = ${worked(cs, vals)} = ${neg(r)}.`,
+          walk: () => [
+            { html: `${LF} keeps sums and multiples: ${LF}(${lcH(cs, names)}) = ${through(cs, names)}.` },
+            { html: `= ${worked(cs, vals)} = ${neg(r)}.` }
+          ]
+        });
+      }
+      if (level === 1) {
+        for (;;) {
+          const vs = [nzRow(t, 3, -3, 3), nzRow(t, 3, -3, 3)], cs = [t.nz(-3, 3), t.nz(-3, 3)], vals = [t.nz(-7, 7), t.nz(-7, 7)], w = lcV(cs, vs), r = dotV(cs, vals);
+          if (S.rank(vs) < 2 || vs.some(v => v.filter(x => x).length < 2) || w.some(x => Math.abs(x) > 12) || isZero(w)) continue;
+          const nm = [BU, BV];
+          return keypad({
+            data: { vs, cs, vals, w }, prompt: `${LF} is a linear form on <i>K</i><sub>3</sub>, known at ${BU} and ${BV}. Find <i>r</i> = ${LF}(${BW}) for ${BW} = ${vecH(w)}.${valList(vs, nm, vals)}`,
+            fields: ['r'], answer: [r], answerHTML: `${LF}(${BW}) = ${neg(r)}`,
+            hint: `Two values can’t give ${LF} everywhere, but ${BW} is a combination of ${BU} and ${BV}. Find it first.`,
+            diagnose: () => `${BW} = ${lcH(cs, nm)}, so ${LF}(${BW}) = ${worked(cs, vals)} = ${neg(r)}.`,
+            walk: () => [
+              { html: `Write ${BW} = α${BU} + β${BV}, entry by entry:${entryEqs(vs, ['α', 'β'], w)}So α = ${neg(cs[0])}, β = ${neg(cs[1])}.` },
+              { html: `${LF} keeps combinations: ${LF}(${BW}) = ${through(cs, nm)} = ${worked(cs, vals)} = ${neg(r)}.` }
+            ]
+          });
+        }
+      }
+      for (;;) { // four vectors of K₃ are dependent, so their values must fit the same relation
+        const base = [0, 1, 2].map(() => nzRow(t, 3, -2, 2)), co = [0, 1, 2].map(() => t.nz(-2, 2));
+        if (S.rank(base) < 3) continue;
+        const last = lcV(co, base), a = nzRow(t, 3, -4, 4);
+        if (isZero(last) || last.some(x => Math.abs(x) > 8)) continue;
+        // av₁, av₂, av₃ are the base, av₄ their combination; put in anywhere
+        const order = [0, 1, 2];
+        order.splice(t.int(0, 3), 0, 3);
+        const all = base.concat([last]), vs = order.map(i => all[i]), vals = vs.map(v => dotV(a, v)), at = t.int(0, 3), k = vals[at];
+        const pos = [0, 1, 2, 3].map(i => order.indexOf(i));
+        if (k === 0 || vals.filter(v => v).length < 3 || Math.abs(k) > 20) continue;
+        const nm = [0, 1, 2, 3].map(av), bn = [0, 1, 2].map(i => nm[pos[i]]), ln = nm[pos[3]], shown = vals.map((v, j) => (j === at ? KK : v));
+        const cf = order[at] === 3 ? 1 : co[order[at]], rest = order[at] === 3 ? 0 : [0, 1, 2].reduce((s, i) => (pos[i] === at ? s : s + co[i] * vals[pos[i]]), 0);
+        return keypad({
+          data: { vs, vals, at }, prompt: `For one ${KK} only, some linear form ${LF} on <i>K</i><sub>3</sub> takes these four values. Find ${KK}.${valList(vs, nm, shown)}`,
+          fields: ['k'], answer: [k],
+          hint: `Four vectors of <i>K</i><sub>3</sub> are dependent. Write one of them through the other three: the values must follow the same relation.`,
+          diagnose: ans => `${ln} = ${lcH(co, bn)}, so ${LF}(${ln}) must be ${lcH(co, bn.map(n => `${LF}(${n})`))}. With ${KK} = ${neg(ans[0])} it isn’t.`,
+          walk: () => [
+            { html: `Four vectors of <i>K</i><sub>3</sub> are dependent. Write ${ln} = α${bn[0]} + β${bn[1]} + γ${bn[2]}, entry by entry:${entryEqs(base, ['α', 'β', 'γ'], last)}So ${ln} = ${lcH(co, bn)}.` },
+            { html: `A linear form keeps combinations, so ${LF}(${ln}) = ${lcH(co, bn.map(n => `${LF}(${n})`))}. With the values given:<div class="sys"><div>${cell(shown[pos[3]])} = ${co.map((c, i) => `${par(c)}·${typeof shown[pos[i]] === 'number' ? par(shown[pos[i]]) : KK}`).join(' + ')}</div></div>` },
+            { html: `${order[at] === 3 ? '' : `That is ${neg(vals[pos[3]])} = ${rest ? `${neg(rest)} ${plusK(cf, KK)}` : kc(cf) + KK}. `}So ${KK} = ${neg(k)}. Then a form with these values exists: choose its values on the other three freely, and ${ln} follows.` }
+          ]
+        });
+      }
+    }
+  });
+
+  kind({
+    id: 'form-space', sec: '4.1', type: 'gen', name: 'Forms as vectors', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      if (level === 0) {
+        for (;;) {
+          const n = t.pick([2, 3]), fs = [nzRow(t, n, -3, 3), nzRow(t, n, -3, 3)], cs = [t.nz(-4, 4), t.nz(-4, 4)], g = lcV(cs, fs);
+          if (S.rank(fs) < 2 || fs.some(f => f.filter(x => x).length < 2) || g.some(x => Math.abs(x) > 15)) continue;
+          return keypad({
+            data: { fs, cs, g }, prompt: `Write the form ${LF} as α${LFi(1)} + β${LFi(2)}.<div class="sys"><div>${LFi(1)}(${bv('x')}) = ${linH(fs[0])}</div><div>${LFi(2)}(${bv('x')}) = ${linH(fs[1])}</div><div>${LF}(${bv('x')}) = ${linH(g)}</div></div>`,
+            fields: ['al', 'be'], answer: cs, answerHTML: `${LF} = ${lcH(cs, [LFi(1), LFi(2)])}`,
+            hint: 'Forms add and scale through their coefficients. Match the coefficient of each unknown.',
+            diagnose: ans => { const got = lcV(ans, fs), j = g.findIndex((v, i) => got[i] !== v); return j < 0 ? '' : `With these, the coefficient of ${X(j)} is ${entryH(ans, fs, j)}, not ${neg(g[j])}.`; },
+            walk: () => [
+              { html: `Two forms are equal when their coefficients are. Match the coefficients of ${[...Array(n)].map((_, j) => X(j)).join(', ')}:${entryEqs(fs, ['α', 'β'], g)}` },
+              { html: `So α = ${neg(cs[0])}, β = ${neg(cs[1])}: ${LF} = ${lcH(cs, [LFi(1), LFi(2)])}.` }
+            ]
+          });
+        }
+      }
+      if (level === 1) {
+        for (;;) {
+          const { rows } = rankRows(t, 3, 3, 2, -3, 3), M = rows.map(x => x.v), i = t.int(0, 2), c = t.int(0, 2), k = M[i][c], [p, q] = [0, 1, 2].filter(a => a !== i), keep = [0, 1, 2].filter(b => b !== c);
+          if (k === 0 || Math.abs(k) > 12 || det(subM(M, [p, q], keep)) === 0) continue;
+          const co = comboOf(keep.map(b => M[p][b]), keep.map(b => M[q][b]), keep.map(b => M[i][b]));
+          if (co.some(v => v % 1 || v === 0)) continue;
+          const shown = M.map((r, a) => r.map((v, b) => (a === i && b === c ? KK : v))), nm = [1, 2, 3].map(LFi);
+          return keypad({
+            data: { M, i, c }, prompt: `For which ${KK} are these three forms dependent?<div class="sys">${shown.map((r, a) => `<div>${nm[a]}(${bv('x')}) = ${linH(r)}</div>`).join('')}</div>`,
+            fields: ['k'], answer: [k],
+            diagnose: ans => `With ${KK} = ${neg(ans[0])}, the determinant of the coefficients is ${neg(det(M.map((r, a) => r.map((v, b) => (a === i && b === c ? ans[0] : v)))))}, not 0: the forms are independent.`,
+            hint: `Forms are dependent when their rows of coefficients are. ${nm[p]} and ${nm[q]} hold no ${KK}: write ${nm[i]} through them.`,
+            walk: () => [
+              { html: `Forms are dependent exactly when their rows of coefficients are. ${nm[p]} and ${nm[q]} are independent, so ${nm[i]} must be α${nm[p]} + β${nm[q]}.` },
+              { html: `The coefficients without ${KK}:${entryEqs([p, q].map(a => keep.map(b => M[a][b])), ['α', 'β'], keep.map(b => M[i][b]))}So α = ${neg(co[0])}, β = ${neg(co[1])}.` },
+              { html: `Then ${KK}, the coefficient of ${X(c)}, is ${par(co[0])}·${par(M[p][c])} + ${par(co[1])}·${par(M[q][c])} = ${neg(k)}.` }
+            ]
+          });
+        }
+      }
+      for (;;) { // the forms that are 0 at given vectors
+        const n = t.pick([4, 5]), m = t.pick([3, 4]), r = t.int(Math.max(1, m - 2), Math.min(m, n - 1)), { rows } = rankRows(t, n, m, r, -2, 3), vs = rows.map(x => x.v), at = baseAt(rows);
+        if (vs.flat().some(v => Math.abs(v) > 9) || new Set(vs.map(vecH)).size < m) continue;
+        const d = n - r, extra = rows.map((x, j) => (x.how ? `${av(j)} = ${((js) => lcH(js.map(b => x.how[b]), js.map(b => av(at[b]))))(at.map((_, b) => b).sort((a, b) => at[a] - at[b]))}` : '')).filter(s => s);
+        return keypad({
+          data: { vs, n }, prompt: `Find the dimension of the space of all linear forms on <i>K</i><sub>${n}</sub> that are 0 at each of these vectors.${vecList(vs, av)}`,
+          fields: ['dim'], answer: [d], answerHTML: `dimension ${d}`,
+          hint: `Write ${LF}(${bv('x')}) = ${ak(1)}${X(0)} + ⋯ + ${ak(n)}${X(n - 1)}. Each vector gives one homogeneous equation in the ${n} coefficients.`,
+          diagnose: ans => (ans[0] === n - m && r < m ? `The ${m} vectors aren’t independent, so some of the equations follow from the others.` : ans[0] === r ? `${r} is the rank of the vectors. The dimension of the solutions is ${n} minus that.` : `The vectors have rank ${r}, so ${n} − ${r} = ${d} coefficients stay free.`),
+          walk: () => [
+            { html: `${LF}(${bv('x')}) = ${ak(1)}${X(0)} + ⋯ + ${ak(n)}${X(n - 1)} is 0 at a vector when its coefficients solve one homogeneous equation. So there are ${m} equations in ${n} unknowns, and the vectors are their rows.` },
+            { html: extra.length ? `${extra.join(', and ')}: ${extra.length === 1 ? 'that equation follows' : 'those equations follow'} from the others. The rank is ${r}.` : `The ${m} vectors are independent, so the rank is ${r}.` },
+            { html: `The solutions have dimension ${n} − ${r} = ${d}.` }
+          ]
+        });
+      }
+    }
+  });
+
+  concept({
+    id: 'c41-dual', sec: '4.1', name: 'The space of forms',
+    prompt: 'What is the dimension of the space of all linear forms on <i>K</i><sub>4</sub>?',
+    options: ['4', '1: a form gives one number', '16', 'It is infinite'],
+    correct: 0, explain: `A form is its 4 coefficients, and any 4 numbers will do. The forms ${X(0)}, ${X(1)}, ${X(2)}, ${X(3)} are a basis.`
+  });
+  proofOrder({
+    id: 'p41-dual', sec: '4.1', name: 'A basis of forms',
+    prompt: `Let ${xi(0)}, …, ${xin} also name the forms that read off the components: the form ξ<sub><i>k</i></sub> sends ${bv('x')} to its component number <i>k</i>. Put the lines in order to prove that they are a basis of the space of forms.`,
+    steps: [
+      [`The form ξ<sub><i>k</i></sub> is 1 at ${ekI} and 0 at every other basis vector`, `${ekI} has the component 1 in place <i>k</i> and 0 elsewhere`],
+      [`If <i>c</i><sub>1</sub>${xi(0)} + ⋯ + <i>c<sub>n</sub></i>${xin} is the zero form, its value at ${ekI} gives <i>c<sub>k</sub></i> = 0`, `at ${ekI} only ξ<sub><i>k</i></sub> isn’t 0`],
+      [`${xi(0)}, …, ${xin} are independent`, 'every <i>c<sub>k</sub></i> is 0'],
+      [`Every form is ${LF} = ${ak(1)}${xi(0)} + ⋯ + <i>a<sub>n</sub></i>${xin}`, `with ${aki} = ${LF}(${ekI})`],
+      ['They are a basis, and the dimension is <i>n</i>', 'they are independent, and every form is a combination of them']
+    ],
+    alts: [[0, 1, 2, 3, 4], [0, 1, 3, 2, 4], [0, 3, 1, 2, 4], [3, 0, 1, 2, 4]],
+    hint: 'A basis is independent, and reaches everything. Test independence at the basis vectors.',
+    explain: `Putting in ${ekI} picks out one coefficient, so the forms are independent. They reach every form because a form is its coefficients. So a space and its space of forms have the same dimension.`
+  });
+  proofOrder({
+    id: 'p41-null', sec: '4.1', name: 'The same zeros',
+    prompt: `${LFi(1)} isn’t the zero form, and ${LFi(2)} is 0 wherever ${LFi(1)} is. Put the lines in order to prove that ${LFi(2)} = <i>c</i>${LFi(1)} for a number <i>c</i>.`,
+    steps: [
+      [`Some vector ${bv('a')} has ${LFi(1)}(${bv('a')}) = 1`, `${LFi(1)} isn’t the zero form: divide a vector by its value`],
+      [`For any ${bv('x')}, let ${bv('z')} = ${bv('x')} − ${LFi(1)}(${bv('x')})${bv('a')}`, `take the right multiple of ${bv('a')} off ${bv('x')}`],
+      [`${LFi(1)}(${bv('z')}) = ${LFi(1)}(${bv('x')}) − ${LFi(1)}(${bv('x')})·1 = 0`, `${LFi(1)} is linear, and ${LFi(1)}(${bv('a')}) = 1`],
+      [`${LFi(2)}(${bv('z')}) = 0`, `${LFi(2)} is 0 wherever ${LFi(1)} is`],
+      [`${LFi(2)}(${bv('x')}) = ${LFi(2)}(${bv('a')})·${LFi(1)}(${bv('x')})`, `${LFi(2)} is linear, and ${bv('x')} = ${bv('z')} + ${LFi(1)}(${bv('x')})${bv('a')}`],
+      [`${LFi(2)} = <i>c</i>${LFi(1)} with <i>c</i> = ${LFi(2)}(${bv('a')})`, `this holds for every ${bv('x')}`]
+    ],
+    hint: `Start from a vector where ${LFi(1)} is 1. Then change any ${bv('x')} into a vector where ${LFi(1)} is 0.`,
+    explain: `Taking ${LFi(1)}(${bv('x')})${bv('a')} off ${bv('x')} lands where both forms are 0. So the value of ${LFi(2)} at ${bv('x')} comes from ${bv('a')} alone. Two forms with the same zeros are multiples of each other.`
+  });
+
+  // Conditions on p = p₀ + p₁x + p₂x²: p(r) = …, or p′(r) = …; each is a linear form, given by its row.
+  const condRow = ({ d, r }) => (d ? [0, 1, 2 * r] : [1, r, r * r]), condH = ({ d, r }, p = '<i>p</i>') => `${p}${d ? '′' : ''}(${neg(r)})`;
+  kind({
+    id: 'b41-poly', sec: '4.1', type: 'boss', name: 'A polynomial from three values', levels: 1,
+    make(level, seed) {
+      const t = tools(seed), pool = [0, 1].flatMap(d => [-2, -1, 0, 1, 2, 3].map(r => ({ d, r })));
+      for (;;) {
+        const cs = t.shuffle(pool).slice(0, 3).sort((a, b) => a.d - b.d || a.r - b.r), R = cs.map(condRow), p = [t.int(-4, 4), t.int(-4, 4), t.nz(-3, 3)], b = R.map(r => dotV(r, p));
+        if (!cs.some(c => c.d) || !cs.some(c => !c.d) || det(R) === 0 || p.filter(v => v).length < 2 || b.some(v => Math.abs(v) > 25)) continue;
+        if (cs.filter(c => c.r === 0).length > 1) continue;                      // p(0) and p′(0) together give two answers away
+        const us = [0, 1, 2].map(pk);
+        return keypad({
+          data: { cs, b }, prompt: `Find the polynomial <i>p</i> = ${pk(0)} + ${pk(1)}<i>x</i> + ${pk(2)}<i>x</i>² with:<div class="sys">${cs.map((c, i) => `<div>${condH(c)} = ${neg(b[i])}</div>`).join('')}</div>`,
+          fields: ['p0', 'p1', 'p2'], answer: p, answerHTML: `<i>p</i> = ${polyH(p)}`,
+          hint: `Each condition is the value of a linear form on <i>p</i>: one equation in ${us.join(', ')}. Remember <i>p</i>′(<i>x</i>) = ${pk(1)} + 2${pk(2)}<i>x</i>.`,
+          diagnose: ans => { const i = R.findIndex((r, k) => dotV(r, ans) !== b[k]); return i < 0 ? '' : `For ${polyH(ans)}, ${condH(cs[i])} = ${neg(dotV(R[i], ans))}, not ${neg(b[i])}.`; },
+          walk: () => [
+            { html: `The derivative is <i>p</i>′(<i>x</i>) = ${pk(1)} + 2${pk(2)}<i>x</i>. Each condition is one equation in the coefficients:${cases(cs.map((c, i) => [condH(c), `${lcH(R[i], us)} = ${neg(b[i])}`]))}` },
+            { html: `The determinant of this system is ${neg(det(R))}, not 0, so there is one solution: ${us.map((u, i) => `${u} = ${neg(p[i])}`).join(', ')}.` },
+            { html: `So <i>p</i> = ${polyH(p)}. Check: ${cs.map((c, i) => `${condH(c)} = ${R[i].map((v, j) => (v ? `${par(v)}·${par(p[j])}` : '')).filter(s => s).join(' + ')} = ${neg(b[i])}`).join(', ')}.` }
+          ]
+        });
+      }
+    }
+  });
+  kind({
+    id: 'b41-mean', sec: '4.1', type: 'boss', name: 'The slope in the middle', levels: 1,
+    make(level, seed) {
+      const t = tools(seed), m = t.int(-5, 6), h = t.int(1, 5), a = m - h, b = m + h, P = '<i>p</i>', C = '<i>c</i>';
+      return keypad({
+        data: { a, b }, prompt: `Two numbers ${C} and α make this true for every polynomial ${P} of degree at most 2. Find them.<div class="big">${P}(${neg(b)}) − ${P}(${neg(a)}) = α·${P}′(${C})</div>`,
+        fields: ['c', 'al'], answer: [m, b - a], answerHTML: `${P}(${neg(b)}) − ${P}(${neg(a)}) = ${b - a}${P}′(${neg(m)})`,
+        hint: `Both sides are linear forms, so they are equal when they agree on the basis 1, <i>x</i>, <i>x</i>².`,
+        diagnose: ([c, al]) => (al !== b - a ? `On ${P} = <i>x</i> the left side is ${neg(b)} − ${par(a)} = ${b - a}, and the right side is α·1 = ${neg(al)}.` : `On ${P} = <i>x</i>² the left side is ${b * b} − ${a * a} = ${neg(b * b - a * a)}, and the right side is ${al}·2·${par(c)} = ${neg(2 * al * c)}.`),
+        walk: () => [
+          { html: `Both sides are linear forms on ${P2}, so they are equal when they agree on the basis:${cases([
+            [`${P} = 1`, '0 = 0, whatever α and ' + C + ' are'],
+            [`${P} = <i>x</i>`, `${neg(b)} − ${par(a)} = α, so α = ${b - a}`],
+            [`${P} = <i>x</i>²`, `${b * b} − ${a * a} = α·2${C}, so ${neg(b * b - a * a)} = ${2 * (b - a)}${C}`]])}` },
+          { html: `So ${C} = ${neg(m)}: halfway between ${neg(a)} and ${neg(b)}. For a polynomial of degree 2, the slope in the middle is the average slope.` }
+        ]
+      });
+    }
+  });
+
   // =====================================================================
   // §4.2 Linear operators. Column k of the matrix of A holds the components of A applied to basis vector k.
   // =====================================================================
@@ -7485,6 +7690,210 @@
             { html: `The components of ${ev(0)}, entry by entry:${entryEqs(F, ['α', 'β', 'γ'], [1, 0, 0])}` },
             { html: `${part(0)}.` },
             { html: `${part(1)}.` }
+          ]
+        });
+      }
+    }
+  });
+
+  // §4.2, filled out: two different spaces, maps of the plane, and what fixes an operator.
+  const termsH = (t, row) => { const js = t.shuffle(row.map((c, j) => j).filter(j => row[j] !== 0)); return lcH(js.map(j => row[j]), js.map(X)); }; // a row's terms, in any order
+  kind({
+    id: 'two-spaces', sec: '4.2', type: 'gen', name: 'From one space to another', levels: 3,
+    make(level, seed) {
+      const t = tools(seed), six = [0, 1].flatMap(i => [0, 1, 2].map(j => matField(i, j)));
+      if (level === 0) {
+        let M; do M = [0, 1].map(() => nzRow(t, 3, -5, 5)); while (S.rank(M) < 2 || M.some(r => r.filter(v => v).length < 2) || M.flat().every(v => v));
+        const f = M.map(r => termsH(t, r));
+        return keypad({
+          data: { M }, prompt: `${OA} sends <i>K</i><sub>3</sub> to <i>K</i><sub>2</sub>. Find its 2 × 3 matrix in the standard bases.<div class="big">${OA}(${X(0)}, ${X(1)}, ${X(2)}) = (${f.join(', ')})</div>`,
+          fields: six, answer: M.flat(), answerHTML: `<div class="pair">${matx(M)}</div>`,
+          hint: `Column 1 is ${OA}(1, 0, 0): put ${X(0)} = 1 and the others 0.`,
+          diagnose: ans => { const j = [0, 1, 2].find(c => ans[c] !== M[0][c] || ans[3 + c] !== M[1][c]); return j === undefined ? '' : `Column ${j + 1} is ${OA}${vecH(E3[j])} = ${vecH(M.map(r => r[j]))}.`; },
+          walk: () => [
+            { html: `Column <i>k</i> is ${OA}${bv('e')}<sub><i>k</i></sub>, and each image has 2 components. So the matrix has 2 rows and 3 columns.` },
+            { html: cases([0, 1, 2].map(j => [`${OA}${vecH(E3[j])}`, `${vecH(M.map(r => r[j]))}, column ${j + 1}`])) },
+            { html: `<div class="pair">${matx(M)}</div>An unknown that a component doesn’t mention has the entry 0.` }
+          ]
+        });
+      }
+      if (level === 1) { // p ↦ two of its values or slopes
+        const pool = [0, 1].flatMap(d => [-3, -2, -1, 1, 2, 3].map(r => ({ d, r })));
+        let cs; do cs = t.shuffle(pool).slice(0, 2); while (!cs.some(c => c.d));
+        const M = cs.map(condRow), P = ['1', '<i>x</i>', '<i>x</i>²'], nm = cs.map(c => condH(c));
+        const how = (c, k) => (c.d ? ['(1)′ = 0', '(<i>x</i>)′ = 1', `2<i>x</i> at ${neg(c.r)}, ${neg(2 * c.r)}`][k] : k === 0 ? '1' : neg(c.r ** k));
+        return keypad({
+          data: { cs, M }, prompt: `${OA}<i>p</i> = (${nm.join(', ')}) sends ${P2}, the polynomials of degree at most 2, to <i>K</i><sub>2</sub>. Find its matrix in the bases 1, <i>x</i>, <i>x</i>² and ${ev(0)}, ${ev(1)}.`,
+          fields: six, answer: M.flat(), answerHTML: `<div class="pair">${matx(M)}</div>`,
+          hint: `Column 1 is ${OA} applied to the polynomial 1, column 2 to <i>x</i>, column 3 to <i>x</i>².`,
+          diagnose: ans => { const f = M.flat().findIndex((v, i) => ans[i] !== v), i = Math.floor(f / 3), k = f % 3; return f < 0 ? '' : `Row ${i + 1}, column ${k + 1} is ${nm[i]} for <i>p</i> = ${P[k]}: ${how(cs[i], k)}.`; },
+          walk: () => [
+            { html: `Column <i>k</i> holds the image of basis vector <i>k</i>. The basis of ${P2} is 1, <i>x</i>, <i>x</i>², so there are 3 columns, with 2 rows.` },
+            { html: cases([0, 1, 2].map(k => [`<i>p</i> = ${P[k]}`, `${nm.map((x, i) => `${x} = ${neg(M[i][k])}`).join(', ')}: column ${vecH(M.map(r => r[k]))}`])) },
+            { html: `<div class="pair">${matx(M)}</div>` }
+          ]
+        });
+      }
+      for (;;) { // the matrix in a basis f on both sides
+        const F = unimod(t, 3, 4), G0 = [0, 1, 2].map(() => nzRow(t, 3, -3, 3)), G = G0.map(c => lcV(c, F)), k = t.int(0, 2), c = G0[k];
+        if (G.flat().some(v => Math.abs(v) > 12) || G.some(isZero) || c.filter(v => v).length < 2 || vecH(c) === vecH(G[k])) continue;
+        const fs = [0, 1, 2].map(fv);
+        return keypad({
+          data: { F, G, k }, prompt: `${OA} sends the basis ${fs.join(', ')} of <i>K</i><sub>3</sub> as below. Find column ${k + 1} of its matrix in this basis, used on both sides.<div class="sys">${F.map((f, j) => `<div>${fv(j)} = ${vecH(f)}, &nbsp; ${OA}${fv(j)} = ${vecH(G[j])}</div>`).join('')}</div>`,
+          fields: [0, 1, 2].map(i => matField(i, k)), answer: c, answerHTML: `column ${k + 1} = ${vecH(c)}`,
+          hint: `Column ${k + 1} holds the components of ${OA}${fv(k)} in the basis ${fs.join(', ')}, not in the standard one.`,
+          diagnose: ans => (ans.every((v, i) => v === G[k][i]) ? `Those are the components of ${OA}${fv(k)} in the standard basis. In the basis asked for, ${OA}${fv(k)} = ${lcH(c, fs)}.` : `${OA}${fv(k)} = ${vecH(G[k])} = ${lcH(c, fs)}.`),
+          walk: () => [
+            { html: `Column ${k + 1} holds the components of ${OA}${fv(k)} = ${vecH(G[k])} in the basis ${fs.join(', ')}. The other two images aren’t needed.` },
+            { html: `Write it as α${fv(0)} + β${fv(1)} + γ${fv(2)}, entry by entry:${entryEqs(F, ['α', 'β', 'γ'], G[k])}` },
+            { html: `So α = ${neg(c[0])}, β = ${neg(c[1])}, γ = ${neg(c[2])}: ${OA}${fv(k)} = ${lcH(c, fs)}, and column ${k + 1} is ${vecH(c)}.` }
+          ]
+        });
+      }
+    }
+  });
+
+  // Maps of the plane: what each does, and its matrix. Then one more step, d, a diagonal matrix applied after it.
+  const PLANE = [
+    { s: 'turns the plane by 90° anticlockwise', M: [[0, -1], [1, 0]] }, { s: 'turns the plane by 90° clockwise', M: [[0, 1], [-1, 0]] },
+    { s: 'turns the plane by 180°', M: [[-1, 0], [0, -1]] },
+    { s: `mirrors the plane in the ${X(0)}-axis`, M: [[1, 0], [0, -1]] }, { s: `mirrors the plane in the ${X(1)}-axis`, M: [[-1, 0], [0, 1]] },
+    { s: `mirrors the plane in the line ${X(0)} = ${X(1)}`, M: [[0, 1], [1, 0]] }, { s: `mirrors the plane in the line ${X(0)} = −${X(1)}`, M: [[0, -1], [-1, 0]] }
+  ];
+  kind({
+    id: 'plane-maps', sec: '4.2', type: 'gen', name: 'What it does to the plane', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      if (level === 0) {
+        const c = t.pick([2, 3]), [dg, then] = t.pick([[[1, 1], ''], [[c, c], `, then multiplies every vector by ${c}`], [[c, 1], `, then multiplies ${X(0)} by ${c}`], [[1, c], `, then multiplies ${X(1)} by ${c}`]]);
+        const m = t.pick(PLANE), after = M => M.map((r, i) => r.map(v => v * dg[i] + 0)), before = M => M.map(r => r.map((v, j) => v * dg[j] + 0)), M = after(m.M), key = N => N.flat().join();
+        const seen = new Set([key(M)]), wrong = [];
+        for (const N of [before(m.M)].concat(t.shuffle(PLANE.filter(o => o !== m)).map(o => after(o.M)))) if (wrong.length < 3 && !seen.has(key(N))) { seen.add(key(N)); wrong.push(N); }
+        const img = (N, j) => vecH(N.map(r => r[j]));
+        return choice({
+          prompt: `${OA} ${m.s}${then}. Which is its matrix in the standard basis?${/clockwise/.test(m.s) ? ` (Anticlockwise is the way from ${ev(0)} to ${ev(1)}.)` : ''}`, data: { i: PLANE.indexOf(m), dg, M },
+          options: [M].concat(wrong).map(matx), correct: 0,
+          diagnose: ([i]) => { const N = [M].concat(wrong)[i], j = [0, 1].find(b => N[0][b] !== M[0][b] || N[1][b] !== M[1][b]); return `That one sends ${ev(j)} to ${img(N, j)}. ${OA} sends it to ${img(M, j)}.`; },
+          hint: `Follow ${ev(0)} = (1, 0): where does it end? That is column 1. Then follow ${ev(1)} = (0, 1).`,
+          walk: () => [
+            { html: `The columns are where ${ev(0)} = (1, 0) and ${ev(1)} = (0, 1) go.` },
+            { html: cases([0, 1].map(j => [ev(j), then ? `goes to ${img(m.M, j)}, then to ${img(M, j)}` : `goes to ${img(M, j)}`])) },
+            { html: `So the matrix is<div class="pair">${matx(M)}</div>` }
+          ]
+        }, seed);
+      }
+      for (;;) {
+        const F = unimod(t, 2, 4), [u, w] = F, C = invU(tr(F));
+        if (level === 1) {
+          const c = t.pick([-1, -1, 2, -2, 3]), M = mulMM(mulMM(tr(F), [[1, 0], [0, c]]), C);
+          if (M.flat().some(v => Math.abs(v) > 25) || M.flat().filter(v => v).length < 3) continue;
+          const part = m => `${ev(m)} = ${lcH(C.map(r => r[m]), [BU, BW])}, so ${OA}${ev(m)} = ${lcH([C[0][m], c * C[1][m]], [BU, BW])} = ${vecH(M.map(r => r[m]))}`;
+          return keypad({
+            data: { F, c, M }, prompt: `${OA} is linear on <i>K</i><sub>2</sub>. It keeps ${BU} = ${vecH(u)}, so ${OA}${BU} = ${BU}, and ${c === -1 ? 'turns' : 'sends'} ${BW} = ${vecH(w)} ${c === -1 ? 'around' : `to ${neg(c)}${BW}`}: ${OA}${BW} = ${vecH(w.map(v => c * v))}. Find its matrix in the standard basis.`,
+            fields: ['a11', 'a12', 'a21', 'a22'], answer: M.flat(), answerHTML: `<div class="pair">${matx(M)}</div>`,
+            hint: `${OA} is fixed by what it does to the basis ${BU}, ${BW}. Write ${ev(0)} and ${ev(1)} through them.`,
+            diagnose: ans => { const m = [0, 1].find(b => ans[b] !== M[0][b] || ans[2 + b] !== M[1][b]); return m === undefined ? '' : `${part(m)}: column ${m + 1}.`; },
+            walk: () => [
+              { html: `${BU} and ${BW} are a basis, so ${OA} is fixed. Column <i>k</i> is ${OA}${bv('e')}<sub><i>k</i></sub>: write each ${bv('e')}<sub><i>k</i></sub> through ${BU} and ${BW}.` },
+              { html: `${part(0)}.` }, { html: `${part(1)}.` },
+              { html: `<div class="pair">${matx(M)}</div>Check: it sends ${vecH(u)} to ${vecH(mulMV(M, u))} and ${vecH(w)} to ${vecH(mulMV(M, w))}.` }
+            ]
+          });
+        }
+        const p = nzRow(t, 2, -4, 4), q = nzRow(t, 2, -4, 4), cs = [t.nz(-3, 3), t.nz(-3, 3)], y = lcV(cs, [p, q]), x = lcV(cs, F);
+        if (S.rank([p, q]) < 2 || y.some(v => Math.abs(v) > 15) || p.concat(q).filter(v => v).length < 3 || isZero(x)) continue;
+        return keypad({
+          data: { F, G: [p, q], y }, prompt: `${OA} is linear on <i>K</i><sub>2</sub>. Find the ${bv('x')} with ${OA}${bv('x')} = ${vecH(y)}.<div class="sys"><div>${BU} = ${vecH(u)}, &nbsp; ${OA}${BU} = ${vecH(p)}</div><div>${BW} = ${vecH(w)}, &nbsp; ${OA}${BW} = ${vecH(q)}</div></div>`,
+          fields: ['x1', 'x2'], answer: x, answerHTML: `${bv('x')} = ${vecH(x)}`,
+          hint: `You don’t need the matrix. Write ${vecH(y)} through ${OA}${BU} and ${OA}${BW}, then go back to ${BU} and ${BW}.`,
+          diagnose: ans => { const co = mulMV(C, ans), im = lcV(co, [p, q]); return `${vecH(ans)} = ${lcH(co, [BU, BW])}, so ${OA} sends it to ${vecH(im)}, not ${vecH(y)}.`; },
+          walk: () => [
+            { html: `Write ${vecH(y)} = α${OA}${BU} + β${OA}${BW}, entry by entry:${entryEqs([p, q], ['α', 'β'], y)}So α = ${neg(cs[0])}, β = ${neg(cs[1])}.` },
+            { html: `${OA} keeps combinations, so ${vecH(y)} = ${OA}(${lcH(cs, [BU, BW])}).` },
+            { html: `${bv('x')} = ${lcH(cs, [BU, BW])} = ${vecH(x)}. It is the only one: ${OA}${BU} and ${OA}${BW} are independent, so α and β are fixed.` }
+          ]
+        });
+      }
+    }
+  });
+
+  concept({
+    id: 'c42-linear', sec: '4.2', name: 'Linear or not?',
+    prompt: 'Which of these rules is a linear operator on <i>K</i><sub>3</sub>?',
+    options: [`(${X(0)}, ${X(1)}, ${X(2)}) ↦ (2${X(0)} − ${X(2)}, ${X(1)} + ${X(2)}, ${X(0)})`, `${bv('x')} ↦ ${bv('x')} + ${bv('a')}, for a fixed ${bv('a')} ≠ ${ZV}`, `(${X(0)}, ${X(1)}, ${X(2)}) ↦ (${X(0)}², ${X(1)} + ${X(2)}, ${X(2)}²)`, `${bv('x')} ↦ ${bv('a')}, for a fixed ${bv('a')} ≠ ${ZV}`],
+    correct: 0, explain: `Each component of the first is a linear form, so sums and multiples go through. The two rules with ${bv('a')} don’t send ${ZV} to ${ZV}. The squares fail on multiples: doubling ${bv('x')} makes them 4 times as big.`
+  });
+  const gI = k => `${bv('g')}<sub>${k}</sub>`, gN = `${bv('g')}<sub><i>n</i></sub>`, gK = `${bv('g')}<sub><i>k</i></sub>`;
+  proofOrder({
+    id: 'p42-basis', sec: '4.2', name: 'Fixed by a basis',
+    prompt: `${ev(0)}, …, ${ein} is a basis, and ${gI(1)}, …, ${gN} are any vectors. Put the lines in order to prove that exactly one linear operator ${OA} has ${OA}${ekI} = ${gK} for every <i>k</i>.`,
+    steps: [
+      [`Suppose ${OA} is such an operator. Then ${OA}${bv('x')} = ${xi(0)}${OA}${ev(0)} + ⋯ + ${xin}${OA}${ein}`, 'it keeps sums and multiples'],
+      [`= ${xi(0)}${gI(1)} + ⋯ + ${xin}${gN}, so there is at most one`, `every value ${OA}${bv('x')} is fixed`],
+      [`Now define ${OA}${bv('x')} = ${xi(0)}${gI(1)} + ⋯ + ${xin}${gN}`, `${bv('x')} has only one set of components`],
+      [`This ${OA} keeps sums and multiples`, 'components add and scale with the vectors'],
+      [`It has ${OA}${ekI} = ${gK}, so there is one`, `${ekI} has the component 1 in place <i>k</i> and 0 elsewhere`]
+    ],
+    alts: [[0, 1, 2, 3, 4], [0, 1, 2, 4, 3]],
+    hint: 'First show there can’t be two. Then build one from the formula.',
+    explain: `The images of a basis leave no choice, and no choice of images fails. So an operator can be given by its columns: any matrix is the matrix of one operator.`
+  });
+  const yP = `${bv('y')}′`, zP = `${bv('z')}′`, xP = `${bv('x')}′`;
+  proofOrder({
+    id: 'p42-proj', sec: '4.2', name: 'A projection is linear',
+    prompt: `${OP} projects <i>K</i> = ${L1} ⊕ ${L2} onto ${L1} along ${L2}. Put the lines in order to prove that ${OP} is linear.`,
+    steps: [
+      [`${bv('x')} = ${bv('y')} + ${bv('z')} and ${xP} = ${yP} + ${zP}, with ${bv('y')}, ${yP} in ${L1} and ${bv('z')}, ${zP} in ${L2}`, `<i>K</i> = ${L1} ⊕ ${L2}`],
+      [`${bv('x')} + ${xP} = (${bv('y')} + ${yP}) + (${bv('z')} + ${zP}), with the first part in ${L1} and the second in ${L2}`, 'subspaces keep sums'],
+      [`${OP}(${bv('x')} + ${xP}) = ${bv('y')} + ${yP} = ${OP}${bv('x')} + ${OP}${xP}`, 'a vector splits in only one way, so that is its part in ' + L1],
+      [`In the same way α${bv('x')} = α${bv('y')} + α${bv('z')}, so ${OP}(α${bv('x')}) = α${bv('y')} = α${OP}${bv('x')}`, 'subspaces keep multiples too'],
+      [`${OP} is linear`, 'it keeps sums and multiples']
+    ],
+    hint: `Split both vectors first. Then look for the split of their sum.`,
+    explain: `Adding the splits of two vectors gives a split of their sum, and there is only one. So the parts in ${L1} add, and they scale the same way.`
+  });
+
+  kind({
+    id: 'b42-images', sec: '4.2', type: 'boss', name: 'One operator, two matrices', levels: 1,
+    make(level, seed) {
+      const t = tools(seed), book = t.r() < 0.12, fs = [0, 1, 2].map(fv);
+      for (;;) {
+        const F = book ? [[0, 0, 1], [0, 1, 1], [1, 1, 1]] : unimod(t, 3, 3), G = book ? [[2, 3, 5], [1, 0, 0], [0, 1, -1]] : [0, 1, 2].map(() => nzRow(t, 3, -4, 4)), C = invU(tr(F));
+        const M = mulMM(tr(G), C), N = mulMM(C, tr(G)), k = t.int(0, 2), cM = M.map(r => r[k]), cN = N.map(r => r[k]);
+        if (!book && (C.flat().some(v => Math.abs(v) > 5) || cM.concat(cN).some(v => Math.abs(v) > 20) || vecH(cM) === vecH(cN))) continue;
+        const i0 = t.pick([0, 1, 2].filter(i => cN[i] !== 0)), cname = `<i>c</i><sub>${i0 + 1}${k + 1}</sub>`;
+        const co = C.map(r => r[k]), eAs = lcH(co, fs), im = lcH(co, fs.map(f => OA + f));
+        return keypad({
+          data: { F, G, k, i: i0 }, prompt: `${OA} has the matrix (<i>a<sub>ij</sub></i>) in the standard basis and (<i>c<sub>ij</sub></i>) in the basis ${fs.join(', ')}. Find column ${k + 1} of the first, and ${cname}.<div class="sys">${F.map((f, j) => `<div>${fv(j)} = ${vecH(f)}, &nbsp; ${OA}${fv(j)} = ${vecH(G[j])}</div>`).join('')}</div>`,
+          fields: [1, 2, 3].map(i => `a${i}${k + 1}`).concat(`c${i0 + 1}${k + 1}`), answer: cM.concat(cN[i0]), answerHTML: `column ${k + 1} = ${vecH(cM)}, ${cname} = ${neg(cN[i0])}`,
+          hint: `The first is ${OA}${ev(k)}: write ${ev(k)} through ${fs.join(', ')}. For ${cname}, write ${OA}${fv(k)} through them.`,
+          diagnose: ans => (cM.some((v, i) => ans[i] !== v) ? `${ev(k)} = ${eAs}, so ${OA}${ev(k)} = ${im} = ${vecH(cM)}: the column in the standard basis.` : `${OA}${fv(k)} = ${vecH(G[k])} = ${lcH(cN, fs)}, and ${cname} is the coefficient of ${fv(i0)}: ${neg(cN[i0])}.`),
+          walk: () => [
+            { html: `In the standard basis, column ${k + 1} is ${OA}${ev(k)}. Write ${ev(k)} = α${fv(0)} + β${fv(1)} + γ${fv(2)}:${entryEqs(F, ['α', 'β', 'γ'], E3[k])}So ${ev(k)} = ${eAs}.` },
+            { html: `${OA} keeps combinations: ${OA}${ev(k)} = ${im} = ${vecH(cM)}.` },
+            { html: `In the basis ${fs.join(', ')}, column ${k + 1} holds the components of ${OA}${fv(k)} = ${vecH(G[k])}:${entryEqs(F, ['α', 'β', 'γ'], G[k])}So ${OA}${fv(k)} = ${lcH(cN, fs)}, and ${cname}, the coefficient of ${fv(i0)}, is ${neg(cN[i0])}.` }
+          ]
+        });
+      }
+    }
+  });
+  kind({
+    id: 'b42-mirror', sec: '4.2', type: 'boss', name: 'A mirror in K₃', levels: 1,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        const F = unimod(t, 3, 3), C = invU(tr(F)), M = mulMM(mulMM(tr(F), [[1, 0, 0], [0, 1, 0], [0, 0, -1]]), C), [u, v, w] = F, j = t.int(0, 2), ms = [0, 1, 2].filter(m => m !== j);
+        if (C.flat().some(x => Math.abs(x) > 5) || M.flat().some(x => Math.abs(x) > 20) || ms.some(m => C[2][m] === 0)) continue;
+        const part = m => { const g = C[2][m]; return `${ev(m)} = ${lcH(C.map(r => r[m]), [BU, BV, BW])}. Turning ${BW} around takes off ${kc(2 * g)}${BW}: ${OA}${ev(m)} = ${ev(m)} ${g < 0 ? '+' : '−'} ${Math.abs(2 * g)}${BW} = ${vecH(M.map(r => r[m]))}`; };
+        return keypad({
+          data: { F, ms, M }, prompt: `${OA} is linear. It keeps ${BU} and ${BV}, and turns ${BW} around: ${OA}${BW} = −${BW}. Find columns ${ms[0] + 1} and ${ms[1] + 1} of its matrix in the standard basis.<div class="sys"><div>${BU} = ${vecH(u)}, &nbsp; ${BV} = ${vecH(v)}</div><div>${BW} = ${vecH(w)}</div></div>`,
+          fields: ms.flatMap(m => [0, 1, 2].map(i => matField(i, m))), answer: ms.flatMap(m => M.map(r => r[m])), answerHTML: ms.map(m => `column ${m + 1} = ${vecH(M.map(r => r[m]))}`).join(', '),
+          hint: `Split ${ev(ms[0])} over ${BU}, ${BV}, ${BW}. Only the part along ${BW} changes: it turns around.`,
+          diagnose: ans => `${part(ans.slice(0, 3).some((x, i) => x !== M[i][ms[0]]) ? ms[0] : ms[1])}.`,
+          walk: () => [
+            { html: `Column <i>k</i> is ${OA}${bv('e')}<sub><i>k</i></sub>. If ${bv('x')} = α${BU} + β${BV} + γ${BW}, then ${OA}${bv('x')} = α${BU} + β${BV} − γ${BW} = ${bv('x')} − 2γ${BW}. So only γ is needed.` },
+            { html: `For ${ev(ms[0])}, entry by entry:${entryEqs(F, ['α', 'β', 'γ'], E3[ms[0]])}` },
+            { html: `${part(ms[0])}.` }, { html: `${part(ms[1])}.` }
           ]
         });
       }
@@ -7683,7 +8092,199 @@
     }
   });
 
-  // =====================================================================
+  // §4.3, filled out: AB − BA, quarter turns of space, and operators undone from one side only.
+  const brH = `${OA}${OB} − ${OB}${OA}`;
+  kind({
+    id: 'op-bracket', sec: '4.3', type: 'gen', name: 'How far AB is from BA', levels: 3,
+    make(level, seed) {
+      const t = tools(seed), P = '<i>p</i>', Q = '<i>q</i>';
+      const pw = m => `${OD}${m === 2 ? '²' : '³'}`, com = m => `${pw(m)}${OX} − ${OX}${pw(m)}`, defs = `${OD}${P} = ${P}′ and ${OX}${P} = <i>xp</i>`;
+      const der = (c, m) => { let d = c; for (let i = 0; i < m; i++) d = dP(d); return d; }, cut = c => { const d = c.slice(); while (d.length > 1 && d[d.length - 1] === 0) d.pop(); return d; };
+      if (level === 0) {
+        for (;;) {
+          const A = opPair(t), B = opPair(t), x = nzRow(t, 2, -3, 3), ax = mulMV(A, x), bx = mulMV(B, x), ab = mulMV(A, bx), ba = mulMV(B, ax), y = subV(ab, ba);
+          if (isZero(y) || ab.concat(ba).some(v => Math.abs(v) > 40) || isZero(ax) || isZero(bx)) continue;
+          return keypad({
+            data: { A, B, x }, prompt: `Find (${brH})${bv('x')} for ${bv('x')} = ${vecH(x)}.<div class="sys"><div>${opH(OA, A)}</div><div>${opH(OB, B)}</div></div>`,
+            fields: ['y1', 'y2'], answer: y, answerHTML: `(${brH})${vecH(x)} = ${vecH(y)}`,
+            hint: `(${brH})${bv('x')} = ${OA}(${OB}${bv('x')}) − ${OB}(${OA}${bv('x')}). Find the two parts, then take the difference.`,
+            diagnose: ans => (ans.every((v, i) => v === -y[i]) ? `That is ${OB}${OA} − ${OA}${OB}: the other way round.` : `${OA}(${OB}${bv('x')}) = ${vecH(ab)} and ${OB}(${OA}${bv('x')}) = ${vecH(ba)}. The difference is ${vecH(y)}.`),
+            walk: () => [
+              { html: cases([[`${OB}${bv('x')}`, prodH(B, x)], [`${OA}(${OB}${bv('x')})`, prodH(A, bx)]]) },
+              { html: cases([[`${OA}${bv('x')}`, prodH(A, x)], [`${OB}(${OA}${bv('x')})`, prodH(B, ax)]]) },
+              { html: `${vecH(ab)} − ${vecH(ba)} = ${vecH(y)}. It isn’t ${ZV}, so ${OA}${OB} ≠ ${OB}${OA}.` }
+            ]
+          });
+        }
+      }
+      if (level === 1) {
+        for (;;) {
+          const m = t.pick([2, 3]), p = [...Array(m + 1)].map(() => t.int(-3, 3)).concat([t.nz(-2, 2)]), q = der(p, m - 1).slice(0, 3).map(v => v * m), xp = [0].concat(p);
+          if (q.filter(v => v).length < 2 || q.some(v => Math.abs(v) > 80)) continue;
+          const left = der(xp, m), right = [0].concat(der(p, m));
+          return keypad({
+            data: { m, p }, prompt: `On polynomials, ${defs}. Find (${com(m)})${P} = ${qk(0)} + ${qk(1)}<i>x</i> + ${qk(2)}<i>x</i>² for ${P} = ${polyH(p)}.`,
+            fields: ['q0', 'q1', 'q2'], answer: q, answerHTML: polyH(q),
+            hint: `${pw(m)}${OX}${P} multiplies by <i>x</i> first, then takes ${m} derivatives. ${OX}${pw(m)}${P} takes the derivatives first.`,
+            diagnose: () => `${pw(m)}${OX}${P} = ${polyH(left)} and ${OX}${pw(m)}${P} = ${polyH(right)}. Take the second from the first.`,
+            walk: () => [
+              { html: `<i>xp</i> = ${polyH(xp)}. Its derivative number ${m} is ${pw(m)}${OX}${P} = ${polyH(left)}.` },
+              { html: `${pw(m)}${P} = ${polyH(der(p, m))}, so ${OX}${pw(m)}${P} = ${polyH(right)}.` },
+              { html: `The difference is ${polyH(q)}. It is ${m} times ${m === 2 ? `${OD}${P}` : `${OD}²${P}`} = ${polyH(der(p, m - 1))}, and that always holds: ${com(m)} = ${m}${m === 2 ? OD : OD + '²'}.` }
+            ]
+          });
+        }
+      }
+      let p; do p = [t.nz(-6, 6), t.int(-5, 5), t.int(-4, 4), t.nz(-3, 3)]; while (p.filter(v => v).length < 3);
+      const q = dP(p).map(v => 2 * v);
+      return keypad({ // backwards: 2p′ = q
+        data: { p, q }, prompt: `On polynomials, ${defs}. Find ${P} = ${neg(p[0])} + ${pk(1)}<i>x</i> + ${pk(2)}<i>x</i>² + ${pk(3)}<i>x</i>³ with<div class="big">(${com(2)})${P} = ${polyH(q)}</div>`,
+        fields: ['p1', 'p2', 'p3'], answer: p.slice(1), answerHTML: `${P} = ${polyH(p)}`,
+        hint: `First find out what ${com(2)} does: (<i>xp</i>)″ is <i>xp</i>″ plus something simple.`,
+        diagnose: ans => `(${com(2)})${P} is 2${P}′. With your ${P} that is ${polyH(dP([p[0]].concat(ans)).map(v => 2 * v))}, not ${polyH(q)}.`,
+        walk: () => [
+          { html: `(<i>xp</i>)′ = ${P} + <i>xp</i>′, and once more: (<i>xp</i>)″ = ${P}′ + ${P}′ + <i>xp</i>″. So (${com(2)})${P} = 2${P}′.` },
+          { html: `2${P}′ = ${polyH(q)} gives ${P}′ = ${polyH(dP(p))}.` },
+          { html: `${P}′ = ${pk(1)} + 2${pk(2)}<i>x</i> + 3${pk(3)}<i>x</i>², so ${pk(1)} = ${neg(p[1])}, ${pk(2)} = ${neg(p[2])}, ${pk(3)} = ${neg(p[3])}: ${P} = ${polyH(p)}. The constant ${neg(p[0])} can’t be read from ${P}′, so it was given.` }
+        ]
+      });
+    }
+  });
+
+  // Quarter turns of K₃ about the three axes: A takes e₂ to e₃, B takes e₃ to e₁, C takes e₁ to e₂.
+  const QTURN = { A: [[1, 0, 0], [0, 0, -1], [0, 1, 0]], B: [[0, 0, 1], [0, 1, 0], [-1, 0, 0]], C: [[0, -1, 0], [1, 0, 0], [0, 0, 1]] };
+  const wordM = w => [...w].map(l => QTURN[l]).reduce(mulMM), wordV = (w, x) => [...w].reverse().reduce((v, l) => mulMV(QTURN[l], v).map(a => a + 0), x);
+  const wordH = w => w.replace(/(.)\1*/g, (s, l) => `<i>${l}</i>${s.length > 1 ? ['²', '³', '⁴'][s.length - 2] : ''}`);
+  const turnList = ls => `<div class="sys">${ls.map(l => `<div>${opH(`<i>${l}</i>`, QTURN[l])}</div>`).join('')}</div>`;
+  // Each operator of a word in turn, from the right: what it makes of the vector.
+  const wordSteps = (w, x) => { let v = x; return [...w].reverse().map(l => { v = mulMV(QTURN[l], v).map(a => a + 0); return [`<i>${l}</i>`, vecH(v)]; }); };
+  const randWord = (t, n, ls = 'ABC') => { let w; do w = [...Array(n)].map(() => t.pick([...ls])).join(''); while (/(.)\1\1\1/.test(w) || new Set(w).size < 2); return w; };
+  const three = t => { const s = t.shuffle([1, 2, 3, 4, 5]).slice(0, 3).map(v => v * t.pick([1, -1])); return s; }; // three different sizes, so no turn but E keeps it
+  const sameW = (M, N) => M.flat().join() === N.flat().map(v => v + 0).join();
+  const IDM = [[1, 0, 0], [0, 1, 0], [0, 0, 1]], clean = M => M.map(r => r.map(v => v + 0));
+  kind({
+    id: 'quarter-turns', sec: '4.3', type: 'gen', name: 'Quarter turns', levels: 3,
+    make(level, seed) {
+      const t = tools(seed), x = three(t);
+      if (level < 2) {
+        let w; do w = randWord(t, level ? t.int(4, 5) : 2); while (sameW(clean(wordM(w)), IDM) || (level && new Set(w).size < 3) || (level && !/(.)\1/.test(w)));
+        const y = wordV(w, x), back = wordV([...w].reverse().join(''), x), ls = [...new Set(w)].sort();
+        return keypad({
+          data: { w, x }, prompt: `${ls.map(l => `<i>${l}</i>`).join(ls.length === 2 ? ' and ' : ', ')} are quarter turns of <i>K</i><sub>3</sub> about the axes. Find ${wordH(w)}${bv('x')} for ${bv('x')} = ${vecH(x)}.${turnList(ls)}`,
+          fields: ['y1', 'y2', 'y3'], answer: y, answerHTML: `${wordH(w)}${bv('x')} = ${vecH(y)}`,
+          hint: `Work from the right: <i>${w[w.length - 1]}</i> acts first.${level ? ' A power repeats the same turn.' : ''}`,
+          diagnose: ans => (ans.every((v, i) => v === back[i]) ? `That is the other order. <i>${w[w.length - 1]}</i> stands next to ${bv('x')}, so it acts first.` : `<i>${w[w.length - 1]}</i> acts first, and gives ${wordSteps(w, x)[0][1]}.`),
+          walk: () => [
+            { html: `The operator next to ${bv('x')} acts first. From the right, starting at ${vecH(x)}:${cases(wordSteps(w, x))}` },
+            { html: `So ${wordH(w)}${bv('x')} = ${vecH(y)}.` }
+          ]
+        });
+      }
+      for (;;) { // the least n with Wⁿ = E, and a high power
+        const w = randWord(t, t.int(2, 3)), M = clean(wordM(w)), orb = [x]; let n = 0, P = IDM;
+        do { P = clean(mulMM(M, P)); n++; orb.push(wordV(w, orb[orb.length - 1])); } while (!sameW(P, IDM));
+        const N = t.int(20, 60);
+        if (n === 1 || N % n === 0) continue;
+        const r = N % n, y = orb[r], ls = [...new Set(w)].sort(), Wn = `<i>W</i>`;
+        return keypad({
+          data: { w, x, N }, prompt: `${Wn} = ${wordH(w)}, a product of quarter turns. Find the least <i>n</i> ≥ 1 with ${Wn}<sup><i>n</i></sup> = ${OE}, then ${Wn}<sup>${N}</sup>${bv('x')} = (<i>y</i><sub>1</sub>, <i>y</i><sub>2</sub>, <i>y</i><sub>3</sub>) for ${bv('x')} = ${vecH(x)}.${turnList(ls)}`,
+          fields: ['n', 'y1', 'y2', 'y3'], answer: [n].concat(y), answerHTML: `<i>n</i> = ${n}, ${Wn}<sup>${N}</sup>${bv('x')} = ${vecH(y)}`,
+          hint: `Apply ${Wn} to ${vecH(x)} again and again, until it comes back. Then ${N} turns are the same as the remainder.`,
+          diagnose: ans => (ans[0] !== n ? (ans[0] > 0 && ans[0] % n === 0 ? `${Wn} to that power is ${OE}, but a smaller power is too.` : `Follow ${vecH(x)}: ${orb.slice(1, n + 1).map(vecH).join(', ')}. It is back after ${n}.`) : `${N} = ${n}·${(N - r) / n} + ${r}, so ${Wn}<sup>${N}</sup> = ${r === 1 ? Wn : `${Wn}<sup>${r}</sup>`}.`),
+          walk: () => [
+            { html: `Once through ${wordH(w)}, from the right, starting at ${vecH(x)}:${cases(wordSteps(w, x))}` },
+            { html: `Again and again: ${orb.slice(0, n + 1).map(vecH).join(' → ')}. It is back after ${n}. The three entries differ in size, so each is in its old place with its old sign: ${Wn}<sup>${n}</sup> = ${OE}, and <i>n</i> = ${n}.` },
+            { html: `${N} = ${n}·${(N - r) / n} + ${r}, so ${Wn}<sup>${N}</sup> = ${r === 1 ? Wn : `${Wn}<sup>${r}</sup>`}, which sends ${vecH(x)} to ${vecH(y)}.` }
+          ]
+        });
+      }
+    }
+  });
+
+  const OS = '<i>S</i>', OT = '<i>T</i>', STdef = `On all polynomials, ${OS} multiplies by <i>x</i>, and ${OT} drops the constant term and divides the rest by <i>x</i>.`;
+  concept({
+    id: 'c43-oneway', sec: '4.3', name: 'Undone from one side',
+    prompt: `${STdef} Then ${OT}${OS} = ${OE}. Is ${OS}${OT} = ${OE} too?`,
+    options: [`No: ${OS}${OT} loses the constant term`, `Yes: if ${OT}${OS} = ${OE}, then ${OS}${OT} = ${OE}`, `Yes: ${OS} and ${OT} undo each other`, `No: ${OS}${OT} is the zero operator`],
+    correct: 0, explain: `${OT}${OS}<i>p</i> multiplies by <i>x</i> and divides again, which gives <i>p</i>. But ${OS}${OT} starts by dropping the constant, and multiplying by <i>x</i> can’t bring it back: ${OS}${OT}(3 + <i>x</i>) = <i>x</i>.`
+  });
+  const SQ = [
+    [`(${OA} + ${OB})² = (${OA} + ${OB})(${OA} + ${OB})`, 'a square is the operator twice'],
+    [`= ${OA}(${OA} + ${OB}) + ${OB}(${OA} + ${OB})`, 'distributive law, first factor'],
+    [`= ${OA}² + ${OA}${OB} + ${OB}${OA} + ${OB}²`, 'distributive law, second factor'],
+    [`= ${OA}² + ${OA}${OB} + ${OA}${OB} + ${OB}²`, `${OA}${OB} = ${OB}${OA} was assumed`],
+    [`= ${OA}² + 2${OA}${OB} + ${OB}²`, 'gather the equal terms']
+  ];
+  proofLine({
+    id: 'p43-square', sec: '4.3', name: 'The square of a sum',
+    prompt: `${OA} and ${OB} are operators with ${OA}${OB} = ${OB}${OA}. This proof that (${OA} + ${OB})² = ${OA}² + 2${OA}${OB} + ${OB}² has one wrong line. Tap it.`,
+    lines: SQ.map((s, i) => (i === 3 ? [s[0], 'the order never matters in a product of operators'] : s)), wrong: 3,
+    hint: 'Check the reasons too. Which one isn’t true of all operators?',
+    explain: `The line is right, but only because ${OA}${OB} = ${OB}${OA} was assumed. For other operators the middle terms ${OA}${OB} + ${OB}${OA} can’t be joined.`
+  });
+  const mP = (l, e) => `${l}<sup><i>m</i>${e ? ` ${e}` : ''}</sup>`, em = '<i>m</i>';
+  proofOrder({
+    id: 'p43-powers', sec: '4.3', name: 'From m to m + 1',
+    prompt: `${OA}${OB} − ${OB}${OA} = ${OE}. Put the lines in order to prove that ${mP(OA)}${OB} − ${OB}${mP(OA)} = ${em}${mP(OA, '− 1')} for ${em} = 1, 2, 3, …, where ${OA}<sup>0</sup> means ${OE}.`,
+    steps: [
+      [`For ${em} = 1 it says ${OA}${OB} − ${OB}${OA} = ${OE}`, 'given'],
+      [`Suppose ${mP(OA)}${OB} = ${OB}${mP(OA)} + ${em}${mP(OA, '− 1')} for some ${em}`, 'to show the next case follows'],
+      [`${mP(OA, '+ 1')}${OB} = ${OA}(${mP(OA)}${OB}) = ${OA}${OB}${mP(OA)} + ${em}${mP(OA)}`, `put in the case ${em}, and multiply out`],
+      [`= (${OB}${OA} + ${OE})${mP(OA)} + ${em}${mP(OA)}`, `${OA}${OB} = ${OB}${OA} + ${OE}`],
+      [`= ${OB}${mP(OA, '+ 1')} + (${em} + 1)${mP(OA)}`, 'multiply out, and gather'],
+      [`So the case ${em} + 1 holds, and every case after it`, `each case gives the next, from ${em} = 1 on`]
+    ],
+    hint: `Settle ${em} = 1. Then suppose the case ${em}, and multiply by one more ${OA}.`,
+    explain: `Each ${OA} that moves past ${OB} leaves one ${OE} behind, so ${em} of them leave ${em}${mP(OA, '− 1')}. For ${OD} and multiplying by <i>x</i> this is the rule ${OD}²${OX} − ${OX}${OD}² = 2${OD}.`
+  });
+
+  kind({
+    id: 'b43-commuting', sec: '4.3', type: 'boss', name: 'It commutes, so it is fixed', levels: 1,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        const A = opPair(t), x = [t.nz(-2, 2), t.nz(-2, 2)], ax = mulMV(A, x), al = t.nz(-4, 4), be = t.nz(-3, 3), d = x[0] * ax[1] - x[1] * ax[0];
+        if (Math.abs(d) !== 1) continue;
+        const B = A.map((r, i) => r.map((v, j) => be * v + (i === j ? al : 0))), y = mulMV(B, x), ay = mulMV(A, y), C = invU(tr([x, ax]));
+        if (B.flat().filter(v => v).length < 3 || B.flat().concat(ay).some(v => Math.abs(v) > 25) || isZero(y)) continue;
+        const col = m => { const c = C.map(r => r[m]); return `${ev(m)} = ${lcH(c, [bv('x'), OA + bv('x')])}, so ${OB}${ev(m)} = ${[lcH(c, [vecH(y), vecH(ay)]), vecH(B.map(r => r[m]))].filter((s, i, a) => a.indexOf(s) === i).join(' = ')}`; };
+        return keypad({
+          data: { A, x, y }, prompt: `${OB} is linear, ${OA}${OB} = ${OB}${OA}, and ${OB}${vecH(x)} = ${vecH(y)}. Find the matrix of ${OB}, with entries <i>b<sub>ij</sub></i>, in the standard basis.<div class="sys"><div>${opH(OA, A)}</div></div>`,
+          fields: ['b11', 'b12', 'b21', 'b22'], answer: B.flat(), answerHTML: `<div class="pair">${matx(B)}</div>`,
+          hint: `Let ${bv('x')} = ${vecH(x)}. Since ${OB}(${OA}${bv('x')}) = ${OA}(${OB}${bv('x')}), you know ${OB} at a second vector too.`,
+          diagnose: ans => { const N = [ans.slice(0, 2), ans.slice(2)], bx = mulMV(N, x); return bx.some((v, i) => v !== y[i]) ? `Your matrix sends ${vecH(x)} to ${vecH(bx)}, not ${vecH(y)}.` : `${OB}(${OA}${bv('x')}) must be ${OA}(${OB}${bv('x')}) = ${vecH(ay)}, but your matrix sends ${OA}${bv('x')} = ${vecH(ax)} to ${vecH(mulMV(N, ax))}.`; },
+          walk: () => [
+            { html: `Let ${bv('x')} = ${vecH(x)}. ${OB} commutes with ${OA}, so its value at ${OA}${bv('x')} is known too:${cases([
+              [`${OA}${bv('x')}`, vecH(ax)],
+              [`${OB}(${OA}${bv('x')})`, `${OA}(${OB}${bv('x')}) = ${OA}${vecH(y)} = ${vecH(ay)}`]])}` },
+            { html: `${bv('x')} and ${OA}${bv('x')} are independent, so they are a basis, and ${OB} is fixed. Column 1: ${col(0)}.` },
+            { html: `Column 2: ${col(1)}.` },
+            { html: `<div class="pair">${matx(B)}</div>It is ${lcH([al, be], [OE, OA])}, and that does commute with ${OA}.` }
+          ]
+        });
+      }
+    }
+  });
+  kind({
+    id: 'b43-turns', sec: '4.3', type: 'boss', name: 'Make the third turn', levels: 1,
+    make(level, seed) {
+      const t = tools(seed), L = t.pick(['A', 'B', 'C']), ls = [...'ABC'].filter(l => l !== L), inv = t.r() < 0.4, goal = clean(wordM(inv ? L + L + L : L)), gh = wordH(inv ? L + L + L : L);
+      const words = n => (n ? words(n - 1).flatMap(w => ls.map(l => w + l)) : ['']).filter(w => !/(.)\1\1\1/.test(w));
+      const all = [3, 5].flatMap(words).filter(w => new Set(w).size === 2), is = w => sameW(clean(wordM(w)), goal), key = w => clean(wordM(w)).flat().join(), anti = clean(wordM(inv ? L : L + L + L)).flat().join();
+      const good = t.shuffle(all.filter(is)), bad = t.shuffle(all.filter(w => !is(w))), n = Math.min(t.int(1, 3), good.length), near = bad.filter(w => key(w) === anti).slice(0, 1); // one that turns the wrong way
+      const opts = t.shuffle(good.slice(0, n).concat(near.concat(bad.filter(w => !near.includes(w))).slice(0, 5 - n))), img = (w, j) => vecH(wordV(w, IDM[j])), gj = j => vecH(goal.map(r => r[j]));
+      return choice({
+        prompt: `<i>A</i>, <i>B</i> and <i>C</i> are quarter turns of <i>K</i><sub>3</sub>. Which products of <i>${ls[0]}</i> and <i>${ls[1]}</i> are equal to ${gh}? Pick every one.${turnList([...'ABC'])}`, multi: true, fixed: true,
+        options: opts.map(wordH), correct: opts.map((w, i) => (is(w) ? i : -1)).filter(i => i >= 0), data: { opts, goal: inv ? L + L + L : L },
+        diagnose: pick => { const i = opts.findIndex((w, k) => is(w) !== pick.includes(k)); if (i < 0) return ''; const w = opts[i], j = [0, 1, 2].find(m => img(w, m) !== gj(m)); return j === undefined ? `${wordH(w)} sends each basis vector where ${gh} does, so they are equal.` : `${wordH(w)} sends ${ev(j)} to ${img(w, j)}, but ${gh} sends it to ${gj(j)}.`; },
+        hint: `Two operators are equal when they agree on a basis. See where ${gh} sends ${ev(0)}, ${ev(1)}, ${ev(2)}, then follow each product from the right.`,
+        walk: () => [
+          { html: `An operator is fixed by where it sends a basis. ${gh} sends ${[0, 1, 2].map(j => `${ev(j)} to ${gj(j)}`).join(', ')}.` }
+        ].concat(opts.map(w => { const j = [0, 1, 2].find(m => img(w, m) !== gj(m)); return { html: j === undefined ? `${wordH(w)} sends ${[0, 1, 2].map(m => `${ev(m)} to ${img(w, m)}`).join(', ')}: equal to ${gh}.` : `${wordH(w)} sends ${ev(j)} to ${img(w, j)}, not ${gj(j)}: not equal.` }; }))
+      }, seed);
+    }
+  });
+
   // =====================================================================
   // §4.4 Corresponding operations on matrices. Matrices are drawn between double bars (matx), determinants between single ones.
   // =====================================================================
@@ -10138,7 +10739,15 @@
         [`${LF}(${bv('x')})`, `2${X(0)} − ${X(2)}`]])}` },
       { title: 'Forms on polynomials', html: `${P2} is the polynomials of degree at most 2, with the basis 1, <i>x</i>, <i>x</i>². Take ${LF}(<i>p</i>) = <i>p</i>(2):${cases([
         [`${LF}(1), ${LF}(<i>x</i>), ${LF}(<i>x</i>²)`, '1, 2, 4']])}${show(`${LF}(${pk(0)} + ${pk(1)}<i>x</i> + ${pk(2)}<i>x</i>²) = ${pk(0)} + 2${pk(1)} + 4${pk(2)}`)}` },
-      { title: 'Where a form is zero', html: `${rule('A form on <i>K<sub>n</sub></i> that isn’t 0 is zero on a hyperplane through 0, of dimension <i>n</i> − 1.')}${show(`${X(0)} + ${X(1)} − ${X(2)} = 0: a plane in <i>K</i><sub>3</sub>`)}` }
+      { title: 'Where a form is zero', html: `${rule('A form on <i>K<sub>n</sub></i> that isn’t 0 is zero on a hyperplane through 0, of dimension <i>n</i> − 1.')}${show(`${X(0)} + ${X(1)} − ${X(2)} = 0: a plane in <i>K</i><sub>3</sub>`)}` },
+      { title: 'Values that fit', html: `${LF} keeps combinations, so its values must follow them:${show(`${LF}(2${BU} − ${BV}) = 2${LF}(${BU}) − ${LF}(${BV})`)}${cases([
+        ['On independent vectors', 'any values will do'],
+        ['On dependent ones', 'the values must follow the same relation']])}With ${LF}(${BU}) = 3 and ${LF}(${BV}) = 1, ${LF}(2${BU} − ${BV}) can only be 5.` },
+      { title: 'A space of forms', html: `Forms add and scale, so they make a linear space of their own.${rule(`The linear forms on <i>K<sub>n</sub></i> have dimension <i>n</i>: ${X(0)}, …, <i>x<sub>n</sub></i> are a basis.`)}${show(`5${X(0)} + ${X(1)} = 2(${X(0)} + 2${X(1)}) + 3(${X(0)} − ${X(1)})`)}So forms can be dependent or independent, like any vectors.` },
+      { title: 'The same zeros', html: `${rule(`If ${LFi(1)} isn’t the zero form, and ${LFi(2)} is 0 wherever ${LFi(1)} is, then ${LFi(2)} = <i>c</i>${LFi(1)}.`)}${cases([
+        [`${X(0)} + ${X(1)} − ${X(2)}`, `0 on a plane`],
+        [`3${X(0)} + 3${X(1)} − 3${X(2)}`, 'the same plane'],
+        [`${X(0)} + ${X(1)}`, 'another plane, so not a multiple']])}` }
     ] },
     { sec: '4.2', title: 'Linear operators', pages: '77–82', cards: [
       { title: 'Linear operators', html: `A <b>linear operator</b> ${OA} sends each vector of one space to a vector of another, and keeps sums and multiples: the morphisms of Chapter 2.${show(`${OA}(${bv('x')} + ${bv('y')}) = ${OA}${bv('x')} + ${OA}${bv('y')}, &nbsp; ${OA}(α${bv('x')}) = α${OA}${bv('x')}`)}${rule(`The derivative ${OD}<i>p</i> = <i>p</i>′ is one on ${P2}.`)}` },
@@ -10151,7 +10760,15 @@
       { title: 'Projections', html: `<i>K</i> = ${L1} ⊕ ${L2} splits each ${bv('x')} as ${bv('y')} + ${bv('z')}, with ${bv('y')} in ${L1}. The <b>projection</b> onto ${L1} along ${L2} keeps ${bv('y')}: ${OP}${bv('x')} = ${bv('y')}.${cases([
         [L1, 'spanned by (1, 0)'],
         [L2, 'spanned by (1, 1)'],
-        ['(3, 1)', `= (2, 0) + (1, 1), so ${OP}(3, 1) = (2, 0)`]])}` }
+        ['(3, 1)', `= (2, 0) + (1, 1), so ${OP}(3, 1) = (2, 0)`]])}` },
+      { title: 'Linear or not', html: `A linear operator sends ${ZV} to ${ZV}, since ${OA}(0·${bv('x')}) = 0·${OA}${bv('x')}.${cases([
+        [`${bv('x')} ↦ ${bv('x')} + ${bv('a')}, ${bv('a')} ≠ ${ZV}`, `not linear: ${ZV} goes to ${bv('a')}`],
+        [`(${X(0)}, ${X(1)}) ↦ (${X(0)}², ${X(1)})`, 'not linear: a multiple 2 comes out as 4'],
+        ['<i>p</i> ↦ <i>xp</i>', 'linear, on polynomials']])}` },
+      { title: 'Fixed by a basis', html: `${rule('Send the vectors of a basis anywhere: exactly one linear operator does it.')}Say ${BU} = (1, 1) stays, and ${BW} = (1, 2) turns around, to (−1, −2).${cases([
+        [ev(0), `= 2${BU} − ${BW}, goes to 2${BU} + ${BW} = (3, 4)`],
+        [ev(1), `= −${BU} + ${BW}, goes to −${BU} − ${BW} = (−2, −3)`]])}${matx([[3, -2], [4, -3]])}` },
+      { title: 'Two spaces, two bases', html: `From <i>K<sub>n</sub></i> to <i>K<sub>m</sub></i> the matrix has <i>m</i> rows and <i>n</i> columns: one column for each basis vector of the first space, its components taken in the second.${show(`${OA}(${X(0)}, ${X(1)}, ${X(2)}) = (${X(0)} + 2${X(2)}, 3${X(1)})`)}<div class="pair">${matx([[1, 0, 2], [0, 3, 0]])}</div>Another basis gives another matrix of the same operator.` }
     ] },
     { sec: '4.3', title: 'Sums and products of linear operators', pages: '82–84', cards: [
       { title: 'Sums and multiples', html: `Operators add and scale vector by vector:${show(`(${OA} + ${OB})${bv('x')} = ${OA}${bv('x')} + ${OB}${bv('x')}, &nbsp; (α${OA})${bv('x')} = α(${OA}${bv('x')})`)}${rule('Both are linear operators again.')}` },
@@ -10165,7 +10782,14 @@
         ['Distributive', `${OA}(${OB} + <i>C</i>) = ${OA}${OB} + ${OA}<i>C</i>`],
         ['', `(${OA} + ${OB})<i>C</i> = ${OA}<i>C</i> + ${OB}<i>C</i>`],
         ['Associative', `${OA}(${OB}<i>C</i>) = (${OA}${OB})<i>C</i>`],
-        ['Identity', `${OA}${OE} = ${OE}${OA} = ${OA}`]])}` }
+        ['Identity', `${OA}${OE} = ${OE}${OA} = ${OA}`]])}` },
+      { title: 'Squares of sums', html: `${show(`(${OA} + ${OB})² = ${OA}² + ${OA}${OB} + ${OB}${OA} + ${OB}²`)}${rule(`It is ${OA}² + 2${OA}${OB} + ${OB}² only when ${OA}${OB} = ${OB}${OA}.`)}The same holds for (${OA} + ${OB})³ and the rest: keep the order until you know they commute.` },
+      { title: 'Quarter turns', html: `Turns of <i>K</i><sub>3</sub> by 90° about its three axes:${cases(['A', 'B', 'C'].map(l => [`<i>${l}</i>(${X(0)}, ${X(1)}, ${X(2)})`, `(${QTURN[l].map(linH).join(', ')})`]))}Four of the same turn change nothing: ${OA}<sup>4</sup> = ${OE}. But the order of two matters:${cases([
+        [`${OA}${OB}(1, 2, 3)`, `${OA}(3, 2, −1) = (3, 1, 2)`],
+        [`${OB}${OA}(1, 2, 3)`, `${OB}(1, −3, 2) = (2, −3, −1)`]])}` },
+      { title: 'Undone from one side', html: `On all polynomials, let ${OS} multiply by <i>x</i>, and let ${OT} drop the constant term and divide by <i>x</i>.${cases([
+        [`${OT}${OS}`, `1 + <i>x</i> ↦ <i>x</i> + <i>x</i>² ↦ 1 + <i>x</i>`],
+        [`${OS}${OT}`, `1 + <i>x</i> ↦ 1 ↦ <i>x</i>`]])}${rule(`${OT}${OS} = ${OE}, but ${OS}${OT} ≠ ${OE}.`)}` }
     ] },
     { sec: '4.4', title: 'Corresponding operations on matrices', pages: '84–88', cards: [
       { title: 'Sums and multiples', html: `In a basis, the matrix of ${OA} + ${OB} is the sum of their matrices, entry by entry, and the matrix of α${OA} is α times every entry:<div class="pair">${matx([[1, 2], [0, 1]])}<span>+</span>${matx([[3, 0], [1, 1]])}<span>=</span>${matx([[4, 2], [1, 2]])}</div>A matrix is drawn between double bars, a determinant between single ones.` },
@@ -11028,6 +11652,16 @@
     ] },
     'p41-formula': { claim: `a linear form is ${LF}(${bv('x')}) = ${ak(1)}${xi(0)} + ⋯ + <i>a<sub>n</sub></i>${xin}, with ${aki} = ${LF}(${ekI})`,
       slip: [2, [`= ${xi(0)} + ⋯ + ${xin}`, `${LF} keeps multiples`], `Keeping multiples brings each ${xi(0)} out in front: ${LF}(${xi(0)}${ev(0)}) = ${xi(0)}${LF}(${ev(0)}). The value ${LF}(${ev(0)}) stays.`] },
+    'c41-dual': { more: [
+      { prompt: `Which of these are a basis of the space of linear forms on <i>K</i><sub>3</sub>?`, options: [`${X(0)}, ${X(1)}, ${X(2)}`, `${X(0)} + ${X(1)} + ${X(2)} alone`, `${X(0)}, ${X(1)}, ${X(0)} + ${X(1)}`, `${X(0)}, ${X(1)}`], correct: 0,
+        explain: `Every form is ${ak(1)}${X(0)} + ${ak(2)}${X(1)} + ${ak(3)}${X(2)}, in one way only. So the three forms ${X(0)}, ${X(1)}, ${X(2)} are a basis, and the dimension is 3.` },
+      { prompt: 'Can three linear forms on <i>K</i><sub>2</sub> be independent?', options: ['No: the space of forms on <i>K</i><sub>2</sub> has dimension 2', 'Yes, if no two are multiples of each other', 'Yes: there are infinitely many forms', 'Only if one of them is the zero form'], correct: 0,
+        explain: 'A form on <i>K</i><sub>2</sub> is its 2 coefficients, so forms behave like vectors of <i>K</i><sub>2</sub>. Any three of them are dependent.' }
+    ] },
+    'p41-dual': { claim: `the forms ${xi(0)}, …, ${xin}, where ξ<sub><i>k</i></sub> sends ${bv('x')} to its component number <i>k</i>, are a basis of the space of forms`,
+      slip: [1, [`If <i>c</i><sub>1</sub>${xi(0)} + ⋯ + <i>c<sub>n</sub></i>${xin} is the zero form, its value at ${ekI} gives <i>c</i><sub>1</sub> + ⋯ + <i>c<sub>n</sub></i> = 0`, `put ${ekI} in`], `At ${ekI} every form but ξ<sub><i>k</i></sub> is 0, so the value is <i>c<sub>k</sub></i> alone. That is why each coefficient must be 0.`] },
+    'p41-null': { claim: `if ${LFi(1)} isn’t the zero form, and ${LFi(2)} is 0 wherever ${LFi(1)} is, then ${LFi(2)} = <i>c</i>${LFi(1)}`,
+      slip: [3, [`${bv('z')} = ${ZV}, so ${LFi(2)}(${bv('z')}) = 0`, `${LFi(1)}(${bv('z')}) = 0`], `${LFi(1)} sends a whole hyperplane to 0, so ${bv('z')} need not be ${ZV}. ${LFi(2)}(${bv('z')}) = 0 because ${LFi(2)} is 0 wherever ${LFi(1)} is.`] },
     // ---------- §4.2 ----------
     'c42-columns': { more: [
       { prompt: `${OA} sends <i>K</i><sub>3</sub> to <i>K</i><sub>2</sub>. What size is its matrix?`, options: ['2 × 3', '3 × 2', '3 × 3', '2 × 2'], correct: 0,
@@ -11051,6 +11685,16 @@
       alts: [[0, 1, 2, 3, 4], [0, 2, 1, 3, 4], [2, 0, 1, 3, 4]], // line 3 reads the matrix, and needs neither line before it
       also: [{ lines: P42.map((s, i) => (i === 1 ? [`${OA}${bv('x')} = ${OA}${ev(0)} + ⋯ + ${OA}${ein}`, `${OA} keeps sums`] : s)), wrong: 1,
         explain: `The components stay as multiples: ${OA}(${xi(0)}${ev(0)}) = ${xi(0)}${OA}${ev(0)}, since ${OA} keeps multiples too. Without them the ξ’s are lost.` }] },
+    'c42-linear': { more: [
+      { prompt: `${OA} is a linear operator. What is ${OA}${ZV}?`, options: [ZV, `Any vector: it depends on ${OA}`, `${OA} itself`, `${ZV} only if ${OA} is the zero operator`], correct: 0,
+        explain: `${OA}${ZV} = ${OA}(0·${bv('x')}) = 0·${OA}${bv('x')} = ${ZV}. So a rule that moves ${ZV} can’t be linear.` },
+      { prompt: `Is <i>p</i> ↦ <i>xp</i> a linear operator from ${P2} to the polynomials of degree at most 3?`, options: ['Yes: <i>x</i>(<i>p</i> + <i>q</i>) = <i>xp</i> + <i>xq</i>, and <i>x</i>(α<i>p</i>) = α(<i>xp</i>)', 'No: the degree goes up', 'No: <i>x</i> isn’t a number', 'Only for polynomials without a constant term'], correct: 0,
+        explain: 'It keeps sums and multiples, and that is all linear asks. The two spaces may differ, so a higher degree is no problem.' }
+    ] },
+    'p42-basis': { claim: `exactly one linear operator ${OA} sends the basis ${ev(0)}, …, ${ein} to given vectors ${gI(1)}, …, ${gN}`,
+      slip: [3, [`This ${OA} keeps sums and multiples`, `${gI(1)}, …, ${gN} are a basis too`], `The vectors ${gI(1)}, …, ${gN} can be any at all, even all ${ZV}. ${OA} is linear because components add and scale with the vectors.`] },
+    'p42-proj': { claim: `the projection ${OP} onto ${L1} along ${L2} is linear`,
+      slip: [2, [`${OP}(${bv('x')} + ${xP}) = ${bv('x')} + ${xP}`, `${OP} leaves vectors alone`], `${OP} leaves only the vectors of ${L1} alone. It drops the part in ${L2}, so ${OP}(${bv('x')} + ${xP}) = ${bv('y')} + ${yP}.`] },
     // ---------- §4.3 ----------
     'c43-order': { more: [
       { prompt: `On <i>K</i><sub>2</sub>, ${OA}(${X(0)}, ${X(1)}) = (${X(1)}, ${X(0)}) and ${OB}(${X(0)}, ${X(1)}) = (${X(0)}, 0). Is ${OA}${OB} = ${OB}${OA}?`, options: [`No: ${OA}${OB} sends (1, 0) to (0, 1), and ${OB}${OA} sends it to (0, 0)`, 'Yes: operators always commute', 'Yes: both are linear', 'Only at (0, 0)'], correct: 0,
@@ -11081,6 +11725,17 @@
       alts: [[0, 1, 2, 3, 4, 5], [3, 4, 0, 1, 2, 5]],
       slip: [4, [`= (${OB}${OA})(α${bv('x')})`, `${OA} is linear`], `${OA} brings α out in front: ${OA}(α${OB}${bv('x')}) = α${OA}(${OB}${bv('x')}) = α(${OA}${OB})${bv('x')}. Linearity never swaps the operators.`],
       about: 'Each operator in turn passes sums and multiples through, so their product does too.' },
+    'c43-oneway': { more: [
+      { prompt: `${STdef} What is ${OS}${OT}(3 + 2<i>x</i> + <i>x</i>²)?`, options: ['2<i>x</i> + <i>x</i>²', '3 + 2<i>x</i> + <i>x</i>²', '2 + <i>x</i>', '3<i>x</i> + 2<i>x</i>² + <i>x</i>³'], correct: 0,
+        explain: `${OT} acts first and gives 2 + <i>x</i>. Then ${OS} multiplies by <i>x</i>: 2<i>x</i> + <i>x</i>². The constant 3 is lost.` },
+      { prompt: `${STdef} Can some operator undo ${OT}, so that ${OT} comes first and the original polynomial comes back?`, options: [`No: ${OT} sends both 1 and 2 to 0, and nothing can tell them apart`, `Yes: ${OS}`, `Yes: ${OT} itself`, `Yes, since ${OT}${OS} = ${OE}`], correct: 0,
+        explain: `${OT} sends every constant to 0. Two different polynomials then have the same image, so it can’t be undone. ${OS} is undone by ${OT}, but only from that side.` }
+    ] },
+    'p43-square': { claim: `(${OA} + ${OB})² = ${OA}² + 2${OA}${OB} + ${OB}² when ${OA}${OB} = ${OB}${OA}`, fix: SQ[3],
+      also: [{ lines: SQ.map((s, i) => (i === 1 ? [`= ${OA}(${OA} + ${OB}) + (${OA} + ${OB})${OB}`, 'distributive law, first factor'] : s)), wrong: 1,
+        explain: `${OB} comes from the first factor, so it stays on the left: ${OB}(${OA} + ${OB}). Moving it to the right would need a reason.` }] },
+    'p43-powers': { claim: `if ${OA}${OB} − ${OB}${OA} = ${OE}, then ${mP(OA)}${OB} − ${OB}${mP(OA)} = ${em}${mP(OA, '− 1')} for ${em} = 1, 2, 3, …`,
+      slip: [3, [`= (${OB}${OA} − ${OE})${mP(OA)} + ${em}${mP(OA)}`, `${OA}${OB} − ${OB}${OA} = ${OE}`], `${OA}${OB} − ${OB}${OA} = ${OE} gives ${OA}${OB} = ${OB}${OA} + ${OE}, with a plus.`] },
     // ---------- §4.4 ----------
     'c44-size': { more: [
       { prompt: `${IA} is 3 × 2 and ${IB} is 3 × 2. Is ${IA}${IB} defined?`, options: ['No: a row of A has 2 entries, a column of B has 3', 'Yes: it is 3 × 2', 'Yes: it is 3 × 3', 'Yes: it is 2 × 2'], correct: 0,
