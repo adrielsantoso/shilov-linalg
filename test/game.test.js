@@ -2395,7 +2395,7 @@ test('Chapter 5’s Units 1 and 2 hold 66 stars each, and its Chapter review fol
   assert.equal(stars(['5.4', '5.5', '5.6']), 66);
   const built = S.KINDS.filter(k => S.LESSONS.some(l => l.sec === k.sec && !l.later));
   assert.equal(built.length, S.KINDS.length, 'no kind waits for a Lesson');
-  assert.equal(built.reduce((n, k) => n + k.levels, 0), 816, 'the total in the comment above LADDER in js/ui.js');
+  assert.equal(built.reduce((n, k) => n + k.levels, 0), 882, 'the total in the comment above LADDER in js/ui.js');
   assert.equal(S.byId['basis-change'].sec, '5.5', '§4.7’s old change of basis is §5.5’s, under its old id');
   assert.equal(S.byId['c47-similar'].sec, '5.5');
   for (const [id, u, covers] of [['R5.1', 1, ['5.1', '5.2', '5.3']], ['R5.2', 2, ['5.4', '5.5', '5.6']]]) {
@@ -2726,4 +2726,159 @@ test('§5.6, filled out: index sums, products, contractions and the new Bosses m
   }
   for (let l = 0; l < 3; l++) { spread('index-sum', l, p => p.solution); spread('tensor-ops', l, p => p.solution); }
   spread('b56-invariants', 0, p => p.solution); spread('b56-order-three', 0, p => p.solution);
+});
+
+// ---------- Chapter 6 ----------
+const mm6 = O.matMul, rk6 = M => O.bigRank(M), minusE = (A, a) => A.map((r, i) => r.map((v, j) => v - (i === j ? a : 0)));
+const mpow6 = (A, k) => { let R = E_(A.length); for (let i = 0; i < k; i++) R = mm6(R, A); return R; };
+const zero6 = v => v.every(x => x === 0);
+const hgt6 = (B, x) => { let m = 0; while (!zero6(x)) { x = mv(B, x); m++; } return m; };
+// Polynomials, lowest power first.
+const pmul6 = (p, q) => { const r = Array(p.length + q.length - 1).fill(0); p.forEach((a, i) => q.forEach((b, j) => { r[i + j] += a * b; })); return r; };
+const pmod6 = (p, d) => { const r = p.slice(); for (let i = r.length - 1; i >= d.length - 1; i--) { const c = r[i] / d[d.length - 1]; for (let j = 0; j < d.length; j++) r[i - d.length + 1 + j] -= c * d[j]; } return r.slice(0, d.length - 1).map(v => v + 0); };
+const pval6 = (p, x) => p.reduce((s, a, i) => s + a * x ** i, 0);
+const matP6 = (p, A) => p.reduce((S0, c, k) => S0.map((r, i) => r.map((v, j) => v + c * mpow6(A, k)[i][j])), A.map(r => r.map(() => 0)));
+
+test('Chapter 6’s Unit 1 holds 66 stars, and its Unit review follows §6.3', () => {
+  const stars = secs => S.KINDS.filter(k => secs.includes(k.sec)).reduce((n, k) => n + k.levels, 0);
+  assert.equal(stars(['6.1', '6.2', '6.3']), 66);
+  ['6.1', '6.2', '6.3'].forEach(sec => assert.equal(stars([sec]), 22, sec));
+  const r = S.REVIEWS.find(x => x.id === 'R6.1');
+  assert.deepEqual([r.after, r.covers, r.name], ['6.3', ['6.1', '6.2', '6.3'], 'Into blocks']);
+  assert.deepEqual(S.chapterSecs(6), ['6.1', '6.2', '6.3']);
+});
+
+test('§6.1: heights, blocks, chains and powers of a nilpotent operator match an independent calculation', () => {
+  const blockRank = (sz, k) => sz.reduce((n, s) => n + Math.max(s - k, 0), 0);
+  each2('nil-height', (p, l) => {
+    const { B } = p.data;
+    assert.ok(zero6(mpow6(B, B.length).flat()), 'B is nilpotent');
+    if (l === 0) return assert.equal(p.solution[0], hgt6(B, p.data.x));
+    if (l === 1) { let r = 1; while (!zero6(mpow6(B, r).flat())) r++; return assert.deepEqual(p.solution, [r, B.length - rk6(B)]); }
+    const { x, at } = p.data, y = x.map((v, i) => (i === at ? p.solution[0] : v));
+    assert.equal(hgt6(B, y), 2);
+    for (let k = -30; k <= 30; k++) if (k !== p.solution[0]) assert.notEqual(hgt6(B, x.map((v, i) => (i === at ? k : v))), 2);
+  });
+  each2('nil-blocks', (p, l) => {
+    const { sz } = p.data, n = sz.reduce((a, b) => a + b, 0);
+    if (l === 0) return assert.deepEqual(p.solution, [blockRank(sz, 1), blockRank(sz, 2)]);
+    assert.deepEqual(p.solution, [1, 2, 3].map(k => sz.filter(s => s === k).length));
+    if (l === 2) [1, 2, 3].forEach(k => assert.equal(rk6(mpow6(p.data.B, k)), blockRank(sz, k), 'the hidden matrix has those ranks'));
+    else assert.ok(n <= 9);
+  });
+  each2('nil-chain', (p, l) => {
+    const { B } = p.data;
+    if (l === 0) { assert.deepEqual(p.solution, mv(mm6(B, B), p.data.f)); return assert.equal(hgt6(B, p.data.f), 3); }
+    if (l === 1) { assert.deepEqual(mv(B, p.solution), p.data.f1); const z = p.solution.map((v, i) => v + (mv(B, p.solution)[i] === 0 ? 0 : 0)); return assert.ok(p.check(z).ok); }
+    const { y, at } = p.data, B2 = mm6(B, B), inRange = k => rk6(B2) === rk6(B2.map((r, i) => [...r, i === at ? k : y[i]]));
+    for (let k = -30; k <= 30; k++) assert.equal(inRange(k), k === p.solution[0], `k = ${k}`);
+  });
+  each2('nil-power', (p, l) => {
+    const { B } = p.data, EB = B.map((r, i) => r.map((v, j) => v + (i === j ? 1 : 0)));
+    if (l === 0) return assert.deepEqual(p.solution, mpow6(EB, p.data.N)[0]);
+    if (l === 1) return assert.equal(p.solution[0], mpow6(EB, p.data.N)[p.data.i][p.data.j]);
+    assert.deepEqual(mm6([p.solution], EB)[0], E_(3)[p.data.i], 'that row times E + B is a row of E');
+  });
+  for (let s = 1; s <= 300; s++) {
+    const c = S.make('b61-chain', 0, s), { B, f1 } = c.data;
+    assert.deepEqual(mv(mm6(B, B), c.solution), f1);
+    assert.ok(c.check(c.solution.map((v, i) => v + f1[i])).ok, 'adding f1 keeps it right');
+    const q = S.make('b61-sum', 0, s), { p, q: d } = q.data, P = [0, ...q.solution];
+    for (const x of [-3, 0, 2, 5]) assert.equal(pval6(P, x + 1) - pval6(P, x), pval6(d, x));
+    const b = S.make('b61-break', 0, s), { Bk0, i, j, k0 } = b.data, Bk = k => Bk0.map((r, a) => r.map((v, c2) => (a === i && c2 === j ? v + k - k0 : v)));
+    for (let k = -12; k <= 12; k++) {
+      assert.ok(zero6(mpow6(Bk(k), 4).flat()), 'nilpotent for every k');
+      assert.equal(4 - rk6(Bk(k)) >= 2, k === b.solution[0], `k = ${k}`);
+    }
+  }
+  for (let l = 0; l < 3; l++) { spread('nil-chain', l, p => p.solution); spread('nil-power', l, p => p.solution); }
+  spread('nil-height', 0, p => p.solution, 0.4); spread('b61-chain', 0, p => p.solution); spread('b61-break', 0, p => p.solution, 0.2);
+});
+
+test('§6.2: division, common divisors, remainders and ideals match an independent calculation', () => {
+  each2('poly-divide', (p, l) => {
+    if (l === 0) return assert.equal(p.solution[0], pval6(p.data.Q, p.data.a));
+    if (l === 1) { const [a, b, c, d] = p.solution, { Q, D } = p.data; return [-2, 0, 1, 3].forEach(x => assert.equal(pval6(Q, x), (a * x + b) * pval6(D, x) + c * x + d)); }
+    const { Q, Q0 } = p.data, r = k => pmod6([k, ...Q.slice(1)], Q0);
+    for (let k = -40; k <= 40; k++) assert.equal(zero6(r(k)), k === p.solution[0], `k = ${k}`);
+  });
+  each2('poly-gcd', (p, l) => {
+    if (l === 0) { const { e } = p.data; return assert.deepEqual(p.solution, [Math.min(e[0], e[3]), Math.min(e[1], e[2])]); } // e: the powers in f, then those in g, the other root first
+    if (l === 1) { const { f, g } = p.data, r = p.solution[0]; assert.equal(pval6(f, r), 0); assert.equal(pval6(g, r), 0); return; }
+    const { a, b } = p.data, [c, d] = p.solution;
+    [-2, 0, 1, 4].forEach(x => assert.equal((x - a) ** 2 - (c * x + d) * (x - b), 1));
+  });
+  each2('poly-mod', (p, l) => {
+    const { D } = p.data;
+    if (l === 0) return assert.deepEqual([p.solution[1], p.solution[0]], pmod6(pmul6(p.data.f, p.data.g), D));
+    if (l === 1) return assert.deepEqual(pmod6(pmul6([p.data.c, 1], [p.solution[1], p.solution[0]]), D), [1, 0]);
+    const k = p.solution[0];
+    assert.equal(pval6(D, -k), 0, 'λ + k shares a root with the divisor, so it has no inverse');
+    assert.ok(p.check([-p.data.a]).ok && p.check([-p.data.b]).ok && !p.check([7]).ok);
+  });
+  each2('ideal-generator', (p, l) => {
+    const { a, b } = p.data, g = l === 0 ? pmul6([-a, 1], [-b, 1]) : l === 1 ? pmul6(pmul6([-a, 1], [-a, 1]), [-b, 1]) : pmul6(pmul6([-a, 1], [-a, 1]), pmul6([-b, 1], [-b, 1]));
+    assert.deepEqual(p.solution, g.slice(0, -1).reverse(), 'the coefficients below the leading 1, highest first');
+  });
+  for (let s = 1; s <= 300; s++) {
+    const o = S.make('b62-one', 0, s), { a, b } = o.data, [P, Q, R, T] = o.solution;
+    [-3, 0, 2, 5].forEach(x => assert.equal((P * x + Q) * (x - a) ** 2 + (R * x + T) * (x - b) ** 2, 1));
+    const v = S.make('b62-inverse', 0, s), { F, a: c } = v.data, M = pmul6(pmul6([-c, 1], [-c, 1]), [-c, 1]);
+    assert.deepEqual(pmod6(pmul6(F, [v.solution[2], v.solution[1], v.solution[0]]), M), [1, 0, 0]);
+    const q = S.make('b62-root', 0, s), [x, y] = q.solution;
+    assert.deepEqual(pmod6(pmul6([y, x], [y, x]), [1, 0, 1]), q.data.T);
+    assert.ok(q.check([-x, -y]).ok, 'minus the root is a root too');
+  }
+  for (let l = 0; l < 3; l++) for (const id of ['poly-divide', 'poly-gcd', 'poly-mod', 'ideal-generator']) spread(id, l, p => p.solution, 0.3);
+  ['b62-one', 'b62-inverse', 'b62-root'].forEach(id => spread(id, 0, p => p.solution));
+});
+
+test('§6.3: annihilating polynomials, the splitting by roots and Jordan forms match an independent calculation', () => {
+  each2('annihilate', (p, l) => {
+    const { A } = p.data;
+    if (l === 0) return assert.equal(p.solution[0], matP6(p.data.f, A)[p.data.i][p.data.j]);
+    if (l === 1) return assert.ok(zero6(matP6([p.solution[1], p.solution[0], 1], A).flat()));
+    const a = p.data.a, k = p.solution[0];
+    assert.ok(zero6(mm6(mpow6(minusE(A, a), 2), minusE(A, k)).flat()));
+    assert.ok(!zero6(mpow6(minusE(A, a), 2).flat()), 'the third factor is needed');
+  });
+  each2('root-split', (p, l) => {
+    const { A, a, b } = p.data;
+    if (l === 0) { const n = A.length; return assert.deepEqual(p.solution, [n - rk6(mpow6(minusE(A, a), n)), n - rk6(mpow6(minusE(A, b), n))]); }
+    const x1 = l === 1 ? p.solution : p.data.x.map((v, i) => v - p.solution[i]), x2 = p.data.x.map((v, i) => v - x1[i]);
+    if (l === 1) { assert.ok(zero6(mv(minusE(A, a), x1))); return assert.ok(zero6(mv(minusE(A, b), x2))); }
+    assert.ok(zero6(mv(mpow6(minusE(A, a), 2), x1))); assert.ok(zero6(mv(minusE(A, b), p.solution)));
+  });
+  each2('jordan-of', (p, l) => {
+    const { A } = p.data, n = A.length;
+    if (l === 0) { const a = p.solution[0]; assert.equal(2 * a, A[0][0] + A[1][1]); assert.equal(O.bareissDet(minusE(A, a)), 0); return assert.equal(p.solution[1], rk6(minusE(A, a))); }
+    if (l === 1) { const a = p.solution[0]; assert.ok(zero6(mpow6(minusE(A, a), 3).flat())); return assert.equal(p.solution[1], n - rk6(minusE(A, a))); }
+    assert.deepEqual(p.solution, [n - rk6(minusE(A, p.data.x)), n - rk6(minusE(A, p.data.y))]);
+    assert.ok(zero6(mm6(mpow6(minusE(A, p.data.x), 2), mpow6(minusE(A, p.data.y), 2)).flat()));
+  });
+  each2('jordan-basis', (p, l) => {
+    const { A, a } = p.data, N = minusE(A, a);
+    if (l === 0) { assert.deepEqual(p.solution, mv(N, p.data.f2)); return assert.ok(zero6(mv(N, p.solution)) && !zero6(p.solution)); }
+    assert.deepEqual(mv(N, p.solution), p.data.f1);
+    assert.ok(p.check(p.solution.map((v, i) => v - p.data.f1[i])).ok, 'f2 − f1 is right too');
+    assert.ok(!p.check(p.data.f1).ok, 'f1 itself is not');
+  });
+  for (let s = 1; s <= 300; s++) {
+    const j = S.make('b63-jordan', 0, s), { A } = j.data, [a, b, n] = j.solution;
+    assert.equal(2 * a + b, A[0][0] + A[1][1] + A[2][2]); assert.equal(Math.abs(b - a), 1);
+    assert.equal(O.bareissDet(minusE(A, a)), 0); assert.equal(O.bareissDet(minusE(A, b)), 0);
+    assert.equal(n, 3 - rk6(minusE(A, a)) + 1);
+    const h = S.make('b63-annihilated', 0, s), { p: P, q: Q, m } = h.data;
+    assert.equal(2 * P + Q + m, 4);
+    let found = 0;
+    for (let x = 0; x <= 2; x++) for (let y = 0; y <= 4; y++) for (let z = 0; z <= 4; z++) if (2 * x + y + z === 4 && x + z === P + m && h.data.a * (2 * x + y) + h.data.b * z === h.data.a * (2 * P + Q) + h.data.b * m) found++;
+    assert.equal(found, 1, 'the rank and trace leave one answer');
+    const c = S.make('b63-cyclic', 0, s), A3 = c.data.A, kry = v => [v, mv(A3, v), mv(A3, mv(A3, v))];
+    assert.notEqual(O.bareissDet(cols(kry(c.solution))), 0);
+    const ev = cols(kry(c.solution))[0];
+    assert.ok(!c.check([0, 0, 0]).ok, '0 reaches nothing');
+    assert.ok(ev.length === 3);
+  }
+  for (let l = 0; l < 3; l++) { spread('jordan-basis', l, p => p.solution); spread('root-split', l, p => p.solution, 0.3); }
+  spread('annihilate', 1, p => p.solution); spread('b63-cyclic', 0, p => p.solution);
 });

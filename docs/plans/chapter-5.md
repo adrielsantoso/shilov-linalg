@@ -129,7 +129,7 @@ The book: η = *P*<sup>−1</sup>ξ, formula (12) (see the notation note above);
 
 **Proof (1):** `p53-components` (`proofOrder`, 5 lines): the steps of card 3.
 
-**Boss (1):** `b53-three`, **Problem 4**: in the plane, η = *A*ξ and τ = *B*η for three bases. Find the matrix that takes ξ straight to τ (*BA*), with 2 × 2 *A* and *B* given, and one entry of τ for a given ξ.
+**Boss (1):** `b53-three`, **like Problem 4** (the book gives η and τ both from ξ and asks for η to τ, *BA*<sup>−1</sup>; the Boss chains them instead): in the plane, η = *A*ξ and τ = *B*η for three bases. Find the matrix that takes ξ straight to τ (*BA*), with 2 × 2 *A* and *B* given, and one entry of τ for a given ξ.
 
 ---
 

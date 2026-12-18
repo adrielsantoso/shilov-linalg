@@ -11459,7 +11459,7 @@
           walk: () => [
             { html: `The two systems say η = ${IA}ξ and τ = ${IB}η:${named([[IA, A], [IB, B]])}` },
             { html: `So τ = ${IB}(${IA}ξ) = (${IB}${IA})ξ, and ${IB}${IA} = ${matx(C)}. ${IA} acts first, so it stands on the right.` },
-            { html: `For ξ = ${vecH(xs)}: τ = ${vecH(ta)}. This is the book’s Problem 4.` }
+            { html: `For ξ = ${vecH(xs)}: τ = ${vecH(ta)}. This is like the book’s Problem 4.` }
           ]
         });
       }
@@ -12693,6 +12693,1032 @@
     }
   });
 
+  // =====================================================================
+  // Chapter 6: the canonical form of the matrix of a linear operator (docs/plans/chapter-6.md).
+  // Every hidden matrix is P J P⁻¹ with det P = ±1, so every entry stays whole.
+  // =====================================================================
+  // A Jordan matrix from its blocks [[root, size], …], in order; a whole-number matrix like it; powers; ranks.
+  const jordanM = blocks => {
+    const n = blocks.reduce((s, b) => s + b[1], 0), J = [...Array(n)].map(() => Array(n).fill(0));
+    let i = 0;
+    for (const [r, s] of blocks) { for (let k = 0; k < s; k++) { J[i + k][i + k] = r; if (k < s - 1) J[i + k][i + k + 1] = 1; } i += s; }
+    return J;
+  };
+  const hideJ = (t, J, lim = 9, P0) => {
+    for (let tries = 0; ; tries++) {
+      const P = P0 || unimod(t, J.length, 3), A = fixZ(mulMM(mulMM(P, J), invU(P)).map(r => r.map(Math.round)));
+      if (P0 || (!big(A, lim + Math.floor(tries / 50)) && A.flat().filter(v => v).length >= J.length + 1)) return { P, A, Pi: fixZ(invU(P).map(r => r.map(Math.round))) };
+    }
+  };
+  const fzV = v => v.map(x => x + 0);
+  const sumM = (...Ms) => Ms[0].map((r, i) => r.map((_, j) => Ms.reduce((s, M) => s + M[i][j], 0)));
+  const scaleM = (c, M) => M.map(r => r.map(v => c * v + 0));
+  const rankM = M => S.rank(M);
+  const zeroV = v => v.every(x => x === 0);
+  const height = (B, x) => { let m = 0, y = x; while (!zeroV(y)) { y = mulMV(B, y); m++; } return m; };
+  // A polynomial from its coefficients, highest power first: λ² − 3λ + 2. c is lowest first, as polyH takes it.
+  const pL = (c, v = LAM) => {
+    let s = '';
+    for (let i = c.length - 1; i >= 0; i--) {
+      const a = c[i]; if (!a) continue;
+      const mon = i === 0 ? '' : i === 1 ? v : `${v}<sup>${i}</sup>`, k = i === 0 || Math.abs(a) !== 1 ? String(Math.abs(a)) : '';
+      s += s ? (a < 0 ? ' − ' : ' + ') + k + mon : (a < 0 ? '−' : '') + k + mon;
+    }
+    return s || '0';
+  };
+  const pMul = (p, q) => { const r = Array(p.length + q.length - 1).fill(0); p.forEach((a, i) => q.forEach((b, j) => { r[i + j] += a * b; })); return r; };
+  const pAdd = (p, q) => [...Array(Math.max(p.length, q.length))].map((_, i) => (p[i] || 0) + (q[i] || 0));
+  const pTrim = p => { const r = p.slice(); while (r.length > 1 && r[r.length - 1] === 0) r.pop(); return r; };
+  const pPow = (p, k) => { let r = [1]; for (let i = 0; i < k; i++) r = pMul(r, p); return r; };
+  const lMinus = a => [-a, 1];                                               // λ − a
+  const lmH = a => (a === 0 ? LAM : `(${LAM} ${a < 0 ? '+' : '−'} ${Math.abs(a)})`);  // (λ − a), written; λ for a = 0
+  // A − aE, and (A − aE)^k, written; A and A^k for a = 0. k may be a string such as `2` or `<i>k</i>`.
+  const sE = (a, M = IE) => (a === 0 ? (M === IE ? '0' : ZV) : a === 1 ? M : a === -1 ? '−' + M : neg(a) + M);                 // aE, written: E, −E, 2E
+  const AmE = a => (a === 0 ? IA : `${IA} ${a < 0 ? '+' : '−'} ${sE(Math.abs(a))}`);
+  const pAmE = (a, k) => { const sup = k === undefined || String(k) === '1' ? '' : `<sup>${k}</sup>`; return a === 0 ? IA + sup : `(${AmE(a)})${sup}`; };
+  // A polynomial in a matrix, written: A² − 3A − E (lowest coefficient first, as pL takes it).
+  const pLM = (c, M = IA) => pL(c, M).replace(/(^|\s)(\d*)$/, (m, sp, k) => (k === '' ? m : sp + (k === '1' ? IE : k + IE))).replace(/^(−?)(\d+)$/, (m, s0, k) => s0 + (k === '1' ? '' : k) + IE);
+  // Division with a remainder by a monic divisor: [quotient, remainder], lowest power first.
+  const pDivMod = (p, d) => {
+    const r = p.slice(), q = Array(Math.max(1, p.length - d.length + 1)).fill(0), m = d.length - 1;
+    for (let i = r.length - 1; i >= m; i--) { const c = r[i]; if (!c) continue; q[i - m] = c; for (let j = 0; j <= m; j++) r[i - m + j] -= c * d[j]; }
+    return [pTrim(q), pTrim(r.slice(0, Math.max(1, m)))];
+  };
+  const pOfM = (p, A) => p.reduce((S0, a, i) => sumM(S0, scaleM(a, powM(A, i))), A.map(r => r.map(() => 0)));
+  const IB0 = '<b>B</b>', IH = k => `<b>H</b><sub>${k}</sub>`, SHIFT = n => jordanM([[0, n]]);
+  const nilOf = (t, sizes, lim = 6) => hideJ(t, jordanM(sizes.map(s => [0, s])), lim);
+  const vrow = v => `${vecH(v)}`;
+
+  // =====================================================================
+  // §6.1 The canonical form of the matrix of a nilpotent operator
+  // =====================================================================
+  kind({
+    id: 'nil-height', sec: '6.1', type: 'gen', name: 'How high?', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      if (level === 0) { // the height of a vector under a 3 × 3 nilpotent B
+        const want = t.int(1, 3);
+        for (;;) {
+          const { A: B, P } = nilOf(t, want === 3 || t.r() < 0.5 ? [3] : [2, 1]), y = [t.int(-2, 2), t.int(-2, 2), t.int(-2, 2)].map((v, k) => (k >= want ? 0 : v)), x = fzV(mulMV(P, y)), m = height(B, x);
+          if (m !== want || big([x], 9)) continue;
+          const seq = []; let z = x; for (let k = 0; k <= m; k++) { seq.push(z); z = fzV(mulMV(B, z)); }
+          return keypad({
+            data: { B, x }, prompt: `${IB} is nilpotent. What is the height of ${bv('x')} = ${vecH(x)}: the least <i>m</i> with ${IB}<sup><i>m</i></sup>${bv('x')} = ${ZV}?${named([[IB, B]])}`,
+            fields: ['m'], answer: [m], answerHTML: `height ${m}`,
+            hint: `Apply ${IB} again and again, and count the steps until you reach ${ZV}.`,
+            diagnose: ans => (m > 1 && ans[0] === m - 1 ? `${IB}${m > 2 ? `<sup>${m - 1}</sup>` : ''}${bv('x')} = ${vecH(seq[m - 1])} is not yet ${ZV}: count one more step.` : `${seq.slice(1).map((v, k) => `${IB}${k ? `<sup>${k + 1}</sup>` : ''}${bv('x')} = ${vecH(v)}`).join(', ')}.`),
+            walk: () => [
+              { html: seq.slice(1).map((v, k) => `${IB}${k ? `<sup>${k + 1}</sup>` : ''}${bv('x')} = ${vecH(v)}`).join('<br>') },
+              { html: `The first ${ZV} comes after ${m} step${m === 1 ? '' : 's'}, so the height is ${m}.` }
+            ]
+          });
+        }
+      }
+      if (level === 1) { // the least r with B^r = 0, and m₁ = dim H₁, for a 4 × 4
+        const sizes = t.pick([[4], [3, 1], [2, 2], [2, 1, 1]]), { A: B } = nilOf(t, sizes, 6), r = sizes[0], m1 = sizes.length;
+        return keypad({
+          data: { B, sizes }, prompt: `${IB} is nilpotent on <i>K</i><sub>4</sub>. Find the least <i>r</i> with ${IB}<sup><i>r</i></sup> = 0, and <i>m</i><sub>1</sub> = dim ${IH(1)}, the number of independent vectors of height 1.${named([[IB, B]])}`,
+          fields: ['r', 'm1'], answer: [r, m1], answerHTML: `<i>r</i> = ${r}, <i>m</i><sub>1</sub> = ${m1}`,
+          hint: `Work out ${IB}<sup>2</sup>, ${IB}<sup>3</sup>, … until one is 0. ${IH(1)} is the null space of ${IB}: its dimension is 4 − rank ${IB}.`,
+          diagnose: ans => `rank ${IB} = ${4 - m1}, so <i>m</i><sub>1</sub> = ${m1}. ${IB}${r > 2 ? `<sup>${r - 1}</sup>` : ''} ≠ 0 but ${IB}<sup>${r}</sup> = 0.`,
+          walk: () => [
+            { html: [...Array(r)].map((_, k) => `${IB}${k ? `<sup>${k + 1}</sup>` : ''} has rank ${rankM(powM(B, k + 1))}`).join('<br>') },
+            { html: `So <i>r</i> = ${r}. And <i>m</i><sub>1</sub> = 4 − rank ${IB} = ${m1}: one vector of height 1 for each chain.` }
+          ]
+        });
+      }
+      // level 2: the k in x that lowers its height from 3 to 2
+      for (;;) {
+        const { A: B, P, Pi } = nilOf(t, [3]), y = [t.int(-2, 2), t.nz(-2, 2), 0], x = fzV(mulMV(P, y)), row = Pi[2], at = t.shuffle([0, 1, 2]).find(i => Math.abs(row[i]) === 1);
+        if (at === undefined || big([x], 9)) continue;
+        const shown = x.map((v, i) => (i === at ? KK : neg(v)));
+        return keypad({
+          data: { B, x, at }, prompt: `${IB} is nilpotent on <i>K</i><sub>3</sub>, with ${IB}<sup>2</sup> ≠ 0. For which <i>k</i> does ${bv('x')} = (${shown.join(', ')}) have height 2, not 3?${named([[IB, B]])}`,
+          fields: ['k'], answer: [x[at]], answerHTML: `<i>k</i> = ${neg(x[at])}`,
+          hint: `Height at most 2 means ${IB}<sup>2</sup>${bv('x')} = ${ZV}. Work out ${IB}<sup>2</sup>${bv('x')} with <i>k</i> in it, and set it to ${ZV}.`,
+          diagnose: ans => { const z = x.slice(); z[at] = ans[0]; return `With <i>k</i> = ${neg(ans[0])}, ${IB}<sup>2</sup>${bv('x')} = ${vecH(fzV(mulMV(powM(B, 2), z)))}, not ${ZV}.`; },
+          walk: () => [
+            { html: `${IB}<sup>2</sup> = ${matx(powM(B, 2))}: rank 1, so every row of ${IB}<sup>2</sup>${bv('x')} = ${ZV} says the same thing.` },
+            { html: `Solving it gives <i>k</i> = ${neg(x[at])}. Then ${IB}${bv('x')} = ${vecH(fzV(mulMV(B, x)))} ≠ ${ZV} and ${IB}<sup>2</sup>${bv('x')} = ${ZV}: height 2.` }
+          ]
+        });
+      }
+    }
+  });
+
+  kind({
+    id: 'nil-blocks', sec: '6.1', type: 'gen', name: 'Sizes of the blocks', levels: 3,
+    make(level, seed) {
+      const t = tools(seed), rk = (sz, k) => sz.reduce((s, p) => s + Math.max(p - k, 0), 0), mk = (sz, k) => sz.reduce((s, p) => s + Math.min(p, k), 0);
+      const table = sz => sz.join(', ');
+      if (level === 0) {
+        const sz = t.pick([[3, 2], [3, 1], [2, 2], [3, 3], [2, 2, 1], [3, 2, 1], [3, 1, 1], [2, 1]]), n = sz.reduce((a, b) => a + b, 0), r1 = rk(sz, 1), r2 = rk(sz, 2);
+        return keypad({
+          data: { sz }, prompt: `A nilpotent ${IB} on <i>K</i><sub>${n}</sub> has blocks of sizes ${table(sz)}. Find <i>r</i><sub>1</sub> = rank ${IB} and <i>r</i><sub>2</sub> = rank ${IB}<sup>2</sup>.`,
+          fields: ['r1', 'r2'], answer: [r1, r2], answerHTML: `rank ${IB} = ${r1}, rank ${IB}<sup>2</sup> = ${r2}`,
+          hint: `A block of size <i>p</i> has <i>p</i> − 1 ones. Squaring moves them one step further from the diagonal, leaving <i>p</i> − 2.`,
+          diagnose: ans => (ans[0] === n ? `${IB} sends the bottom of each chain to ${ZV}, so its rank is ${n} minus the number of blocks.` : `Each block of size <i>p</i> adds <i>p</i> − 1 to rank ${IB} and <i>p</i> − 2 (if positive) to rank ${IB}<sup>2</sup>.`),
+          walk: () => [
+            { html: `rank ${IB} = ${sz.map(p => p - 1).join(' + ')} = ${r1}: one less than each size.` },
+            { html: `rank ${IB}<sup>2</sup> = ${sz.map(p => Math.max(p - 2, 0)).join(' + ')} = ${r2}: two less, but never below 0.` }
+          ]
+        });
+      }
+      const counts = sz => [1, 2, 3].map(k => sz.filter(p => p === k).length);
+      if (level === 1) {
+        const sz = t.pick([[3, 2], [3, 1, 1], [2, 2, 1], [3, 2, 1], [3, 3, 1], [2, 2, 2], [3, 2, 2], [3, 1], [2, 1, 1]]), m = [1, 2, 3].map(k => mk(sz, k)), c = counts(sz), n = m[2];
+        return keypad({
+          data: { sz }, prompt: `A nilpotent ${IB} on <i>K</i><sub>${n}</sub> has <i>m</i><sub>1</sub> = ${m[0]}, <i>m</i><sub>2</sub> = ${m[1]}, <i>m</i><sub>3</sub> = ${m[2]}, where <i>m<sub>k</sub></i> = dim ${IH('<i>k</i>')}. How many blocks are there of sizes 1, 2 and 3?`,
+          fields: ['n1', 'n2', 'n3'], answer: c, answerHTML: `${c[0]} of size 1, ${c[1]} of size 2, ${c[2]} of size 3`,
+          hint: `<i>m</i><sub>1</sub> counts all the blocks. <i>m</i><sub>2</sub> − <i>m</i><sub>1</sub> counts those of size 2 or more, <i>m</i><sub>3</sub> − <i>m</i><sub>2</sub> those of size 3.`,
+          diagnose: () => `Blocks of size ≥ 1, ≥ 2, ≥ 3: ${m[0]}, ${m[1] - m[0]}, ${m[2] - m[1]}. Subtract each from the one before.`,
+          walk: () => [
+            { html: cases([['size ≥ 1', `<i>m</i><sub>1</sub> = ${m[0]}`], ['size ≥ 2', `<i>m</i><sub>2</sub> − <i>m</i><sub>1</sub> = ${m[1] - m[0]}`], ['size 3', `<i>m</i><sub>3</sub> − <i>m</i><sub>2</sub> = ${m[2] - m[1]}`]]) },
+            { html: `So ${c[2]} of size 3, ${m[1] - m[0]} − ${c[2]} = ${c[1]} of size 2, and ${m[0]} − ${m[1] - m[0]} = ${c[0]} of size 1.` }
+          ]
+        });
+      }
+      const sz = t.pick([[3, 1], [2, 2], [2, 1, 1]]), { A: B } = nilOf(t, sz, 6), c = counts(sz), r1 = rk(sz, 1), r2 = rk(sz, 2);
+      return keypad({
+        data: { B, sz }, prompt: `${IB} is nilpotent on <i>K</i><sub>4</sub>, but not in canonical form. How many blocks will it have of sizes 1, 2 and 3?${named([[IB, B]])}`,
+        fields: ['n1', 'n2', 'n3'], answer: c, answerHTML: `${c[0]} of size 1, ${c[1]} of size 2, ${c[2]} of size 3`,
+        hint: `<i>m<sub>k</sub></i> = 4 − rank ${IB}<sup><i>k</i></sup>. Find the ranks of ${IB} and ${IB}<sup>2</sup> first.`,
+        diagnose: () => `rank ${IB} = ${r1} and rank ${IB}<sup>2</sup> = ${r2}, so <i>m</i> = ${4 - r1}, ${4 - r2}, ${4 - rk(sz, 3)}.`,
+        walk: () => [
+          { html: `rank ${IB} = ${r1}, rank ${IB}<sup>2</sup> = ${r2}${r2 ? `, rank ${IB}<sup>3</sup> = ${rk(sz, 3)}` : ''}.` },
+          { html: `So <i>m</i><sub>1</sub>, <i>m</i><sub>2</sub>, <i>m</i><sub>3</sub> = ${4 - r1}, ${4 - r2}, ${4 - rk(sz, 3)}: blocks of size ≥ 1, ≥ 2, 3 number ${4 - r1}, ${r1 - r2}, ${r2 - rk(sz, 3)}.` },
+          { html: `That makes ${c[0]} of size 1, ${c[1]} of size 2 and ${c[2]} of size 3: sizes ${sz.join(', ')}.` }
+        ]
+      });
+    }
+  });
+
+  kind({
+    id: 'nil-chain', sec: '6.1', type: 'gen', name: 'Down the chain', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      if (level === 0) { // B²f, the bottom of the chain from f
+        for (;;) {
+          const { A: B, P } = nilOf(t, [3]), f = fzV(mulMV(P, [t.int(-2, 2), t.int(-2, 2), t.nz(-2, 2)])), b1 = fzV(mulMV(B, f)), b2 = fzV(mulMV(B, b1));
+          if (big([f, b1, b2], 12)) continue;
+          return keypad({
+            data: { B, f }, prompt: `${IB} is nilpotent on <i>K</i><sub>3</sub>, and ${bv('f')} = ${vecH(f)} has height 3. Find ${IB}<sup>2</sup>${bv('f')}, the bottom of its chain.${named([[IB, B]])}`,
+            fields: ['x1', 'x2', 'x3'], answer: b2, answerHTML: `${IB}<sup>2</sup>${bv('f')} = ${vecH(b2)}`,
+            hint: `Apply ${IB} twice: first ${IB}${bv('f')}, then ${IB} of that.`,
+            diagnose: ans => (ans.every((v, i) => v === b1[i]) ? `That is ${IB}${bv('f')}. Apply ${IB} once more.` : `${IB}${bv('f')} = ${vecH(b1)}, then ${IB}<sup>2</sup>${bv('f')} = ${vecH(b2)}.`),
+            walk: () => [
+              { html: `${IB}${bv('f')} = ${vecH(b1)}.` },
+              { html: `${IB}<sup>2</sup>${bv('f')} = ${IB}${vecH(b1)} = ${vecH(b2)}. One more step gives ${ZV}: it is an eigenvector, with eigenvalue 0.` }
+            ]
+          });
+        }
+      }
+      if (level === 1) { // an f₂ with B f₂ = f₁, blocks 2, 2
+        for (;;) {
+          const { A: B, P } = nilOf(t, [2, 2], 5), g = fzV(mulMV(P, [0, t.int(-1, 1), 0, t.int(-1, 1)])), f1 = fzV(mulMV(B, g));
+          if (zeroV(f1) || big([g, f1], 9)) continue;
+          return keypad({
+            data: { B, f1 }, prompt: `${IB} is nilpotent on <i>K</i><sub>4</sub>, and ${bv('f')}<sub>1</sub> = ${vecH(f1)} lies in its range. Find a vector ${bv('f')}<sub>2</sub> with ${IB}${bv('f')}<sub>2</sub> = ${bv('f')}<sub>1</sub>, so that ${bv('f')}<sub>1</sub> is the bottom of its chain. Many are right: give one in whole numbers.${named([[IB, B]])}`,
+            fields: ['x1', 'x2', 'x3', 'x4'], answer: g, answerHTML: `${bv('f')}<sub>2</sub> = ${vecH(g)}, or that plus any vector ${IB} sends to ${ZV}`,
+            test: ans => { const y = fzV(mulMV(B, ans)); return y.every((v, i) => v === f1[i]) ? { ok: true, why: '' } : { ok: false, why: `${IB}${vecH(ans)} = ${vecH(y)}, not ${vecH(f1)}.` }; },
+            hint: `Solve ${IB}${bv('x')} = ${bv('f')}<sub>1</sub>, a system of 4 equations. Its solutions differ by vectors of height 1.`,
+            walk: () => [
+              { html: `Solve ${IB}${bv('x')} = ${vecH(f1)}. One solution is ${vecH(g)}: ${IB}${vecH(g)} = ${vecH(f1)}.` },
+              { html: `Any vector ${IB} sends to ${ZV} can be added to it. The chain ${bv('f')}<sub>2</sub> → ${bv('f')}<sub>1</sub> → ${ZV} gives one block of size 2.` }
+            ]
+          });
+        }
+      }
+      // level 2: the k that puts y in the range of B²
+      for (;;) {
+        const { A: B } = nilOf(t, [3]), B2 = powM(B, 2), u = plain(columns(B2).find(c => !zeroV(c)) || [0, 0, 0]), c = t.nz(-2, 2), y = u.map(v => c * v + 0);
+        const nz = [0, 1, 2].filter(i => u[i]);
+        if (nz.length < 2 || big([y], 9)) continue;
+        const at = t.pick(nz), shown = y.map((v, i) => (i === at ? KK : neg(v)));
+        return keypad({
+          data: { B, y, at }, prompt: `${IB} is nilpotent on <i>K</i><sub>3</sub>, with ${IB}<sup>2</sup> ≠ 0. For which <i>k</i> is ${bv('y')} = (${shown.join(', ')}) of the form ${IB}<sup>2</sup>${bv('x')}?${named([[IB, B]])}`,
+          fields: ['k'], answer: [y[at]], answerHTML: `<i>k</i> = ${neg(y[at])}`,
+          hint: `${IB}<sup>2</sup> has rank 1, so its range is one line: the multiples of any nonzero column of ${IB}<sup>2</sup>.`,
+          diagnose: () => `The range of ${IB}<sup>2</sup> is the line of ${vecH(u)}. ${bv('y')} must be ${neg(c)} times it.`,
+          walk: () => [
+            { html: `${IB}<sup>2</sup> = ${matx(B2)}. Every column is a multiple of ${vecH(u)}: that line is its range.` },
+            { html: `The other entries of ${bv('y')} make it ${neg(c)}·${vecH(u)}, so <i>k</i> = ${neg(y[at])}. These are the vectors at the bottom of a chain of length 3.` }
+          ]
+        });
+      }
+    }
+  });
+
+  kind({
+    id: 'nil-power', sec: '6.1', type: 'gen', name: 'Powers that stop', levels: 3,
+    make(level, seed) {
+      const t = tools(seed), E = n => idM(n);
+      if (level === 0) { // (E + B)^N = E + NB, B² = 0
+        for (;;) {
+          const { A: B } = hideJ(t, [[0, t.pick([1, 2, -1])], [0, 0]], 6), N = t.int(3, 9), R = sumM(E(2), scaleM(N, B));
+          if (zeroV(B[0]) || big(R, 99)) continue;
+          return keypad({
+            data: { B, N }, prompt: `${IB}<sup>2</sup> = 0 for the matrix below. Find the top row of (${IE} + ${IB})<sup>${N}</sup>.${named([[IB, B]])}`,
+            fields: ['a11', 'a12'], answer: R[0], answerHTML: `top row ${vecH(R[0])}`,
+            hint: `Multiply out (${IE} + ${IB})<sup>${N}</sup> like (1 + <i>x</i>)<sup>${N}</sup>: every term with ${IB}<sup>2</sup> or higher is 0.`,
+            diagnose: ans => (ans[0] === 1 + B[0][0] && ans[1] === B[0][1] ? `That is ${IE} + ${IB} itself. The ${IB} term comes ${N} times.` : `(${IE} + ${IB})<sup>${N}</sup> = ${IE} + ${N}${IB}.`),
+            walk: () => [
+              { html: `${IE} and ${IB} commute, so the binomial formula holds: (${IE} + ${IB})<sup>${N}</sup> = ${IE} + ${N}${IB} + (terms with ${IB}<sup>2</sup> = 0).` },
+              { html: `${IE} + ${N}${IB} = ${matx(R)}. Top row: ${vecH(R[0])}.` }
+            ]
+          });
+        }
+      }
+      if (level === 1) { // one entry of (E + B)^N, B³ = 0
+        for (;;) {
+          const { A: B } = nilOf(t, [3], 4), N = t.int(3, 6), R = sumM(E(3), scaleM(N, B), scaleM(N * (N - 1) / 2, powM(B, 2))), i = t.int(0, 2), j = t.int(0, 2), v = R[i][j];
+          if (big(R, 199) || v === 0 || v === 1) continue;
+          return keypad({
+            data: { B, N, i, j }, prompt: `${IB}<sup>3</sup> = 0 for the matrix below. Find the entry in row ${i + 1}, column ${j + 1} of (${IE} + ${IB})<sup>${N}</sup>.${named([[IB, B]])}`,
+            fields: [`a${i + 1}${j + 1}`], answer: [v], answerHTML: `${neg(v)}`,
+            hint: `(${IE} + ${IB})<sup>${N}</sup> = ${IE} + ${N}${IB} + ${N * (N - 1) / 2}${IB}<sup>2</sup>: the binomial formula, stopped at ${IB}<sup>2</sup>.`,
+            diagnose: ans => (ans[0] === (i === j ? 1 : 0) + N * B[i][j] ? `That leaves out the ${N * (N - 1) / 2}${IB}<sup>2</sup> term.` : `${IB}<sup>2</sup> = ${matx(powM(B, 2))}, and the entry is ${i === j ? '1 + ' : ''}${N}·${par(B[i][j])} + ${N * (N - 1) / 2}·${par(powM(B, 2)[i][j])}.`),
+            walk: () => [
+              { html: `(${IE} + ${IB})<sup>${N}</sup> = ${IE} + ${N}${IB} + ${N * (N - 1) / 2}${IB}<sup>2</sup>, with ${IB}<sup>2</sup> = ${matx(powM(B, 2))}.` },
+              { html: `Row ${i + 1}, column ${j + 1}: ${i === j ? '1 + ' : ''}${N}·${par(B[i][j])} + ${N * (N - 1) / 2}·${par(powM(B, 2)[i][j])} = ${neg(v)}.` }
+            ]
+          });
+        }
+      }
+      // level 2: a row of (E + B)⁻¹ = E − B + B²
+      for (;;) {
+        const { A: B } = nilOf(t, t.pick([[3], [3], [2, 1]]), 5), R = sumM(E(3), scaleM(-1, B), powM(B, 2)), i = t.int(0, 2);
+        if (big(R, 30) || R[i].every((v, j) => v === (i === j ? 1 : 0))) continue;
+        const wrong = sumM(E(3), scaleM(-1, B))[i];
+        return keypad({
+          data: { B, i }, prompt: `${IB} is nilpotent, with ${IB}<sup>3</sup> = 0. Find row ${i + 1} of (${IE} + ${IB})<sup>−1</sup>.${named([[IB, B]])}`,
+          fields: [1, 2, 3].map(j => `a${i + 1}${j}`), answer: R[i], answerHTML: `row ${i + 1}: ${vecH(R[i])}`,
+          hint: `1/(1 + <i>x</i>) = 1 − <i>x</i> + <i>x</i><sup>2</sup> − …, and here the series stops: check that (${IE} + ${IB})(${IE} − ${IB} + ${IB}<sup>2</sup>) = ${IE} − ${IB}<sup>3</sup>.`,
+          diagnose: ans => (ans.every((v, j) => v === wrong[j]) ? `${IE} − ${IB} is not enough: (${IE} + ${IB})(${IE} − ${IB}) = ${IE} − ${IB}<sup>2</sup>, and ${IB}<sup>2</sup> ≠ 0. Add ${IB}<sup>2</sup>.` : `(${IE} + ${IB})<sup>−1</sup> = ${IE} − ${IB} + ${IB}<sup>2</sup>.`),
+          walk: () => [
+            { html: `(${IE} + ${IB})(${IE} − ${IB} + ${IB}<sup>2</sup>) = ${IE} + ${IB}<sup>3</sup> = ${IE}, so the inverse is ${IE} − ${IB} + ${IB}<sup>2</sup>.` },
+            { html: `${IB}<sup>2</sup> = ${matx(powM(B, 2))}, and ${IE} − ${IB} + ${IB}<sup>2</sup> = ${matx(R)}. Row ${i + 1}: ${vecH(R[i])}.` }
+          ]
+        });
+      }
+    }
+  });
+
+  concept({
+    id: 'c61-zero', sec: '6.1', name: 'The only eigenvalue',
+    prompt: `${IB} is nilpotent and ${IB}${bv('x')} = λ${bv('x')} with ${bv('x')} ≠ ${ZV}. What can λ be?`,
+    options: ['Only 0', 'Any number', '0 or 1', 'Only 1'],
+    correct: 0, explain: `${IB}<sup><i>r</i></sup>${bv('x')} = λ<sup><i>r</i></sup>${bv('x')}. With ${IB}<sup><i>r</i></sup> = 0 and ${bv('x')} ≠ ${ZV}, λ<sup><i>r</i></sup> = 0, so λ = 0.`
+  });
+  concept({
+    id: 'c61-least', sec: '6.1', name: 'How long can it take?',
+    prompt: `${IB} is nilpotent on <i>K</i><sub>5</sub>. Which power of ${IB} is surely 0?`,
+    options: [`${IB}<sup>5</sup>`, `${IB}<sup>4</sup>`, `${IB}<sup>25</sup>, but no lower one for sure`, 'None for sure'],
+    correct: 0, explain: `A vector of height <i>m</i> starts a chain of <i>m</i> independent vectors, so <i>m</i> ≤ 5. Every vector is sent to ${ZV} by ${IB}<sup>5</sup>. ${IB}<sup>4</sup> needn’t be 0: one block of size 5.`
+  });
+  concept({
+    id: 'c61-count', sec: '6.1', name: 'Counting the chains',
+    prompt: `Why is the number of blocks of a nilpotent ${IB} equal to dim ${IH(1)}, the dimension of its null space?`,
+    options: ['Each chain ends in exactly one vector that ' + IB + ' sends to ' + ZV + ', and those vectors are a basis of ' + IH(1), 'Each block has size 1', 'Because rank ' + IB + ' is the number of blocks', `Because ${IB}<sup>2</sup> = 0`],
+    correct: 0, explain: `In the canonical basis, ${IB} sends each chain one step down. Only the bottom vector of each chain goes to ${ZV}, and those bottoms span the null space.`
+  });
+  concept({
+    id: 'c61-below', sec: '6.1', name: 'Ones below the diagonal',
+    prompt: `In the basis ${ev(0)}, ${ev(1)}, ${ev(2)}, ${IB} has ones just <i>below</i> the diagonal: ${IB}${ev(0)} = ${ev(1)}, ${IB}${ev(1)} = ${ev(2)}, ${IB}${ev(2)} = ${ZV}. In which basis is it in canonical form, ones just above?`,
+    options: [`${ev(2)}, ${ev(1)}, ${ev(0)}`, `${ev(0)}, ${ev(1)}, ${ev(2)}`, `${ev(1)}, ${ev(2)}, ${ev(0)}`, 'None: it has no canonical form'],
+    correct: 0, explain: `The canonical basis lists a chain lowest height first. Here ${ev(2)} has height 1, ${ev(1)} height 2 and ${ev(0)} height 3. This is the book’s Problem 1.`
+  });
+
+  proofOrder({
+    id: 'p61-chain', sec: '6.1', name: 'A chain is independent',
+    prompt: `${IB}<sup>2</sup>${bv('f')} ≠ ${ZV} and ${IB}<sup>3</sup>${bv('f')} = ${ZV}. Put the lines in order to prove that ${bv('f')}, ${IB}${bv('f')}, ${IB}<sup>2</sup>${bv('f')} are independent.`,
+    steps: [
+      [`Suppose α${bv('f')} + β${IB}${bv('f')} + γ${IB}<sup>2</sup>${bv('f')} = ${ZV}`, 'test for independence'],
+      [`Apply ${IB}<sup>2</sup>: α${IB}<sup>2</sup>${bv('f')} = ${ZV}, so α = 0`, `${IB}<sup>3</sup>${bv('f')} = ${IB}<sup>4</sup>${bv('f')} = ${ZV}, and ${IB}<sup>2</sup>${bv('f')} ≠ ${ZV}`],
+      [`So β${IB}${bv('f')} + γ${IB}<sup>2</sup>${bv('f')} = ${ZV}`, 'the line above, with α = 0'],
+      [`Apply ${IB}: β${IB}<sup>2</sup>${bv('f')} = ${ZV}, so β = 0`, `${IB}<sup>3</sup>${bv('f')} = ${ZV}, and ${IB}<sup>2</sup>${bv('f')} ≠ ${ZV}`],
+      [`So γ${IB}<sup>2</sup>${bv('f')} = ${ZV}, and γ = 0`, `${IB}<sup>2</sup>${bv('f')} ≠ ${ZV}`]
+    ],
+    hint: 'Which power of ' + IB + ' kills every term but one?',
+    explain: `Each power of ${IB} kills all but the lowest term left, so the coefficients vanish one at a time. The same argument shows a chain of any length is independent.`
+  });
+  proofOrder({
+    id: 'p61-subspace', sec: '6.1', name: 'Heights make subspaces',
+    prompt: `${IH('<i>k</i>')} is the set of vectors of height at most <i>k</i>. Put the lines in order to prove it is a subspace that ${IB} takes into ${IH('<i>k</i>−1')}.`,
+    steps: [
+      [`${bv('x')} is in ${IH('<i>k</i>')} exactly when ${IB}<sup><i>k</i></sup>${bv('x')} = ${ZV}`, 'height at most <i>k</i>'],
+      [`So ${IH('<i>k</i>')} is the null space of ${IB}<sup><i>k</i></sup>`, 'the line above'],
+      ['A null space is a subspace', `${IB}<sup><i>k</i></sup> is linear`],
+      [`If ${IB}<sup><i>k</i></sup>${bv('x')} = ${ZV}, then ${IB}<sup><i>k</i>−1</sup>(${IB}${bv('x')}) = ${ZV}`, 'the same vector, grouped another way'],
+      [`So ${IB}${bv('x')} is in ${IH('<i>k</i>−1')}`, 'the first line, for <i>k</i> − 1']
+    ],
+    alts: [[0, 1, 2, 3, 4], [0, 3, 4, 1, 2]],
+    hint: 'Write "height at most k" as an equation.',
+    explain: `${IH('<i>k</i>')} is the null space of ${IB}<sup><i>k</i></sup>, and ${IB} lowers every height by one. So ${IH(1)} ⊂ ${IH(2)} ⊂ ⋯, each a subspace.`
+  });
+  const P61 = [
+    [`Let ${bv('x')} have height <i>m</i>`, `${IB}<sup><i>m</i>−1</sup>${bv('x')} ≠ ${ZV}, ${IB}<sup><i>m</i></sup>${bv('x')} = ${ZV}`],
+    [`Then ${bv('x')}, ${IB}${bv('x')}, …, ${IB}<sup><i>m</i>−1</sup>${bv('x')} are independent`, 'a chain is independent'],
+    ['That is <i>m</i> independent vectors', 'count them: powers 0 to <i>m</i> − 1'],
+    ['So <i>m</i> ≤ <i>n</i>', `<i>K<sub>n</sub></i> holds at most <i>n</i> independent vectors`],
+    [`So ${IB}<sup><i>n</i></sup>${bv('x')} = ${ZV} for every ${bv('x')}, and ${IB}<sup><i>n</i></sup> = 0`, `<i>n</i> ≥ <i>m</i> steps reach ${ZV}`]
+  ];
+  proofLine({
+    id: 'p61-power', sec: '6.1', name: 'A nilpotent operator on Kₙ',
+    prompt: `This proof that a nilpotent ${IB} on <i>K<sub>n</sub></i> has ${IB}<sup><i>n</i></sup> = 0 has one wrong line. Tap it.`,
+    lines: P61.map((s, i) => (i === 2 ? ['That is <i>m</i> − 1 independent vectors', 'count them: powers 0 to <i>m</i> − 1'] : s)), wrong: 2,
+    hint: 'Count the vectors in the chain again.',
+    explain: `Powers 0, 1, …, <i>m</i> − 1 are <i>m</i> of them. With <i>m</i> − 1 the bound would only be <i>m</i> ≤ <i>n</i> + 1, and ${IB}<sup><i>n</i></sup> might not be 0.`
+  });
+
+  kind({
+    id: 'b61-chain', sec: '6.1', type: 'boss', name: 'The top of the chain', levels: 1,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        const { A: B, P } = nilOf(t, [3], 5), top = fzV(mulMV(P, [t.int(-1, 1), t.int(-1, 1), 1])), f1 = fzV(mulMV(powM(B, 2), top));
+        if (big([top, f1], 12)) continue;
+        return keypad({
+          data: { B, f1 }, prompt: `${IB} is nilpotent on <i>K</i><sub>3</sub>, with ${IB}<sup>2</sup> ≠ 0. ${bv('f')}<sub>1</sub> = ${vecH(f1)} has ${IB}${bv('f')}<sub>1</sub> = ${ZV}. Find an ${bv('f')}<sub>3</sub> with ${IB}<sup>2</sup>${bv('f')}<sub>3</sub> = ${bv('f')}<sub>1</sub>: the top of a chain that ends at ${bv('f')}<sub>1</sub>. Many are right: give one in whole numbers.${named([[IB, B]])}`,
+          fields: ['x1', 'x2', 'x3'], answer: top, answerHTML: `${bv('f')}<sub>3</sub> = ${vecH(top)}, or another with ${IB}<sup>2</sup>${bv('f')}<sub>3</sub> = ${bv('f')}<sub>1</sub>`,
+          test: ans => { const y = fzV(mulMV(powM(B, 2), ans)); return y.every((v, i) => v === f1[i]) ? { ok: true, why: '' } : { ok: false, why: `${IB}<sup>2</sup>${vecH(ans)} = ${vecH(y)}, not ${vecH(f1)}.` }; },
+          hint: `${IB}<sup>2</sup> has rank 1. Find ${IB}<sup>2</sup>, then any ${bv('x')} with ${IB}<sup>2</sup>${bv('x')} = ${bv('f')}<sub>1</sub>.`,
+          walk: () => [
+            { html: `${IB}<sup>2</sup> = ${matx(powM(B, 2))}.` },
+            { html: `${bv('f')}<sub>3</sub> = ${vecH(top)} works: ${IB}${bv('f')}<sub>3</sub> = ${vecH(fzV(mulMV(B, top)))} = ${bv('f')}<sub>2</sub>, and ${IB}${bv('f')}<sub>2</sub> = ${vecH(f1)}.` },
+            { html: `In the basis ${bv('f')}<sub>1</sub>, ${bv('f')}<sub>2</sub>, ${bv('f')}<sub>3</sub>, ${IB} has the canonical matrix ${matx(SHIFT(3))}.` }
+          ]
+        });
+      }
+    }
+  });
+  kind({
+    id: 'b61-sum', sec: '6.1', type: 'boss', name: 'A sum of squares', levels: 1,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        const p = [0, t.int(-3, 3), t.int(-3, 3), t.nz(-2, 2)], q = pTrim(pAdd([0, ...[1, 2, 3].map(() => 0)], [...Array(3)].map((_, k) => { // Δp, lowest power first
+          let s = 0; for (let j = k + 1; j <= 3; j++) s += p[j] * choose(j, k); return s; })));
+        if (q.length < 3 || big([q], 30)) continue;
+        return keypad({
+          data: { p, q }, prompt: `Δ<i>p</i>(<i>x</i>) = <i>p</i>(<i>x</i> + 1) − <i>p</i>(<i>x</i>) on polynomials of degree at most 3. Find <i>p</i> = <i>ax</i> + <i>bx</i><sup>2</sup> + <i>cx</i><sup>3</sup>, with <i>p</i>(0) = 0, such that Δ<i>p</i> = ${polyH(q)}.`,
+          fields: ['a', 'b', 'c'], answer: p.slice(1), answerHTML: `<i>p</i> = ${polyH(p)}`,
+          hint: `Δ<i>x</i> = 1, Δ<i>x</i><sup>2</sup> = 2<i>x</i> + 1, Δ<i>x</i><sup>3</sup> = 3<i>x</i><sup>2</sup> + 3<i>x</i> + 1. Match the <i>x</i><sup>2</sup> term first, then <i>x</i>, then the constant.`,
+          diagnose: ans => { const r = [...Array(3)].map((_, k) => { let s = 0; for (let j = k + 1; j <= 3; j++) s += [0, ...ans][j] * choose(j, k); return s; }); return `That <i>p</i> gives Δ<i>p</i> = ${polyH(r)}.`; },
+          walk: () => [
+            { html: `Δ(<i>ax</i> + <i>bx</i><sup>2</sup> + <i>cx</i><sup>3</sup>) = 3<i>cx</i><sup>2</sup> + (2<i>b</i> + 3<i>c</i>)<i>x</i> + (<i>a</i> + <i>b</i> + <i>c</i>).` },
+            { html: `So 3<i>c</i> = ${neg(q[2])}, 2<i>b</i> + 3<i>c</i> = ${neg(q[1] || 0)}, <i>a</i> + <i>b</i> + <i>c</i> = ${neg(q[0] || 0)}: <i>c</i> = ${neg(p[3])}, <i>b</i> = ${neg(p[2])}, <i>a</i> = ${neg(p[1])}.` },
+            { html: `<i>p</i> = ${polyH(p)}. Adding up Δ<i>p</i>(0) + ⋯ + Δ<i>p</i>(<i>n</i> − 1) gives <i>p</i>(<i>n</i>): Δ<i>p</i> = 6<i>x</i><sup>2</sup> gives 0² + ⋯ + (<i>n</i> − 1)² = (2<i>n</i><sup>3</sup> − 3<i>n</i><sup>2</sup> + <i>n</i>)/6.` }
+          ]
+        });
+      }
+    }
+  });
+  kind({
+    id: 'b61-break', sec: '6.1', type: 'boss', name: 'Where the chain breaks', levels: 1,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        // T is strictly upper triangular with ones above the diagonal, except k − k₀ at (p, p + 1). Q has column p = e_i
+        // and row j = e_{p+1}, so B = QTQ⁻¹ holds k in the single entry (i, j), and is nilpotent for every k.
+        const p = t.int(0, 2), [i, j] = t.shuffle([0, 1, 2, 3]).slice(0, 2), k0 = t.int(-4, 4);
+        const Q = [...Array(4)].map(() => [...Array(4)].map(() => t.int(-1, 2)));
+        for (let r = 0; r < 4; r++) Q[r][p] = r === i ? 1 : 0;
+        Q[j] = [0, 1, 2, 3].map(c => (c === p + 1 ? 1 : 0));
+        if (Math.abs(det(Q)) !== 1) continue;
+        const Qi = fixZ(invU(Q).map(r => r.map(Math.round))), Tk = k => [[0, 1, t.int(-1, 1), 0], [0, 0, 1, t.int(-1, 1)], [0, 0, 0, 1], [0, 0, 0, 0]].map((r, a) => r.map((v, b) => (a === p && b === p + 1 ? k - k0 : v)));
+        const T0 = Tk(k0), Bk0 = fixZ(mulMM(mulMM(Q, T0), Qi)), Bk = k => Bk0.map((r, a) => r.map((v, b) => (a === i && b === j ? v + k - k0 : v)));
+        if (big(Bk0, 9) || Bk0.flat().filter(v => v).length < 6 || rankM(Bk(k0)) !== 2 || rankM(powM(Bk(k0 + 1), 3)) === 0 || !zeroV(powM(Bk(k0 + 1), 4).flat())) continue;
+        const c = Bk0[i][j] - k0, shown = Bk0.map((r, a) => r.map((v, b) => (a === i && b === j ? (c ? `${KK} ${c < 0 ? '−' : '+'} ${Math.abs(c)}` : KK) : v)));
+        return keypad({
+          data: { Bk0, i, j, k0 }, prompt: `${IB} below is nilpotent on <i>K</i><sub>4</sub> for every <i>k</i>, and for almost every <i>k</i> it has a single block, of size 4. For which <i>k</i> does it break into two blocks?${named([[IB, shown]])}`,
+          fields: ['k'], answer: [k0], answerHTML: `<i>k</i> = ${neg(k0)}`,
+          hint: `The number of blocks is 4 − rank ${IB}. Find the <i>k</i> that lowers the rank from 3 to 2.`,
+          diagnose: ans => `With <i>k</i> = ${neg(ans[0])}, rank ${IB} = ${rankM(Bk(ans[0]))}, so ${IB} has ${4 - rankM(Bk(ans[0]))} block${rankM(Bk(ans[0])) === 3 ? '' : 's'}.`,
+          walk: () => [
+            { html: `The number of blocks is 4 − rank ${IB}. For two blocks, rank ${IB} must drop from 3 to 2.` },
+            { html: `With <i>k</i> = ${neg(k0)}: ${IB} = ${matx(Bk(k0))}, of rank ${rankM(Bk(k0))}, and ${IB}<sup>3</sup> = 0.` },
+            { html: `For any other <i>k</i>, rank ${IB} = 3 and ${IB}<sup>3</sup> ≠ 0: one chain of length 4.` }
+          ]
+        });
+      }
+    }
+  });
+
+  // =====================================================================
+  // §6.2 Algebras. The algebra of polynomials. Polynomials are lists of coefficients, lowest power first.
+  // =====================================================================
+  const PI_ = 'Π';
+  kind({
+    id: 'poly-divide', sec: '6.2', type: 'gen', name: 'Divide with a remainder', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      if (level === 0) { // the remainder on division by λ − a
+        const Q = [t.int(-5, 5), t.int(-4, 4), t.int(-3, 3), t.nz(-2, 2)], a = t.nz(-3, 3), R = pAt(Q, a), [q] = pDivMod(Q, lMinus(a));
+        return keypad({
+          data: { Q, a }, prompt: `Divide <i>Q</i>(${LAM}) = ${pL(Q)} by ${lmH(a).slice(1, -1)}. What is the remainder <i>R</i>, a number?`,
+          fields: ['R'], answer: [R], answerHTML: `<i>R</i> = ${neg(R)}`,
+          hint: `<i>Q</i>(${LAM}) = <i>f</i>(${LAM})${lmH(a)} + <i>R</i>. Put ${LAM} = ${neg(a)}: the first term is 0.`,
+          diagnose: ans => (ans[0] === pAt(Q, -a) ? `That is <i>Q</i>(${neg(-a)}). The factor ${lmH(a)} is 0 at ${LAM} = ${neg(a)}.` : `<i>R</i> = <i>Q</i>(${neg(a)}) = ${neg(R)}.`),
+          walk: () => [
+            { html: `<i>Q</i>(${LAM}) = (${pL(q)})${lmH(a)} + <i>R</i>, so at ${LAM} = ${neg(a)} the first term vanishes.` },
+            { html: `<i>R</i> = <i>Q</i>(${neg(a)}) = ${neg(R)}.` }
+          ]
+        });
+      }
+      if (level === 1) { // quotient and remainder, a cubic by λ² + pλ + q
+        const D = [t.int(-3, 3), t.int(-3, 3), 1], f = [t.int(-4, 4), t.nz(-3, 3)], R = [t.int(-5, 5), t.int(-4, 4)], Q = pAdd(pMul(f, D), R);
+        return keypad({
+          data: { Q, D }, prompt: `Divide ${pL(Q)} by ${pL(D)}. Write it as (<i>a</i>${LAM} + <i>b</i>)(${pL(D)}) + (<i>c</i>${LAM} + <i>d</i>), and find <i>a</i>, <i>b</i>, <i>c</i>, <i>d</i>.`,
+          fields: ['a', 'b', 'c', 'd'], answer: [f[1], f[0], R[1], R[0]], answerHTML: `(${pL(f)})(${pL(D)})${pTrim(R).some(v => v) ? ` + (${pL(R)})` : ''}`,
+          hint: `Divide the leading terms: ${pL([0, 0, 0, Q[3]])} ÷ ${LAM}<sup>2</sup> gives <i>a</i>${LAM}. Subtract, and divide again.`,
+          diagnose: ans => { const g = pAdd(pMul([ans[1], ans[0]], D), [ans[3], ans[2]]); return `That gives ${pL(pTrim(g))}, not ${pL(Q)}.`; },
+          walk: () => [
+            { html: `${pL([0, 0, 0, Q[3]])} ÷ ${LAM}<sup>2</sup> = ${pL([0, f[1]])}. Subtract ${pL([0, f[1]])}·(${pL(D)}) = ${pL(pMul([0, f[1]], D))}: ${pL(pTrim(pAdd(Q, pMul([0, -f[1]], D))))} is left.` },
+            { html: `Its ${LAM}<sup>2</sup> term over ${LAM}<sup>2</sup> gives ${neg(f[0])}. Subtract ${neg(f[0])}·(${pL(D)}): ${pL(R)} is left, of lower degree than the divisor.` },
+            { html: `So the quotient is ${pL(f)} and the remainder ${pL(R)}.` }
+          ]
+        });
+      }
+      // level 2: the k that puts Q in the ideal of Q₀
+      const a = t.int(-3, 3), b = t.int(-3, 3), Q0 = pMul(lMinus(a), lMinus(b)), s = t.nz(-3, 3), Q = pMul(Q0, [s, 1]), k = Q[0];
+      const shown = `${pL([0, ...Q.slice(1)])} + ${KK}`;
+      return keypad({
+        data: { Q0, Q }, prompt: `For which <i>k</i> is ${shown} a multiple of <i>Q</i><sub>0</sub>(${LAM}) = ${pL(Q0)}, so that it lies in the ideal <i>Q</i><sub>0</sub> makes?`,
+        fields: ['k'], answer: [k], answerHTML: `<i>k</i> = ${neg(k)}: ${pL(Q)} = (${pL([s, 1])})(${pL(Q0)})`,
+        hint: `Divide by <i>Q</i><sub>0</sub>, keeping <i>k</i> in the constant term. The remainder must be 0.`,
+        diagnose: ans => { const [, r] = pDivMod([ans[0], ...Q.slice(1)], Q0); return `With <i>k</i> = ${neg(ans[0])} the remainder is ${pL(r)}, not 0.`; },
+        walk: () => [
+          { html: `${pL([0, ...Q.slice(1)])} = (${pL([s, 1])})(${pL(Q0)})${k ? ` ${-k < 0 ? '−' : '+'} ${Math.abs(k)}` : ''}.` },
+          { html: `So adding <i>k</i> leaves the remainder ${pL([-k, 1], KK)}, which is 0 for <i>k</i> = ${neg(k)}.` }
+        ]
+      });
+    }
+  });
+
+  kind({
+    id: 'poly-gcd', sec: '6.2', type: 'gen', name: 'What they share', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      if (level === 0) { // the gcd from factored forms
+        const [a, b, c] = t.shuffle([-3, -2, -1, 1, 2, 3]).slice(0, 3), e = [t.int(1, 3), t.int(0, 3), t.int(0, 3), t.int(1, 3)];
+        if (e[1] === 0 && e[2] === 0) e[1] = 1;
+        const f = `${PWR(lmH(a), e[0])}${e[1] ? PWR(lmH(b), e[1]) : ''}`, g = `${PWR(lmH(a), e[3])}${e[2] ? PWR(lmH(b), e[2]) : ''}${lmH(c)}`, ans = [Math.min(e[0], e[3]), Math.min(e[1], e[2])];
+        return keypad({
+          data: { a, b, c, e }, prompt: `Find the greatest common divisor of <i>f</i>(${LAM}) = ${f} and <i>g</i>(${LAM}) = ${g}. Write it as ${lmH(a)}<sup><i>x</i></sup>${lmH(b)}<sup><i>y</i></sup>.`,
+          fields: ['x', 'y'], answer: ans, answerHTML: `<i>x</i> = ${ans[0]}, <i>y</i> = ${ans[1]}`,
+          hint: 'A common divisor can use each factor as often as both polynomials have it: take the smaller exponent.',
+          diagnose: ans2 => (ans2[0] === Math.max(e[0], e[3]) ? 'That is the larger exponent. A divisor of both can only use the smaller one.' : `${lmH(a)} appears ${e[0]} and ${e[3]} times, ${lmH(b)} ${e[1]} and ${e[2]} times.`),
+          walk: () => [
+            { html: `${lmH(a)}: ${e[0]} times in <i>f</i>, ${e[3]} in <i>g</i>, so ${ans[0]}. ${lmH(b)}: ${e[1]} and ${e[2]}, so ${ans[1]}. ${lmH(c)} is only in <i>g</i>.` },
+            { html: `The gcd is ${ans[0] ? PWR(lmH(a), ans[0]) : ''}${ans[1] ? PWR(lmH(b), ans[1]) : ''}${ans[0] + ans[1] ? '' : '1'}.` }
+          ]
+        });
+      }
+      if (level === 1) { // the common root of two quadratics, multiplied out
+        const [r, s1, s2] = t.shuffle([-4, -3, -2, -1, 1, 2, 3, 4]).slice(0, 3), f = pMul(lMinus(r), lMinus(s1)), g = pMul(lMinus(r), lMinus(s2));
+        return keypad({
+          data: { f, g }, prompt: `<i>f</i>(${LAM}) = ${pL(f)} and <i>g</i>(${LAM}) = ${pL(g)} share one factor ${LAM} − <i>r</i>. Find <i>r</i>.`,
+          fields: ['r'], answer: [r], answerHTML: `<i>r</i> = ${neg(r)}: the gcd is ${lmH(r).slice(1, -1)}`,
+          hint: `Subtract: <i>f</i> − <i>g</i> is a multiple of the common factor too, and it has degree 1.`,
+          diagnose: ans => `<i>f</i>(${neg(ans[0])}) = ${neg(pAt(f, ans[0]))} and <i>g</i>(${neg(ans[0])}) = ${neg(pAt(g, ans[0]))}: both must be 0.`,
+          walk: () => [
+            { html: `<i>f</i> − <i>g</i> = ${pL(pTrim(pAdd(f, g.map(v => -v))))}, which is 0 at ${LAM} = ${neg(r)}.` },
+            { html: `<i>f</i> = ${lmH(r)}${lmH(s1)} and <i>g</i> = ${lmH(r)}${lmH(s2)}: the common factor is ${lmH(r).slice(1, -1)}.` }
+          ]
+        });
+      }
+      // level 2: c, d with (λ − a)² − (cλ + d)(λ − b) = 1, b = a ± 1
+      const a = t.int(-3, 3), dd = t.pick([1, -1]), b = a + dd, cd = [-(a - dd), 1]; // (λ − a)² − 1 = (λ − b)(λ − a + d)
+      return keypad({
+        data: { a, b }, prompt: `${lmH(a)}<sup>2</sup> and ${lmH(b)} have no common divisor, so some combination of them is 1. Find <i>c</i>, <i>d</i> with ${lmH(a)}<sup>2</sup> − (<i>c</i>${LAM} + <i>d</i>)${lmH(b)} = 1.`,
+        fields: ['c', 'd'], answer: [cd[1], cd[0]], answerHTML: `<i>c</i>${LAM} + <i>d</i> = ${pL(cd)}`,
+        hint: `${lmH(a)}<sup>2</sup> − 1 must be a multiple of ${lmH(b)}. Factor it as a difference of squares.`,
+        diagnose: ans => `With those, the left side is ${pL(pTrim(pAdd(pPow(lMinus(a), 2), pMul([-ans[1], -ans[0]], lMinus(b)))))}.`,
+        walk: () => [
+          { html: `${lmH(a)}<sup>2</sup> − 1 = ${lmH(a + 1)}${lmH(a - 1)}: a difference of squares.` },
+          { html: `One factor is ${lmH(b)}, so <i>c</i>${LAM} + <i>d</i> = ${pL(cd)}. Check: ${lmH(a)}<sup>2</sup> − (${pL(cd)})${lmH(b)} = 1.` }
+        ]
+      });
+    }
+  });
+
+  kind({
+    id: 'poly-mod', sec: '6.2', type: 'gen', name: 'Remainders multiply', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      if (level === 0) { // a product modulo λ² + pλ + q
+        const D = [t.nz(-3, 3), t.int(-3, 3), 1], f = [t.int(-3, 3), t.nz(-3, 3)], g = [t.int(-3, 3), t.nz(-3, 3)], prod = pMul(f, g), [, R] = pDivMod(prod, D), r = [R[0] || 0, R[1] || 0];
+        return keypad({
+          data: { D, f, g }, prompt: `In the factor algebra of ${PI_} modulo the multiples of ${pL(D)}, multiply the classes of ${pL(f)} and ${pL(g)}: find the remainder <i>u</i>${LAM} + <i>v</i> of their product.`,
+          fields: ['u', 'v'], answer: [r[1], r[0]], answerHTML: `${pL(r)}`,
+          hint: `Multiply out, then replace ${LAM}<sup>2</sup> by ${pL([-D[0], -D[1]])}: the divisor is 0 in this algebra.`,
+          diagnose: ans => (ans[0] === prod[1] && ans[1] === prod[0] ? `That drops the ${LAM}<sup>2</sup> term. Replace it by ${pL([-D[0], -D[1]])}, don’t delete it.` : `The product is ${pL(prod)}, and its remainder is ${pL(r)}.`),
+          walk: () => [
+            { html: `(${pL(f)})(${pL(g)}) = ${pL(prod)}.` },
+            { html: `${LAM}<sup>2</sup> = (${pL(D)}) + (${pL([-D[0], -D[1]])}), so ${pL([0, 0, prod[2]])} leaves ${pL([-D[0] * prod[2], -D[1] * prod[2]])}.` },
+            { html: `The remainder is ${pL(r)}.` }
+          ]
+        });
+      }
+      if (level === 1) { // the inverse of λ + c modulo a quadratic
+        const c = t.nz(-3, 3), p = t.int(-3, 3), e = t.pick([1, -1]), q = e - c * c + p * c, D = [q, p, 1], g = [-e * (p - c), -e]; // (λ + c)(λ + p − c) = D − e
+        return keypad({
+          data: { c, D }, prompt: `Modulo ${pL(D)}, the class of ${pL([c, 1])} has an inverse. Find it, as <i>u</i>${LAM} + <i>v</i>.`,
+          fields: ['u', 'v'], answer: [g[1], g[0]], answerHTML: `${pL(g)}: (${pL([c, 1])})(${pL(g)}) leaves 1`,
+          hint: `Divide ${pL(D)} by ${pL([c, 1])}: the remainder is a number, ±1 here. That gives (${pL([c, 1])})·(something) = ${pL(D)} − (that number).`,
+          diagnose: ans => { const [, r] = pDivMod(pMul([c, 1], [ans[1], ans[0]]), D); return `(${pL([c, 1])})(${pL(pTrim([ans[1], ans[0]]))}) leaves ${pL(r)}, not 1.`; },
+          walk: () => [
+            { html: `${pL(D)} = (${pL([c, 1])})(${pL([p - c, 1])}) ${e < 0 ? '−' : '+'} 1.` },
+            { html: `So (${pL([c, 1])})(${pL([p - c, 1])}) leaves ${neg(-e)} modulo ${pL(D)}.` },
+            { html: `Multiply by ${neg(-e)}: the inverse is ${pL(g)}.` }
+          ]
+        });
+      }
+      // level 2: a k for which λ + k has no inverse modulo (λ − a)(λ − b)
+      const [a, b] = t.shuffle([-4, -3, -2, -1, 1, 2, 3, 4]).slice(0, 2), D = pMul(lMinus(a), lMinus(b));
+      return keypad({
+        data: { D, a, b }, prompt: `Modulo ${pL(D)}, almost every class ${LAM} + <i>k</i> has an inverse. Find a whole number <i>k</i> for which it has none.`,
+        fields: ['k'], answer: [-a], answerHTML: `<i>k</i> = ${neg(-a)} or <i>k</i> = ${neg(-b)}`,
+        test: ans => ([-a, -b].includes(ans[0]) ? { ok: true, why: '' } : { ok: false, why: `${pL([ans[0], 1])} and ${pL(D)} have no common factor, so the first has an inverse.` }),
+        hint: `${LAM} + <i>k</i> has an inverse exactly when it shares no factor with ${pL(D)}. Factor ${pL(D)}.`,
+        walk: () => [
+          { html: `${pL(D)} = ${lmH(a)}${lmH(b)}.` },
+          { html: `${LAM} + <i>k</i> shares a factor with it for <i>k</i> = ${neg(-a)} or ${neg(-b)}. Then ${lmH(a)}·${lmH(b)} = 0 here: a product of two nonzero classes is 0, and neither can have an inverse.` }
+        ]
+      });
+    }
+  });
+
+  kind({
+    id: 'ideal-generator', sec: '6.2', type: 'gen', name: 'The polynomial behind an ideal', levels: 3,
+    make(level, seed) {
+      const t = tools(seed), [a, b] = t.shuffle([-3, -2, -1, 1, 2, 3]).slice(0, 2);
+      const Q = level === 0 ? pMul(lMinus(a), lMinus(b)) : level === 1 ? pMul(pPow(lMinus(a), 2), lMinus(b)) : pMul(pPow(lMinus(a), 2), pPow(lMinus(b), 2));
+      const names = ['u', 'v', 'w', 'z'].slice(0, Q.length - 1), form = names.map((n, i) => `<i>${n}</i>${Q.length - 2 - i > 1 ? `${LAM}<sup>${Q.length - 2 - i}</sup>` : Q.length - 2 - i === 1 ? LAM : ''}`).join(' + ');
+      const what = [`the polynomials <i>P</i> with <i>P</i>(${neg(a)}) = <i>P</i>(${neg(b)}) = 0`, `the polynomials <i>P</i> with <i>P</i>(${neg(a)}) = <i>P</i>′(${neg(a)}) = 0 and <i>P</i>(${neg(b)}) = 0`, `the polynomials that are multiples of both ${PWR(lmH(a), 2)}${lmH(b)} and ${lmH(a)}${PWR(lmH(b), 2)}`][level];
+      const fac = [`${lmH(a)}${lmH(b)}`, `${PWR(lmH(a), 2)}${lmH(b)}`, `${PWR(lmH(a), 2)}${PWR(lmH(b), 2)}`][level];
+      const ans = Q.slice(0, -1).reverse();
+      return keypad({
+        data: { a, b }, prompt: `The set of ${what} is an ideal. Find the polynomial of lowest degree in it with leading coefficient 1, as ${LAM}<sup>${Q.length - 1}</sup> + ${form}.`,
+        fields: names, answer: ans, answerHTML: `${fac} = ${pL(Q)}`,
+        hint: [`<i>P</i>(${neg(a)}) = 0 means ${lmH(a)} divides <i>P</i>.`, `<i>P</i>(${neg(a)}) = <i>P</i>′(${neg(a)}) = 0 means ${lmH(a)}<sup>2</sup> divides <i>P</i>.`, 'A multiple of both must hold each factor as often as either one does.'][level],
+        diagnose: () => `The lowest-degree polynomial in it is ${fac}. Multiply it out.`,
+        walk: () => [
+          { html: [`Both ${lmH(a)} and ${lmH(b)} must divide <i>P</i>, so <i>P</i> is a multiple of ${fac}.`, `${lmH(a)}<sup>2</sup> and ${lmH(b)} must divide <i>P</i>, so <i>P</i> is a multiple of ${fac}.`, `Each factor as often as either has it: ${lmH(a)} twice, ${lmH(b)} twice. That is ${fac}.`][level] },
+          { html: `Multiplied out: ${pL(Q)}. Every polynomial in the ideal is a multiple of it.` }
+        ]
+      });
+    }
+  });
+
+  concept({
+    id: 'c62-ideal', sec: '6.2', name: 'Which is an ideal?',
+    prompt: `Which of these sets of polynomials is an ideal of ${PI_}: kept whole when its elements are multiplied by any polynomial?`,
+    options: ['The <i>P</i> with <i>P</i>(0) = 0', 'The <i>P</i> with <i>P</i>(0) = <i>P</i>(1)', 'The <i>P</i> of degree at most 2', 'The <i>P</i> with <i>P</i>(0) = 1'],
+    correct: 0, explain: `If <i>P</i>(0) = 0 then (<i>PQ</i>)(0) = 0·<i>Q</i>(0) = 0. But <i>P</i>(0) = <i>P</i>(1) fails for <i>P</i> = 1 times ${LAM}, and degree ≤ 2 fails times ${LAM}<sup>3</sup>.`
+  });
+  concept({
+    id: 'c62-commute', sec: '6.2', name: 'Polynomials in one matrix',
+    prompt: `Matrices needn’t commute. Why does <i>f</i>(${IA})<i>g</i>(${IA}) = <i>g</i>(${IA})<i>f</i>(${IA}) always hold?`,
+    options: [`Both are sums of powers of the one matrix ${IA}, and ${IA}<sup><i>j</i></sup>${IA}<sup><i>k</i></sup> = ${IA}<sup><i>k</i></sup>${IA}<sup><i>j</i></sup>`, 'All matrices commute', `Only when ${IA} is diagonal`, 'Only when <i>f</i> = <i>g</i>'],
+    correct: 0, explain: `Both products expand into numbers times ${IA}<sup><i>j</i>+<i>k</i></sup>. The map <i>f</i> ↦ <i>f</i>(${IA}) keeps products, and ${PI_} commutes.`
+  });
+  concept({
+    id: 'c62-inverse', sec: '6.2', name: 'Inverses in Π',
+    prompt: `Which polynomials have an inverse in ${PI_}: a polynomial <i>g</i> with <i>fg</i> = 1?`,
+    options: ['Only the nonzero constants', 'Every nonzero polynomial', 'Those with a nonzero constant term', `None, not even 1`],
+    correct: 0, explain: `deg <i>fg</i> = deg <i>f</i> + deg <i>g</i>, and deg 1 = 0. So <i>f</i> must have degree 0: a nonzero number. 1/${LAM} is not a polynomial.`
+  });
+  concept({
+    id: 'c62-subalgebra', sec: '6.2', name: 'Ideals and subalgebras',
+    prompt: 'A subalgebra keeps products of its own elements. Is every ideal a subalgebra?',
+    options: ['Yes: the product of two of its elements is one of them times something, so it stays', 'No, never', 'Only in a commutative algebra', 'Only the ideal {0}'],
+    correct: 0, explain: `An ideal keeps <i>xy</i> for <i>x</i> in it and <i>y</i> anywhere, so certainly for <i>y</i> in it. The other way fails: <i>P</i>(0) = <i>P</i>(1) is a subalgebra but not an ideal.`
+  });
+
+  proofOrder({
+    id: 'p62-ideal', sec: '6.2', name: 'One polynomial makes the ideal',
+    prompt: `<i>I</i> ≠ {0} is an ideal of ${PI_}. Put the lines in order to prove that it is all the multiples of one polynomial.`,
+    steps: [
+      ['Let <i>Q</i><sub>0</sub> have the lowest degree in <i>I</i>', 'there is one, since <i>I</i> ≠ {0}'],
+      ['For any <i>Q</i> in <i>I</i>: <i>Q</i> = <i>fQ</i><sub>0</sub> + <i>R</i>, deg <i>R</i> < deg <i>Q</i><sub>0</sub>', 'division with a remainder'],
+      ['<i>R</i> = <i>Q</i> − <i>fQ</i><sub>0</sub> is in <i>I</i>', '<i>I</i> is a subspace that keeps multiples'],
+      ['So <i>R</i> = 0', 'nothing in <i>I</i> but 0 has lower degree than <i>Q</i><sub>0</sub>'],
+      ['So <i>Q</i> = <i>fQ</i><sub>0</sub>', 'the division, with <i>R</i> = 0']
+    ],
+    hint: 'Start from the polynomial of lowest degree, and divide by it.',
+    explain: 'Dividing by the lowest-degree element leaves a remainder in the ideal of lower degree still, which must be 0. This is the book’s 6.26.'
+  });
+  proofOrder({
+    id: 'p62-kernel', sec: '6.2', name: 'The kernel of a morphism',
+    prompt: `ω is a morphism of algebras: linear, with ω(<i>xy</i>) = ω(<i>x</i>)ω(<i>y</i>). Put the lines in order to prove that <i>L</i> = {<i>x</i> : ω(<i>x</i>) = 0} is an ideal.`,
+    steps: [
+      ['<i>L</i> is a subspace', 'ω is linear, so what it sends to 0 is a subspace'],
+      ['Take <i>x</i> in <i>L</i> and any <i>y</i>', 'test the ideal property'],
+      ['ω(<i>xy</i>) = ω(<i>x</i>)ω(<i>y</i>)', 'a morphism keeps products'],
+      ['= 0·ω(<i>y</i>) = 0', 'ω(<i>x</i>) = 0'],
+      ['So <i>xy</i> is in <i>L</i>, and <i>yx</i> likewise', 'the same with the factors swapped']
+    ],
+    alts: [[0, 1, 2, 3, 4], [1, 2, 3, 4, 0]],
+    hint: 'What does ω do to a product?',
+    explain: `Anything times an element ω sends to 0 is sent to 0 too. So <i>P</i> ↦ <i>P</i>(<i>a</i>) has as kernel the multiples of ${LAM} − <i>a</i>, an ideal. This is the book’s 6.25d.`
+  });
+  const P62 = [
+    ['<i>x</i> = <i>xe</i>', '<i>e</i> is the unit'],
+    ['= <i>x</i>(<i>zy</i>)', '<i>zy</i> = <i>e</i>: <i>y</i> is a right inverse'],
+    ['= (<i>xz</i>)<i>y</i>', 'associativity of multiplication'],
+    ['= <i>ey</i>', '<i>xz</i> = <i>e</i>: <i>x</i> is a left inverse'],
+    ['= <i>y</i>', '<i>e</i> is the unit']
+  ];
+  proofLine({
+    id: 'p62-inverses', sec: '6.2', name: 'Left and right inverses agree',
+    prompt: `<i>xz</i> = <i>e</i> and <i>zy</i> = <i>e</i> in an algebra with unit <i>e</i>. This proof that <i>x</i> = <i>y</i> has one wrong line. Tap it.`,
+    lines: P62.map((s, i) => (i === 2 ? ['= (<i>xy</i>)<i>z</i>', 'associativity of multiplication'] : s)), wrong: 2,
+    hint: 'Associativity moves brackets. Does it move factors?',
+    explain: `Associativity turns <i>x</i>(<i>zy</i>) into (<i>xz</i>)<i>y</i>, keeping the order of the factors. (<i>xy</i>)<i>z</i> swaps <i>z</i> and <i>y</i>, which needs commutativity, and matrices don’t commute.`
+  });
+
+  kind({
+    id: 'b62-one', sec: '6.2', type: 'boss', name: 'A combination that makes 1', levels: 1,
+    make(level, seed) {
+      const t = tools(seed), a = t.int(-2, 2), d = t.pick([1, -1]), b = a + d;
+      const u = lMinus(a), v = lMinus(b), f1 = pAdd(u, scaleM(-3, [v])[0]).map(x => d * x + 0), f2 = pAdd(scaleM(3, [u])[0], v.map(x => -x)).map(x => d * x + 0);
+      const Q1 = pPow(u, 2), Q2 = pPow(v, 2);
+      return keypad({
+        data: { a, b }, prompt: `<i>Q</i><sub>1</sub> = ${pL(Q1)} and <i>Q</i><sub>2</sub> = ${pL(Q2)} have no common divisor. Find <i>p</i>, <i>q</i>, <i>r</i>, <i>s</i> with (<i>p</i>${LAM} + <i>q</i>)<i>Q</i><sub>1</sub> + (<i>r</i>${LAM} + <i>s</i>)<i>Q</i><sub>2</sub> = 1.`,
+        fields: ['p', 'q', 'r', 's'], answer: [f1[1], f1[0], f2[1], f2[0]], answerHTML: `(${pL(f1)})<i>Q</i><sub>1</sub> + (${pL(f2)})<i>Q</i><sub>2</sub> = 1`,
+        hint: `Compare coefficients of ${LAM}<sup>3</sup>, ${LAM}<sup>2</sup>, ${LAM} and 1: four equations in <i>p</i>, <i>q</i>, <i>r</i>, <i>s</i>. Or put <i>u</i> = ${lmH(a)}, <i>v</i> = ${lmH(b)}, so <i>u</i> − <i>v</i> = ${neg(d)}.`,
+        diagnose: ans => `That combination is ${pL(pTrim(pAdd(pMul([ans[1], ans[0]], Q1), pMul([ans[3], ans[2]], Q2))))}, not 1.`,
+        walk: () => [
+          { html: `With <i>u</i> = ${lmH(a)} and <i>v</i> = ${lmH(b)}, <i>u</i> − <i>v</i> = ${neg(d)}, so (<i>u</i> − <i>v</i>)<sup>3</sup> = ${neg(d)}.` },
+          { html: `Expand: <i>u</i><sup>3</sup> − 3<i>u</i><sup>2</sup><i>v</i> + 3<i>uv</i><sup>2</sup> − <i>v</i><sup>3</sup> = (<i>u</i> − 3<i>v</i>)<i>u</i><sup>2</sup> + (3<i>u</i> − <i>v</i>)<i>v</i><sup>2</sup>.` },
+          { html: `Multiply by ${neg(d)}: (${pL(f1)})<i>Q</i><sub>1</sub> + (${pL(f2)})<i>Q</i><sub>2</sub> = 1. §6.3 splits a space with exactly this identity.` }
+        ]
+      });
+    }
+  });
+  kind({
+    id: 'b62-inverse', sec: '6.2', type: 'boss', name: 'An inverse among remainders', levels: 1,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        const a = t.nz(-2, 2), al = t.nz(-2, 2), be = t.int(-2, 2), e = t.pick([1, -1]), u = lMinus(a);
+        const F = pTrim(pAdd(pAdd(scaleM(al, [pPow(u, 2)])[0], scaleM(be, [u])[0]), [e])), g = [e, -be, e * be * be - al];
+        const G = pTrim(pAdd(pAdd([g[0]], scaleM(g[1], [u])[0]), scaleM(g[2], [pPow(u, 2)])[0])), Gf = [0, 1, 2].map(i => G[i] || 0);
+        if (big([F, Gf], 20) || Gf.every((v, i) => !i || !v)) continue;
+        const M = pPow(u, 3);
+        return keypad({
+          data: { F, a }, prompt: `Modulo ${PWR(lmH(a), 3)} = ${pL(M)}, the class of <i>F</i> = ${pL(F)} has an inverse, since <i>F</i>(${neg(a)}) = ${neg(e)}. Find it as <i>u</i>${LAM}<sup>2</sup> + <i>v</i>${LAM} + <i>w</i>.`,
+          fields: ['u', 'v', 'w'], answer: [Gf[2], Gf[1], Gf[0]], answerHTML: `${pL(G)}`,
+          test: ans => { const [, r] = pDivMod(pMul(F, [ans[2], ans[1], ans[0]]), M); return r.length === 1 && r[0] === 1 ? { ok: true, why: '' } : { ok: false, why: `<i>F</i> times that leaves ${pL(r)} modulo ${PWR(lmH(a), 3)}, not 1.` }; },
+          hint: `Write <i>F</i> in powers of <i>x</i> = ${LAM} − ${par(a)}, where <i>x</i><sup>3</sup> = 0. Then find <i>g</i><sub>0</sub> + <i>g</i><sub>1</sub><i>x</i> + <i>g</i><sub>2</sub><i>x</i><sup>2</sup> one coefficient at a time.`,
+          walk: () => [
+            { html: `With <i>x</i> = ${lmH(a)}: <i>F</i> = ${lcH([e, be, al], ['1', '<i>x</i>', '<i>x</i><sup>2</sup>'])}, and <i>x</i><sup>3</sup> = 0.` },
+            { html: `Its inverse is ${lcH(g, ['1', '<i>x</i>', '<i>x</i><sup>2</sup>'])}: the constant makes 1, then the <i>x</i> and <i>x</i><sup>2</sup> terms cancel.` },
+            { html: `In powers of ${LAM}: ${pL(G)}.` }
+          ]
+        });
+      }
+    }
+  });
+  kind({
+    id: 'b62-root', sec: '6.2', type: 'boss', name: 'A square root among remainders', levels: 1,
+    make(level, seed) {
+      const t = tools(seed), p = t.nz(-4, 4), q = t.nz(-4, 4), T = [q * q - p * p, 2 * p * q];
+      return keypad({
+        data: { T }, prompt: `Modulo ${LAM}<sup>2</sup> + 1, find a class <i>p</i>${LAM} + <i>q</i> whose square leaves ${pL(T)}.`,
+        fields: ['p', 'q'], answer: [p, q], answerHTML: `${pL([q, p])} or ${pL([-q, -p])}`,
+        test: ans => { const [, r] = pDivMod(pMul([ans[1], ans[0]], [ans[1], ans[0]]), [1, 0, 1]), w = [r[0] || 0, r[1] || 0]; return w[0] === T[0] && w[1] === T[1] ? { ok: true, why: '' } : { ok: false, why: `(${pL(pTrim([ans[1], ans[0]]))})<sup>2</sup> leaves ${pL(pTrim(w))}.` }; },
+        hint: `${LAM}<sup>2</sup> leaves −1, so (<i>p</i>${LAM} + <i>q</i>)<sup>2</sup> leaves 2<i>pq</i>${LAM} + (<i>q</i><sup>2</sup> − <i>p</i><sup>2</sup>), just as (<i>q</i> + <i>pi</i>)<sup>2</sup> does.`,
+        walk: () => [
+          { html: `(<i>p</i>${LAM} + <i>q</i>)<sup>2</sup> leaves 2<i>pq</i>${LAM} + (<i>q</i><sup>2</sup> − <i>p</i><sup>2</sup>). So 2<i>pq</i> = ${neg(T[1])} and <i>q</i><sup>2</sup> − <i>p</i><sup>2</sup> = ${neg(T[0])}.` },
+          { html: `<i>p</i> = ${neg(p)}, <i>q</i> = ${neg(q)} works, and so do their negatives. This algebra is the complex numbers, with ${LAM} as <i>i</i>.` }
+        ]
+      });
+    }
+  });
+
+  // =====================================================================
+  // §6.3 The canonical form of the matrix of an arbitrary operator
+  // =====================================================================
+  const nbrRoots = t => { const a = t.int(-3, 3), d = t.pick([1, -1]); return [a, a + d, d]; };
+  kind({
+    id: 'annihilate', sec: '6.3', type: 'gen', name: 'A polynomial that gives 0', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      if (level === 0) { // one entry of f(A), 2 × 2
+        const A = [[t.int(-3, 3), t.int(-3, 3)], [t.int(-3, 3), t.int(-3, 3)]], f = [t.int(-4, 4), t.int(-4, 4), 1], F = fixZ(pOfM(f, A)), i = t.int(0, 1), j = t.int(0, 1), A2 = powM(A, 2);
+        return keypad({
+          data: { A, f, i, j }, prompt: `<i>f</i>(${LAM}) = ${pL(f)}. Find the entry in row ${i + 1}, column ${j + 1} of <i>f</i>(${IA}).${named([[IA, A]])}`,
+          fields: [`a${i + 1}${j + 1}`], answer: [F[i][j]], answerHTML: `${neg(F[i][j])}: <i>f</i>(${IA}) = ${matx(F)}`,
+          hint: `<i>f</i>(${IA}) = ${pLM(f)}: the constant term takes an ${IE}.`,
+          diagnose: ans => (i !== j && f[0] && ans[0] === F[i][j] + f[0] ? `The constant ${neg(f[0])} goes with ${IE}, so it adds only on the diagonal.` : `${IA}<sup>2</sup> = ${matx(A2)}. Then <i>f</i>(${IA}) = ${pLM(f)}.`),
+          walk: () => [
+            { html: `${IA}<sup>2</sup> = ${matx(A2)}.` },
+            { html: `<i>f</i>(${IA}) = ${pLM(f)} = ${matx(F)}.` }
+          ]
+        });
+      }
+      if (level === 1) { // b, c with A² + bA + cE = 0
+        for (;;) {
+          const A = [[t.int(-3, 3), t.int(-3, 3)], [t.int(-3, 3), t.int(-3, 3)]];
+          if (!A[0][1] && !A[1][0]) continue;
+          const b = -(A[0][0] + A[1][1]), c = det(A);
+          return keypad({
+            data: { A }, prompt: `Find <i>b</i> and <i>c</i> with ${IA}<sup>2</sup> + <i>b</i>${IA} + <i>c</i>${IE} = 0.${named([[IA, A]])}`,
+            fields: ['b', 'c'], answer: [b, c], answerHTML: `${pLM([c, b, 1])} = 0`,
+            hint: `Work out ${IA}<sup>2</sup>, and compare one off-diagonal entry first: there ${IE} is 0, so it gives <i>b</i>. Then a diagonal entry gives <i>c</i>.`,
+            diagnose: ans => { const R = sumM(powM(A, 2), scaleM(ans[0], A), scaleM(ans[1], idM(2))); return `With those, ${IA}<sup>2</sup> + <i>b</i>${IA} + <i>c</i>${IE} = ${matx(fixZ(R))}.`; },
+            walk: () => [
+              { html: `${IA}<sup>2</sup> = ${matx(powM(A, 2))}.` },
+              { html: `The off-diagonal entries give <i>b</i> = ${neg(b)}, minus the sum of the diagonal. Then a diagonal entry gives <i>c</i> = ${neg(c)}, which is det ${IA}.` },
+              { html: `So ${pL([c, b, 1])} annihilates ${IA}. Since ${IA} is not a multiple of ${IE}, no polynomial of degree 1 does.` }
+            ]
+          });
+        }
+      }
+      // level 2: the k with (A − aE)²(A − kE) = 0, 3 × 3
+      const [a, b] = nbrRoots(t), { A } = hideJ(t, jordanM([[a, 2], [b, 1]]), 9);
+      return keypad({
+        data: { A, a }, prompt: `For which <i>k</i> is ${pAmE(a, `2`)}(${IA} − <i>k</i>${IE}) = 0?${named([[IA, A]])}`,
+        fields: ['k'], answer: [b], answerHTML: `<i>k</i> = ${neg(b)}`,
+        hint: `The roots of an annihilating polynomial include every eigenvalue. Find the other one from the trace: tr ${IA} = ${neg(a)} + ${neg(a)} + <i>k</i>.`,
+        diagnose: ans => (ans[0] === a ? `${pAmE(a, `3`)} ≠ 0: ${IA} has another eigenvalue.` : `tr ${IA} = ${neg(2 * a + b)}, so the third root is ${neg(2 * a + b)} − 2·${par(a)} = ${neg(b)}.`),
+        walk: () => [
+          { html: `tr ${IA} = ${neg(2 * a + b)}. With the root ${neg(a)} twice, the third is ${neg(b)}.` },
+          { html: `${pAmE(a, `2`)} = ${matx(powM(sumM(A, scaleM(-a, idM(3))), 2))}, and times ${AmE(b)} it is 0.` }
+        ]
+      });
+    }
+  });
+
+  kind({
+    id: 'root-split', sec: '6.3', type: 'gen', name: 'Split by roots', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      if (level === 0) { // dim T₁ and dim T₂ from a triangular matrix
+        const n = t.pick([3, 4]), [a, b] = t.shuffle([-2, -1, 0, 1, 2, 3]).slice(0, 2), r = t.int(1, n - 1), diag = t.shuffle([...Array(r).fill(a), ...Array(n - r).fill(b)]);
+        const A = diag.map((v, i) => diag.map((_, j) => (i === j ? v : j > i ? t.int(-2, 2) : 0)));
+        return keypad({
+          data: { A, a, b }, prompt: `<i>Q</i>(${LAM}) = ${PWR(lmH(a), r)}${PWR(lmH(b), n - r)} annihilates ${IA}, and splits <i>K</i><sub>${n}</sub> into <i>T</i><sub>1</sub>, the null space of ${pAmE(a, `${r}`)}, and <i>T</i><sub>2</sub>, that of ${pAmE(b, `${n - r}`)}. Find <i>d</i><sub>1</sub> = dim <i>T</i><sub>1</sub> and <i>d</i><sub>2</sub> = dim <i>T</i><sub>2</sub>.${named([[IA, A]])}`,
+          fields: ['d1', 'd2'], answer: [r, n - r], answerHTML: `dim <i>T</i><sub>1</sub> = ${r}, dim <i>T</i><sub>2</sub> = ${n - r}`,
+          hint: 'Each part has the dimension of its root’s multiplicity. On a triangular matrix, the roots are on the diagonal.',
+          diagnose: () => `${neg(a)} is on the diagonal ${r} time${r === 1 ? '' : 's'} and ${neg(b)} ${n - r}: those are the dimensions.`,
+          walk: () => [
+            { html: `det(${IA} − ${LAM}${IE}) is the product of the diagonal: ${neg(a)} has multiplicity ${r}, and ${neg(b)} has ${n - r}.` },
+            { html: `<i>K</i><sub>${n}</sub> = <i>T</i><sub>1</sub> ⊕ <i>T</i><sub>2</sub>, and in a basis made of the two parts, each part holds the blocks of its own root. So dim <i>T</i><sub>1</sub> = ${r} and dim <i>T</i><sub>2</sub> = ${n - r}.` }
+          ]
+        });
+      }
+      if (level === 1) { // x = x₁ + x₂, 2 × 2, roots a and a ± 1
+        for (;;) {
+          const [a, b, d] = nbrRoots(t), { A } = hideJ(t, [[a, 0], [0, b]], 9), x = [t.int(-4, 4), t.int(-4, 4)], x1 = fzV(mulMV(sumM(A, scaleM(-b, idM(2))), x).map(v => v / (a - b)));
+          if (zeroV(x1) || x1.every((v, i) => v === x[i])) continue;
+          return keypad({
+            data: { A, a, b, x }, prompt: `${IA} has the roots ${neg(a)} and ${neg(b)}. Split ${bv('x')} = ${vecH(x)} as ${bv('x')}<sub>1</sub> + ${bv('x')}<sub>2</sub>, with ${IA}${bv('x')}<sub>1</sub> = ${sE(a, bv('x') + '<sub>1</sub>')} and ${IA}${bv('x')}<sub>2</sub> = ${sE(b, bv('x') + '<sub>2</sub>')}. Find ${bv('x')}<sub>1</sub>.${named([[IA, A]])}`,
+            fields: ['y1', 'y2'], answer: x1, answerHTML: `${bv('x')}<sub>1</sub> = ${vecH(x1)}, ${bv('x')}<sub>2</sub> = ${vecH(x.map((v, i) => v - x1[i]))}`,
+            hint: `${lmH(b)} − ${lmH(a)} = ${neg(a - b)}. Put ${IA} in: ${bv('x')}<sub>1</sub> = ${a - b === 1 ? '' : '−'}${pAmE(b)}${bv('x')} is killed by ${AmE(a)}.`,
+            diagnose: ans => { const r = fzV(mulMV(sumM(A, scaleM(-a, idM(2))), ans)); return `${AmE(a)} sends your ${bv('x')}<sub>1</sub> to ${vecH(r)}, not ${ZV}.`; },
+            walk: () => [
+              { html: `${lmH(b)} − ${lmH(a)} = ${neg(a - b)}, so ${bv('x')} = ${a - b === 1 ? '' : '−'}${pAmE(b)}${bv('x')} ${a - b === 1 ? '−' : '+'} ${pAmE(a)}${bv('x')}.` },
+              { html: `The first term is killed by ${AmE(a)}, since ${pAmE(a)}${pAmE(b)} = 0: it is ${bv('x')}<sub>1</sub> = ${vecH(x1)}.` },
+              { html: `${bv('x')}<sub>2</sub> = ${bv('x')} − ${bv('x')}<sub>1</sub> = ${vecH(x.map((v, i) => v - x1[i]))}.` }
+            ]
+          });
+        }
+      }
+      // level 2: x₂ for (λ − a)²(λ − b), 3 × 3, b = a ± 1
+      for (;;) {
+        const [a, b] = nbrRoots(t), { A } = hideJ(t, jordanM([[a, 2], [b, 1]]), 8), x = [t.int(-3, 3), t.int(-3, 3), t.int(-3, 3)], Aa2 = powM(sumM(A, scaleM(-a, idM(3))), 2), x2 = fzV(mulMV(Aa2, x));
+        if (zeroV(x2) || big([x2], 30)) continue;
+        return keypad({
+          data: { A, a, b, x }, prompt: `<i>Q</i>(${LAM}) = ${PWR(lmH(a), 2)}${lmH(b)} annihilates ${IA}. Split ${bv('x')} = ${vecH(x)} as ${bv('x')}<sub>1</sub> + ${bv('x')}<sub>2</sub>, with ${pAmE(a, `2`)}${bv('x')}<sub>1</sub> = ${ZV} and ${IA}${bv('x')}<sub>2</sub> = ${sE(b, bv('x') + '<sub>2</sub>')}. Find ${bv('x')}<sub>2</sub>.${named([[IA, A]])}`,
+          fields: ['y1', 'y2', 'y3'], answer: x2, answerHTML: `${bv('x')}<sub>2</sub> = ${vecH(x2)}`,
+          hint: `${neg(b)} − ${par(a)} = ±1, so ${lmH(a)}<sup>2</sup> − 1 is a multiple of ${lmH(b)}. Put ${IA} in: ${bv('x')}<sub>2</sub> = ${pAmE(a, `2`)}${bv('x')}.`,
+          diagnose: ans => { const r = fzV(mulMV(sumM(A, scaleM(-b, idM(3))), ans)); return `${AmE(b)} sends your vector to ${vecH(r)}, not ${ZV}.`; },
+          walk: () => [
+            { html: `Since ${neg(b)} − ${par(a)} = ±1, ${lmH(a)}<sup>2</sup> − 1 is a multiple of ${lmH(b)}: ${lmH(a)}<sup>2</sup> = 1 + ${lmH(b)}·(something).` },
+            { html: `Put ${IA} in and apply it to ${bv('x')}: ${bv('x')}<sub>2</sub> = ${pAmE(a, `2`)}${bv('x')}, killed by ${AmE(b)}, and the rest is killed by ${pAmE(a, `2`)}.` },
+            { html: `${pAmE(a, `2`)} = ${matx(Aa2)}, so ${bv('x')}<sub>2</sub> = ${vecH(x2)}.` }
+          ]
+        });
+      }
+    }
+  });
+
+  kind({
+    id: 'jordan-of', sec: '6.3', type: 'gen', name: 'Find the Jordan form', levels: 3,
+    make(level, seed) {
+      const t = tools(seed), a = t.int(-3, 3);
+      if (level === 0) {
+        const one = t.r() < 0.8, J = one ? jordanM([[a, 2]]) : jordanM([[a, 1], [a, 1]]), { A } = one ? hideJ(t, J, 9) : { A: J };
+        return keypad({
+          data: { A }, prompt: `${IA} has a double root. Its Jordan form is <i>J</i> = ${matx([['<i>a</i>', '<i>e</i>'], [0, '<i>a</i>']])}, with <i>e</i> = 0 or 1. Find <i>a</i> and <i>e</i>.${named([[IA, A]])}`,
+          fields: ['a', 'e'], answer: [a, one ? 1 : 0], answerHTML: `<i>J</i> = ${matx(J)}`,
+          hint: `The root is half the trace. Then <i>e</i> = 0 exactly when ${IA} − <i>a</i>${IE} = 0.`,
+          diagnose: ans => (ans[0] !== a ? `tr ${IA} = ${neg(2 * a)}, so the double root is ${neg(a)}.` : one ? `${AmE(a)} ≠ 0, so ${IA} is not ${sE(a)}: one block of size 2, <i>e</i> = 1.` : `${IA} = ${sE(a)}, already diagonal: <i>e</i> = 0.`),
+          walk: () => [
+            { html: `tr ${IA} = ${neg(2 * a)} and the root is double, so <i>a</i> = ${neg(a)}.` },
+            { html: one ? `${AmE(a)} = ${matx(sumM(A, scaleM(-a, idM(2))))} ≠ 0, so ${IA} isn’t ${sE(a)}: <i>e</i> = 1.` : `${IA} = ${sE(a)} in every basis: <i>e</i> = 0.` }
+          ]
+        });
+      }
+      if (level === 1) { // 3 × 3, one root: the root and the number of blocks
+        const sizes = t.pick([[3], [3], [2, 1], [2, 1]]), { A } = hideJ(t, jordanM(sizes.map(s => [a, s])), 9), nb = sizes.length;
+        return keypad({
+          data: { A }, prompt: `${IA} has a single root, of multiplicity 3. Find the root <i>a</i> and the number <i>n</i> of Jordan blocks.${named([[IA, A]])}`,
+          fields: ['a', 'n'], answer: [a, nb], answerHTML: `<i>a</i> = ${neg(a)}, ${nb} block${nb === 1 ? '' : 's'}: sizes ${sizes.join(', ')}`,
+          hint: `The root is a third of the trace. The number of blocks is 3 − rank (${IA} − <i>a</i>${IE}).`,
+          diagnose: ans => (ans[0] !== a ? `tr ${IA} = ${neg(3 * a)}, so the root is ${neg(a)}.` : `rank ${pAmE(a)} = ${3 - nb}, so there ${nb === 1 ? 'is 1 block' : `are ${nb} blocks`}.`),
+          walk: () => [
+            { html: `tr ${IA} = ${neg(3 * a)}, so <i>a</i> = ${neg(a)}.` },
+            { html: `${AmE(a)} = ${matx(sumM(A, scaleM(-a, idM(3))))}, of rank ${3 - nb}. Each block hides one vector it sends to ${ZV}, so there are 3 − ${3 - nb} = ${nb}.` }
+          ]
+        });
+      }
+      // level 2: 4 × 4 with two double roots: the number of blocks for each
+      const [x, y] = nbrRoots(t), na = t.int(1, 2), nb = t.int(1, 2), J = jordanM([...(na === 1 ? [[x, 2]] : [[x, 1], [x, 1]]), ...(nb === 1 ? [[y, 2]] : [[y, 1], [y, 1]])]), { A } = hideJ(t, J, 9);
+      return keypad({
+        data: { A, x, y }, prompt: `${IA} has the double roots ${neg(x)} and ${neg(y)}. Find <i>n</i><sub>1</sub>, its number of Jordan blocks for ${neg(x)}, and <i>n</i><sub>2</sub>, for ${neg(y)}.${named([[IA, A]])}`,
+        fields: ['n1', 'n2'], answer: [na, nb], answerHTML: `<i>J</i> = ${matx(J)}`,
+        hint: `The blocks for a root <i>a</i> number 4 − rank (${IA} − <i>a</i>${IE}): the blocks of the other root keep their full rank.`,
+        diagnose: () => `rank ${pAmE(x)} = ${4 - na} and rank ${pAmE(y)} = ${4 - nb}.`,
+        walk: () => [
+          { html: `rank ${pAmE(x)} = ${4 - na}, so ${neg(x)} has ${na} block${na === 1 ? '' : 's'}.` },
+          { html: `rank ${pAmE(y)} = ${4 - nb}, so ${neg(y)} has ${nb}.` },
+          { html: `<i>J</i> = ${matx(J)}.` }
+        ]
+      });
+    }
+  });
+
+  kind({
+    id: 'jordan-basis', sec: '6.3', type: 'gen', name: 'A Jordan basis', levels: 3,
+    make(level, seed) {
+      const t = tools(seed), a = t.int(-3, 3);
+      if (level === 0) { // f₁ = (A − aE)f₂
+        for (;;) {
+          const { A } = hideJ(t, jordanM([[a, 2]]), 9), N = sumM(A, scaleM(-a, idM(2))), f2 = t.pick([[1, 0], [0, 1]]), f1 = fzV(mulMV(N, f2));
+          if (zeroV(f1)) continue;
+          return keypad({
+            data: { A, a, f2 }, prompt: `${IA} has the double root ${neg(a)} and isn’t ${sE(a)}. With ${bv('f')}<sub>2</sub> = ${vecH(f2)}, find ${bv('f')}<sub>1</sub> = ${pAmE(a)}${bv('f')}<sub>2</sub>. In the basis ${bv('f')}<sub>1</sub>, ${bv('f')}<sub>2</sub>, ${IA} has its Jordan form.${named([[IA, A]])}`,
+            fields: ['x1', 'x2'], answer: f1, answerHTML: `${bv('f')}<sub>1</sub> = ${vecH(f1)}`,
+            hint: `Subtract ${neg(a)} from the diagonal of ${IA}, then multiply by ${vecH(f2)}: that picks out one column.`,
+            diagnose: () => `${AmE(a)} = ${matx(N)}, and its column ${f2[0] ? 1 : 2} is ${vecH(f1)}.`,
+            walk: () => [
+              { html: `${AmE(a)} = ${matx(N)}, so ${bv('f')}<sub>1</sub> = ${vecH(f1)}.` },
+              { html: `${pAmE(a)}${bv('f')}<sub>1</sub> = ${ZV}: ${IA}${bv('f')}<sub>1</sub> = ${sE(a, bv('f') + '<sub>1</sub>')} and ${IA}${bv('f')}<sub>2</sub> = ${lcH([1, a], [bv('f') + '<sub>1</sub>', bv('f') + '<sub>2</sub>'])}. That is ${matx(jordanM([[a, 2]]))}.` }
+            ]
+          });
+        }
+      }
+      const n = level === 1 ? 2 : 3;
+      for (;;) {
+        const b = a + t.pick([1, -1]), J = n === 2 ? jordanM([[a, 2]]) : jordanM([[a, 2], [b, 1]]), { A, P } = hideJ(t, J, 9), N = sumM(A, scaleM(-a, idM(n)));
+        const f1 = fzV(columns(P)[0]), f2 = fzV(columns(P)[1]);
+        if (big([f1, f2], 6)) continue;
+        return keypad({
+          data: { A, a, f1 }, prompt: `${n === 2 ? `${IA} has the double root ${neg(a)}` : `${IA} has the double root ${neg(a)} with one block of size 2, and a third root`}. ${bv('f')}<sub>1</sub> = ${vecH(f1)} has ${IA}${bv('f')}<sub>1</sub> = ${sE(a, bv('f') + '<sub>1</sub>')}. Find an ${bv('f')}<sub>2</sub> with ${pAmE(a)}${bv('f')}<sub>2</sub> = ${bv('f')}<sub>1</sub>. Many are right: give one in whole numbers.${named([[IA, A]])}`,
+          fields: n === 2 ? ['x1', 'x2'] : ['x1', 'x2', 'x3'], answer: f2, answerHTML: `${bv('f')}<sub>2</sub> = ${vecH(f2)}, or that plus any multiple of ${bv('f')}<sub>1</sub>`,
+          test: ans => { const y = fzV(mulMV(N, ans)); return y.every((v, i) => v === f1[i]) ? { ok: true, why: '' } : { ok: false, why: `${pAmE(a)}${vecH(ans)} = ${vecH(y)}, not ${vecH(f1)}.` }; },
+          hint: `Solve ${pAmE(a)}${bv('x')} = ${vecH(f1)}. Its solutions differ by multiples of ${bv('f')}<sub>1</sub>.`,
+          walk: () => [
+            { html: `${AmE(a)} = ${matx(N)}.` },
+            { html: `${bv('f')}<sub>2</sub> = ${vecH(f2)} solves ${pAmE(a)}${bv('x')} = ${vecH(f1)}. So does ${bv('f')}<sub>2</sub> + <i>c</i>${bv('f')}<sub>1</sub>, for any <i>c</i>.` },
+            { html: `${IA}${bv('f')}<sub>2</sub> = ${lcH([1, a], [bv('f') + '<sub>1</sub>', bv('f') + '<sub>2</sub>'])}: ${bv('f')}<sub>1</sub>, ${bv('f')}<sub>2</sub> carry the block ${matx(jordanM([[a, 2]]))}.` }
+          ]
+        });
+      }
+    }
+  });
+
+  concept({
+    id: 'c63-divides', sec: '6.3', name: 'The minimal polynomial divides',
+    prompt: `<i>Q</i>(${IA}) = 0, and <i>Q</i><sub>0</sub> is the minimal annihilating polynomial of ${IA}. What follows?`,
+    options: ['<i>Q</i><sub>0</sub> divides <i>Q</i>', '<i>Q</i> divides <i>Q</i><sub>0</sub>', '<i>Q</i> = <i>Q</i><sub>0</sub>', '<i>Q</i> has degree <i>n</i>'],
+    correct: 0, explain: 'The annihilating polynomials form an ideal, made by the one of lowest degree. So every one of them is a multiple of <i>Q</i><sub>0</sub>.'
+  });
+  concept({
+    id: 'c63-swap', sec: '6.3', name: 'Why the parts swap',
+    prompt: `<i>Q</i> = <i>Q</i><sub>1</sub><i>Q</i><sub>2</sub> annihilates ${IA}. Why does <i>Q</i><sub>2</sub>(${IA}) send every vector of the range of <i>Q</i><sub>1</sub>(${IA}) to ${ZV}?`,
+    options: [`<i>Q</i><sub>2</sub>(${IA})<i>Q</i><sub>1</sub>(${IA})${bv('x')} = <i>Q</i>(${IA})${bv('x')} = ${ZV}`, `<i>Q</i><sub>1</sub>(${IA}) = 0`, `<i>Q</i><sub>2</sub>(${IA}) = 0`, 'It needn’t'],
+    correct: 0, explain: `A vector of the range is <i>Q</i><sub>1</sub>(${IA})${bv('x')}, and products of polynomials in ${IA} become products of matrices. So the range of one factor lies in the null space of the other.`
+  });
+  concept({
+    id: 'c63-real', sec: '6.3', name: 'A matrix with no real Jordan form',
+    prompt: `Over the real numbers, does ${matx([[0, 1], [-1, 0]])} have a Jordan canonical form?`,
+    options: [`No: its characteristic polynomial ${LAM}<sup>2</sup> + 1 has no real root`, 'Yes, the identity', `Yes, ${matx([[0, 1], [0, 0]])}`, 'Yes, it is already one'],
+    correct: 0, explain: 'A Jordan form needs every root in the field: the diagonal holds them. λ² + 1 = 0 has no real solution, so over the real numbers there is none. §6.6 shows what replaces it.'
+  });
+  concept({
+    id: 'c63-dimension', sec: '6.3', name: 'Why a polynomial gives 0',
+    prompt: `Why must ${IE}, ${IA}, ${IA}<sup>2</sup>, …, ${IA}<sup><i>n</i>²</sup> be dependent, for any ${IA} of order <i>n</i>?`,
+    options: ['They are <i>n</i>² + 1 elements of a space of dimension <i>n</i>²', 'They are all equal', `${IA}<sup><i>n</i></sup> = 0`, 'Only when det ' + IA + ' = 0'],
+    correct: 0, explain: `The matrices of order <i>n</i> form a space of dimension <i>n</i>². Any <i>n</i>² + 1 of its elements are dependent, and the dependence is a polynomial that annihilates ${IA}.`
+  });
+
+  proofOrder({
+    id: 'p63-split', sec: '6.3', name: 'Two factors split the space',
+    prompt: `<i>Q</i> = <i>Q</i><sub>1</sub><i>Q</i><sub>2</sub> annihilates ${IA}, and <i>f</i><sub>1</sub><i>Q</i><sub>1</sub> + <i>f</i><sub>2</sub><i>Q</i><sub>2</sub> = 1. <i>T</i><sub>1</sub>, <i>T</i><sub>2</sub> are the null spaces of <i>Q</i><sub>2</sub>(${IA}) and <i>Q</i><sub>1</sub>(${IA}). Put the lines in order to prove <i>K<sub>n</sub></i> = <i>T</i><sub>1</sub> ⊕ <i>T</i><sub>2</sub>.`,
+    steps: [
+      [`${bv('x')} = <i>Q</i><sub>1</sub>(${IA})<i>f</i><sub>1</sub>(${IA})${bv('x')} + <i>Q</i><sub>2</sub>(${IA})<i>f</i><sub>2</sub>(${IA})${bv('x')}`, `put ${IA} into <i>f</i><sub>1</sub><i>Q</i><sub>1</sub> + <i>f</i><sub>2</sub><i>Q</i><sub>2</sub> = 1`],
+      ['The first term is in <i>T</i><sub>1</sub>, the second in <i>T</i><sub>2</sub>', `<i>Q</i><sub>2</sub>(${IA})<i>Q</i><sub>1</sub>(${IA}) = <i>Q</i>(${IA}) = 0`],
+      [`So every ${bv('x')} is a sum of vectors from <i>T</i><sub>1</sub> and <i>T</i><sub>2</sub>`, 'the two lines above'],
+      [`If ${bv('x')}<sub>0</sub> is in both, <i>Q</i><sub>1</sub>(${IA})${bv('x')}<sub>0</sub> = <i>Q</i><sub>2</sub>(${IA})${bv('x')}<sub>0</sub> = ${ZV}`, 'it is in both null spaces'],
+      [`Then ${bv('x')}<sub>0</sub> = ${ZV}, and the sum is direct`, `the first line, for ${bv('x')}<sub>0</sub>`]
+    ],
+    alts: [[0, 1, 2, 3, 4], [3, 4, 0, 1, 2]],
+    hint: 'Start by putting the operator into the identity that makes 1.',
+    explain: 'The identity that makes 1 splits every vector, and it shows that only ' + ZV + ' lies in both parts. This is the book’s 6.34.'
+  });
+  proofOrder({
+    id: 'p63-divides', sec: '6.3', name: 'The minimal polynomial divides the others',
+    prompt: `<i>Q</i><sub>0</sub> is an annihilating polynomial of ${IA} of lowest degree, and <i>Q</i>(${IA}) = 0. Put the lines in order to prove that <i>Q</i><sub>0</sub> divides <i>Q</i>.`,
+    steps: [
+      ['<i>Q</i> = <i>fQ</i><sub>0</sub> + <i>R</i>, deg <i>R</i> < deg <i>Q</i><sub>0</sub>', 'division with a remainder'],
+      [`<i>Q</i>(${IA}) = <i>f</i>(${IA})<i>Q</i><sub>0</sub>(${IA}) + <i>R</i>(${IA})`, `<i>f</i> ↦ <i>f</i>(${IA}) keeps sums and products`],
+      [`So <i>R</i>(${IA}) = 0`, `<i>Q</i>(${IA}) = <i>Q</i><sub>0</sub>(${IA}) = 0`],
+      ['So <i>R</i> = 0', 'no nonzero annihilating polynomial has lower degree than <i>Q</i><sub>0</sub>'],
+      ['So <i>Q</i> = <i>fQ</i><sub>0</sub>', 'the division, with <i>R</i> = 0']
+    ],
+    hint: 'Divide one polynomial by the other.',
+    explain: 'The remainder annihilates ' + IA + ' too, and has lower degree than the minimal one, so it is 0. This is the book’s 6.33.'
+  });
+  proofOrder({
+    id: 'p63-invariant', sec: '6.3', name: 'Each part keeps its place',
+    prompt: `Put the lines in order to prove that the null space of <i>Q</i>(${IA}) is invariant under ${IA}.`,
+    steps: [
+      [`Let <i>Q</i>(${IA})${bv('x')} = ${ZV}`, 'a vector of the null space'],
+      [`<i>Q</i>(${IA})${IA} = ${IA}<i>Q</i>(${IA})`, `<i>Q</i>(${IA}) is a polynomial in ${IA}`],
+      [`So <i>Q</i>(${IA})(${IA}${bv('x')}) = ${IA}(<i>Q</i>(${IA})${bv('x')}) = ${IA}${ZV} = ${ZV}`, 'the two lines above'],
+      [`So ${IA}${bv('x')} is in the null space too`, 'the line above']
+    ],
+    alts: [[0, 1, 2, 3], [1, 0, 2, 3]],
+    hint: `What does ${IA} commute with?`,
+    explain: `${IA} commutes with every polynomial in ${IA}, so it can’t carry a vector out of the null space of one. That is why each part of the splitting is invariant.`
+  });
+
+  kind({
+    id: 'b63-jordan', sec: '6.3', type: 'boss', name: 'Two roots, how many blocks?', levels: 1,
+    make(level, seed) {
+      const t = tools(seed), [a, b] = nbrRoots(t), one = t.r() < 0.6, J = jordanM(one ? [[a, 2], [b, 1]] : [[a, 1], [a, 1], [b, 1]]), { A } = hideJ(t, J, 9), nb = one ? 2 : 3;
+      return keypad({
+        data: { A }, prompt: `${IA} has a double root <i>a</i> and a single root <i>b</i>, with <i>b</i> − <i>a</i> = ±1. Find <i>a</i>, <i>b</i> and the number <i>n</i> of Jordan blocks.${named([[IA, A]])}`,
+        fields: ['a', 'b', 'n'], answer: [a, b, nb], answerHTML: `<i>J</i> = ${matx(J)}`,
+        hint: `tr ${IA} = 2<i>a</i> + <i>b</i> = 3<i>a</i> ± 1. Then the rank of ${IA} − <i>a</i>${IE} says how many blocks <i>a</i> has.`,
+        diagnose: ans => (ans[0] !== a || ans[1] !== b ? `tr ${IA} = ${neg(2 * a + b)}. det${pAmE(a)} = 0 and rank ${pAmE(a)} = ${one ? 2 : 1}.` : `rank ${pAmE(a)} = ${one ? 2 : 1}, so ${neg(a)} has ${one ? 1 : 2} block${one ? '' : 's'}, and ${neg(b)} one more.`),
+        walk: () => [
+          { html: `tr ${IA} = 2<i>a</i> + <i>b</i> = 3<i>a</i> ± 1 = ${neg(2 * a + b)}, and only one sign gives a whole <i>a</i>: <i>a</i> = ${neg(a)}, <i>b</i> = ${neg(b)}. Check: det${pAmE(a)} = 0.` },
+          { html: `${AmE(a)} = ${matx(sumM(A, scaleM(-a, idM(3))))}, of rank ${one ? 2 : 1}: ${neg(a)} has ${one ? 'one block of size 2' : 'two blocks of size 1'}.` },
+          { html: `With one block for ${neg(b)}, <i>n</i> = ${nb}: <i>J</i> = ${matx(J)}.` }
+        ]
+      });
+    }
+  });
+  kind({
+    id: 'b63-annihilated', sec: '6.3', type: 'boss', name: 'What an annihilating polynomial allows', levels: 1,
+    make(level, seed) {
+      const t = tools(seed), [a, b] = nbrRoots(t), opts = [];
+      for (let p = 0; p <= 2; p++) for (let q = 0; q <= 4; q++) { const m = 4 - 2 * p - q; if (m >= 0 && m < 4 && (p || q)) opts.push([p, q, m]); }
+      const [p, q, m] = t.pick(opts.filter(o => o[1] < 4)), r = p + m, tr0 = a * (2 * p + q) + b * m;
+      return keypad({
+        data: { a, b, p, q, m }, prompt: `On <i>K</i><sub>4</sub>, ${pAmE(a, `2`)}${pAmE(b)} = 0, rank ${pAmE(a)} = ${r} and tr ${IA} = ${neg(tr0)}. In the Jordan form of ${IA}, how many blocks of size 2 and of size 1 does ${neg(a)} have, and how many times is ${neg(b)} on the diagonal?`,
+        fields: ['p', 'q', 'm'], answer: [p, q, m], answerHTML: `${p} of size 2 and ${q} of size 1 for ${neg(a)}; ${neg(b)} is on the diagonal ${m} time${m === 1 ? '' : 's'}`,
+        hint: `The polynomial allows only the roots ${neg(a)} and ${neg(b)}, blocks of size at most 2 for ${neg(a)} and 1 for ${neg(b)}. Then the sizes add to 4, a block of size 2 adds 1 to the rank, each ${neg(b)} adds 1, and the trace counts the roots.`,
+        diagnose: ans => { const [x, y, z] = ans; return 2 * x + y + z !== 4 ? `Those sizes add to ${2 * x + y + z}, not 4.` : x + z !== r ? `That gives rank ${pAmE(a)} = ${x + z}, not ${r}.` : `That gives the trace ${neg(a * (2 * x + y) + b * z)}.`; },
+        walk: () => [
+          { html: `${lmH(a)}<sup>2</sup>${lmH(b)} annihilates ${IA}, so the minimal polynomial divides it: blocks of ${neg(a)} have size ≤ 2, and those of ${neg(b)} size 1.` },
+          { html: `With <i>p</i>, <i>q</i>, <i>m</i>: 2<i>p</i> + <i>q</i> + <i>m</i> = 4, <i>p</i> + <i>m</i> = ${r} (the rank), and the trace ${a ? `${a === 1 ? '' : a === -1 ? '−' : a}(2<i>p</i> + <i>q</i>)` : ''}${b ? `${a ? ` ${b < 0 ? '−' : '+'} ` : b < 0 ? '−' : ''}${Math.abs(b) === 1 ? '' : Math.abs(b)}<i>m</i>` : ''}${!a && !b ? '0' : ''} = ${neg(tr0)}.` },
+          { html: `So <i>p</i> = ${p}, <i>q</i> = ${q}, <i>m</i> = ${m}. This is the book’s Problem 8 with numbers in it.` }
+        ]
+      });
+    }
+  });
+  kind({
+    id: 'b63-cyclic', sec: '6.3', type: 'boss', name: 'A vector that reaches everywhere', levels: 1,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        const d = t.shuffle([-2, -1, 0, 1, 2]).slice(0, 3), { A, P } = hideJ(t, [[d[0], 0, 0], [0, d[1], 0], [0, 0, d[2]]], 6), x = fzV(mulMV(P, [1, 1, 1]));
+        if (big([x], 6)) continue;
+        const kry = v => [v, mulMV(A, v), mulMV(A, mulMV(A, v))];
+        return keypad({
+          data: { A }, prompt: `${IA} has three different roots. Find a vector ${bv('x')} with ${bv('x')}, ${IA}${bv('x')}, ${IA}<sup>2</sup>${bv('x')} a basis of <i>K</i><sub>3</sub>. Many are right: give one in whole numbers.${named([[IA, A]])}`,
+          fields: ['x1', 'x2', 'x3'], answer: x, answerHTML: `${bv('x')} = ${vecH(x)}, or many others`,
+          test: ans => { const D = det(tr(kry(ans))); return D ? { ok: true, why: '' } : { ok: false, why: `${bv('x')}, ${IA}${bv('x')}, ${IA}<sup>2</sup>${bv('x')} = ${kry(ans).map(vecH).join(', ')} have determinant 0: they are dependent.` }; },
+          hint: `In a basis of eigenvectors, ${bv('x')} with every component nonzero works: its three parts are moved by three different numbers. Try the sum of one eigenvector for each root.`,
+          walk: () => [
+            { html: `Eigenvectors: ${columns(P).map((c, k) => `${vecH(c)} for ${neg(d[k])}`).join(', ')}.` },
+            { html: `Their sum ${bv('x')} = ${vecH(x)} gives ${kry(x).map(vecH).join(', ')}, with determinant ${neg(det(tr(kry(x))))} ≠ 0.` },
+            { html: `That works because the minimal polynomial has degree 3: no polynomial of degree 2 annihilates ${IA}, so none sends ${bv('x')} to ${ZV}.` }
+          ]
+        });
+      }
+    }
+  });
+
+
   const LESSONS = [
     { sec: '1.1', title: 'Number fields', pages: '1–3', cards: [
       { title: 'What a field is', html: `A <b>number field</b> is a set <i>K</i> where +, −, × and ÷ always give an answer back in <i>K</i>. You never divide by 0.${rule('Nine rules, the <b>axioms</b>, make this exact. The next card lists them.')}` },
@@ -13249,7 +14275,41 @@
       { title: 'An operator in index form', html: `${show(`${tz('a', '<i>i</i>′', '<i>k</i>′')} = ${tz('p', '<i>i</i>′', '<i>i</i>')}${tz('q', '<i>j</i>', '<i>k</i>′')}${tz('a', '<i>i</i>', '<i>j</i>')}`)}${rule(`This is §5.5’s ${IPI}${IA}${IP}, entry by entry: <i>p</i> for the lower index, <i>q</i> for the upper.`)}` },
       { title: 'Products by contraction', html: `${cases([[`${tz('c', '<i>j</i>', '<i>i</i>')} = ${tz('a', '<i>k</i>', '<i>i</i>')}${tz('b', '<i>j</i>', '<i>k</i>')}`, `the product ${IA}${IB}`], [`${tz('a', '<i>k</i>', '<i>i</i>')}ξ<sup><i>k</i></sup>`, `the components of ${IA}${bv('x')}`]])}${rule('Each multiplies two tensors and contracts over <i>k</i>.')}` },
       { title: 'Two invariants', html: `${cases([[tz('a', '<i>i</i>', '<i>i</i>'), `tr ${IA}`], [`${tz('a', '<i>j</i>', '<i>i</i>')}${tz('a', '<i>i</i>', '<i>j</i>')}`, `tr ${IA}<sup>2</sup>`]])}${rule('Both are the same in every basis.')}On <i>K</i><sub>2</sub>: det ${IA} = ((tr ${IA})<sup>2</sup> − tr ${IA}<sup>2</sup>)/2.` }
-    ] }
+    ] },
+    { sec: '6.1', title: 'The canonical form of a nilpotent operator', pages: '133–136', cards: [
+      { title: 'Nilpotent', html: `${IB} is <b>nilpotent</b> if ${IB}<sup><i>r</i></sup> = 0 for some <i>r</i>.${rule(`<i>D</i> = <i>d</i>/<i>dx</i> on polynomials of degree ≤ 2: <i>D</i><sup>3</sup> = 0, but <i>D</i><sup>2</sup> ≠ 0.`)}` },
+      { title: 'Height', html: `The <b>height</b> of ${bv('x')} is the least <i>m</i> with ${IB}<sup><i>m</i></sup>${bv('x')} = ${ZV}.${cases([['1', 'height 1: <i>D</i>1 = 0'], ['<i>x</i>', 'height 2'], ['<i>x</i><sup>2</sup>', 'height 3']])}` },
+      { title: 'A chain', html: `${show('<i>x</i><sup>2</sup> → 2<i>x</i> → 2 → 0')}${rule(`In the basis 2, 2<i>x</i>, <i>x</i><sup>2</sup>, lowest height first, <i>D</i> has ones just above the diagonal:`)}${matx(SHIFT(3))}` },
+      { title: 'Several chains', html: `One block for each chain, zeros elsewhere: a <b>quasi-diagonal</b> matrix. Blocks of sizes 3 and 2:${matx(jordanM([[0, 3], [0, 2]]))}` },
+      { title: 'Counting blocks', html: `${rule(`<i>m<sub>k</sub></i> = dim ${IH('<i>k</i>')} = <i>n</i> − rank ${IB}<sup><i>k</i></sup>`)}${cases([['<i>m</i><sub>1</sub>', 'the number of blocks'], ['<i>m<sub>k</sub></i> − <i>m</i><sub><i>k</i>−1</sub>', 'how many have size <i>k</i> or more']])}For sizes 3 and 2: <i>m</i> = 2, 4, 5.` },
+      { title: 'Finite sums', html: `If ${IB}<sup>3</sup> = 0, the series stop:${show(`(${IE} + ${IB})<sup><i>N</i></sup> = ${IE} + <i>N</i>${IB} + ½<i>N</i>(<i>N</i> − 1)${IB}<sup>2</sup>`)}${show(`(${IE} + ${IB})<sup>−1</sup> = ${IE} − ${IB} + ${IB}<sup>2</sup>`)}` },
+      { title: 'The difference operator', html: `${show('Δ<i>p</i>(<i>x</i>) = <i>p</i>(<i>x</i> + 1) − <i>p</i>(<i>x</i>)')}${rule('Δ lowers the degree by one, so on polynomials of degree ≤ <i>n</i> it is nilpotent, with a single chain.')}Δ(2<i>x</i><sup>3</sup> − 3<i>x</i><sup>2</sup> + <i>x</i>) = 6<i>x</i><sup>2</sup>.` }
+    ] },
+    { sec: '6.2', title: 'Algebras. The algebra of polynomials', pages: '136–142', cards: [
+      { title: 'An algebra', html: `A linear space whose elements also multiply: numbers move through, (<i>xy</i>)<i>z</i> = <i>x</i>(<i>yz</i>), and (<i>x</i> + <i>y</i>)<i>z</i> = <i>xz</i> + <i>yz</i>.${cases([[PI_ + ', all polynomials', '<b>commutative</b>: <i>fg</i> = <i>gf</i>'], ['matrices of order <i>n</i> ≥ 2', 'not commutative']])}Both have a <b>unit</b>, 1 and ${IE}.` },
+      { title: 'An operator in a polynomial', html: `${show(`<i>f</i>(${LAM}) = ${LAM}<sup>2</sup> − 3${LAM} + 2`)}${show(`<i>f</i>(${IA}) = ${IA}<sup>2</sup> − 3${IA} + 2${IE}`)}${rule('The constant takes an ' + IE + '. Sums and products carry over, so <i>f</i>(' + IA + ') and <i>g</i>(' + IA + ') commute.')}` },
+      { title: 'Ideals', html: `An <b>ideal</b> of ${PI_}: a subspace that keeps its elements when they are multiplied by any polynomial.${cases([['<i>P</i>(0) = 0', 'an ideal'], ['<i>P</i>(0) = <i>P</i>(1)', `not one: 1 is in it, ${LAM}·1 isn’t`]])}` },
+      { title: 'Division', html: `${rule(`<i>Q</i> = <i>f</i>·<i>Q</i><sub>0</sub> + <i>R</i>, with <i>R</i> of lower degree than <i>Q</i><sub>0</sub>`)}${show(`${LAM}<sup>3</sup> + 1 = ${LAM}·(${LAM}<sup>2</sup> − 1) + (${LAM} + 1)`)}Dividing by ${LAM} − <i>a</i> leaves <i>R</i> = <i>Q</i>(<i>a</i>).` },
+      { title: 'One polynomial makes the ideal', html: `${rule('Every ideal but {0} is all the multiples of its polynomial of lowest degree.')}Divide anything in it by that polynomial: the remainder is in the ideal too, and of lower degree, so it is 0.` },
+      { title: 'No common divisor', html: `${rule(`If <i>Q</i><sub>1</sub> and <i>Q</i><sub>2</sub> have no common divisor, then <i>f</i><sub>1</sub><i>Q</i><sub>1</sub> + <i>f</i><sub>2</sub><i>Q</i><sub>2</sub> = 1 for some <i>f</i><sub>1</sub>, <i>f</i><sub>2</sub>.`)}${show(`${LAM}·1 − (${LAM} − 1)·1 = 1`)}` },
+      { title: 'Subalgebras, ideals and morphisms', html: `${cases([['subalgebra', 'keeps products of its own elements'], ['morphism', 'a linear map that keeps products too: <i>P</i> ↦ <i>P</i>(<i>a</i>)']])}${rule(`What a morphism sends to 0, its kernel, is always an ideal. For <i>P</i> ↦ <i>P</i>(<i>a</i>), the multiples of ${LAM} − <i>a</i>.`)}` },
+      { title: 'Remainders multiply', html: `Modulo the multiples of <i>Q</i>(${LAM}), the classes form a <b>factor algebra</b>: multiply, then keep the remainder.${show(`(2${LAM} + 3)<sup>2</sup> leaves 12${LAM} + 5 modulo ${LAM}<sup>2</sup> + 1`)}just as (3 + 2<i>i</i>)<sup>2</sup> = 5 + 12<i>i</i>.` }
+    ] },
+    { sec: '6.3', title: 'The canonical form of an arbitrary operator', pages: '142–147', cards: [
+      { title: 'An annihilating polynomial', html: `<i>Q</i>(${LAM}) with <i>Q</i>(${IA}) = 0.${rule(`The matrices of order <i>n</i> have dimension <i>n</i><sup>2</sup>, so ${IE}, ${IA}, …, ${IA}<sup><i>n</i>²</sup> are dependent: there always is one.`)}` },
+      { title: 'The minimal one', html: `They form an ideal, so the one of lowest degree, <i>Q</i><sub>0</sub>, divides every other.${cases([['2' + IE, `${LAM} − 2`], [matx([[2, 1], [0, 2]]), `(${LAM} − 2)<sup>2</sup>`]])}` },
+      { title: 'Two factors split the space', html: `If <i>Q</i> = <i>Q</i><sub>1</sub><i>Q</i><sub>2</sub> with no common divisor:${rule('<i>K<sub>n</sub></i> = <i>T</i><sub>1</sub> ⊕ <i>T</i><sub>2</sub>')}${cases([['<i>T</i><sub>1</sub>', `the range of <i>Q</i><sub>1</sub>(${IA}), the null space of <i>Q</i><sub>2</sub>(${IA})`], ['<i>T</i><sub>2</sub>', 'the other way round']])}Both are invariant.` },
+      { title: 'One root at a time', html: `${rule(`On the part for λ<sub><i>k</i></sub>, ${IB}<sub><i>k</i></sub> = ${IA} − λ<sub><i>k</i></sub>${IE} is nilpotent.`)}So §6.1 gives that part its blocks. Its dimension is the multiplicity of λ<sub><i>k</i></sub>.` },
+      { title: 'A Jordan block', html: `${IA} = ${IB}<sub><i>k</i></sub> + λ<sub><i>k</i></sub>${IE}: the root down the diagonal, ones just above.${cases([['size 1', matx([[5]])], ['size 2', matx(jordanM([[5, 2]]))], ['size 3', matx(jordanM([[5, 3]]))]])}` },
+      { title: 'The Jordan canonical form', html: `${rule(`If the roots of an annihilating polynomial all lie in <i>K</i>, ${IA} has a basis where its matrix is made of Jordan blocks.`)}This is its <b>Jordan canonical form</b>, in a <b>Jordan basis</b>. Over the complex numbers, every operator has one.` },
+      { title: 'A Jordan basis by hand', html: `For a 2 × 2 with a double root <i>a</i> that isn’t <i>a</i>${IE}:${cases([[bv('f') + '<sub>2</sub>', `any vector with (${IA} − <i>a</i>${IE})${bv('f')}<sub>2</sub> ≠ ${ZV}`], [bv('f') + '<sub>1</sub>', `(${IA} − <i>a</i>${IE})${bv('f')}<sub>2</sub>`]])}In ${bv('f')}<sub>1</sub>, ${bv('f')}<sub>2</sub> the matrix is ${matx([['<i>a</i>', 1], [0, '<i>a</i>']])}.` },
+      { title: 'Each part keeps its place', html: `<i>Q</i>(${IA}) commutes with ${IA}, so its null space is invariant:${show(`<i>Q</i>(${IA})${bv('x')} = ${ZV} &nbsp;⇒&nbsp; <i>Q</i>(${IA})${IA}${bv('x')} = ${IA}<i>Q</i>(${IA})${bv('x')} = ${ZV}`)}` }
+    ] },
+    { sec: '6.4', title: 'Elementary divisors', pages: '147–153', later: true, cards: [] },
+    { sec: '6.5', title: 'Further implications', pages: '153–155', later: true, cards: [] },
+    { sec: '6.6', title: 'The real Jordan canonical form', pages: '155–160', later: true, cards: [] },
+    { sec: '6.7', title: 'Spectra, jets and polynomials', pages: '160–169', later: true, cards: [] },
+    { sec: '6.8', title: 'Operator functions and their matrices', pages: '169–176', later: true, cards: [] }
 
   ];
 
@@ -14504,7 +15564,98 @@
     'p56-contraction': { claim: `contracting ${tz('T', '<i>ij</i>', '<i>k</i>')} over <i>j</i> and <i>k</i> gives a covariant tensor of order 1`,
       slip: [2, [`${tz('p', '<i>k</i>′', '<i>j</i>')}${tz('q', '<i>k</i>', '<i>k</i>′')} = 1`, '<i>q</i> is the inverse of <i>p</i>'], 'Summed over <i>k</i>′, <i>p</i> times its inverse gives the entries of <i>E</i>: δ<sub><i>k</i></sub><sup><i>j</i></sup>, 1 only when <i>j</i> = <i>k</i>.'] },
     'p56-inverse': { claim: `if ${tz('T', '', '<i>ik</i>')}<i>S<sub>ij</sub></i> = δ<sub><i>j</i></sub><sup><i>k</i></sup> for a contravariant ${tz('T', '', '<i>ik</i>')} with det ≠ 0, then <i>S<sub>ij</sub></i> is covariant`,
-      slip: [1, [`${tz('T', '', '<i>i</i>′<i>k</i>′')} = ${tz('p', '<i>i</i>′', '<i>a</i>')}${tz('p', '<i>k</i>′', '<i>c</i>')}${tz('T', '', '<i>ac</i>')}`, `${tz('T', '', '<i>ik</i>')} is contravariant`], 'Upper indices change by <i>q</i>, not <i>p</i>.'] }
+      slip: [1, [`${tz('T', '', '<i>i</i>′<i>k</i>′')} = ${tz('p', '<i>i</i>′', '<i>a</i>')}${tz('p', '<i>k</i>′', '<i>c</i>')}${tz('T', '', '<i>ac</i>')}`, `${tz('T', '', '<i>ik</i>')} is contravariant`], 'Upper indices change by <i>q</i>, not <i>p</i>.'] },
+    // ---------- §6.1 ----------
+    'c61-zero': { more: [
+      { prompt: `${IB} is nilpotent. What is det ${IB}?`, options: ['0', '1', 'It depends on ' + IB, '−1'], correct: 0,
+        explain: `(det ${IB})<sup><i>r</i></sup> = det ${IB}<sup><i>r</i></sup> = det 0 = 0, so det ${IB} = 0. Its only eigenvalue is 0, and the determinant is their product.` },
+      { prompt: `Can a nilpotent ${IB} ≠ 0 be made diagonal?`, options: ['No: a diagonal matrix with only 0 on its diagonal is 0', 'Yes, always', 'Only on <i>K</i><sub>2</sub>', `Only when ${IB}<sup>2</sup> = 0`], correct: 0,
+        explain: 'Its eigenvalues are all 0, so a diagonal form would be the zero matrix, and then ' + IB + ' = 0.' }
+    ] },
+    'c61-least': { more: [
+      { prompt: `${IB} is nilpotent on <i>K</i><sub>3</sub> with ${IB}<sup>2</sup> ≠ 0. What are its blocks?`, options: ['One block of size 3', 'Sizes 2 and 1', 'Three of size 1', 'It can’t be nilpotent'], correct: 0,
+        explain: `${IB}<sup>2</sup> ≠ 0 needs a vector of height 3, a chain of 3, which fills <i>K</i><sub>3</sub>.` },
+      { prompt: `${IB} is nilpotent on <i>K</i><sub>4</sub> with blocks of sizes 2 and 2. Which is the least power that is 0?`, options: [`${IB}<sup>2</sup>`, `${IB}<sup>4</sup>`, `${IB}<sup>3</sup>`, `${IB}`], correct: 0,
+        explain: 'The least power that is 0 is the size of the largest block.' }
+    ] },
+    'c61-count': { more: [
+      { prompt: `A nilpotent ${IB} on <i>K</i><sub>6</sub> has rank 4. How many blocks does it have?`, options: ['2', '4', '6', '3'], correct: 0,
+        explain: `The number of blocks is dim ${IH(1)} = 6 − rank ${IB} = 2.` },
+      { prompt: `A nilpotent ${IB} on <i>K</i><sub>5</sub> has rank 0. What are its blocks?`, options: ['Five of size 1', 'One of size 5', 'None', 'Sizes 3 and 2'], correct: 0,
+        explain: `Rank 0 means ${IB} = 0: every vector has height 1, and each is a chain of its own.` }
+    ] },
+    'c61-below': { more: [
+      { prompt: `${IB}${ev(0)} = ${ev(1)}, ${IB}${ev(1)} = ${ev(2)}, ${IB}${ev(2)} = ${ZV}. Which vector starts the chain, the one of greatest height?`, options: [ev(0), ev(2), ev(1), 'None: they all have height 1'], correct: 0,
+        explain: `${IB}<sup>2</sup>${ev(0)} = ${ev(2)} ≠ ${ZV}, so ${ev(0)} has height 3. The chain runs ${ev(0)} → ${ev(1)} → ${ev(2)} → ${ZV}.` },
+      { prompt: `A matrix has ones just below the diagonal and 0 elsewhere. Is it equivalent to the matrix with ones just above?`, options: ['Yes: list the basis in the other order', 'No: one is the transpose of the other', 'Only for order 2', 'No: their ranks differ'], correct: 0,
+        explain: 'Reversing the basis turns ones below the diagonal into ones above: the same operator, written in another basis.' }
+    ] },
+    'p61-chain': { claim: `if ${IB}<sup>2</sup>${bv('f')} ≠ ${ZV} and ${IB}<sup>3</sup>${bv('f')} = ${ZV}, then ${bv('f')}, ${IB}${bv('f')}, ${IB}<sup>2</sup>${bv('f')} are independent`,
+      slip: [1, [`Apply ${IB}: α${IB}${bv('f')} = ${ZV}, so α = 0`, `${IB}<sup>3</sup>${bv('f')} = ${ZV}`], `Applying ${IB} leaves α${IB}${bv('f')} + β${IB}<sup>2</sup>${bv('f')}: two terms. ${IB}<sup>2</sup> is what kills all but the α term.`] },
+    'p61-subspace': { claim: `${IH('<i>k</i>')}, the vectors of height at most <i>k</i>, is a subspace that ${IB} takes into ${IH('<i>k</i>−1')}`,
+      slip: [3, [`If ${IB}<sup><i>k</i></sup>${bv('x')} = ${ZV}, then ${IB}<sup><i>k</i>+1</sup>(${IB}${bv('x')}) = ${ZV}`, 'the same vector, grouped another way'], `That only shows ${IB}${bv('x')} is in ${IH('<i>k</i>+1')}. ${IB}<sup><i>k</i>−1</sup>(${IB}${bv('x')}) = ${IB}<sup><i>k</i></sup>${bv('x')} puts it in ${IH('<i>k</i>−1')}.`] },
+    'p61-power': { claim: `a nilpotent ${IB} on <i>K<sub>n</sub></i> has ${IB}<sup><i>n</i></sup> = 0`, fix: P61[2] },
+    // ---------- §6.2 ----------
+    'c62-ideal': { more: [
+      { prompt: `Is the set of polynomials with <i>P</i>(2) = <i>P</i>′(2) = 0 an ideal of ${PI_}?`, options: [`Yes: they are the multiples of (${LAM} − 2)<sup>2</sup>`, 'No: it isn’t closed under addition', 'No: it holds no nonzero polynomial', 'Only if 2 is a root of ' + LAM], correct: 0,
+        explain: `<i>P</i>(2) = <i>P</i>′(2) = 0 says (${LAM} − 2)<sup>2</sup> divides <i>P</i>, and a multiple of a multiple is a multiple.` },
+      { prompt: `Is the set of polynomials with <i>P</i>(1) = <i>P</i>(2) = 0 an ideal of ${PI_}?`, options: [`Yes: the multiples of (${LAM} − 1)(${LAM} − 2)`, 'No: a sum can leave it', 'No: it isn’t a subspace', 'Only the constants'], correct: 0,
+        explain: `If <i>P</i>(1) = <i>P</i>(2) = 0, then (<i>PQ</i>)(1) = (<i>PQ</i>)(2) = 0 for any <i>Q</i>.` }
+    ] },
+    'c62-commute': { more: [
+      { prompt: `Which matrix always commutes with ${IA}?`, options: [`${IA}<sup>3</sup> − 2${IA} + 5${IE}`, `${IA}ᵀ`, 'Every matrix of the same order', `Any ${IB} with det ${IB} = 1`], correct: 0,
+        explain: `A polynomial in ${IA} commutes with ${IA}. ${IA}ᵀ needn’t: ${matx([[0, 1], [0, 0]])} and its transpose don’t.` },
+      { prompt: `Is the map <i>f</i> ↦ <i>f</i>(${IA}), from ${PI_} to all matrices, onto, for ${IA} of order 2?`, options: [`No: every <i>f</i>(${IA}) commutes with ${IA}, and not every matrix does`, 'Yes, always', 'Only if ' + IA + ' is diagonal', 'Only if det ' + IA + ' ≠ 0'], correct: 0,
+        explain: `Its images all commute with each other, but matrices of order 2 don’t. The book’s 6.25e.` }
+    ] },
+    'c62-inverse': { more: [
+      { prompt: `Modulo ${LAM}<sup>2</sup>, does the class of 1 + ${LAM} have an inverse?`, options: [`Yes: 1 − ${LAM}`, 'No: only constants do', `Yes: 1 + ${LAM}`, 'No: ' + LAM + '² is 0'], correct: 0,
+        explain: `(1 + ${LAM})(1 − ${LAM}) = 1 − ${LAM}<sup>2</sup>, which leaves 1. Classes can have inverses where polynomials don’t.` },
+      { prompt: `In an algebra, <i>z</i> has the inverse <i>z</i><sup>−1</sup> and <i>w</i> has <i>w</i><sup>−1</sup>. What is the inverse of <i>zw</i>?`, options: ['<i>w</i><sup>−1</sup><i>z</i><sup>−1</sup>', '<i>z</i><sup>−1</sup><i>w</i><sup>−1</sup>', '<i>zw</i>', 'It may have none'], correct: 0,
+        explain: '(<i>zw</i>)(<i>w</i><sup>−1</sup><i>z</i><sup>−1</sup>) = <i>z</i>(<i>ww</i><sup>−1</sup>)<i>z</i><sup>−1</sup> = <i>e</i>. The order turns round.' }
+    ] },
+    'c62-subalgebra': { more: [
+      { prompt: 'Are the upper triangular matrices of order 3 a subalgebra of all matrices of order 3?', options: ['Yes, but not an ideal', 'Yes, and an ideal', 'No', 'Only the diagonal ones'], correct: 0,
+        explain: 'A product of upper triangular matrices is upper triangular. But a full matrix times one of them needn’t be, so it is no ideal.' },
+      { prompt: `Are the polynomials of degree at most 2 a subalgebra of ${PI_}?`, options: [`No: ${LAM} · ${LAM}<sup>2</sup> has degree 3`, 'Yes', 'Yes, and an ideal', 'Only over the real numbers'], correct: 0,
+        explain: 'They form a subspace, but a product of two of them can have degree up to 4.' }
+    ] },
+    'p62-ideal': { claim: `every ideal <i>I</i> ≠ {0} of ${PI_} is all the multiples of one polynomial`,
+      slip: [3, ['So <i>R</i> = <i>Q</i>', 'nothing in <i>I</i> but 0 has lower degree than <i>Q</i><sub>0</sub>'], '<i>R</i> lies in <i>I</i> and has lower degree than <i>Q</i><sub>0</sub>, so it must be 0, not <i>Q</i>.'] },
+    'p62-kernel': { claim: 'the kernel of a morphism of algebras is an ideal',
+      slip: [3, ['= ω(<i>x</i>)', 'ω(<i>x</i>) = 0'], 'ω(<i>x</i>)ω(<i>y</i>) with ω(<i>x</i>) = 0 is 0·ω(<i>y</i>) = 0. The point is that the product is 0, whatever ω(<i>y</i>) is.'] },
+    'p62-inverses': { claim: 'a left inverse and a right inverse of the same element are equal', fix: P62[2] },
+    // ---------- §6.3 ----------
+    'c63-divides': { more: [
+      { prompt: `${IA} = ${matx([[2, 1], [0, 2]])}. What is its minimal annihilating polynomial?`, options: [`(${LAM} − 2)<sup>2</sup>`, `${LAM} − 2`, `(${LAM} − 2)<sup>3</sup>`, `${LAM}<sup>2</sup>`], correct: 0,
+        explain: `${IA} − 2${IE} ≠ 0, but (${IA} − 2${IE})<sup>2</sup> = 0.` },
+      { prompt: `(${IA} − ${IE})<sup>2</sup>(${IA} + ${IE}) = 0. Which can the minimal polynomial of ${IA} not be?`, options: [`(${LAM} − 1)<sup>3</sup>`, `${LAM} − 1`, `(${LAM} − 1)(${LAM} + 1)`, `(${LAM} − 1)<sup>2</sup>(${LAM} + 1)`], correct: 0,
+        explain: `The minimal polynomial divides (${LAM} − 1)<sup>2</sup>(${LAM} + 1), and (${LAM} − 1)<sup>3</sup> doesn’t.` }
+    ] },
+    'c63-swap': { more: [
+      { prompt: `<i>Q</i> = <i>Q</i><sub>1</sub><i>Q</i><sub>2</sub> annihilates ${IA}, with no common divisor. Which space is the null space of <i>Q</i><sub>2</sub>(${IA})?`, options: [`The range of <i>Q</i><sub>1</sub>(${IA})`, `The range of <i>Q</i><sub>2</sub>(${IA})`, `The null space of <i>Q</i><sub>1</sub>(${IA})`, 'All of <i>K<sub>n</sub></i>'], correct: 0,
+        explain: `The range of <i>Q</i><sub>1</sub>(${IA}) lies in it, since <i>Q</i><sub>2</sub>(${IA})<i>Q</i><sub>1</sub>(${IA}) = 0, and the splitting makes them equal: the numbers swap.` },
+      { prompt: `(${IA} − ${IE})(${IA} − 2${IE}) = 0. Where does (${IA} − 2${IE})${bv('x')} lie?`, options: [`Among the vectors with ${IA}${bv('y')} = ${bv('y')}`, `Among those with ${IA}${bv('y')} = 2${bv('y')}`, `At ${ZV}`, 'Anywhere'], correct: 0,
+        explain: `(${IA} − ${IE}) sends it to (${IA} − ${IE})(${IA} − 2${IE})${bv('x')} = ${ZV}, so it is an eigenvector for 1, or ${ZV}.` }
+    ] },
+    'c63-real': { more: [
+      { prompt: `Over the complex numbers, what is the Jordan form of ${matx([[0, 1], [-1, 0]])}?`, options: [matx([[II, 0], [0, '−' + II]]), matx([[0, 1], [0, 0]]), matx([[1, 0], [0, -1]]), 'It has none'], correct: 0,
+        explain: `${LAM}<sup>2</sup> + 1 = 0 has the two roots ±${II}. Two different roots give two blocks of size 1.` },
+      { prompt: 'Which real matrix of order 2 surely has a real Jordan form?', options: ['One with det < 0', 'One with trace 0', 'Any one', 'One with det > 0'], correct: 0,
+        explain: `${LAM}<sup>2</sup> − (tr)${LAM} + det has discriminant tr<sup>2</sup> − 4 det, positive when det < 0: two real roots.` }
+    ] },
+    'c63-dimension': { more: [
+      { prompt: `${IA} = 3${IE}. What is its minimal annihilating polynomial?`, options: [`${LAM} − 3`, `(${LAM} − 3)<sup><i>n</i></sup>`, `${LAM}<sup>2</sup> − 9`, `${LAM}`], correct: 0,
+        explain: `${IA} − 3${IE} = 0 already, and no polynomial of degree 0 but 0 annihilates anything.` },
+      { prompt: `${IA} ≠ <i>cE</i> for every number <i>c</i>. Are ${IE} and ${IA} independent?`, options: ['Yes', 'No', 'Only if det ' + IA + ' ≠ 0', 'Only if ' + IA + ' is diagonal'], correct: 0,
+        explain: `α${IE} + β${IA} = 0 with β ≠ 0 would make ${IA} = (−α/β)${IE}. So no polynomial of degree 1 annihilates ${IA}.` }
+    ] },
+    'p63-split': { claim: '<i>K<sub>n</sub></i> = <i>T</i><sub>1</sub> ⊕ <i>T</i><sub>2</sub> when <i>Q</i><sub>1</sub><i>Q</i><sub>2</sub> annihilates ' + IA + ' and the factors have no common divisor',
+      slip: [4, [`Then ${bv('x')}<sub>0</sub> = ${ZV}, and the sum is direct`, `${bv('x')}<sub>0</sub> is in <i>T</i><sub>1</sub>`], `Being in <i>T</i><sub>1</sub> alone proves nothing. The first line for ${bv('x')}<sub>0</sub> is a sum of two terms that are both ${ZV}.`] },
+    'p63-divides': { claim: 'the minimal annihilating polynomial divides every annihilating polynomial',
+      slip: [2, [`So <i>R</i>(${IA}) = <i>Q</i>(${IA})`, `<i>Q</i><sub>0</sub>(${IA}) = 0`], `Both <i>Q</i>(${IA}) and <i>Q</i><sub>0</sub>(${IA}) are 0, so <i>R</i>(${IA}) = 0: that is what makes <i>R</i> annihilate ${IA}.`] },
+    'p63-invariant': { claim: `the null space of <i>Q</i>(${IA}) is invariant under ${IA}`,
+      slip: [1, [`<i>Q</i>(${IA})${IA} = ${IA}<i>Q</i>(${IA})`, 'all matrices commute'], `Matrices don’t commute in general. ${IA} commutes with <i>Q</i>(${IA}) because that is a polynomial in ${IA}.`] }
   });
 
   /* Unit and Chapter reviews on the path. A chapter is cut into units; each ends with a Unit review, which opens
@@ -14531,6 +15682,7 @@
     { id: 'R4.3', ch: 4, type: 'unit', unit: 3, name: 'Operators on one space', after: '4.9', title: 'Unit review: §4.7–§4.9', covers: ['4.7', '4.8', '4.9'] },
     { id: 'R5.1', ch: 5, type: 'unit', unit: 1, name: 'Changing the basis', after: '5.3', title: 'Unit review: §5.1–§5.3', covers: ['5.1', '5.2', '5.3'] },
     { id: 'R5.2', ch: 5, type: 'unit', unit: 2, name: 'What changes, and what stays', after: '5.6', title: 'Unit review: §5.4–§5.6', covers: ['5.4', '5.5', '5.6'] },
+    { id: 'R6.1', ch: 6, type: 'unit', unit: 1, name: 'Into blocks', after: '6.3', title: 'Unit review: §6.1–§6.3', covers: ['6.1', '6.2', '6.3'] },
     { id: 'R4', ch: 1, type: 'chapter', after: '1.9', needs: 'R9', title: 'Chapter review', covers: ['1.1', '1.2', '1.3', '1.4', '1.5', '1.6', '1.7', '1.8', '1.9'] },
     { id: 'R2.C', ch: 2, type: 'chapter', after: '2.7', needs: 'R2.3', title: 'Chapter review', covers: ['2.1', '2.2', '2.3', '2.4', '2.5', '2.6', '2.7'] },
     { id: 'R3.C', ch: 3, type: 'chapter', after: '3.6', needs: 'R3.2', title: 'Chapter review', covers: ['3.1', '3.2', '3.3', '3.4', '3.5', '3.6'] },
@@ -14547,7 +15699,7 @@
     { ch: 3, title: 'Systems of linear equations', pages: '58–74' },
     { ch: 4, title: 'Linear functions of a vector argument', pages: '75–117' },
     { ch: 5, title: 'Coordinate transformations', pages: '118–132' },
-    { ch: 6, title: 'The canonical form of the matrix of a linear operator' },
+    { ch: 6, title: 'The canonical form of the matrix of a linear operator', pages: '133–178' },
     { ch: 7, title: 'Bilinear and quadratic forms' },
     { ch: 8, title: 'Euclidean spaces' },
     { ch: 9, title: 'Unitary spaces' },

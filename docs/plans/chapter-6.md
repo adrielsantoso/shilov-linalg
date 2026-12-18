@@ -1,6 +1,6 @@
 # Chapter 6, The canonical form of the matrix of a linear operator: the plan
 
-Drafted on 2026-12-15; nothing is built yet. Written from the book itself (the scan in `library/math/Shilov_Linear_Algebra.pdf`, pp. 133–178, and its answers on pp. 367–368).
+Drafted on 2026-12-15 and enlarged to Chapter 1's size on 2026-12-18 (see *Filling out Chapter 6*). Unit 1 (§6.1–§6.3) is built; Units 2 and 3 are not yet. Written from the book itself (the scan in `library/math/Shilov_Linear_Algebra.pdf`, pp. 133–178, and its answers on pp. 367–368).
 
 ## The chapter, from the book
 
@@ -58,8 +58,8 @@ Drafted on 2026-12-15; nothing is built yet. Written from the book itself (the s
 | | Chapter review | §6.1–§6.8 | `R6.C` |
 
 - **Review ids:** none collides with Chapter 1's `R6`–`R9`, which have no dot.
-- **To be enlarged before building.** Each Lesson below is planned at 11 stars. The size is now about 22 (decided by the user on 2026-12-15, rule 15 in `docs/plans/chapter-2.md`), so each needs 2 more kinds, 1 more Concept, 2 more Proofs and 2 more Bosses: 176 in all. With factor spaces coming to §2.4, §6.2 can also use them.
-- **Stars as planned below:** 11 a Lesson (two kinds of 3 levels, 3 Concepts, a Proof, a Boss): 33 + 33 + 22 = **88**, taking the built total from 533 to 621.
+- **Enlarged to 22 stars a Lesson.** Each Lesson below is first planned at 11 stars; *Filling out Chapter 6*, at the end, adds 11 more to each (decided by the user on 2026-12-15, rule 15 in `docs/plans/chapter-2.md`).
+- **Stars:** 22 a Lesson: 66 + 66 + 44 = **176**, taking the game from 816 to 992.
 
 The rules learned in Chapters 1–4 all apply; see `docs/plans/chapter-2.md`. **Whole numbers** come from two choices: every hidden matrix is *P* *J* *P*<sup>−1</sup> with det *P* = ±1 (`unimod`) and whole-number roots; and where a method divides by a difference of two roots, the roots are neighbours (*b* = *a* ± 1).
 
@@ -309,3 +309,169 @@ The book: *f*(**A**) depends only on the jet of *f* on the spectrum of **A**, re
 - **The change matrix stays *P*,** as in §5.5, where the book switches to *T*.
 - **Equivalent,** not similar, for two matrices of one operator: the book's word.
 - **§6.7 and §6.8 are built,** though the book stars them: decided by the user on 2026-12-15.
+
+## Filling out Chapter 6
+
+Planned on 2026-12-18, before anything is built: every Lesson goes from the 11 stars above to Chapter 1's size, 22, as Chapters 2–5 did. That is 4 Generated kinds of 3 levels, 4 Concepts, 3 Proofs and 3 Bosses. Read against pages 133–178 of the book, all 15 Problems included.
+
+| Lessons | Above, each | Adds, each | Then, each |
+|---|---|---|---|
+| §6.1–§6.8 | 11 | 2 kinds, 1 Concept, 2 Proofs, 2 Bosses: 11 | 22 |
+| **Chapter 6** | **88** | **88** | **176** |
+
+- **Stars:** Unit 1 holds 66, Unit 2 66 and Unit 3 44. The game goes from 816 to **992**.
+- **What the book has that the plan above leaves out:** the finite sums a nilpotent operator allows; subalgebras, morphisms of algebras and their kernels, and factor algebras (6.23–6.25, now that §2.4 teaches factor spaces); inverses in an algebra (6.21); a Jordan basis found by hand; the rank count of blocks with other roots present; equivalence as a relation; Problem 9 (an annihilating polynomial of degree 2); real matrices that multiply like complex numbers (6.85c); values that fix a polynomial (6.72); Leibniz's rule (6.75); inverse jets and division (6.78); symmetric jets (6.79); functions of real blocks (6.85–6.86); and what commutes with a Jordan matrix (Problems 10–14).
+- **The Problems, all 15:**
+  - in the plan above: 2, 3, 4, 6, 7, 10
+  - in the Chapter review as Concepts: 1, 8, 15
+  - added here: 1 (as a §6.1 Concept), 3 (a §6.4 Boss, with the game's own matrix), 5 (a §6.4 Boss), 8 (a §6.3 Boss), 9 (a §6.5 Proof), and 11–14 (§6.8's `commute-with` and its Boss)
+- **The rules in `chapter-2.md` to `chapter-5.md` still apply:** a card before every idea, short cards, whole numbers (every hidden matrix is *P J P*<sup>−1</sup> with det *P* = ±1, and neighbouring roots where a method divides by their difference), a deeper top level, oracle tests, a browser check at 375 px, at most four answer boxes, two entries in `more` for each Concept, a `claim` and `slip` for each Proof, and no card tables inside a question.
+- **Checked by computer** (sympy, 2026-12-18): every worked example below, and the whole-number claims of every Boss.
+
+### §6.1 Nilpotent operators: +11
+
+**New cards (2):**
+
+1. **Finite sums.** If **B**<sup>3</sup> = 0, then (*E* + *B*)<sup>*N*</sup> = *E* + *NB* + ½*N*(*N* − 1)*B*², and (*E* + *B*)<sup>−1</sup> = *E* − *B* + *B*². The series stops.
+2. **The difference operator.** Δ*p*(*x*) = *p*(*x* + 1) − *p*(*x*) lowers the degree by one, so on polynomials of degree ≤ *n* it is nilpotent, with one chain: Δ(2*x*³ − 3*x*² + *x*) = 6*x*².
+
+| Kind | Level 1 | Level 2 | Level 3 (deeper) |
+|---|---|---|---|
+| `nil-chain`: Down the chain | *B*²**f**, the bottom of the chain from **f**, 3 × 3 | an **f**<sub>2</sub> with *B***f**<sub>2</sub> = **f**<sub>1</sub>, 4 × 4 with blocks 2, 2 (any is accepted) | the *k* that puts **y** in the range of *B*², 3 × 3 |
+| `nil-power`: Powers that stop | the top row of (*E* + *B*)<sup>*N*</sup>, *B* 2 × 2 with *B*² = 0 | one entry of (*E* + *B*)<sup>*N*</sup>, 3 × 3 with *B*³ = 0 | one row of (*E* + *B*)<sup>−1</sup>, *B* not in canonical form |
+
+- **Concept** `c61-below`, after **Problem 1**: ones just *below* the diagonal. Turned round, **e**<sub>*n*</sub>, …, **e**<sub>1</sub>, the basis gives the canonical form. Other versions: which **e**<sub>*k*</sub> starts the chain; the matrix with the order kept.
+- **Proof** `p61-subspace` (`proofOrder`, 5 lines): **H**<sub>*k*</sub> is a subspace, and *B* takes it into **H**<sub>*k*−1</sub>.
+- **Proof** `p61-power` (`proofLine`, 5 lines): on *K<sub>n</sub>*, **B**<sup>*n*</sup> = 0. A vector of height *m* starts a chain of *m* independent vectors, so *m* ≤ *n*. The wrong line says the chain has *m* − 1 vectors.
+- **Boss** `b61-sum`: find *p* with *p*(0) = 0 and Δ*p* = a given quadratic, made from a whole-number cubic. 6*x*² gives 2*x*³ − 3*x*² + *x*, and the sum of the squares 0² + ⋯ + (*n* − 1)² falls out.
+- **Boss** `b61-break`: a 4 × 4 nilpotent *B*, not triangular, with *k* in one entry. Find the one *k* for which it has two blocks, not one. (Built as *Q T Q*<sup>−1</sup>, with *k* − *k*<sub>0</sub> just above the diagonal of *T*.)
+
+### §6.2 Algebras: +11
+
+**New cards (2):**
+
+1. **Subalgebras, ideals and morphisms.** A morphism of algebras keeps products too: *P* ↦ *P*(*a*) is one. What it sends to 0, its kernel, is always an ideal: here the multiples of λ − *a*.
+2. **Remainders multiply.** The classes of Π modulo the multiples of *Q*(λ) form a factor algebra: multiply, then keep the remainder. Modulo λ² + 1, (2λ + 3)² leaves 12λ + 5, just as (3 + 2*i*)² = 5 + 12*i*.
+
+| Kind | Level 1 | Level 2 | Level 3 (deeper) |
+|---|---|---|---|
+| `poly-mod`: Remainders multiply | the product of two linear polynomials modulo λ² + *p*λ + *q* | the inverse of λ + *c* modulo a quadratic, resultant ±1: λ − 1 modulo λ² − 3λ + 1 gives λ − 2 | a *k* for which λ + *k* has no inverse modulo (λ − *a*)(λ − *b*) (either root is accepted) |
+| `ideal-generator`: The polynomial behind an ideal | the generator of {*P* : *P*(*a*) = *P*(*b*) = 0}, multiplied out | the generator of {*P* : *P*(*a*) = *P*′(*a*) = *P*(*b*) = 0} | the generator of the multiples of both (λ − *a*)²(λ − *b*) and (λ − *a*)(λ − *b*)², four coefficients |
+
+- **Concept** `c62-subalgebra`: every ideal is a subalgebra, not the other way round; *P*(0) = *P*(1) is the book's example. Other versions: polynomials of degree ≤ 2 (neither); the upper triangular matrices (a subalgebra).
+- **Proof** `p62-kernel` (`proofOrder`, 5 lines, the book's 6.25d): the kernel of a morphism is an ideal.
+- **Proof** `p62-inverses` (`proofLine`, 5 lines, 6.21): a left inverse and a right inverse of *z* are equal: *x* = *x*(*zy*) = (*xz*)*y* = *y*. The wrong line moves the brackets without associativity.
+- **Boss** `b62-inverse`: the inverse of *F*(λ) modulo (λ − *a*)³, with *F*(*a*) = ±1, as a polynomial of degree < 3. λ² − 3λ + 3 at *a* = 2 gives 3 − λ.
+- **Boss** `b62-root`: a square root among remainders modulo λ² + 1: find *p*λ + *q* whose square leaves 12λ + 5. Both signs are accepted.
+
+### §6.3 The Jordan form: +11
+
+**New cards (2):**
+
+1. **A Jordan basis by hand.** For a 2 × 2 with a double root *a*, not *aE*: take any **f**<sub>2</sub> with (*A* − *aE*)**f**<sub>2</sub> ≠ 0, and **f**<sub>1</sub> = (*A* − *aE*)**f**<sub>2</sub>. In **f**<sub>1</sub>, **f**<sub>2</sub> the matrix is ‖*a* 1; 0 *a*‖.
+2. **Each part keeps its place.** *Q*(*A*) commutes with *A*, so its null space is invariant: *Q*(*A*)**x** = 0 gives *Q*(*A*)*A***x** = *AQ*(*A*)**x** = 0.
+
+| Kind | Level 1 | Level 2 | Level 3 (deeper) |
+|---|---|---|---|
+| `jordan-of`: Find the Jordan form | 2 × 2: the root, and the entry above the diagonal (0 or 1) | 3 × 3 with one root: the root and the number of blocks | 4 × 4 with two double roots: the number of blocks for each |
+| `jordan-basis`: A Jordan basis | **f**<sub>1</sub> = (*A* − *aE*)**f**<sub>2</sub>, 2 × 2, **f**<sub>2</sub> given | an **f**<sub>2</sub> with (*A* − *aE*)**f**<sub>2</sub> = **f**<sub>1</sub>, 2 × 2 (any is accepted) | the same for the double root of a 3 × 3 with roots *a*, *a*, *b* |
+
+- **Concept** `c63-dimension`: why *E*, *A*, …, *A*<sup>*n*²</sup> must be dependent: *n*² + 1 matrices in a space of dimension *n*². Other versions: the 2 × 2 count (5 in 4); why *E*, *A*, *A*² can be independent.
+- **Proof** `p63-divides` (`proofOrder`, 5 lines, 6.33): *Q*<sub>0</sub> divides every annihilating *Q*. Divide; the remainder annihilates *A*; its degree is lower, so it is 0.
+- **Proof** `p63-invariant` (`proofOrder`, 4 lines): the null space of *Q*(*A*) is invariant, as on card 2.
+- **Boss** `b63-annihilated`, after **Problem 8**: (*A* − *aE*)²(*A* − *bE*) = 0 on *K*<sub>4</sub>, with rank (*A* − *aE*) and the trace given. How many blocks of size 2 and of size 1 for *a*, and how many *b*'s? Rank and trace fix the answer in every case (checked).
+- **Boss** `b63-cyclic`: find **x** with **x**, *A***x**, *A*²**x** a basis, 3 × 3 with three distinct roots. Any **x** with a nonzero determinant is accepted.
+
+### §6.4 Elementary divisors: +11
+
+**New cards (2):**
+
+1. **Counting with other roots there.** The blocks for *a* number *n* − rank (*A* − *aE*): blocks of other roots keep their full rank.
+2. **Equivalence goes both ways and chains.** If *B* = *P*<sup>−1</sup>*AP* and *C* = *Q*<sup>−1</sup>*BQ*, then *C* = (*PQ*)<sup>−1</sup>*A*(*PQ*).
+
+| Kind | Level 1 | Level 2 | Level 3 (deeper) |
+|---|---|---|---|
+| `block-table`: From blocks to ranks | each root's multiplicity, from a block table | rank (*A* − *aE*) and rank (*A* − *aE*)², from a table with two roots | how many blocks of size 1, 2 and 3 for *a*, from *n* and those ranks |
+| `equivalent-k`: When are they equivalent? | the *k* that makes ‖*k* 1; 0 *a*‖ equivalent to a given *A* | the number of blocks for *a* of each of two 3 × 3 matrices with the same characteristic polynomial | the one *k* for which *B* is equivalent to a given *A* that can be made diagonal |
+
+- **Concept** `c64-block-count`: blocks for *a* = *n* − rank (*A* − *aE*). Other versions: with a second root there; for 2*E*.
+- **Proof** `p64-chain` (`proofOrder`, 4 lines): equivalence chains, as on card 2.
+- **Proof** `p64-count` (`proofLine`, 5 lines): why the count on card 1 holds, block by block. The wrong line gives a block of size *p* rank *p*.
+- **Boss** `b64-five`, like **Problem 3** (whose printed matrix has a slip): a 4 × 4 with roots −1 and 2 given. For each root, its largest block and its number of blocks.
+- **Boss** `b64-pattern`, after **Problem 5**: a 4 × 4 upper triangular matrix with each diagonal line constant, first row (*a*, 0, *b*, *c*), *b* ≠ 0. Its number of blocks and largest block: (*A* − *aE*)² = 0 and rank 2, so two blocks of size 2.
+
+### §6.5 Further implications: +11
+
+**New cards (2):**
+
+1. **How many eigenvectors.** *A* can be made diagonal exactly when, for each root, *n* − rank (*A* − *aE*) equals its multiplicity.
+2. **A degree-2 polynomial keeps planes.** If *A*² + *pA* + *qE* = 0, then *A* keeps the plane of **x** and *A***x**: *A*(*A***x**) = −*pA***x** − *q***x** (**Problem 9**).
+
+| Kind | Level 1 | Level 2 | Level 3 (deeper) |
+|---|---|---|---|
+| `diag-test`: Can it be made diagonal? | the one *k* for which ‖*a* 1; 0 *k*‖ cannot | the number of independent eigenvectors of a 3 × 3 | rank *A*, when *A*² = *cA* on *K<sub>n</sub>* with trace given |
+| `min-degree`: Degrees of the two polynomials | the degrees of the minimal and characteristic polynomials, from a table | the degree of the minimal polynomial of a 3 × 3 | the same for a 4 × 4 |
+
+- **Concept** `c65-nilpotent`: a nilpotent operator that can be made diagonal is 0. Other versions: *A*² = *A*; *A*² = *E*.
+- **Proof** `p65-degree-two` (`proofOrder`, 4 lines, **Problem 9**): as on card 2. A vector with *A***x** = *c***x** lies on an invariant line instead.
+- **Proof** `p65-cayley` (`proofLine`, 5 lines): the Hamilton–Cayley theorem from 6.52: each largest block is at most its root's multiplicity, so *Q*<sub>0</sub> divides the characteristic polynomial. The wrong line has it the other way round.
+- **Boss** `b65-root`: a square root of a 2 × 2 with roots 4 and 9. With roots 2 and −3, *B* = −*A* + 6*E*: for *A* = ‖−1 10; −5 14‖, *B* = ‖7 −10; 5 −8‖. Any *B* with *B*² = *A* is accepted.
+- **Boss** `b65-inverse`: one row of *A*<sup>−1</sup> for a 3 × 3 with det ±1, through Hamilton–Cayley: *A*<sup>−1</sup> = ±(*A*² − *c*<sub>1</sub>*A* + *c*<sub>2</sub>*E*).
+
+### §6.6 The real Jordan form: +11
+
+**New cards (2):**
+
+1. **Powers of a turn.** ‖σ τ; −τ σ‖<sup>*N*</sup> is the block of (σ + *i*τ)<sup>*N*</sup>: ‖1 1; −1 1‖<sup>4</sup> = −4*E*, since (1 + *i*)<sup>4</sup> = −4.
+2. **Conjugate pairs in the trace and determinant.** For a real 2 × 2 with roots σ ± *i*τ: trace 2σ, determinant σ² + τ².
+
+| Kind | Level 1 | Level 2 | Level 3 (deeper) |
+|---|---|---|---|
+| `real-power`: Powers of a turn | *M*<sup>*N*</sup> for *M* = ‖σ τ; −τ σ‖, small *N* | one entry of *A*<sup>*N*</sup>, *A* = *PMP*<sup>−1</sup> | the top right 2 × 2 of the real block ‖*M* *E*; 0 *M*‖<sup>*N*</sup>, which is *NM*<sup>*N*−1</sup> |
+| `real-pair`: Conjugate pairs | trace and determinant from σ + *i*τ | σ and τ from a 3 × 3's real root, trace and determinant | the other quadratic factor of a real quartic with a given root σ + *i*τ |
+
+- **Concept** `c66-two-dim`: on *R*<sub>2</sub>, an operator with no real root keeps no line, and its real form is one block. Other versions: a reflection (it keeps two lines); ‖0 −1; 1 −1‖.
+- **Proof** `p66-conjugate` (`proofOrder`, 4 lines): for a real *A*, *A***f** = λ**f** gives *A***f̄** = λ̄**f̄**.
+- **Proof** `p66-independent` (`proofLine`, 5 lines): **g** and **h** are independent when τ ≠ 0; otherwise *A* would have a real eigenvector for σ + *i*τ.
+- **Boss** `b66-turn`: the least *N* with *A*<sup>*N*</sup> = *E*, for an integer 2 × 2 with complex roots: 3, 4 or 6 (‖0 −1; 1 −1‖, ‖0 −1; 1 0‖, ‖1 −1; 1 0‖, hidden by *P*).
+- **Boss** `b66-root`: a real 2 × 2 with *B*² = −*E* and a given first column (*a*, *c*). ‖2 −5; 1 −2‖ is one. There is no real number with *x*² = −1, but there are operators.
+
+### §6.7 Spectra, jets and polynomials: +11
+
+**New cards (2):**
+
+1. **Values fix a polynomial.** A polynomial of degree ≤ *p* is fixed by its values at *p* + 1 points (6.72): the system has a Vandermonde determinant.
+2. **Dividing jets.** On {*a*³}, *x* = *v*/*u* comes line by line: *u*(*a*)*x*(*a*) = *v*(*a*), then *u*′*x* + *ux*′ = *v*′, and so on (6.78).
+
+| Kind | Level 1 | Level 2 | Level 3 (deeper) |
+|---|---|---|---|
+| `taylor-shift`: Taylor without limits | the coefficients of a cubic in powers of (λ − *a*): *f*(*a*), *f*′(*a*), ½*f*″(*a*) | ½*f*″(*a*) of a quartic | the ordinary coefficients, from the ones at *a* |
+| `interpolate`: Through given points | the line through two neighbouring points | the quadratic through three neighbouring points | the value at a fourth point of the cubic through four |
+
+- **Concept** `c67-unique`: two polynomials of degree ≤ *p* that agree at *p* + 1 points are equal. Other versions: degree 2 at three points; over a field with finitely many elements, the book's 6.72 assumption.
+- **Proof** `p67-leibniz` (`proofOrder`, 5 lines, 6.75): (*fg*)′ = *f*′*g* + *fg*′, by multiplying the expansions at μ and reading the coefficient of (λ − μ).
+- **Proof** `p67-inverse` (`proofOrder`, 5 lines, 6.78): a jet with no zero value has an inverse: its polynomial shares no factor with *T*, so *PQ* + *TS* = 1, and the jet of *T* is 0.
+- **Boss** `b67-symmetric` (6.79): a real cubic from *P*(*i*) and *P*′(*i*). *P*(*i*) = 2 − *i* and *P*′(*i*) = −7 − 2*i* give 3λ³ − λ² + 2λ + 1, the only one.
+- **Boss** `b67-divide`: *v*/*u* on {*a*³}, with *u*(*a*) = ±1: three numbers.
+
+### §6.8 Functions of an operator: +11
+
+**New cards (2):**
+
+1. **What commutes with a block.** *X* commutes with a Jordan block exactly when it is a polynomial in it: constant down each line above the diagonal (Problem 10). For two blocks of sizes *p* and *q* of one root, the part joining them has min(*p*, *q*) free numbers (Problem 11).
+2. **Real blocks are complex numbers.** σ*E* + τ*I*, with *I* = ‖0 1; −1 0‖ and *I*² = −*E*, multiplies like σ + *i*τ, so *P*(*M*) is the block of *P*(σ + *i*τ) (6.85c).
+
+| Kind | Level 1 | Level 2 | Level 3 (deeper) |
+|---|---|---|---|
+| `commute-with`: What commutes | the second row of *X*, given its first, *X* commuting with a 2 × 2 block | the dimension of all *X* commuting with two blocks of one root | the same for a whole block table: the sum of min(*p<sub>i</sub>*, *p<sub>j</sub>*) over pairs of blocks of one root (Problems 12–14) |
+| `complex-matrix`: Matrices as complex numbers | σ and τ of a product of two real blocks | σ and τ of *P*(*M*), *P* a quadratic | the top right 2 × 2 of *P* of a real block of size 4: *P*′(*M*) |
+
+- **Concept** `c68-inverse`: the inverse of *f*(*A*) is again a polynomial in *A* (6.87). Other versions: when *f*(*A*) has no inverse; *A*<sup>−1</sup> itself.
+- **Proof** `p68-commute` (`proofOrder`, 5 lines, Problem 10): *X* commutes with *J* exactly when it commutes with *B* = *J* − *aE*; follow the chain, so *X* = Σ *c<sub>k</sub>B<sup>k</sup>*.
+- **Proof** `p68-det` (`proofLine`, 5 lines, 6.87): det *f*(*A*) = Π *f*(λ<sub>*k*</sub>)<sup>*r<sub>k</sub>*</sup>, from the triangular form. The wrong line drops the multiplicities.
+- **Boss** `b68-commutant`, **Problem 14**: the dimension of everything that commutes with a 4 × 4 not in canonical form: find its blocks, then add. Checked against solving *JX* = *XJ*: blocks 2, 1 of one root give 5; 3, 2 give 9; 2, 2 of two roots give 4.
+- **Boss** `b68-sqrt`: a square root of ‖1 4 0; 0 1 4; 0 0 1‖ through the jet of √λ at 1: *E* + 2*S* − 2*S*², top row (1, 2, −2). Both signs are accepted.
+
+### Build order
+
+Three steps, one a Unit, each with its tests, `make check`, a browser check at 375 px and a commit on the user's yes: Unit 1 (§6.1–§6.3, 66 stars), Unit 2 (§6.4–§6.6, 66), Unit 3 and the Chapter review (§6.7–§6.8, 44). The `b53-three` credit fix goes in with Unit 1.
