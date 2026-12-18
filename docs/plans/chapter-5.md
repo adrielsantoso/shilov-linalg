@@ -1,6 +1,6 @@
 # Chapter 5, Coordinate transformations: the plan
 
-Drafted on 2026-12-14. **Built:** Unit 1 (§5.1–§5.3) and its review `R5.1` on 2026-12-14; Unit 2 (§5.4–§5.6), its review `R5.2` and the Chapter review `R5.C` on 2026-12-15. Written from the book itself (the scan in `library/math/Shilov_Linear_Algebra.pdf`, pp. 118–132).
+Drafted on 2026-12-14. **Built:** Unit 1 (§5.1–§5.3) and its review `R5.1` on 2026-12-14; Unit 2 (§5.4–§5.6), its review `R5.2` and the Chapter review `R5.C` on 2026-12-15. *Filling out Chapter 5*, at the end, brings it to Chapter 1's size; §5.1–§5.3 are built so far. Written from the book itself (the scan in `library/math/Shilov_Linear_Algebra.pdf`, pp. 118–132).
 
 ## The chapter, from the book
 
@@ -235,3 +235,157 @@ The book changes its notation for this section: components get upper indices, ξ
 ## Open questions
 
 1. ~~§4.7's change of basis.~~ Decided 2026-12-14: moved to §5.5, renamed to *P*.
+
+## Filling out Chapter 5
+
+Planned on 2026-12-18. §5.1–§5.3 were built the same day (33 stars), which makes Chapter 5 99 stars and the game 783. §5.4–§5.6 are not built yet. It brings every Lesson to Chapter 1's size, as `chapter-4.md` did for Chapter 4: 22 stars, from 4 Generated kinds of 3 levels, 4 Concepts, 3 Proofs and 3 Bosses. Read against pages 118–132 of the book, all 9 Problems included.
+
+| Lessons | Now, each | Adds, each | Then, each |
+|---|---|---|---|
+| §5.1–§5.6 | 11 | 2 kinds, 1 Concept, 2 Proofs, 2 Bosses: 11 | 22 |
+| **Chapter 5** | **66** | **66** | **132** |
+
+- **Nothing existing changes:** no kind is renamed, moved or given other levels, so every star stays. The game goes from 750 to 816.
+- **What the book has that the game doesn't yet:** a change between two bases that aren't standard; the operator of a change (5.11); chains and powers of changes; the theorem that any nonsingular change of components comes from a new basis (5.32); a subspace as the solutions of equations in components (Problems 2, 3); the component forms η<sub>*k*</sub>; a basis of eigenvectors as a change of basis; the multiplicity bound (Problem 7); the operations on tensors (5.64) and Problem 9.
+- **Not asked again:** the equation of a plane through given points is already §2.5's `span-equation`, §2.6's `hyper-through` and §3.5's `plane-through` and `b26-plane`. Here a plane is only ever moved to a new basis.
+- **Later chapters keep their ideas.** Nothing here needs the canonical form (Chapter 6) or a quadratic form (Chapter 7); `b56-covariant` stays the only look ahead.
+- **The rules in `chapter-2.md` to `chapter-4.md` still apply:** a card before every idea, short cards, whole numbers (every change matrix has determinant ±1), a deeper top level, oracle tests, a browser check at 375 px, at most four answer boxes, two entries in `more` for each Concept, a `claim` and `slip` for each Proof, and no card tables inside a question.
+
+### §5.1 A new basis: +11
+
+**New cards (3):**
+
+1. **Between two bases.** When the old basis isn't the standard one, stand both bases up as columns, *B* for the old and *C* for the new. Then *C* = *BP*, so *P* = *B*<sup>−1</sup>*C*. (Built with *B* and *C*: *E* is the identity everywhere else in the game.)
+2. **The operator of the change.** *P* is also an operator: the one with *P***e**<sub>*j*</sub> = **f**<sub>*j*</sub> (the book's 5.11). Its matrix in the basis **e** is *P*.
+3. **Order and sign.** Swapping two new vectors swaps two columns of *P*, and det *P* changes sign. Doubling one doubles det *P*.
+
+| Kind | Level 1 | Level 2 | Level 3 (deeper) |
+|---|---|---|---|
+| `change-between`: Between two bases | *P* on *K*<sub>2</sub>, both bases given in standard components | one column of *P* on *K*<sub>3</sub>, the old basis triangular | the same with any old basis of determinant ±1, and det *P* |
+| `complete-basis`: Finish the basis | which **e**<sub>*k*</sub> finishes **f**<sub>1</sub> to a basis of *K*<sub>2</sub> (choice) | pick every **e**<sub>*k*</sub> that finishes **f**<sub>1</sub>, **f**<sub>2</sub> to a basis of *K*<sub>3</sub> | the *k* in **f**<sub>3</sub> that makes det *P* = 1 |
+
+- **Concept** `c51-operator`: the matrix of the operator *P* in the basis **e**. Its other versions: its matrix in the basis **f** (also *P*, since *P*<sup>−1</sup>*PP* = *P*), and det *P* after swapping **f**<sub>1</sub> and **f**<sub>2</sub>.
+- **Proof** `p51-singular` (`proofOrder`, 5 lines): if det *P* = 0, the **f**'s are no basis. Take *c* ≠ 0 with *Pc* = 0; then Σ *c<sub>j</sub>***f**<sub>*j*</sub> = Σ (*Pc*)<sub>*i*</sub>**e**<sub>*i*</sub> = **0**.
+- **Proof** `p51-between` (`proofLine`, 5 lines): *C* = *BP*, column by column, then *P* = *B*<sup>−1</sup>*C*. The wrong line writes *P* = *CB*<sup>−1</sup>.
+- **Boss** `b51-whole`: **f**<sub>1</sub> = (*a*, *b*) with no common factor. Find a whole-number **f**<sub>2</sub> with det *P* = 1, so that whole components stay whole both ways. (5, 3) gives (3, 2); any **f**<sub>2</sub> + *t***f**<sub>1</sub> is accepted.
+- **Boss** `b51-two`, after **Problem 1**: find **f**<sub>1</sub>, **f**<sub>2</sub> on *K*<sub>2</sub> in which **x** has components (1, 0) and **y** has (1, 1). **f**<sub>1</sub> = **x** and **f**<sub>2</sub> = **y** − **x**; other component pairs are mixed in, all with determinant ±1.
+
+### §5.2 Chains of changes: +11
+
+**New cards (3):**
+
+1. **A longer chain.** **e** → **f** → **g** → **h** by *P*, *Q*, *R*: from **e** to **h** is *PQR*, in that order.
+2. **The same step twice.** Build **g** from **f** by the same rule that built **f** from **e**: then *T* = *P*². Shifting 1, *x*, *x*² by 1 twice shifts it by 2.
+3. **Undoing two changes.** From **g** back to **e** is (*PQ*)<sup>−1</sup> = *Q*<sup>−1</sup>*P*<sup>−1</sup>: undo the last change first.
+
+| Kind | Level 1 | Level 2 | Level 3 (deeper) |
+|---|---|---|---|
+| `change-chain`: A longer chain | one column of *PQR*, 2 × 2 | a column of *P<sup>n</sup>* for the same step taken *n* times, a shear, so it is *n* times the step | the least *n* that brings the basis back, *P<sup>n</sup>* = *E*, for a 3 × 3 *P* that permutes and changes signs |
+| `change-undo`: Undoing a chain | one column of *Q*<sup>−1</sup>*P*<sup>−1</sup>, 2 × 2 | **e**<sub>2</sub> or **e**<sub>3</sub> through **g**<sub>1</sub>, **g**<sub>2</sub>, **g**<sub>3</sub>, two triangular steps | 1, *x*, *x*² to 1, *x* − *a*, (*x* − *a*)², then the same *P* once or twice more: column 3 of *P*² or *P*³, the shift by 2*a* or 3*a*. For *a* = 1 and *P*²: (4, −4, 1) |
+
+- **Concept** `c52-undo`: the matrix from **g** back to **e**. Its other versions: shifting by 1 twice, and four turns of the basis by 90°.
+- **Proof** `p52-undo` (`proofOrder`, 5 lines): (*PQ*)(*Q*<sup>−1</sup>*P*<sup>−1</sup>) = *P*(*QQ*<sup>−1</sup>)*P*<sup>−1</sup> = *PP*<sup>−1</sup> = *E*, so by 5.22 it is the change back.
+- **Proof** `p52-grouping` (`proofOrder`, 5 lines): (*PQ*)*R* = *P*(*QR*) from bases alone. Both are the change from **e** to **h**, and the expansion of **h**<sub>*k*</sub> through **e** is unique.
+- **Boss** `b52-half`: the change from **e** to **g** is *T*, made of two equal steps, **e** → **f** → **g**, by the same *P*. Find *P*: ‖1 2; 0 1‖ gives ±‖1 1; 0 1‖. `test` accepts every whole-number *P* with *P*² = *T*.
+- **Boss** `b52-shift`: on the polynomials of degree at most 3, from the powers of *x* − *a* to those of *x* − *b*: column 4, (*x* − *b*)³ through powers of (*x* − *a*). For *a* = −2, *b* = 1: (−27, 27, −9, 1). (Built a degree higher than planned, so it asks more than `change-back` already does.)
+
+### §5.3 Components and equations: +11
+
+**New cards (4):**
+
+1. **Any change comes from a basis.** If η = *S*ξ with det *S* ≠ 0, the basis with *P* = *S*<sup>−1</sup> gives exactly these components (the book's 5.32, with formula (12)).
+2. **Components that stay.** ξ and η agree for **x** exactly when *P***x** = **x** in components: an eigenvector of *P* for 1.
+3. **Subspaces by equations.** In a basis that starts with a basis of *L*, the subspace *L* is η<sub>*k*+1</sub> = ⋯ = η<sub>*n*</sub> = 0. Back in ξ, those are *n* − *k* homogeneous equations (**Problem 2**).
+4. **A plane in new components.** The plane *a*<sub>1</sub>ξ<sub>1</sub> + *a*<sub>2</sub>ξ<sub>2</sub> + *a*<sub>3</sub>ξ<sub>3</sub> = *b* has, in η, the left side *aP*, a row times *P*, and the same *b* (**Problem 3**).
+
+| Kind | Level 1 | Level 2 | Level 3 (deeper) |
+|---|---|---|---|
+| `components-basis`: The basis behind the numbers | η<sub>1</sub> = 2ξ<sub>1</sub> + ξ<sub>2</sub>, η<sub>2</sub> = ξ<sub>1</sub> + ξ<sub>2</sub>: **f**<sub>1</sub>, **f**<sub>2</sub> are the columns of *S*<sup>−1</sup>, (1, −1) and (−1, 2) | one **f**<sub>*k*</sub> on *K*<sub>3</sub> | two vectors with known ξ and η: *P*, from *P*[η] = [ξ] |
+| `plane-new-basis`: A plane in new components | the plane η<sub>3</sub> = 0 in ξ: row 3 of *P*<sup>−1</sup> (any multiple) | the plane η<sub>1</sub> = η<sub>2</sub> in ξ | a hyperplane *a*ξ = *b* in η: its four numbers |
+
+- **Concept** `c53-count` (**Problem 2**): how many equations a subspace of dimension *k* in *K<sub>n</sub>* needs. Its other versions: a line in *K*<sub>3</sub>, and {**0**}.
+- **Proof** `p53-equations` (`proofOrder`, 5 lines, **Problem 2**): the steps of card 3.
+- **Proof** `p53-converse` (`proofOrder`, 5 lines, the book's 5.32): *P* = *S*<sup>−1</sup> is nonsingular, so its columns are a basis (5.12), and the new components are *P*<sup>−1</sup>ξ = *S*ξ.
+- **Boss** `b53-stay`: the vectors whose components are the same in **e** and **f**, for a 3 × 3 *P*: find one (any multiple), a solution of (*P* − *E*)ξ = **0**.
+- **Boss** `b53-hyperplane`, **Problem 3**: a hyperplane *a*ξ = *b* of *K*<sub>3</sub> that misses **0**, and a basis **f** that starts with two of its directions. In η it reads *c*η<sub>3</sub> = *b*, with *c* = *a* times **f**<sub>3</sub>. Find *c*, and the point where the line through **f**<sub>3</sub> meets the hyperplane, in ξ: four boxes. **f**<sub>3</sub> is chosen so that *b*/*c* is whole.
+
+### §5.4 Forms in a new basis: +11
+
+**New cards (3):**
+
+1. **Components are forms.** Reading η<sub>*k*</sub> off **x** is a linear form. In ξ, its coefficients are row *k* of *P*<sup>−1</sup>.
+2. **A row and a column.** Write *L*(**x**) = *l*ξ, a row times a column. Then λ = *lP* and η = *P*<sup>−1</sup>ξ, so λη = *lPP*<sup>−1</sup>ξ = *l*ξ.
+3. **Two changes.** The coefficients follow the bases: through **e** → **f** → **g** they become *lPQ*.
+
+| Kind | Level 1 | Level 2 | Level 3 (deeper) |
+|---|---|---|---|
+| `component-form`: Components are forms | the coefficients of η<sub>1</sub> as a form in ξ, 2 × 2 | those of η<sub>*k*</sub>, 3 × 3 | the *k* in **f**<sub>1</sub> that makes a given *L* equal η<sub>1</sub> |
+| `form-chain`: Through two changes | one new coefficient after *P* and *Q*, 2 × 2 | 3 × 3 | backwards: *l* from the coefficients in **g**, *lPQ* given |
+
+- **Concept** `c54-dual`: what η<sub>1</sub> gives on **f**<sub>1</sub> and on **f**<sub>2</sub>. Its other versions: how many forms have new coefficients (1, 0, 0), and the coefficients of η<sub>1</sub> when *P* = *E*.
+- **Proof** `p54-value` (`proofOrder`, 5 lines): Σ λ<sub>*j*</sub>η<sub>*j*</sub> = Σ<sub>*i*</sub> *l<sub>i</sub>* Σ<sub>*j*</sub> *p<sub>ij</sub>*η<sub>*j*</sub> = Σ *l<sub>i</sub>*ξ<sub>*i*</sub>, since ξ = *P*η.
+- **Proof** `p54-chain` (`proofLine`, 5 lines): the coefficients through two changes are *lPQ*. The wrong line writes *lQP*.
+- **Boss** `b54-two`, after **Problem 5**: two forms *L*<sub>1</sub>, *L*<sub>2</sub> on *K*<sub>3</sub>. Find **f**<sub>1</sub> in a basis where *L*<sub>1</sub> = η<sub>1</sub> and *L*<sub>2</sub> = η<sub>2</sub>: *L*<sub>1</sub>(**f**<sub>1</sub>) = 1 and *L*<sub>2</sub>(**f**<sub>1</sub>) = 0. Any whole-number answer is accepted.
+- **Boss** `b54-stay`: a form whose coefficients are the same in **e** and **f**: *l*(*P* − *E*) = 0. Find one (any multiple). The pair of `b53-stay`, on the other side of *P*.
+
+### §5.5 Choosing a good basis: +11
+
+**New cards (3):**
+
+1. **A basis of eigenvectors.** Put eigenvectors in the columns of *P*: then *P*<sup>−1</sup>*AP* is diagonal, with the eigenvalues in the same order.
+2. **Powers through it.** *A* = *PDP*<sup>−1</sup> gives *A<sup>n</sup>* = *PD<sup>n</sup>P*<sup>−1</sup>. For ‖3 −2; 1 0‖ with eigenvalues 2 and 1, entry (1, 1) of *A<sup>n</sup>* is 2<sup>*n*+1</sup> − 1.
+3. **Operators on polynomials.** *d*/*dx* has the same matrix in 1, *x* − *a*, (*x* − *a*)² as in 1, *x*, *x*²; *x*·*d*/*dx* doesn't.
+
+| Kind | Level 1 | Level 2 | Level 3 (deeper) |
+|---|---|---|---|
+| `diagonalize`: A basis of eigenvectors | the diagonal of *A*<sub>**f**</sub> when the **f**'s are eigenvectors | *P* with *P*<sup>−1</sup>*AP* = ‖2 0; 0 1‖, columns in that order (any multiples) | backwards: *A* from *P* and *D* |
+| `poly-operator`: Operators on polynomials | *d*/*dx* in 1, *x* − *a*, (*x* − *a*)²: column 3, (0, 2, 0) | *p*(*x*) ↦ *p*(*x* + 1) in 1, *x*, *x*²: column 3, (1, 2, 1) | *x*·*d*/*dx* in 1, *x* − *a*, (*x* − *a*)²: column 3, (0, 2*a*, 2) |
+
+- **Concept** `c55-eigenbasis`: what *A*<sub>**f**</sub> is when every **f**<sub>*j*</sub> is an eigenvector. Its other versions: ‖1 1; 0 1‖ has no basis of eigenvectors, and a diagonal *A*<sub>**f**</sub> means the **f**'s are eigenvectors.
+- **Proof** `p55-multiplicity` (`proofOrder`, 5 lines, **Problem 7**): start a basis with *m* independent eigenvectors for λ<sub>0</sub>. The matrix is ‖λ<sub>0</sub>*E* *B*; 0 *C*‖, so (λ<sub>0</sub> − λ)<sup>*m*</sup> divides the characteristic polynomial, which is the same in every basis: *m* ≤ *r*.
+- **Proof** `p55-trace` (`proofOrder`, 4 lines): tr *P*<sup>−1</sup>*AP* = tr *APP*<sup>−1</sup> = tr *A*, by §4.5's tr *XY* = tr *YX*.
+- **Boss** `b55-power`: an entry of *A*<sup>10</sup> for a 2 × 2 *A* with eigenvalues among 1, −1, 2, −2. ‖3 −2; 1 0‖ gives 2047.
+- **Boss** `b55-same`: *A* and *B* have the same characteristic polynomial. Find a whole-number *P* with *AP* = *PB* and det *P* = ±1, so that *B* = *P*<sup>−1</sup>*AP*. `test` accepts any such *P*.
+
+### \*5.6 Tensors at work: +11
+
+**New cards (3):**
+
+1. **An operator in index form.** *a*<sup>*k*′</sup><sub>*i*′</sub> = *p*<sup>*i*</sup><sub>*i*′</sub>*q*<sup>*k*′</sup><sub>*j*</sub>*a*<sup>*j*</sup><sub>*i*</sub> is the rule *P*<sup>−1</sup>*AP* of §5.5, read entry by entry (the book's 5.62).
+2. **Products by contraction.** The product of two operators is a contraction: *c*<sup>*i*</sup><sub>*j*</sub> = *a*<sup>*i*</sup><sub>*k*</sub>*b*<sup>*k*</sup><sub>*j*</sub>. So is *A***x**: *a*<sup>*i*</sup><sub>*j*</sub>ξ<sup>*j*</sup>.
+3. **Two invariants.** *a*<sup>*i*</sup><sub>*i*</sub> is the trace, and *a*<sup>*i*</sup><sub>*j*</sub>*a*<sup>*j*</sup><sub>*i*</sub> is tr *A*². Both are the same in every basis. On *K*<sub>2</sub>, det *A* = ((tr *A*)² − tr *A*²)/2.
+
+| Kind | Level 1 | Level 2 | Level 3 (deeper) |
+|---|---|---|---|
+| `index-sum`: Reading the indices | *l<sub>i</sub>*ξ<sup>*i*</sup> on *K*<sub>3</sub> | one component of *a*<sup>*i*</sup><sub>*j*</sub>ξ<sup>*j*</sup> | *T<sub>ij</sub>*ξ<sup>*i*</sup>ξ<sup>*j*</sup> on *K*<sub>2</sub>: for ‖1 2; 0 3‖ and ξ = (1, 1) it is 6 |
+| `tensor-ops`: Products and contractions | one component of *T<sub>i</sub>S*<sup>*j*</sup> | the contraction *a*<sup>*i*</sup><sub>*k*</sub>*b*<sup>*k*</sup><sub>*j*</sub> for given *i*, *j* | *T<sub>j</sub>* = *T*<sup>*i*</sup><sub>*ij*</sub> for a mixed tensor of order 3 on *K*<sub>2</sub>, shown as two 2 × 2 slices: both components |
+
+- **Concept** `c56-product`: which matrix product *a*<sup>*i*</sup><sub>*k*</sub>*b*<sup>*k*</sup><sub>*j*</sub> is. Its other versions: δ<sup>*i*</sup><sub>*j*</sub>ξ<sup>*j*</sup>, and the order of *T<sub>ij</sub>S*<sup>*jk*</sup> contracted over *j*.
+- **Proof** `p56-contraction` (`proofOrder`, 5 lines, the book's 5.64): a contraction of *T*<sup>*k*</sup><sub>*ij*</sub> is a covariant tensor of order 1.
+- **Proof** `p56-inverse` (`proofOrder`, 6 lines, **Problem 9**): if *T*<sup>*ik*</sup>*S<sub>ij</sub>* = δ<sup>*k*</sup><sub>*j*</sub>, then *S<sub>ij</sub>* is covariant: the candidate *p p S* solves the equations in the new basis, and det ≠ 0 makes the solution unique.
+- **Boss** `b56-invariants`: for a 3 × 3 operator, *a*<sup>*i*</sup><sub>*i*</sub> and *a*<sup>*i*</sup><sub>*j*</sub>*a*<sup>*j*</sup><sub>*i*</sub>, and from them the sum of the principal 2 × 2 minors, ((tr *A*)² − tr *A*²)/2: the λ coefficient of §5.5.
+- **Boss** `b56-order-three`: a covariant tensor of order 3 on *K*<sub>2</sub>, shown as two slices, and *P* = ‖1 1; 0 1‖: two new components, *T*<sub>1′1′1′</sub> and *T*<sub>2′2′2′</sub>.
+
+### Where the book's Problems go
+
+| Problem | Where |
+|---|---|
+| 1 | §5.1: `b51-first` (built), `b51-two` |
+| 2, 3 | §5.3: the cards "Subspaces by equations" and "A plane in new components", `c53-count`, `p53-equations`, `plane-new-basis`, `b53-hyperplane` |
+| 4 | §5.3: `b53-three` (built) |
+| 5 | §5.4: `b54-first` (built), `b54-two` |
+| 6 | §5.5: `b55-invariant` (built) |
+| 7 | §5.5: `p55-multiplicity` |
+| 8 | §5.6: `c56-delta` (built) |
+| 9 | §5.6: `p56-inverse` |
+
+### Found while building §5.1–§5.3
+
+- **A constant written as 24·1 read “241”.** The helper that writes a combination glued a coefficient to the basis vector 1. It showed in the answers and walkthroughs of `new-components` and `change-back` (level 3 of each), and of §2.3's `components` in its polynomial version. Fixed in `lcH`, with a test.
+
+### Building it
+
+- **Two steps, one for each Unit,** 33 stars each: §5.1–§5.3, then §5.4–§5.6. Each has its tests, `make check`, a browser check of every new puzzle, and a commit on the user's yes.
+- **`R5.1`, `R5.2` and `R5.C`** cover Lessons, not kinds, so they pick the new puzzles up by themselves.
+- **No new kind of board.** Every puzzle uses the keypad, choices or proof lines the page already draws. Tensor slices are two small matrices side by side, as `b56-covariant` shows its matrix.
+- **Update with it:** the star totals in `test/game.test.js` and above `LADDER`, the `?v=` of changed scripts, the README's Chapter 5 line if needed, and this section's first line.

@@ -2360,13 +2360,13 @@ test('§4.9, filled out: shifted eigenvalues, eigenspaces and sequences match an
   spread('b49-double', 0, p => p.solution); spread('b49-sequence', 0, p => p.solution);
 });
 
-test('Chapter 5’s Units 1 and 2 hold 33 stars each, and its Chapter review follows Unit 2', () => {
+test('Chapter 5’s Units 1 and 2 hold 66 and 33 stars, and its Chapter review follows Unit 2', () => {
   const stars = secs => S.KINDS.filter(k => secs.includes(k.sec)).reduce((n, k) => n + k.levels, 0);
-  assert.equal(stars(['5.1', '5.2', '5.3']), 33);
+  assert.equal(stars(['5.1', '5.2', '5.3']), 66);
   assert.equal(stars(['5.4', '5.5', '5.6']), 33);
   const built = S.KINDS.filter(k => S.LESSONS.some(l => l.sec === k.sec && !l.later));
   assert.equal(built.length, S.KINDS.length, 'no kind waits for a Lesson');
-  assert.equal(built.reduce((n, k) => n + k.levels, 0), 750, 'the total in the comment above LADDER in js/ui.js');
+  assert.equal(built.reduce((n, k) => n + k.levels, 0), 783, 'the total in the comment above LADDER in js/ui.js');
   assert.equal(S.byId['basis-change'].sec, '5.5', '§4.7’s old change of basis is §5.5’s, under its old id');
   assert.equal(S.byId['c47-similar'].sec, '5.5');
   for (const [id, u, covers] of [['R5.1', 1, ['5.1', '5.2', '5.3']], ['R5.2', 2, ['5.4', '5.5', '5.6']]]) {
@@ -2444,6 +2444,112 @@ test('§5.3: components in the new basis, the old one and through three bases ma
     assert.deepEqual(p.solution, [...C.flat(), ...mv(C, xs)]);
   }
   for (let l = 0; l < 3; l++) { spread('new-components', l, p => p.solution); spread('old-components', l, p => p.solution); }
+});
+
+const pow3 = (M, n) => { let R = E_(M.length); for (let k = 0; k < n; k++) R = O.matMul(R, M); return R; };
+const dot3 = (u, v) => u.reduce((s, x, i) => s + x * v[i], 0);
+const unitV = (n, k) => [...Array(n)].map((_, i) => +(i === k));
+const par3 = (u, v) => u.some(x => x) && u.every((x, i) => u.every((y, j) => x * v[j] === y * v[i]));
+test('§5.1, filled out: changes between two bases, finishing a basis and the new Bosses match an independent calculation', () => {
+  each2('change-between', (p, l) => {
+    const { B, P } = p.data, C = O.matMul(B, P);
+    assert.equal(Math.abs(O.bareissDet(B)), 1, 'the old basis has determinant ±1');
+    if (l === 0) return assert.deepEqual(O.matMul(B, pairs2(p.solution)), C, 'B·P = C');
+    assert.deepEqual(mv(B, p.solution.slice(0, 3)), cols(C)[p.data.j], 'B times the column is the new vector');
+    if (l === 2) assert.equal(p.solution[3], O.bareissDet(C) / O.bareissDet(B));
+  });
+  const seen = new Set();
+  each2('complete-basis', (p, l) => {
+    if (l === 0) {
+      const f = p.data.f, ok = [0, 1].map(k => O.bareissDet([[f[0], +(k === 0)], [f[1], +(k === 1)]]) !== 0), idx = ok[0] && ok[1] ? 2 : ok[0] ? 0 : 1;
+      seen.add(idx);
+      return assert.ok(p.check(idx).ok && !p.check(3).ok);
+    }
+    if (l === 1) {
+      const { f1, f2 } = p.data, good = [0, 1, 2].filter(k => O.bareissDet(cols([f1, f2, unitV(3, k)])) !== 0);
+      assert.ok(good.length > 0 && good.length < 3);
+      return assert.ok(p.check(good).ok && !p.check([0, 1, 2]).ok);
+    }
+    const { P, i } = p.data;
+    onlyThese(p, p.solution, v => O.bareissDet(P.map((r, a) => r.map((x, c) => (a === i && c === 2 ? v : x)))) === 1);
+  });
+  assert.equal(seen.size, 3, 'each answer of level 1 comes up');
+  for (let s = 1; s <= 300; s++) {
+    const p = S.make('b51-whole', 0, s), { a, b } = p.data, [c, d] = p.solution;
+    assert.equal(a * d - b * c, 1);
+    assert.ok(p.check([c + 2 * a, d + 2 * b]).ok, 'any f₂ + t·f₁ is right too');
+    assert.ok(!p.check([-c, -d]).ok && /−1/.test(p.check([-c, -d]).why), 'det −1 is told so');
+    const q = S.make('b51-two', 0, s), F = [[q.solution[0], q.solution[2]], [q.solution[1], q.solution[3]]];
+    assert.deepEqual(O.matMul(F, q.data.M), q.data.X, 'x and y have the asked components');
+    assert.notEqual(O.bareissDet(F), 0, 'a basis');
+  }
+  for (let l = 0; l < 3; l++) spread('change-between', l, p => p.solution);
+  spread('complete-basis', 2, p => p.solution); spread('b51-whole', 0, p => p.solution); spread('b51-two', 0, p => p.solution);
+});
+
+test('§5.2, filled out: longer chains, powers of a change and the way back match an independent calculation', () => {
+  const orders = new Set();
+  each2('change-chain', (p, l) => {
+    if (l === 0) { const { P, Q, R, k } = p.data; return assert.deepEqual(p.solution, cols(O.matMul(O.matMul(P, Q), R))[k]); }
+    if (l === 1) { const { a, b, n } = p.data; return assert.deepEqual(p.solution, cols(pow3([[1, a, 0], [0, 1, b], [0, 0, 1]], n))[2]); }
+    const { P, N } = p.data;
+    let m = 1;
+    while (!isE(pow3(P, m).map(r => r.map(v => v + 0)))) m++;
+    orders.add(m);
+    assert.deepEqual(p.solution, [m, ...cols(pow3(P, N))[0].map(v => v + 0)]);
+  });
+  assert.deepEqual([...orders].sort(), [3, 4, 6]);
+  each2('change-undo', (p, l) => {
+    if (l < 2) { const { P, Q } = p.data, k = l === 0 ? p.data.k : p.data.j; return assert.deepEqual(mv(O.matMul(P, Q), p.solution).map(v => v + 0), unitV(l === 0 ? 2 : 3, k), 'PQ times the column is e_k'); }
+    const { a, n } = p.data;
+    for (const v of [-3, 0, 2, 5]) assert.equal(p.solution.reduce((s, h, k) => s + h * v ** k, 0), (v - n * a) ** 2);
+  });
+  for (let s = 1; s <= 300; s++) {
+    const p = S.make('b52-half', 0, s), P = pairs2(p.solution);
+    assert.deepEqual(O.matMul(P, P), p.data.T);
+    assert.ok(p.check(p.solution.map(v => -v + 0)).ok, '−P is right too');
+    const q = S.make('b52-shift', 0, s), { a, b } = q.data;
+    for (const v of [-3, 0, 2, 5]) assert.equal(q.solution.reduce((t, h, k) => t + h * (v - a) ** k, 0), (v - b) ** 3);
+  }
+  for (let l = 0; l < 3; l++) { spread('change-chain', l, p => p.solution); spread('change-undo', l, p => p.solution); }
+  spread('b52-half', 0, p => p.solution); spread('b52-shift', 0, p => p.solution);
+});
+
+test('§5.3, filled out: the basis behind a rule, planes in new components and the new Bosses match an independent calculation', () => {
+  each2('components-basis', (p, l) => {
+    if (l === 0) return assert.ok(isE(O.matMul(p.data.S, [[p.solution[0], p.solution[2]], [p.solution[1], p.solution[3]]]).map(r => r.map(v => v + 0))), 'S times the new basis is E');
+    if (l === 1) return assert.deepEqual(mv(p.data.S, p.solution).map(v => v + 0), unitV(3, p.data.k));
+    assert.deepEqual(O.matMul(pairs2(p.solution), p.data.H), p.data.X, 'P·η = ξ for both vectors');
+  });
+  each2('plane-new-basis', (p, l) => {
+    const { P } = p.data, [f1, f2, f3] = cols(P), a = p.solution;
+    if (l === 0) assert.ok(dot3(a, f1) === 0 && dot3(a, f2) === 0 && dot3(a, f3) !== 0);
+    if (l === 1) assert.ok(dot3(a, f1) + dot3(a, f2) === 0 && dot3(a, f3) === 0 && dot3(a, f1) !== 0);
+    if (l === 2) {
+      const { a: A, b } = p.data, c = a.slice(0, 3);
+      assert.deepEqual(c, cols(P).map(f => dot3(A, f)), 'the left side at each f');
+      assert.equal(a[3], b, 'the right side stays');
+      for (const h of [[1, 0, 2], [-1, 3, 1]]) assert.equal(dot3(A, mv(P, h)) === b, dot3(c, h) === b);
+    }
+    assert.ok(p.check(a.map(v => -2 * v + 0)).ok && !p.check(a.map(() => 0)).ok, 'a multiple is right, all zeros is not');
+  });
+  for (let s = 1; s <= 300; s++) {
+    const p = S.make('b53-stay', 0, s), { P } = p.data;
+    assert.deepEqual(mv(P, p.solution), p.solution);
+    assert.equal(O.bigRank(subLam(P, 1)), 2, 'only one such line');
+    assert.ok(p.check(p.solution.map(v => 3 * v)).ok && !p.check([0, 0, 0]).ok);
+    const q = S.make('b53-hyperplane', 0, s), { a, f1, f2, f3, b } = q.data, [c, ...x] = q.solution;
+    assert.ok(dot3(a, f1) === 0 && dot3(a, f2) === 0 && O.bigRank([f1, f2, f3]) === 3);
+    assert.equal(c, dot3(a, f3));
+    assert.equal(dot3(a, x), b, 'the point is on the plane');
+    assert.ok(par3(x, f3), 'and on the line through f₃');
+  }
+  for (let l = 0; l < 3; l++) { spread('components-basis', l, p => p.solution); spread('plane-new-basis', l, p => p.solution); }
+  spread('b53-stay', 0, p => p.solution); spread('b53-hyperplane', 0, p => p.solution);
+  for (let s = 1; s <= 50; s++) {
+    const p = S.make('new-components', 2, s), m = p.answerHTML.match(/^<i>p<\/i> = (−?\d+) /);
+    assert.ok(m ? Number(m[1].replace('−', '-')) === p.solution[0] : p.solution[0] === 0, 'the constant term reads as a number, not glued to the basis vector 1');
+  }
 });
 
 test('§5.4: a form’s new coefficients, its value and Problem 5 match an independent calculation', () => {
