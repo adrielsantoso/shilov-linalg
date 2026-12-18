@@ -440,6 +440,22 @@ function everyMistakeDue() {
   return st;
 }
 
+test('Practice and every Unit review are 7 Puzzles too, mistakes included; a Chapter review is 10 with its mistakes on top', () => {
+  const st = everyMistakeDue(), day = '2026-12-09';
+  assert.deepEqual(S.planRun(S.freshState(), 'practice', null).slots.map(x => x.type), ['G', 'G', 'C', 'G', 'P', 'G', 'C']);
+  const p = S.planRun(st, 'practice', null, day).slots;
+  assert.ok(p.some(x => x.mistake)); assert.equal(p.length, 7);
+  for (const r of S.REVIEWS) {
+    const whole = r.type === 'chapter', fresh = S.planRun(S.freshState(), 'review', null, day, r.covers, whole).slots;
+    if (!whole) assert.deepEqual(fresh.map(x => x.type), ['G', 'G', 'C', 'G', 'P', 'G', 'B'], r.id);
+    assert.equal(fresh.length, whole ? 10 : 7, r.id);
+    const run = S.planRun(st, 'review', null, day, r.covers, whole).slots, m = run.filter(x => x.mistake).length;
+    assert.ok(m > 0, `${r.id} took no mistakes`);
+    assert.equal(run.length, whole ? 10 + m : 7, r.id);
+    for (const t of ['C', 'P', 'B']) assert.ok(run.some(x => x.type === t), `${r.id} lost its ${t}`);
+  }
+});
+
 test('a Lesson is always 7 Puzzles: its Concept, Proof and Boss stay, and due mistakes replace Generated puzzles', () => {
   const st = everyMistakeDue();
   for (const sec of ['1.1', '2.4', '5.6']) {
@@ -591,8 +607,8 @@ test('§1.6 x on the diagonal: numbers match elimination, and the two values of 
 test('a Review run draws from every section it covers, only those, and ends on a Boss', () => {
   const st = S.freshState();
   for (const r of S.REVIEWS) for (let s = 0; s < 100; s++) {
-    const run = S.planRun(st, 'review', null), used = [];
-    assert.equal(run.slots.length, 10);
+    const run = S.planRun(st, 'review', null, undefined, r.covers, r.type === 'chapter'), used = [];
+    assert.equal(run.slots.length, r.type === 'chapter' ? 10 : 7);
     run.slots.forEach((slot, i) => {
       const f = S.fillSlot(st, slot, S.KINDS, null, r.covers, used, s * 31 + i + 1);
       const k = S.byId[f.kindId];

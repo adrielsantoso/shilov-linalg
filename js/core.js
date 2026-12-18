@@ -255,11 +255,13 @@
      the rest of today's review, or another round once that is done. Practice and the Mistakes queue draw more widely, as their buttons say.
      secs: the sections a run's mistakes may come from (a Lesson's own, or a review's covers).
      Slots are filled one at a time, so each pick sees the newest stars. */
-  // A Lesson is 7 Puzzles in all: any of its own mistakes due take the place of its last Generated puzzles.
+  /* A Lesson, Practice and a Unit review are 7 Puzzles in all: any mistakes due take the place of their last Generated puzzles.
+     A Chapter review (whole: true) is longer, 10 Puzzles with its mistakes on top, so it can reach every section. */
   const LESSON_SLOTS = ['G', 'G', 'C', 'G', 'P', 'G', 'B'];
-  const PRACTICE_SLOTS = ['G', 'G', 'C', 'G', 'G', 'P', 'G', 'G', 'C', 'G'];
-  const REVIEW_SLOTS = ['G', 'G', 'C', 'G', 'G', 'P', 'G', 'G', 'G', 'B'];
-  function planRun(state, mode, sec, today = dayKey(), secs = sec ? [sec] : []) {
+  const PRACTICE_SLOTS = ['G', 'G', 'C', 'G', 'P', 'G', 'C'];
+  const REVIEW_SLOTS = ['G', 'G', 'C', 'G', 'P', 'G', 'B'];
+  const CHAPTER_SLOTS = ['G', 'G', 'C', 'G', 'G', 'P', 'G', 'G', 'G', 'B'];
+  function planRun(state, mode, sec, today = dayKey(), secs = sec ? [sec] : [], whole = false) {
     const slots = [];
     if (mode === 'mistakes') {
       const day = dailyReview(state, today);
@@ -268,14 +270,10 @@
     }
     const mine = m => mode === 'practice' || secs.includes((S.byId && S.byId[m.kindId] || {}).sec);
     for (const m of dueReviews(state, today).filter(mine).slice(0, mode === 'review' ? 3 : 2)) slots.push({ mistake: m.id });
-    if (mode === 'review') { for (const t of REVIEW_SLOTS) slots.push({ type: t, review: true }); return { mode, sec, slots }; }
-    if (mode === 'lesson') {
-      let drop = slots.length;
-      const keep = LESSON_SLOTS.slice().reverse().filter(t => !(t === 'G' && drop > 0 && drop--)).reverse();
-      for (const t of keep) slots.push({ type: t });
-      return { mode, sec, slots };
-    }
-    for (const t of PRACTICE_SLOTS) slots.push({ type: t });
+    let drop = whole ? 0 : slots.length;
+    const plan = whole ? CHAPTER_SLOTS : mode === 'review' ? REVIEW_SLOTS : mode === 'lesson' ? LESSON_SLOTS : PRACTICE_SLOTS;
+    const keep = plan.slice().reverse().filter(t => !(t === 'G' && drop > 0 && drop--)).reverse();
+    for (const t of keep) slots.push(mode === 'review' ? { type: t, review: true } : { type: t });
     return { mode, sec, slots };
   }
   /* kinds: every kind object; sec: the Lesson's section, which every pick then comes from; open: with no sec (Practice),
