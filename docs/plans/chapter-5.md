@@ -1,6 +1,6 @@
 # Chapter 5, Coordinate transformations: the plan
 
-Drafted on 2026-12-14. **Built:** Unit 1 (§5.1–§5.3) and its review `R5.1` on 2026-12-14; Unit 2 (§5.4–§5.6), its review `R5.2` and the Chapter review `R5.C` on 2026-12-15. *Filling out Chapter 5*, at the end, brings it to Chapter 1's size; §5.1–§5.3 are built so far. Written from the book itself (the scan in `library/math/Shilov_Linear_Algebra.pdf`, pp. 118–132).
+Drafted on 2026-12-14. **Built:** Unit 1 (§5.1–§5.3) and its review `R5.1` on 2026-12-14; Unit 2 (§5.4–§5.6), its review `R5.2` and the Chapter review `R5.C` on 2026-12-15. *Filling out Chapter 5*, at the end, brought it to Chapter 1's size on 2026-12-18. Written from the book itself (the scan in `library/math/Shilov_Linear_Algebra.pdf`, pp. 118–132).
 
 ## The chapter, from the book
 
@@ -238,7 +238,7 @@ The book changes its notation for this section: components get upper indices, ξ
 
 ## Filling out Chapter 5
 
-Planned on 2026-12-18. §5.1–§5.3 were built the same day (33 stars), which makes Chapter 5 99 stars and the game 783. §5.4–§5.6 are not built yet. It brings every Lesson to Chapter 1's size, as `chapter-4.md` did for Chapter 4: 22 stars, from 4 Generated kinds of 3 levels, 4 Concepts, 3 Proofs and 3 Bosses. Read against pages 118–132 of the book, all 9 Problems included.
+Planned and built on 2026-12-18, in two steps of 33 stars: Chapter 5 now holds 132 stars and the game 816. It brings every Lesson to Chapter 1's size, as `chapter-4.md` did for Chapter 4: 22 stars, from 4 Generated kinds of 3 levels, 4 Concepts, 3 Proofs and 3 Bosses. Read against pages 118–132 of the book, all 9 Problems included.
 
 | Lessons | Now, each | Adds, each | Then, each |
 |---|---|---|---|
@@ -339,12 +339,12 @@ Planned on 2026-12-18. §5.1–§5.3 were built the same day (33 stars), which m
 | Kind | Level 1 | Level 2 | Level 3 (deeper) |
 |---|---|---|---|
 | `diagonalize`: A basis of eigenvectors | the diagonal of *A*<sub>**f**</sub> when the **f**'s are eigenvectors | *P* with *P*<sup>−1</sup>*AP* = ‖2 0; 0 1‖, columns in that order (any multiples) | backwards: *A* from *P* and *D* |
-| `poly-operator`: Operators on polynomials | *d*/*dx* in 1, *x* − *a*, (*x* − *a*)²: column 3, (0, 2, 0) | *p*(*x*) ↦ *p*(*x* + 1) in 1, *x*, *x*²: column 3, (1, 2, 1) | *x*·*d*/*dx* in 1, *x* − *a*, (*x* − *a*)²: column 3, (0, 2*a*, 2) |
+| `poly-operator`: Operators on polynomials | *d*/*dx* in 1, *x* − *a*, (*x* − *a*)²: the components of *q*′ from those of *q* (built so, since column 3 is (0, 2, 0) for every *a*) | *p*(*x*) ↦ *p*(*x* + *c*) in 1, *x*, …, *x<sup>n</sup>*, *n* = 2 or 3: column 3 or 4. For *c* = 1, column 3 is (1, 2, 1) | *x*·*d*/*dx* in 1, *x* − *a*, (*x* − *a*)²: column 2, (*a*, 1, 0), or column 3, (0, 2*a*, 2) |
 
 - **Concept** `c55-eigenbasis`: what *A*<sub>**f**</sub> is when every **f**<sub>*j*</sub> is an eigenvector. Its other versions: ‖1 1; 0 1‖ has no basis of eigenvectors, and a diagonal *A*<sub>**f**</sub> means the **f**'s are eigenvectors.
 - **Proof** `p55-multiplicity` (`proofOrder`, 5 lines, **Problem 7**): start a basis with *m* independent eigenvectors for λ<sub>0</sub>. The matrix is ‖λ<sub>0</sub>*E* *B*; 0 *C*‖, so (λ<sub>0</sub> − λ)<sup>*m*</sup> divides the characteristic polynomial, which is the same in every basis: *m* ≤ *r*.
 - **Proof** `p55-trace` (`proofOrder`, 4 lines): tr *P*<sup>−1</sup>*AP* = tr *APP*<sup>−1</sup> = tr *A*, by §4.5's tr *XY* = tr *YX*.
-- **Boss** `b55-power`: an entry of *A*<sup>10</sup> for a 2 × 2 *A* with eigenvalues among 1, −1, 2, −2. ‖3 −2; 1 0‖ gives 2047.
+- **Boss** `b55-power`: an entry of *A*<sup>10</sup> for a 2 × 2 *A* with eigenvalues among 1, −1, 2, −2, named in the prompt. ‖3 −2; 1 0‖ gives 2047.
 - **Boss** `b55-same`: *A* and *B* have the same characteristic polynomial. Find a whole-number *P* with *AP* = *PB* and det *P* = ±1, so that *B* = *P*<sup>−1</sup>*AP*. `test` accepts any such *P*.
 
 ### \*5.6 Tensors at work: +11
@@ -360,7 +360,7 @@ Planned on 2026-12-18. §5.1–§5.3 were built the same day (33 stars), which m
 | `index-sum`: Reading the indices | *l<sub>i</sub>*ξ<sup>*i*</sup> on *K*<sub>3</sub> | one component of *a*<sup>*i*</sup><sub>*j*</sub>ξ<sup>*j*</sup> | *T<sub>ij</sub>*ξ<sup>*i*</sup>ξ<sup>*j*</sup> on *K*<sub>2</sub>: for ‖1 2; 0 3‖ and ξ = (1, 1) it is 6 |
 | `tensor-ops`: Products and contractions | one component of *T<sub>i</sub>S*<sup>*j*</sup> | the contraction *a*<sup>*i*</sup><sub>*k*</sub>*b*<sup>*k*</sup><sub>*j*</sub> for given *i*, *j* | *T<sub>j</sub>* = *T*<sup>*i*</sup><sub>*ij*</sub> for a mixed tensor of order 3 on *K*<sub>2</sub>, shown as two 2 × 2 slices: both components |
 
-- **Concept** `c56-product`: which matrix product *a*<sup>*i*</sup><sub>*k*</sub>*b*<sup>*k*</sup><sub>*j*</sub> is. Its other versions: δ<sup>*i*</sup><sub>*j*</sub>ξ<sup>*j*</sup>, and the order of *T<sub>ij</sub>S*<sup>*jk*</sup> contracted over *j*.
+- **Concept** `c56-product`: which matrix product *a*<sup>*i*</sup><sub>*k*</sub>*b*<sup>*k*</sup><sub>*j*</sub> is. Its other versions: δ<sup>*i*</sup><sub>*j*</sub>ξ<sup>*j*</sup>, and *a*<sup>*i*</sup><sub>*k*</sub>ξ<sup>*k*</sup> (the planned contraction of *T<sub>ij</sub>S*<sup>*jk*</sup> is already a version of `c56-contract`).
 - **Proof** `p56-contraction` (`proofOrder`, 5 lines, the book's 5.64): a contraction of *T*<sup>*k*</sup><sub>*ij*</sub> is a covariant tensor of order 1.
 - **Proof** `p56-inverse` (`proofOrder`, 6 lines, **Problem 9**): if *T*<sup>*ik*</sup>*S<sub>ij</sub>* = δ<sup>*k*</sup><sub>*j*</sub>, then *S<sub>ij</sub>* is covariant: the candidate *p p S* solves the equations in the new basis, and det ≠ 0 makes the solution unique.
 - **Boss** `b56-invariants`: for a 3 × 3 operator, *a*<sup>*i*</sup><sub>*i*</sub> and *a*<sup>*i*</sup><sub>*j*</sub>*a*<sup>*j*</sup><sub>*i*</sub>, and from them the sum of the principal 2 × 2 minors, ((tr *A*)² − tr *A*²)/2: the λ coefficient of §5.5.
@@ -382,6 +382,11 @@ Planned on 2026-12-18. §5.1–§5.3 were built the same day (33 stars), which m
 ### Found while building §5.1–§5.3
 
 - **A constant written as 24·1 read “241”.** The helper that writes a combination glued a coefficient to the basis vector 1. It showed in the answers and walkthroughs of `new-components` and `change-back` (level 3 of each), and of §2.3's `components` in its polynomial version. Fixed in `lcH`, with a test.
+
+### Found while building §5.4–§5.6
+
+- **Answer lines that showed a box's name.** `form-new` (level 2), `form-value` (levels 1 and 2) and `tensor-change` (levels 1 and 2) wrote their answer as "l2 = 5", "Lx = 7" or "T12 = 3". They now write λ<sub>2</sub>, *L*(**x**) and *T*<sub>1′2′</sub>.
+- **`plane-new-basis` level 3 labelled its boxes ξ<sub>1</sub>, ξ<sub>2</sub>, ξ<sub>3</sub>,** where the question asks for *c*<sub>1</sub>, *c*<sub>2</sub>, *c*<sub>3</sub>. Fixed, with new box labels for §5.6's indices.
 
 ### Building it
 

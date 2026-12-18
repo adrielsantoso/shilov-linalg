@@ -2360,13 +2360,13 @@ test('§4.9, filled out: shifted eigenvalues, eigenspaces and sequences match an
   spread('b49-double', 0, p => p.solution); spread('b49-sequence', 0, p => p.solution);
 });
 
-test('Chapter 5’s Units 1 and 2 hold 66 and 33 stars, and its Chapter review follows Unit 2', () => {
+test('Chapter 5’s Units 1 and 2 hold 66 stars each, and its Chapter review follows Unit 2', () => {
   const stars = secs => S.KINDS.filter(k => secs.includes(k.sec)).reduce((n, k) => n + k.levels, 0);
   assert.equal(stars(['5.1', '5.2', '5.3']), 66);
-  assert.equal(stars(['5.4', '5.5', '5.6']), 33);
+  assert.equal(stars(['5.4', '5.5', '5.6']), 66);
   const built = S.KINDS.filter(k => S.LESSONS.some(l => l.sec === k.sec && !l.later));
   assert.equal(built.length, S.KINDS.length, 'no kind waits for a Lesson');
-  assert.equal(built.reduce((n, k) => n + k.levels, 0), 783, 'the total in the comment above LADDER in js/ui.js');
+  assert.equal(built.reduce((n, k) => n + k.levels, 0), 816, 'the total in the comment above LADDER in js/ui.js');
   assert.equal(S.byId['basis-change'].sec, '5.5', '§4.7’s old change of basis is §5.5’s, under its old id');
   assert.equal(S.byId['c47-similar'].sec, '5.5');
   for (const [id, u, covers] of [['R5.1', 1, ['5.1', '5.2', '5.3']], ['R5.2', 2, ['5.4', '5.5', '5.6']]]) {
@@ -2614,4 +2614,87 @@ test('§5.6: tensor orders, new components and contractions match an independent
   }
   // tensor-kind has only a few possible orders and sizes, so its answers repeat more
   for (let l = 1; l < 3; l++) { spread('tensor-kind', l, p => p.solution, 0.4); spread('tensor-change', l, p => p.solution); }
+});
+
+const evalAt = (cs, base) => cs.reduce((s, h, k) => s + h * base ** k, 0);
+test('§5.4, filled out: components as forms, two changes and the new Bosses match an independent calculation', () => {
+  each2('component-form', (p, l) => {
+    if (l < 2) { const { P, k } = p.data; return cols(P).forEach((c, j) => assert.equal(dot3(p.solution, c), +(j === k), 'η_k is 1 on f_k and 0 on the others')); }
+    const { l: f, f1, f2, f3, m } = p.data;
+    assert.ok(dot3(f, f2) === 0 && dot3(f, f3) === 0 && O.bareissDet(cols([f1, f2, f3])) !== 0, 'f₂, f₃ lie where L = 0, and the f’s are a basis');
+    onlyThese(p, p.solution, v => dot3(f, f1.map((x, i) => (i === m ? v : x))) === 1);
+  });
+  each2('form-chain', (p, l) => {
+    const { P, Q } = p.data, R = O.matMul(P, Q);
+    if (l < 2) return assert.equal(p.solution[0], dot3(p.data.l, cols(R)[p.data.j]));
+    assert.deepEqual(cols(R).map(c => dot3(p.solution, c)), p.data.mu, 'l·PQ = μ');
+  });
+  for (let s = 1; s <= 300; s++) {
+    const p = S.make('b54-two', 0, s), { l1, l2 } = p.data, v = p.solution, w = [l1[1] * l2[2] - l1[2] * l2[1], l1[2] * l2[0] - l1[0] * l2[2], l1[0] * l2[1] - l1[1] * l2[0]];
+    assert.ok(dot3(l1, v) === 1 && dot3(l2, v) === 0);
+    assert.ok(p.check(v.map((x, i) => x + w[i])).ok && !p.check([0, 0, 0]).ok, 'any other solution is right too');
+    const q = S.make('b54-stay', 0, s), { P } = q.data;
+    assert.deepEqual(cols(P).map(c => dot3(q.solution, c)), q.solution, 'l·P = l');
+    assert.equal(O.bigRank(subLam(P, 1)), 2, 'only one such line');
+    assert.ok(q.check(q.solution.map(x => -2 * x)).ok && !q.check([0, 0, 0]).ok);
+  }
+  for (let l = 0; l < 3; l++) { spread('component-form', l, p => p.solution); spread('form-chain', l, p => p.solution); }
+  spread('b54-two', 0, p => p.solution); spread('b54-stay', 0, p => p.solution);
+});
+
+test('§5.5, filled out: bases of eigenvectors, operators on polynomials and the new Bosses match an independent calculation', () => {
+  each2('diagonalize', (p, l) => {
+    if (l === 0) { const { A, C } = p.data; return cols(C).forEach((c, j) => assert.deepEqual(mv(A, c), c.map(x => x * p.solution[j] + 0))); }
+    if (l === 1) {
+      const { A, d } = p.data, [a, b] = [p.solution.slice(0, 2), p.solution.slice(2)];
+      assert.deepEqual(mv(A, a), a.map(x => x * d[0] + 0)); assert.deepEqual(mv(A, b), b.map(x => x * d[1] + 0));
+      assert.ok(p.check([...b.map(x => 3 * x), ...a.map(x => -x)]).why.includes('other order') || d[0] === d[1]);
+      return assert.ok(p.check([...a.map(x => -2 * x), ...b]).ok, 'any multiples are right');
+    }
+    const { C, d } = p.data, A = pairs2(p.solution);
+    assert.deepEqual(O.matMul(A, C), O.matMul(C, [[d[0], 0], [0, d[1]]]), 'AP = PD');
+  });
+  each2('poly-operator', (p, l) => {
+    const v = [-3, 0, 2, 5];
+    if (l === 0) { const { a, c } = p.data; return v.forEach(x => assert.equal(evalAt(p.solution, x - a), c[1] + 2 * c[2] * (x - a), 'q′ at x')); }
+    if (l === 1) { const { c, j } = p.data; return v.forEach(x => assert.equal(evalAt(p.solution, x), (x + c) ** j)); }
+    const { a, j } = p.data;
+    v.forEach(x => assert.equal(evalAt(p.solution, x - a), j * x * (x - a) ** (j - 1) + 0, 'x times the derivative'));
+  });
+  for (let s = 1; s <= 300; s++) {
+    const p = S.make('b55-power', 0, s), { A, i, j } = p.data;
+    let N = E_(2); for (let k = 0; k < 10; k++) N = O.matMul(N, A);
+    assert.equal(p.solution[0], N[i][j]);
+    const q = S.make('b55-same', 0, s), { A: A2, B } = q.data, P = pairs2(q.solution);
+    assert.equal(Math.abs(O.bareissDet(P)), 1);
+    assert.deepEqual(O.matMul(A2, P), O.matMul(P, B), 'AP = PB');
+    assert.ok(q.check(q.solution.map(x => -x + 0)).ok, '−P is right too');
+  }
+  for (let l = 0; l < 3; l++) { spread('diagonalize', l, p => p.solution); spread('poly-operator', l, p => p.solution); }
+  spread('b55-power', 0, p => p.solution, 0.2); spread('b55-same', 0, p => p.solution);
+});
+
+test('§5.6, filled out: index sums, products, contractions and the new Bosses match an independent calculation', () => {
+  each2('index-sum', (p, l) => {
+    if (l === 0) return assert.equal(p.solution[0], dot3(p.data.l, p.data.x));
+    if (l === 1) return assert.equal(p.solution[0], mv(p.data.A, p.data.x)[p.data.j]);
+    const { T, x } = p.data;
+    assert.equal(p.solution[0], dot3(x, mv(T, x)));
+  });
+  each2('tensor-ops', (p, l) => {
+    if (l === 0) { const { a, b, p: ps } = p.data; return assert.deepEqual(p.solution, ps.map(([i, j]) => a[i] * b[j] + 0)); }
+    if (l === 1) { const { A, B, i, j } = p.data; return assert.equal(p.solution[0], O.matMul(A, B)[i][j]); }
+    const { S1, S2 } = p.data;
+    assert.deepEqual(p.solution, [0, 1].map(k => [S1, S2].reduce((s, Sl, i) => s + Sl[i][k], 0)));
+  });
+  for (let s = 1; s <= 300; s++) {
+    const p = S.make('b56-invariants', 0, s), { A } = p.data, tA = A[0][0] + A[1][1] + A[2][2], A2 = O.matMul(A, A);
+    const minors = [[0, 1], [0, 2], [1, 2]].reduce((t, [i, j]) => t + O.bareissDet([[A[i][i], A[i][j]], [A[j][i], A[j][j]]]), 0);
+    assert.deepEqual(p.solution, [tA, A2[0][0] + A2[1][1] + A2[2][2], minors]);
+    const q = S.make('b56-order-three', 0, s), { S1, S2, P } = q.data, Tn = [S1, S2], cs = cols(P);
+    const at = u => { let v = 0; for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) for (let k = 0; k < 2; k++) v += u[i] * u[j] * u[k] * Tn[i][j][k]; return v; };
+    assert.deepEqual(q.solution, [at(cs[0]), at(cs[1])]);
+  }
+  for (let l = 0; l < 3; l++) { spread('index-sum', l, p => p.solution); spread('tensor-ops', l, p => p.solution); }
+  spread('b56-invariants', 0, p => p.solution); spread('b56-order-three', 0, p => p.solution);
 });

@@ -306,8 +306,15 @@
     if (f === 'det') return 'det';
     if (f === 'tr') return 'trace';
     if (f === 'Lx') return '<i>L</i>(<b>x</b>)';
-    const lt = /^(L|T)(\d)(\d)?$/.exec(f); // Chapter 5: a form's old coefficient l₁, or a tensor's new component T₁′₂′
-    if (lt) return lt[1] === 'L' ? `<i>l</i><sub>${lt[2]}${lt[3] || ''}</sub>` : `<i>T</i><sub>${lt[2]}′${lt[3] ? lt[3] + '′' : ''}</sub>`;
+    const lt = /^(L|T)(\d)(\d)?(\d)?$/.exec(f); // Chapter 5: a form's old coefficient l₁, or a tensor's new component T₁′₂′ or T₁′₁′₁′
+    if (lt) return lt[1] === 'L' ? `<i>l</i><sub>${lt[2]}${lt[3] || ''}</sub>` : `<i>T</i><sub>${[lt[2], lt[3], lt[4]].filter(Boolean).map(d => d + '′').join('')}</sub>`;
+    const ch5 = { tr2: 'tr <i>A</i>²', Txx: '<i>T<sub>ij</sub></i>ξ<sup><i>i</i></sup>ξ<sup><i>j</i></sup>' }[f];
+    if (ch5) return ch5;
+    const c5 = /^(C|mu|An)(\d)(\d)?$/.exec(f); // a coefficient c₁ (the plain c1 is ξ₁), μ₁, or an entry (A¹⁰)₁₂
+    if (c5) return c5[1] === 'C' ? `<i>c</i><sub>${c5[2]}</sub>` : c5[1] === 'mu' ? `μ<sub>${c5[2]}</sub>` : `(<i>A</i><sup>10</sup>)<sub>${c5[2]}${c5[3]}</sub>`;
+    // §5.6's index notation: c1u2 is c₁², a lower index then an upper one; yu2 is y² with an upper index only.
+    const ul = /^([a-z])(\d)?u(\d)$/.exec(f);
+    if (ul) return `<i>${ul[1]}</i>${ul[2] ? `<sub>${ul[2]}</sub>` : ''}<sup>${ul[3]}</sup>`;
     if (f === 'N') return '<i>N</i>';
     if (f === 'Mc') return '<span class="ov"><i>M</i></span>';
     const dj = /^([Dl])(\d)$/.exec(f);
@@ -360,7 +367,7 @@
   /* Prestige: the colour of all your stars, set by how many you have in the whole book. A fixed ladder whose steps
      widen as it climbs. The gems go once round the colour wheel: deep red, coral red, yellow, green, ice blue, deep
      blue, violet; then Rainbow, every colour at once, at 2,000: about all the stars the whole book holds (Chapter 1's
-     198 × 11 chapters). Built so far: 783 stars, Chapter 1's 198, Chapter 2's 154, Chapter 3's 134, Chapter 4's 198 and Chapter 5's 99. Rainbow is the goal, so the stars in How stars work are drawn in it too. */
+     198 × 11 chapters). Built so far: 816 stars, Chapter 1's 198, Chapter 2's 154, Chapter 3's 134, Chapter 4's 198 and Chapter 5's 132. Rainbow is the goal, so the stars in How stars work are drawn in it too. */
   const LADDER = [['Stone', 0], ['Ruby', 100], ['Topaz', 200], ['Citrine', 400], ['Jade', 700], ['Diamond', 1000],
     ['Sapphire', 1300], ['Amethyst', 1600], ['Rainbow', 2000]];
   const prestiges = () => LADDER.map(([name, at]) => ({ name, at, id: name.toLowerCase() }));
