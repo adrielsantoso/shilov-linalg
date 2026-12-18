@@ -440,6 +440,19 @@ function everyMistakeDue() {
   return st;
 }
 
+test('a Lesson is always 7 Puzzles: its Concept, Proof and Boss stay, and due mistakes replace Generated puzzles', () => {
+  const st = everyMistakeDue();
+  for (const sec of ['1.1', '2.4', '5.6']) {
+    const fresh = S.planRun(S.freshState(), 'lesson', sec).slots;
+    assert.equal(fresh.length, 7);
+    assert.deepEqual(fresh.map(x => x.type), ['G', 'G', 'C', 'G', 'P', 'G', 'B']);
+    const run = S.planRun(st, 'lesson', sec, '2026-12-09').slots, m = run.filter(x => x.mistake).length;
+    assert.ok(m > 0, `§${sec} took no mistakes`);
+    assert.equal(run.length, 7, `§${sec} with ${m} mistakes`);
+    for (const t of ['C', 'P', 'B']) assert.ok(run.some(x => x.type === t), `§${sec} lost its ${t}`);
+  }
+});
+
 test('a Lesson draws only on its own section, mistakes included, even played again with everything mastered', () => {
   const st = everyMistakeDue(), secs = S.chapterSecs(1).concat(S.chapterSecs(2));
   for (const k of S.KINDS) { st.skills[k.id] = { stars: k.levels, run: 0 }; st.seen[k.id] = 0; st.solved[k.id] = 5; }
