@@ -1,6 +1,6 @@
 # Chapter 6, The canonical form of the matrix of a linear operator: the plan
 
-Drafted on 2026-12-15 and enlarged to Chapter 1's size on 2026-12-18 (see *Filling out Chapter 6*). Unit 1 (§6.1–§6.3) is built; Units 2 and 3 are not yet. Written from the book itself (the scan in `library/math/Shilov_Linear_Algebra.pdf`, pp. 133–178, and its answers on pp. 367–368).
+Drafted on 2026-12-15 and enlarged to Chapter 1's size on 2026-12-18 (see *Filling out Chapter 6*). Units 1 and 2 (§6.1–§6.6) are built; Unit 3 is not yet. Written from the book itself (the scan in `library/math/Shilov_Linear_Algebra.pdf`, pp. 133–178, and its answers on pp. 367–368).
 
 ## The chapter, from the book
 
@@ -475,3 +475,10 @@ Planned on 2026-12-18, before anything is built: every Lesson goes from the 11 s
 ### Build order
 
 Three steps, one a Unit, each with its tests, `make check`, a browser check at 375 px and a commit on the user's yes: Unit 1 (§6.1–§6.3, 66 stars), Unit 2 (§6.4–§6.6, 66), Unit 3 and the Chapter review (§6.7–§6.8, 44). The `b53-three` credit fix goes in with Unit 1.
+
+### Changes made while building Unit 2
+
+- **`minor-gcd`**, levels 1 and 2, asks the power of λ − *a* in all three of *D*<sub>1</sub>, *D*<sub>2</sub> and *D*<sub>3</sub>: with only two the answers barely varied.
+- **`minimal-poly`**, level 3, asks for the one *k* for which the matrix *can't* be made diagonal. Asking for the one *k* that allows it was the same question as `minor-gcd`'s level 3.
+- **`b66-real`** asks for *a*, σ and τ only. With the eigenvector as well it needed six answer boxes, two more than a phone takes.
+- **`p66-conjugate`** words its third line "And that conjugate is also *A***f̄**", so the proof has one order and can also be asked as "which line comes next".

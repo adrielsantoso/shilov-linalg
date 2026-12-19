@@ -13719,6 +13719,976 @@
   });
 
 
+  // =====================================================================
+  // §6.4 Elementary divisors
+  // =====================================================================
+  // Block tables: bl is a list [[root, size], …].
+  const rootsOf = bl => [...new Set(bl.map(b => b[0]))];
+  const sizesOf = (bl, a) => bl.filter(b => b[0] === a).map(b => b[1]).sort((x, y) => y - x);
+  const nOf = bl => bl.reduce((s, b) => s + b[1], 0);
+  const rankAt = (bl, a, k) => nOf(bl) - sizesOf(bl, a).reduce((s, p) => s + Math.min(p, k), 0);
+  const tableH = bl => rootsOf(bl).map(a => `root ${neg(a)}: block${sizesOf(bl, a).length === 1 ? '' : 's'} of size ${sizesOf(bl, a).join(', ')}`).join('; ');
+  const partitions = (n, max = n) => (n === 0 ? [[]] : [...Array(Math.min(n, max))].flatMap((_, i) => partitions(n - (i + 1), i + 1).map(p => [i + 1, ...p])));
+  const withRoot = (a, sizes) => sizes.map(s => [a, s]);
+  const powLam = (a, e) => (e === 0 ? '' : e === 1 ? lmH(a) : `${lmH(a)}<sup>${e}</sup>`);
+  const prodLam = pairs => pairs.map(([a, e]) => powLam(a, e)).join('') || '1';
+  // The k-th elementary divisor from the top, E_{n−k}: each root to its k-th largest size.
+  const eTop = (bl, k) => prodLam(rootsOf(bl).map(a => [a, sizesOf(bl, a)[k - 1] || 0]));
+  const ePow = k => `<i>E</i><sub><i>n</i>${k ? `−${k}` : ''}</sub>`, dPow = k => `<i>D</i><sub><i>n</i>${k ? `−${k}` : ''}</sub>`;
+  const twoDistinct = t => { const [a, b] = t.shuffle([-3, -2, -1, 1, 2, 3]).slice(0, 2); return [a, b]; };
+  const upperUni = (t, n) => { const U = idM(n); for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) U[i][j] = t.int(-2, 2); return U; };
+  const triOf = (t, J) => { const U = upperUni(t, J.length); return fixZ(mulMM(mulMM(U, J), invU(U)).map(r => r.map(Math.round))); };
+  const sizesH = s => (s.length ? s.join(', ') : 'none');
+
+  kind({
+    id: 'divisors-blocks', sec: '6.4', type: 'gen', name: 'Divisors and blocks', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      if (level === 0) { // from the E_p to one root's sizes
+        const [a, b] = twoDistinct(t), sa = t.pick(partitions(t.int(2, 4)).filter(p => p.length <= 3)), sb = t.pick(partitions(t.int(1, 3)).filter(p => p.length <= 3)), bl = [...withRoot(a, sa), ...withRoot(b, sb)];
+        const ans = [0, 1, 2].map(k => sa[k] || 0);
+        return keypad({
+          data: { bl, a }, prompt: `An operator on <i>K</i><sub>${nOf(bl)}</sub> has the elementary divisors ${[1, 2, 3].map(k => `${ePow(k)} = ${eTop(bl, k)}`).join(', ')}, and every other one is 1. What are the sizes of the Jordan blocks for ${neg(a)}, largest first? Write 0 where there is no block.`,
+          fields: ['s1', 's2', 's3'], answer: ans, answerHTML: `${neg(a)}: ${sizesH(sa)}`,
+          hint: `${ePow(1)} holds each root’s largest block, ${ePow(2)} its next, and so on. Read the power of ${lmH(a)} in each.`,
+          diagnose: () => `The powers of ${lmH(a)} in ${ePow(1)}, ${ePow(2)}, ${ePow(3)} are ${ans.join(', ')}.`,
+          walk: () => [
+            { html: `The power of ${lmH(a)} in ${ePow(1)} is its largest block: ${sa[0]}.` },
+            { html: `Then ${ePow(2)} and ${ePow(3)} give ${ans[1]} and ${ans[2]}. So the blocks for ${neg(a)} have sizes ${sizesH(sa)}.` }
+          ]
+        });
+      }
+      if (level === 1) { // from a Jordan matrix to the powers in E_{n−1} and E_{n−2}
+        const [a, b] = twoDistinct(t), sa = t.pick([[2, 1], [2, 2], [3, 1], [1, 1], [2], [3], [1, 1, 1], [2, 1, 1]]), room = 5 - sa.reduce((x, y) => x + y, 0), sb = t.pick([[1], [2], [1, 1]].filter(p => p.reduce((x, y) => x + y, 0) <= room));
+        const bl = t.r() < 0.5 ? [...withRoot(a, sa), ...withRoot(b, sb)] : [...withRoot(b, sb), ...withRoot(a, sa)], J = jordanM(bl), ans = [sa[0], sa[1] || 0];
+        return keypad({
+          data: { bl, a }, prompt: `${IA} has the Jordan form below. Find the powers <i>x</i> and <i>y</i> of ${lmH(a)} in its elementary divisors ${ePow(1)} and ${ePow(2)}.${named([['<i>J</i>', J]])}`,
+          fields: ['x', 'y'], answer: ans, answerHTML: `${ePow(1)} has ${powLam(a, ans[0]) || '1'}, ${ePow(2)} has ${powLam(a, ans[1]) || '1'}`,
+          hint: `Find the blocks with ${neg(a)} on their diagonal. ${ePow(1)} takes the largest, ${ePow(2)} the next.`,
+          diagnose: () => `The blocks for ${neg(a)} have sizes ${sizesH(sa)}.`,
+          walk: () => [
+            { html: `The blocks for ${neg(a)}: sizes ${sizesH(sa)}. For ${neg(b)}: ${sizesH(sb)}.` },
+            { html: `${ePow(1)} = ${eTop(bl, 1)} and ${ePow(2)} = ${eTop(bl, 2)}: <i>x</i> = ${ans[0]}, <i>y</i> = ${ans[1]}.` }
+          ]
+        });
+      }
+      // level 2: one root, from D_n, D_{n−1}, D_{n−2} to the sizes
+      const a = t.int(-3, 3), n = t.int(4, 5), s = t.pick(partitions(n).filter(p => p.length <= 3 && p.length >= 2)), ans = [0, 1, 2].map(k => s[k] || 0);
+      const d = [n, n - s[0], n - s[0] - (s[1] || 0)];
+      return keypad({
+        data: { a, n, s }, prompt: `An operator on <i>K</i><sub>${n}</sub> with the single root ${neg(a)} has ${dPow(0)} = ${powLam(a, d[0])}, ${dPow(1)} = ${powLam(a, d[1]) || '1'} and ${dPow(2)} = ${powLam(a, d[2]) || '1'}. It has at most three blocks. What are their sizes, largest first? Write 0 where there is no block.`,
+        fields: ['s1', 's2', 's3'], answer: ans, answerHTML: sizesH(s),
+        hint: `${ePow(1)} = ${dPow(0)}/${dPow(1)} gives the largest size, and ${ePow(2)} = ${dPow(1)}/${dPow(2)} the next. What is left over is the third.`,
+        diagnose: ans2 => (ans2.reduce((x, y) => x + y, 0) !== n ? `The sizes must add up to ${n}.` : `${ePow(1)} = ${powLam(a, s[0])} and ${ePow(2)} = ${powLam(a, s[1] || 0) || '1'}.`),
+        walk: () => [
+          { html: `${ePow(1)} = ${dPow(0)}/${dPow(1)} = ${powLam(a, s[0])}: the largest block has size ${s[0]}.` },
+          { html: `${ePow(2)} = ${dPow(1)}/${dPow(2)} = ${powLam(a, s[1] || 0) || '1'}: the next has size ${s[1] || 0}.` },
+          { html: `The sizes add up to ${n}, so the third is ${s[2] || 0}: sizes ${sizesH(s)}.` }
+        ]
+      });
+    }
+  });
+
+  kind({
+    id: 'minor-gcd', sec: '6.4', type: 'gen', name: 'The common divisor of the minors', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      if (level < 2) { // the powers of λ − a in D₁, D₂, D₃, 3 × 3
+        const [a, b] = twoDistinct(t), bl = t.pick([[[a, 3]], [[a, 2], [a, 1]], [[a, 2], [b, 1]], [[a, 1], [a, 1], [b, 1]], [[a, 2], [b, 1]]]), J = jordanM(bl), A = level === 0 ? triOf(t, J) : hideJ(t, J, 9).A;
+        const sa = sizesOf(bl, a), m = nOf(withRoot(a, sa)), ans = [m - sa[0] - (sa[1] || 0), m - sa[0], m];
+        return keypad({
+          data: { A, a, bl }, prompt: `<i>D<sub>p</sub></i>(${LAM}) is the greatest common divisor of the minors of order <i>p</i> of ${IA} − ${LAM}${IE}. Find the powers <i>d</i><sub>1</sub>, <i>d</i><sub>2</sub>, <i>d</i><sub>3</sub> of ${lmH(a)} in <i>D</i><sub>1</sub>, <i>D</i><sub>2</sub>, <i>D</i><sub>3</sub>.${named([[IA, A]])}`,
+          fields: ['d1', 'd2', 'd3'], answer: ans, answerHTML: `<i>D</i><sub>1</sub>, <i>D</i><sub>2</sub>, <i>D</i><sub>3</sub> hold ${lmH(a)} to the powers ${ans.join(', ')}`,
+          hint: `<i>D</i><sub>3</sub> is the characteristic polynomial. Then each step down drops the largest block left: find ${neg(a)}’s blocks from the rank of ${AmE(a)}.`,
+          diagnose: ans2 => (ans2[2] !== m ? `${neg(a)} is a root ${m} time${m === 1 ? '' : 's'}: that is its power in <i>D</i><sub>3</sub>.` : `rank (${AmE(a)}) = ${3 - sa.length}, so ${neg(a)} has ${sa.length} block${sa.length === 1 ? '' : 's'}: sizes ${sizesH(sa)}.`),
+          walk: () => [
+            { html: `${neg(a)} is a root ${m} time${m === 1 ? '' : 's'}, so <i>d</i><sub>3</sub> = ${m}.` },
+            { html: `rank (${AmE(a)}) = ${3 - sa.length}: ${neg(a)} has ${sa.length} block${sa.length === 1 ? '' : 's'}, of sizes ${sizesH(sa)}.` },
+            { html: `${ePow(1)} = <i>D</i><sub>3</sub>/<i>D</i><sub>2</sub> takes the largest, ${sa[0]}, so <i>d</i><sub>2</sub> = ${ans[1]}. ${ePow(2)} takes the next, so <i>d</i><sub>1</sub> = ${ans[0]}.` }
+          ]
+        });
+      }
+      // level 2: the k that makes D₂ ≠ 1
+      const [a, b] = twoDistinct(t), c = t.nz(-4, 4), y = t.nz(-3, 3), z = t.nz(-3, 3), perm = t.shuffle([0, 1, 2]);
+      const T = [[a, `<i>k</i> ${c < 0 ? '+' : '−'} ${Math.abs(c)}`, y], [0, a, z], [0, 0, b]], A = perm.map(i => perm.map(j => T[i][j]));
+      return keypad({
+        data: { a, b, c, y, z, perm }, prompt: `For which <i>k</i> is <i>D</i><sub>2</sub>(${LAM}), the greatest common divisor of the minors of order 2 of ${IA} − ${LAM}${IE}, not 1?${named([[IA, A]])}`,
+        fields: ['k'], answer: [c], answerHTML: `<i>k</i> = ${neg(c)}`,
+        hint: `${IA}’s roots are ${neg(a)}, ${neg(a)} and ${neg(b)}. <i>D</i><sub>2</sub> = 1 unless the double root has two blocks, so look for the <i>k</i> that makes rank (${AmE(a)}) = 1.`,
+        diagnose: ans => `With <i>k</i> = ${neg(ans[0])}, rank (${AmE(a)}) = ${ans[0] === c ? 1 : 2}: ${ans[0] === c ? 'two blocks' : `one block of size 2 for ${neg(a)}, and <i>D</i><sub>2</sub> = 1`}.`,
+        walk: () => [
+          { html: `The roots are ${neg(a)} twice and ${neg(b)}. <i>D</i><sub>2</sub> ≠ 1 exactly when ${neg(a)} has two blocks of size 1, and then <i>D</i><sub>2</sub> = ${lmH(a)}.` },
+          { html: `That needs rank (${AmE(a)}) = 1. The entry with <i>k</i> in it must be 0, or two rows of ${AmE(a)} are independent.` },
+          { html: `So <i>k</i> = ${neg(c)}.` }
+        ]
+      });
+    }
+  });
+
+  kind({
+    id: 'block-table', sec: '6.4', type: 'gen', name: 'From blocks to ranks', levels: 3,
+    make(level, seed) {
+      const t = tools(seed), [a, b] = twoDistinct(t);
+      if (level === 0) {
+        const sa = t.pick(partitions(t.int(2, 4)).filter(p => p.length <= 3)), sb = t.pick(partitions(t.int(1, 4)).filter(p => p.length <= 3)), bl = [...withRoot(a, sa), ...withRoot(b, sb)], ma = nOf(withRoot(a, sa)), mb = nOf(withRoot(b, sb));
+        return keypad({
+          data: { bl }, prompt: `${IA} has the Jordan blocks ${tableH(bl)}. What are the multiplicities <i>m</i><sub>1</sub> of ${neg(a)} and <i>m</i><sub>2</sub> of ${neg(b)}, their powers in the characteristic polynomial?`,
+          fields: ['m1', 'm2'], answer: [ma, mb], answerHTML: `det(${IA} − ${LAM}${IE}) = ±${powLam(a, ma)}${powLam(b, mb)}`,
+          hint: 'A root’s multiplicity is the sum of the sizes of its blocks.',
+          diagnose: ans => (ans[0] === sizesOf(bl, a).length ? 'That counts the blocks. Add up their sizes instead.' : `${sa.join(' + ')} = ${ma} and ${sb.join(' + ')} = ${mb}.`),
+          walk: () => [
+            { html: `The determinant of a triangular matrix is the product of its diagonal, and ${neg(a)} fills ${sa.join(' + ')} = ${ma} places of it.` },
+            { html: `${neg(b)} fills ${sb.join(' + ')} = ${mb}. So the characteristic polynomial is ±${powLam(a, ma)}${powLam(b, mb)}.` }
+          ]
+        });
+      }
+      if (level === 1) {
+        const sa = t.pick([[3, 1], [2, 2], [2, 1, 1], [3, 2], [2, 1], [3], [3, 1, 1], [2, 2, 1]]), sb = t.pick([[1], [2], [1, 1], [2, 1]]), bl = [...withRoot(a, sa), ...withRoot(b, sb)], n = nOf(bl), ans = [rankAt(bl, a, 1), rankAt(bl, a, 2)];
+        return keypad({
+          data: { bl, a }, prompt: `${IA} on <i>K</i><sub>${n}</sub> has the Jordan blocks ${tableH(bl)}. Find <i>r</i><sub>1</sub> = rank (${AmE(a)}) and <i>r</i><sub>2</sub> = rank ${pAmE(a, 2)}.`,
+          fields: ['r1', 'r2'], answer: ans, answerHTML: `<i>r</i><sub>1</sub> = ${ans[0]}, <i>r</i><sub>2</sub> = ${ans[1]}`,
+          hint: `The blocks for ${neg(b)} keep their full rank. Each block of ${neg(a)} of size <i>p</i> loses 1 in ${AmE(a)}, and min(<i>p</i>, 2) in its square.`,
+          diagnose: ans2 => (ans2[0] === ans[0] ? `Squared, a block of ${neg(a)} of size <i>p</i> has rank <i>p</i> − 2, or 0 if <i>p</i> ≤ 2.` : `Each of ${neg(a)}’s ${sa.length} block${sa.length === 1 ? '' : 's'} loses 1: ${n} − ${sa.length} = ${ans[0]}.`),
+          walk: () => [
+            { html: `${neg(b)}’s blocks keep full rank: ${nOf(withRoot(b, sb))}.` },
+            { html: `${neg(a)}’s blocks, sizes ${sa.join(', ')}, have ranks ${sa.map(p => p - 1).join(', ')} in ${AmE(a)}: <i>r</i><sub>1</sub> = ${ans[0]}.` },
+            { html: `Squared, they have ranks ${sa.map(p => Math.max(p - 2, 0)).join(', ')}: <i>r</i><sub>2</sub> = ${ans[1]}.` }
+          ]
+        });
+      }
+      // level 2: from n and the ranks, the blocks of size 1, 2, 3 for a
+      const sa = t.pick([[3, 1], [2, 2], [2, 1, 1], [3, 2], [3, 3], [3, 1, 1], [2, 2, 1], [3, 2, 1], [2, 2, 2]]), sb = t.pick([[1], [2], [1, 1]]), bl = [...withRoot(a, sa), ...withRoot(b, sb)], n = nOf(bl), r = [1, 2, 3].map(k => rankAt(bl, a, k)), ans = [1, 2, 3].map(k => sa.filter(p => p === k).length);
+      return keypad({
+        data: { n, a, r, sa }, prompt: `${IA} on <i>K</i><sub>${n}</sub> has rank (${AmE(a)}) = ${r[0]}, rank ${pAmE(a, 2)} = ${r[1]} and rank ${pAmE(a, 3)} = ${r[2]}. Its blocks for ${neg(a)} have size at most 3. How many have size 1, 2 and 3?`,
+        fields: ['n1', 'n2', 'n3'], answer: ans, answerHTML: `sizes ${sa.join(', ')}`,
+        hint: `<i>m<sub>k</sub></i> = ${n} − rank ${pAmE(a, '<i>k</i>')}. Then <i>m</i><sub>1</sub> counts the blocks, <i>m</i><sub>2</sub> − <i>m</i><sub>1</sub> those of size 2 or more, and <i>m</i><sub>3</sub> − <i>m</i><sub>2</sub> those of size 3.`,
+        diagnose: () => `<i>m</i> = ${r.map(x => n - x).join(', ')}: ${n - r[0]} blocks, ${r[0] - r[1]} of size 2 or more, ${r[1] - r[2]} of size 3.`,
+        walk: () => [
+          { html: `<i>m</i><sub>1</sub>, <i>m</i><sub>2</sub>, <i>m</i><sub>3</sub> = ${r.map(x => n - x).join(', ')}: the other root’s blocks have full rank, so they don’t count.` },
+          { html: `${n - r[0]} blocks, ${r[0] - r[1]} of size 2 or more, and ${r[1] - r[2]} of size 3.` },
+          { html: `So ${ans[2]} of size 3, ${ans[1]} of size 2 and ${ans[0]} of size 1.` }
+        ]
+      });
+    }
+  });
+
+  kind({
+    id: 'equivalent-k', sec: '6.4', type: 'gen', name: 'When are they equivalent?', levels: 3,
+    make(level, seed) {
+      const t = tools(seed), [a, c] = twoDistinct(t);
+      if (level === 0) {
+        const { A } = hideJ(t, [[a, 0], [0, c]], 9), K = [['<i>k</i>', 1], [0, a]];
+        return keypad({
+          data: { A, a, c }, prompt: `For which <i>k</i> is <i>B</i> equivalent to ${IA}: the same operator in another basis?${named([[IA, A], ['<i>B</i>', K]])}`,
+          fields: ['k'], answer: [c], answerHTML: `<i>k</i> = ${neg(c)}`,
+          hint: `Equivalent operators share their roots. ${IA} has trace ${neg(a + c)} and determinant ${neg(a * c)}.`,
+          diagnose: ans => (ans[0] === a ? `With <i>k</i> = ${neg(a)}, <i>B</i> is a single block of size 2, but ${IA}’s roots are ${neg(a)} and ${neg(c)}.` : `<i>B</i>’s roots are <i>k</i> and ${neg(a)}. ${IA}’s are ${neg(a)} and ${neg(c)}.`),
+          walk: () => [
+            { html: `${IA} has the roots ${neg(a)} and ${neg(c)}: trace ${neg(a + c)}, determinant ${neg(a * c)}.` },
+            { html: `<i>B</i> is triangular, with the roots <i>k</i> and ${neg(a)}. So <i>k</i> = ${neg(c)}.` },
+            { html: `Then both have two different roots, so both are equivalent to ${matx([[a, 0], [0, c]])}.` }
+          ]
+        });
+      }
+      if (level === 1) {
+        const pick = () => (t.r() < 0.5 ? [[a, 2], [c, 1]] : [[a, 1], [a, 1], [c, 1]]), b1 = pick(), b2 = pick(), A = hideJ(t, jordanM(b1), 9).A, B = hideJ(t, jordanM(b2), 9).A, ans = [sizesOf(b1, a).length, sizesOf(b2, a).length];
+        return keypad({
+          data: { A, B, a, c }, prompt: `${IA} and <i>B</i> both have the roots ${neg(a)}, ${neg(a)} and ${neg(c)}. How many Jordan blocks does ${neg(a)} have in each: <i>n</i><sub>1</sub> for ${IA}, <i>n</i><sub>2</sub> for <i>B</i>?${named([[IA, A], ['<i>B</i>', B]])}`,
+          fields: ['n1', 'n2'], answer: ans, answerHTML: `${ans[0]} and ${ans[1]}: ${ans[0] === ans[1] ? 'they are equivalent' : 'they are not equivalent'}`,
+          hint: `The blocks for ${neg(a)} number 3 − rank (${AmE(a)}).`,
+          diagnose: () => `rank (${AmE(a)}) = ${3 - ans[0]}, and rank (<i>B</i> ${a < 0 ? '+' : '−'} ${sE(Math.abs(a))}) = ${3 - ans[1]}.`,
+          walk: () => [
+            { html: `rank (${AmE(a)}) = ${3 - ans[0]}, so <i>n</i><sub>1</sub> = ${ans[0]}.` },
+            { html: `rank (<i>B</i> ${a < 0 ? '+' : '−'} ${sE(Math.abs(a))}) = ${3 - ans[1]}, so <i>n</i><sub>2</sub> = ${ans[1]}.` },
+            { html: ans[0] === ans[1] ? 'The same blocks: the same Jordan form, so they are equivalent.' : 'Different blocks, though the characteristic polynomial is the same: they are not equivalent.' }
+          ]
+        });
+      }
+      // level 2: the one k that makes B equivalent to a diagonalizable A
+      const { A } = hideJ(t, [[a, 0, 0], [0, a, 0], [0, 0, c]], 9), y = t.nz(-3, 3), z = t.nz(-3, 3), B = [[a, 0, y], [0, '<i>k</i>', z], [0, 0, c]];
+      return keypad({
+        data: { A, a, c, y, z }, prompt: `${IA} can be made diagonal. For which <i>k</i> is <i>B</i> equivalent to ${IA}?${named([[IA, A], ['<i>B</i>', B]])}`,
+        fields: ['k'], answer: [a], answerHTML: `<i>k</i> = ${neg(a)}`,
+        hint: `Find ${IA}’s roots from its trace and determinant, and how often each comes. <i>B</i> must have the same, and must be diagonal in some basis too.`,
+        diagnose: ans => (ans[0] === c ? `With <i>k</i> = ${neg(c)}, <i>B</i> has ${neg(c)} twice, but ${IA} has ${neg(a)} twice.` : `<i>B</i>’s roots are ${neg(a)}, <i>k</i> and ${neg(c)}; ${IA}’s are ${neg(a)}, ${neg(a)} and ${neg(c)}.`),
+        walk: () => [
+          { html: `tr ${IA} = ${neg(2 * a + c)}, det ${IA} = ${neg(a * a * c)}, and rank (${AmE(a)}) = 1: ${IA} is equivalent to ${matx([[a, 0, 0], [0, a, 0], [0, 0, c]])}.` },
+          { html: `<i>B</i> is triangular, so its roots are ${neg(a)}, <i>k</i>, ${neg(c)}: <i>k</i> = ${neg(a)}.` },
+          { html: `Then <i>B</i> ${a < 0 ? '+' : '−'} ${sE(Math.abs(a))} has only its last column nonzero: rank 1, two blocks for ${neg(a)}. So <i>B</i> can be made diagonal too.` }
+        ]
+      });
+    }
+  });
+
+  concept({
+    id: 'c64-char', sec: '6.4', name: 'The same polynomial isn’t enough',
+    prompt: `${matx([[2, 1], [0, 2]])} and 2${IE} have the same characteristic polynomial, (${LAM} − 2)<sup>2</sup>. Are they equivalent?`,
+    options: [`No: 2${IE} is 2${IE} in every basis`, 'Yes: the polynomial is the same', 'Yes: both are triangular', 'Only over the complex numbers'],
+    correct: 0, explain: `<i>P</i><sup>−1</sup>(2${IE})<i>P</i> = 2${IE} for every <i>P</i>, so nothing else is equivalent to it. The polynomial gives the roots, not the blocks.`
+  });
+  concept({
+    id: 'c64-top', sec: '6.4', name: 'Where the largest blocks are',
+    prompt: `Which elementary divisor holds each root’s largest block?`,
+    options: [`${ePow(1)} = ${dPow(0)}/${dPow(1)}`, '<i>E</i><sub>1</sub> = <i>D</i><sub>2</sub>/<i>D</i><sub>1</sub>', `${dPow(0)}, the characteristic polynomial`, '<i>E</i><sub>0</sub> = <i>D</i><sub>1</sub>'],
+    correct: 0, explain: `${ePow(1)} holds each root to the size of its largest block, ${ePow(2)} to the next, and so on down. The lowest ones are 1.`
+  });
+  concept({
+    id: 'c64-one', sec: '6.4', name: 'No gap above the diagonal',
+    prompt: `${IA} is upper triangular, with α all down its diagonal and no 0 just above it. How many Jordan blocks does it have?`,
+    options: ['One', '<i>n</i>', 'It depends on the other entries', 'Two'],
+    correct: 0, explain: `Cross out the first column and last row of ${IA} − α${IE}: what is left is triangular with the nonzero entries on its diagonal. So rank (${IA} − α${IE}) = <i>n</i> − 1, and there is <i>n</i> − (<i>n</i> − 1) = 1 block. This is the book’s Problem 6.`
+  });
+  concept({
+    id: 'c64-block-count', sec: '6.4', name: 'Counting blocks by rank',
+    prompt: `${IA} on <i>K</i><sub>5</sub> has the root 3, and rank (${IA} − 3${IE}) = 3. How many Jordan blocks does 3 have?`,
+    options: ['2', '3', '5', '1'],
+    correct: 0, explain: `Each block of 3 loses one in rank in ${IA} − 3${IE}, and the other roots’ blocks keep full rank. So 5 − 3 = 2 blocks.`
+  });
+
+  proofOrder({
+    id: 'p64-transpose', sec: '6.4', name: 'A matrix and its transpose',
+    prompt: `Put the lines in order to prove that ${IA} and ${IA}ᵀ are equivalent.`,
+    steps: [
+      [`${IA}ᵀ − ${LAM}${IE} = (${IA} − ${LAM}${IE})ᵀ`, `${IE}ᵀ = ${IE}`],
+      [`Each minor of ${IA}ᵀ − ${LAM}${IE} is the transpose of a minor of ${IA} − ${LAM}${IE}`, 'the rows of one are the columns of the other'],
+      ['So the minors are equal', 'transposing keeps a determinant'],
+      ['So every <i>D<sub>p</sub></i> is the same for both', '<i>D<sub>p</sub></i> is the greatest common divisor of the minors of order <i>p</i>'],
+      [`So their elementary divisors and Jordan forms agree: ${IA} and ${IA}ᵀ are equivalent`, '<i>E<sub>p</sub></i> = <i>D</i><sub><i>p</i>+1</sub>/<i>D<sub>p</sub></i>']
+    ],
+    hint: `Start from what ${IA}ᵀ − ${LAM}${IE} is.`,
+    explain: 'The elementary divisors come from minors, and transposing keeps every minor. This is the book’s Problem 2.'
+  });
+  proofOrder({
+    id: 'p64-chain', sec: '6.4', name: 'Equivalence chains',
+    prompt: `Put the lines in order to prove: if ${IA} is equivalent to <i>B</i>, and <i>B</i> to <i>C</i>, then ${IA} is equivalent to <i>C</i>.`,
+    steps: [
+      [`<i>B</i> = <i>P</i><sup>−1</sup>${IA}<i>P</i> and <i>C</i> = <i>Q</i><sup>−1</sup><i>BQ</i>`, 'what the two equivalences say'],
+      [`<i>C</i> = <i>Q</i><sup>−1</sup><i>P</i><sup>−1</sup>${IA}<i>PQ</i>`, 'put the first into the second'],
+      ['<i>Q</i><sup>−1</sup><i>P</i><sup>−1</sup> = (<i>PQ</i>)<sup>−1</sup>', 'the inverse of a product turns the order round'],
+      [`So <i>C</i> = (<i>PQ</i>)<sup>−1</sup>${IA}(<i>PQ</i>)`, 'the two lines above']
+    ],
+    alts: [[0, 1, 2, 3], [2, 0, 1, 3]],
+    hint: 'Write out both equivalences first.',
+    explain: 'One change of basis followed by another is a change of basis, by the product of the two matrices.'
+  });
+  const P64 = [
+    [`In a Jordan basis, ${IA} − <i>a</i>${IE} has one block for each block of ${IA}`, 'a quasi-diagonal matrix'],
+    ['A block of another root <i>b</i> has full rank', '<i>b</i> − <i>a</i> ≠ 0 down its diagonal'],
+    ['A block of <i>a</i> of size <i>p</i> has rank <i>p</i> − 1', 'its first column is 0, its other <i>p</i> − 1 independent'],
+    [`rank (${IA} − <i>a</i>${IE}) is the sum of the blocks’ ranks`, 'a quasi-diagonal matrix'],
+    [`So it is <i>n</i> minus the number of blocks of <i>a</i>`, 'each block of <i>a</i> loses 1']
+  ];
+  proofLine({
+    id: 'p64-count', sec: '6.4', name: 'Why the ranks count the blocks',
+    prompt: `This proof that <i>a</i> has <i>n</i> − rank (${IA} − <i>a</i>${IE}) Jordan blocks has one wrong line. Tap it.`,
+    lines: P64.map((s, i) => (i === 2 ? ['A block of <i>a</i> of size <i>p</i> has rank <i>p</i>', 'it has <i>p</i> columns'] : s)), wrong: 2,
+    hint: 'Look at the first column of a block of <i>a</i>.',
+    explain: 'A block of size <i>p</i> has only <i>p</i> − 1 ones: its first column is 0. So it has rank <i>p</i> − 1, and that lost 1 is what the count counts.'
+  });
+
+  kind({
+    id: 'b64-equivalent', sec: '6.4', type: 'boss', name: 'Which are equivalent?', levels: 1,
+    make(level, seed) {
+      const t = tools(seed), [a, b] = twoDistinct(t);
+      for (;;) {
+        const [base, other] = t.pick([[[[a, 2], [b, 1]], [[a, 1], [a, 1], [b, 1]]], [[[a, 3]], [[a, 2], [a, 1]]], [[[a, 2], [a, 1]], [[a, 3]]]]), J = jordanM(base), A = hideJ(t, J, 7).A;
+        const c = rootsOf(base).includes(b) ? b + (b + 1 === a ? 2 : 1) : b, poly = base.map(([r, s], i) => (i === base.length - 1 ? [c, s] : [r, s]));
+        const pool = t.shuffle([
+          { M: hideJ(t, J, 7).A, eq: true, why: 'the same roots and blocks' },
+          { M: tr(A), eq: true, why: `it is ${IA}ᵀ, and a matrix is equivalent to its transpose` },
+          { M: J, eq: true, why: `it is ${IA}’s Jordan form` },
+          { M: hideJ(t, jordanM(other), 7).A, eq: false, why: 'the same characteristic polynomial, but other blocks' },
+          { M: hideJ(t, jordanM(poly), 7).A, eq: false, why: 'another characteristic polynomial' }
+        ]).slice(0, 4);
+        if (!pool.some(x => x.eq) || pool.every(x => x.eq) || pool.some(x => sameM(x.M, A))) continue;
+        return choice({
+          prompt: `Which of these matrices are equivalent to ${IA}? Pick every one.${named([[IA, A]])}`, multi: true, fixed: true,
+          options: pool.map(x => matx(x.M)), correct: pool.map((x, i) => (x.eq ? i : -1)).filter(i => i >= 0),
+          data: { A, pool },
+          diagnose: p => { const bad = pool.find((x, i) => !x.eq && p.includes(i)), miss = pool.find((x, i) => x.eq && !p.includes(i)); return bad ? `${matx(bad.M)} is not: ${bad.why}.` : miss ? `${matx(miss.M)} is: ${miss.why}.` : ''; },
+          hint: `Compare the trace and determinant first. Then, for each root <i>r</i>, compare the ranks of <i>M</i> − <i>rE</i>.`,
+          walk: () => [{ html: `${IA} has the Jordan form ${matx(J)}.` }, ...pool.map(x => ({ html: `${matx(x.M)}: ${x.eq ? 'equivalent' : 'not equivalent'}, ${x.why}.` }))]
+        }, seed);
+      }
+    }
+  });
+  kind({
+    id: 'b64-five', sec: '6.4', type: 'boss', name: 'Two roots, all their blocks', levels: 1,
+    make(level, seed) {
+      const t = tools(seed), [a, b] = twoDistinct(t), ma = t.int(1, 3), sa = t.pick(partitions(ma)), sb = t.pick(partitions(4 - ma)), bl = t.shuffle([...withRoot(a, sa), ...withRoot(b, sb)]), { A } = hideJ(t, jordanM(bl), 9);
+      const ans = [sa[0], sa.length, sb[0], sb.length];
+      return keypad({
+        data: { A, a, b, bl }, prompt: `${IA} has the roots ${neg(a)} and ${neg(b)}. Find the size <i>s</i><sub>1</sub> of the largest block for ${neg(a)} and its number of blocks <i>n</i><sub>1</sub>, then <i>s</i><sub>2</sub> and <i>n</i><sub>2</sub> for ${neg(b)}.${named([[IA, A]])}`,
+        fields: ['s1', 'n1', 's2', 'n2'], answer: ans, answerHTML: `<i>J</i> = ${matx(jordanM([...withRoot(a, sa), ...withRoot(b, sb)]))}`,
+        hint: `The number of blocks of a root <i>r</i> is 4 − rank (${IA} − <i>rE</i>). For its multiplicity use the trace: it has to add up with the other root’s.`,
+        diagnose: ans2 => `rank (${AmE(a)}) = ${4 - sa.length} and rank (${AmE(b)}) = ${4 - sb.length}; ${neg(a)} is a root ${ma} time${ma === 1 ? '' : 's'} and ${neg(b)} ${4 - ma}.`,
+        walk: () => [
+          { html: `tr ${IA} = ${neg(a * ma + b * (4 - ma))} = ${ma}·${par(a)} + ${4 - ma}·${par(b)}: ${neg(a)} is a root ${ma} time${ma === 1 ? '' : 's'}, ${neg(b)} ${4 - ma}.` },
+          { html: `rank (${AmE(a)}) = ${4 - sa.length}: ${sa.length} block${sa.length === 1 ? '' : 's'}, of size${sa.length === 1 ? '' : 's'} ${sa.join(', ')}.${sa.length > 1 && sa[0] > 1 ? ` Check: rank ${pAmE(a, 2)} = ${rankAt(bl, a, 2)}.` : ''}` },
+          { html: `rank (${AmE(b)}) = ${4 - sb.length}: ${sb.length} block${sb.length === 1 ? '' : 's'}, of size${sb.length === 1 ? '' : 's'} ${sb.join(', ')}.` }
+        ]
+      });
+    }
+  });
+  kind({
+    id: 'b64-pattern', sec: '6.4', type: 'boss', name: 'Constant down each line', levels: 1,
+    make(level, seed) {
+      const t = tools(seed), a = t.int(-3, 3), kind0 = t.pick([0, 1, 1, 2]), x = kind0 === 0 ? t.nz(-3, 3) : 0, y = kind0 === 1 ? t.nz(-3, 3) : kind0 === 0 ? t.int(-3, 3) : 0, z = t.nz(-3, 3);
+      const row = [a, x, y, z], A = [0, 1, 2, 3].map(i => [0, 1, 2, 3].map(j => (j >= i ? row[j - i] : 0)));
+      const [nb, s] = kind0 === 0 ? [1, 4] : kind0 === 1 ? [2, 2] : [3, 2];
+      return keypad({
+        data: { A }, prompt: `Each line parallel to the diagonal of ${IA} is constant. How many Jordan blocks does ${IA} have, and what is the size <i>s</i> of the largest?${named([[IA, A]])}`,
+        fields: ['n', 's'], answer: [nb, s], answerHTML: `${nb} block${nb === 1 ? '' : 's'}, the largest of size ${s}`,
+        hint: `${AmE(a)} = <i>xN</i> + <i>yN</i><sup>2</sup> + <i>zN</i><sup>3</sup>, with <i>N</i> the matrix of ones just above the diagonal. Find its rank, and which power of it is 0.`,
+        diagnose: () => `rank (${AmE(a)}) = ${4 - nb}${kind0 ? `, and ${pAmE(a, 2)} = 0` : ''}.`,
+        walk: () => [
+          { html: `Only ${neg(a)} is on the diagonal, and ${AmE(a)} = ${matx(sumM(A, scaleM(-a, idM(4))))}.` },
+          { html: kind0 === 0 ? `Its entries just above the diagonal are ${neg(x)} ≠ 0, so it has rank 3: one block, of size 4.` : kind0 === 1 ? `It starts two lines above the diagonal: rank 2, and its square is 0. So 2 blocks, both of size 2. This is the book’s Problem 5.` : `Only its corner is nonzero: rank 1, and its square is 0. So 3 blocks, of sizes 2, 1, 1.` }
+        ]
+      });
+    }
+  });
+
+  // =====================================================================
+  // §6.5 Further implications
+  // =====================================================================
+  const pminSum = A => { const n = A.length; let s = 0; for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) s += A[i][i] * A[j][j] - A[i][j] * A[j][i]; return s; };
+  const minDeg = bl => rootsOf(bl).reduce((s, a) => s + sizesOf(bl, a)[0], 0);
+  const minPolyH = bl => prodLam(rootsOf(bl).map(a => [a, sizesOf(bl, a)[0]]));
+
+  kind({
+    id: 'minimal-poly', sec: '6.5', type: 'gen', name: 'The minimal polynomial', levels: 3,
+    make(level, seed) {
+      const t = tools(seed), [a, b] = twoDistinct(t);
+      if (level === 0) {
+        const sa = t.pick(partitions(t.int(2, 4)).filter(p => p.length <= 3)), sb = t.pick(partitions(t.int(1, 3)).filter(p => p.length <= 3)), bl = [...withRoot(a, sa), ...withRoot(b, sb)];
+        return keypad({
+          data: { bl }, prompt: `${IA} has the Jordan blocks ${tableH(bl)}. Its minimal annihilating polynomial is ${lmH(a)}<sup><i>p</i></sup>${lmH(b)}<sup><i>q</i></sup>. Find <i>p</i> and <i>q</i>.`,
+          fields: ['p', 'q'], answer: [sa[0], sb[0]], answerHTML: minPolyH(bl),
+          hint: 'Each root goes to the size of its largest block.',
+          diagnose: ans => (ans[0] === nOf(withRoot(a, sa)) && sa.length > 1 ? 'That is the multiplicity, the power in the characteristic polynomial. The minimal one takes only the largest block.' : `The largest blocks have sizes ${sa[0]} and ${sb[0]}.`),
+          walk: () => [
+            { html: `On a block of size <i>s</i> for the root <i>r</i>, (${IA} − <i>rE</i>)<sup><i>s</i></sup> is the first power that is 0.` },
+            { html: `So ${neg(a)} needs the power ${sa[0]}, its largest block, and ${neg(b)} needs ${sb[0]}: ${minPolyH(bl)}.` }
+          ]
+        });
+      }
+      if (level === 1) {
+        const bl = t.pick([[[a, 2], [b, 1]], [[a, 1], [a, 1], [b, 1]]]), { A } = hideJ(t, jordanM(bl), 9), p = sizesOf(bl, a)[0];
+        return keypad({
+          data: { A, a, b }, prompt: `${IA} has the roots ${neg(a)}, ${neg(a)} and ${neg(b)}. Its minimal annihilating polynomial is ${lmH(a)}<sup><i>p</i></sup>${lmH(b)}<sup><i>q</i></sup>. Find <i>p</i> and <i>q</i>.${named([[IA, A]])}`,
+          fields: ['p', 'q'], answer: [p, 1], answerHTML: minPolyH(bl),
+          hint: `Is (${AmE(a)})(${AmE(b)}) already 0? If so, <i>p</i> = 1.`,
+          diagnose: () => `(${AmE(a)})(${AmE(b)}) ${p === 1 ? '= 0' : '≠ 0'}.`,
+          walk: () => [
+            { html: `(${AmE(a)})(${AmE(b)}) = ${matx(fixZ(mulMM(sumM(A, scaleM(-a, idM(3))), sumM(A, scaleM(-b, idM(3))))))}.` },
+            { html: p === 1 ? `It is 0, so ${lmH(a)}${lmH(b)} is the minimal polynomial: <i>p</i> = <i>q</i> = 1.` : `It isn’t 0, so ${neg(a)} needs the power 2: ${lmH(a)}<sup>2</sup>${lmH(b)}, the characteristic polynomial itself.` }
+          ]
+        });
+      }
+      // level 2: the one k for which A cannot be made diagonal
+      const yy = t.nz(-2, 2), xx = yy * (a - b), A = [[a, 1, 0], [0, '<i>k</i>', 0], [xx, yy, b]];
+      return keypad({
+        data: { a, b, xx, yy }, prompt: `${IA} can be made diagonal for every <i>k</i> but one. Which?${named([[IA, A]])}`,
+        fields: ['k'], answer: [a], answerHTML: `<i>k</i> = ${neg(a)}`,
+        hint: `The roots are ${neg(a)}, <i>k</i> and ${neg(b)}. Different roots are always fine, so try the two values that repeat one.`,
+        diagnose: ans => (ans[0] === b ? `With <i>k</i> = ${neg(b)}, rank (${AmE(b)}) = 1: two eigenvectors for ${neg(b)}, so ${IA} can be made diagonal.` : `With <i>k</i> = ${neg(ans[0])}, the three roots are different.`),
+        walk: () => [
+          { html: `Three different roots always give a diagonal form, so only <i>k</i> = ${neg(a)} or ${neg(b)} can fail.` },
+          { html: `<i>k</i> = ${neg(a)}: ${AmE(a)} = ${matx([[0, 1, 0], [0, 0, 0], [xx, yy, b - a]])}, of rank 2. One eigenvector for a double root: it can’t.` },
+          { html: `<i>k</i> = ${neg(b)}: ${AmE(b)} = ${matx([[a - b, 1, 0], [0, 0, 0], [xx, yy, 0]])}, of rank 1, since its third row is ${neg(yy)} times its first. Two eigenvectors: it can.` }
+        ]
+      });
+    }
+  });
+
+  kind({
+    id: 'cayley', sec: '6.5', type: 'gen', name: 'A matrix in its own polynomial', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      if (level < 2) {
+        for (;;) {
+          const A = level === 0 ? [[t.int(-3, 3), t.int(-3, 3)], [t.int(-3, 3), t.int(-3, 3)]] : unimod(t, 2, 3), tA = A[0][0] + A[1][1], d = det(A);
+          if (!A[0][1] && !A[1][0]) continue;
+          if (level === 0) {
+            const b = tA * tA - d, c = -tA * d;
+            return keypad({
+              data: { A }, prompt: `Find <i>b</i> and <i>c</i> with ${IA}<sup>3</sup> = <i>b</i>${IA} + <i>c</i>${IE}.${named([[IA, A]])}`,
+              fields: ['b', 'c'], answer: [b, c], answerHTML: `${IA}<sup>3</sup> = ${pLM([c, b])}`,
+              hint: `Hamilton–Cayley: ${IA}<sup>2</sup> = ${pLM([-d, tA])}, from the trace and the determinant. Multiply by ${IA} and use it again.`,
+              diagnose: ans => { const R = sumM(scaleM(ans[0], A), scaleM(ans[1], idM(2))); return `That gives ${matx(fixZ(R))}, but ${IA}<sup>3</sup> = ${matx(powM(A, 3))}.`; },
+              walk: () => [
+                { html: `tr ${IA} = ${neg(tA)}, det ${IA} = ${neg(d)}, so ${IA}<sup>2</sup> = ${pLM([-d, tA])}.` },
+                { html: `${IA}<sup>3</sup> = ${IA}·${IA}<sup>2</sup> = ${pLM([0, -d, tA])}. Put ${IA}<sup>2</sup> = ${pLM([-d, tA])} in again.` },
+                { html: `= ${pLM([c, b])}.` }
+              ]
+            });
+          }
+          const b = -d, c = tA * d;
+          return keypad({
+            data: { A }, prompt: `det ${IA} = ${neg(d)}. Find <i>b</i> and <i>c</i> with ${IA}<sup>−1</sup> = <i>b</i>${IA} + <i>c</i>${IE}.${named([[IA, A]])}`,
+            fields: ['b', 'c'], answer: [b, c], answerHTML: `${IA}<sup>−1</sup> = ${pLM([c, b])}`,
+            hint: `${pLM([d, -tA, 1])} = 0. Write it as ${IA}(${AmE(tA)}) = ${sE(-d)}.`,
+            diagnose: ans => { const R = fixZ(mulMM(A, sumM(scaleM(ans[0], A), scaleM(ans[1], idM(2))))); return `${IA} times that is ${matx(R)}, not ${IE}.`; },
+            walk: () => [
+              { html: `Hamilton–Cayley: ${pLM([d, -tA, 1])} = 0.` },
+              { html: `So ${IA}(${AmE(tA)}) = ${sE(-d)}, and ${IA}<sup>−1</sup> = ${d === 1 ? `−(${AmE(tA)}) = ` : ''}${pLM([c, b])}.` }
+            ]
+          });
+        }
+      }
+      // level 2: A³ = aA² + bA + cE, 3 × 3
+      for (;;) {
+        const A = [0, 1, 2].map(() => [0, 1, 2].map(() => t.int(-2, 2))), c1 = A[0][0] + A[1][1] + A[2][2], c2 = pminSum(A), c3 = det(A);
+        if (A.flat().filter(v => v).length < 5 || !c2 || !c3) continue;
+        return keypad({
+          data: { A }, prompt: `Find <i>a</i>, <i>b</i> and <i>c</i> with ${IA}<sup>3</sup> = <i>a</i>${IA}<sup>2</sup> + <i>b</i>${IA} + <i>c</i>${IE}.${named([[IA, A]])}`,
+          fields: ['a', 'b', 'c'], answer: [c1, -c2, c3], answerHTML: `${IA}<sup>3</sup> = ${pLM([c3, -c2, c1])}`,
+          hint: `det(${LAM}${IE} − ${IA}) = ${LAM}<sup>3</sup> − (trace)${LAM}<sup>2</sup> + (the sum of the three principal 2 × 2 minors)${LAM} − det ${IA}. Hamilton–Cayley puts ${IA} into it.`,
+          diagnose: ans => (ans[0] !== c1 ? `<i>a</i> is the trace, ${neg(c1)}.` : ans[1] !== -c2 ? `The principal 2 × 2 minors add up to ${neg(c2)}, so <i>b</i> = ${neg(-c2)}.` : `<i>c</i> is det ${IA} = ${neg(c3)}.`),
+          walk: () => [
+            { html: `tr ${IA} = ${neg(c1)}; the minors on rows and columns 1 2, 1 3 and 2 3 add up to ${neg(c2)}; det ${IA} = ${neg(c3)}.` },
+            { html: `So ${pL([-c3, c2, -c1, 1])} annihilates ${IA}.` },
+            { html: `${IA}<sup>3</sup> = ${pLM([c3, -c2, c1])}.` }
+          ]
+        });
+      }
+    }
+  });
+
+  kind({
+    id: 'diag-test', sec: '6.5', type: 'gen', name: 'Can it be made diagonal?', levels: 3,
+    make(level, seed) {
+      const t = tools(seed), [a, b] = twoDistinct(t);
+      if (level === 0) {
+        const A = [[a, 1], [0, '<i>k</i>']];
+        return keypad({
+          data: { a }, prompt: `${IA} can be made diagonal for every <i>k</i> but one. Which?${named([[IA, A]])}`,
+          fields: ['k'], answer: [a], answerHTML: `<i>k</i> = ${neg(a)}: then ${IA} is a single block of size 2`,
+          hint: 'Two different roots always allow it.',
+          diagnose: ans => `With <i>k</i> = ${neg(ans[0])}, the roots ${neg(a)} and ${neg(ans[0])} are different, so it can.`,
+          walk: () => [
+            { html: `The roots are ${neg(a)} and <i>k</i>. If they differ, there are two independent eigenvectors.` },
+            { html: `If <i>k</i> = ${neg(a)}, ${IA} = ${matx([[a, 1], [0, a]])} is a Jordan block of size 2: it can’t be made diagonal.` }
+          ]
+        });
+      }
+      if (level === 1) {
+        const bl = t.pick([[[a, 3]], [[a, 2], [a, 1]], [[a, 2], [b, 1]], [[a, 1], [a, 1], [b, 1]], [[a, 2], [b, 1]]]), { A } = hideJ(t, jordanM(bl), 9), ev = bl.length;
+        return keypad({
+          data: { A, bl }, prompt: `How many independent eigenvectors does ${IA} have?${named([[IA, A]])}`,
+          fields: ['n'], answer: [ev], answerHTML: `${ev}: ${ev === 3 ? 'it can be made diagonal' : 'it can’t be made diagonal'}`,
+          hint: `Find the roots, then for each root <i>r</i> count 3 − rank (${IA} − <i>rE</i>).`,
+          diagnose: () => rootsOf(bl).map(r => `rank (${AmE(r)}) = ${3 - sizesOf(bl, r).length}`).join(', ') + '.',
+          walk: () => [
+            { html: `The roots: ${rootsOf(bl).map(r => `${neg(r)}, ${nOf(withRoot(r, sizesOf(bl, r)))} time${nOf(withRoot(r, sizesOf(bl, r))) === 1 ? '' : 's'}`).join('; ')}.` },
+            { html: rootsOf(bl).map(r => `rank (${AmE(r)}) = ${3 - sizesOf(bl, r).length}: ${sizesOf(bl, r).length} eigenvector${sizesOf(bl, r).length === 1 ? '' : 's'} for ${neg(r)}`).join('. ') + '.' },
+            { html: `${ev} in all, one for each Jordan block.` }
+          ]
+        });
+      }
+      // level 2: A² = cA, so rank A = trace / c
+      const n = t.int(3, 6), c = t.pick([-3, -2, 2, 3, 4]), r = t.int(1, n - 1);
+      return keypad({
+        data: { n, c, r }, prompt: `On <i>K</i><sub>${n}</sub>, ${IA}<sup>2</sup> = ${sE(c, IA)} and tr ${IA} = ${neg(c * r)}. What is rank ${IA}?`,
+        fields: ['r'], answer: [r], answerHTML: `rank ${IA} = ${r}`,
+        hint: `${LAM}<sup>2</sup> − ${c}${LAM} = ${LAM}(${LAM} − ${c}) annihilates ${IA} and has simple roots. So ${IA} can be made diagonal, with only 0 and ${c} on its diagonal.`,
+        diagnose: ans => (ans[0] === c * r ? `That is the trace. Each ${c} on the diagonal adds ${c} to it.` : `${r} entries of ${neg(c)} make the trace ${neg(c * r)}.`),
+        walk: () => [
+          { html: `${LAM}(${LAM} ${c < 0 ? '+' : '−'} ${Math.abs(c)}) annihilates ${IA}, with simple roots, so ${IA} is diagonal in some basis, with 0 and ${neg(c)} on its diagonal.` },
+          { html: `tr ${IA} = ${neg(c * r)} = ${r}·${par(c)}: there are ${r} entries ${neg(c)}.` },
+          { html: `A diagonal matrix has rank equal to its number of nonzero entries: ${r}.` }
+        ]
+      });
+    }
+  });
+
+  kind({
+    id: 'min-degree', sec: '6.5', type: 'gen', name: 'Degrees of the two polynomials', levels: 3,
+    make(level, seed) {
+      const t = tools(seed), [a, b] = twoDistinct(t);
+      if (level === 0) {
+        const sa = t.pick(partitions(t.int(2, 4)).filter(p => p.length <= 3)), sb = t.pick(partitions(t.int(1, 3)).filter(p => p.length <= 3)), bl = [...withRoot(a, sa), ...withRoot(b, sb)];
+        return keypad({
+          data: { bl }, prompt: `${IA} has the Jordan blocks ${tableH(bl)}. Find the degree <i>m</i> of its minimal polynomial and the degree <i>n</i> of its characteristic polynomial.`,
+          fields: ['m', 'n'], answer: [minDeg(bl), nOf(bl)], answerHTML: `${minPolyH(bl)}, of degree ${minDeg(bl)}; degree ${nOf(bl)}`,
+          hint: 'The minimal polynomial takes each root’s largest block; the characteristic one takes every block.',
+          diagnose: () => `Largest blocks ${sa[0]} and ${sb[0]}; all blocks add up to ${nOf(bl)}.`,
+          walk: () => [{ html: `Minimal: ${minPolyH(bl)}, degree ${sa[0]} + ${sb[0]} = ${minDeg(bl)}.` }, { html: `Characteristic: degree ${nOf(bl)}, the size of the matrix.` }]
+        });
+      }
+      const n = level === 1 ? 3 : 4, pool = level === 1 ? [[[a, 3]], [[a, 2], [a, 1]], [[a, 2], [b, 1]], [[a, 1], [a, 1], [b, 1]]] : [[[a, 2], [a, 2]], [[a, 3], [b, 1]], [[a, 2], [a, 1], [b, 1]], [[a, 1], [a, 1], [b, 2]], [[a, 2], [b, 2]], [[a, 1], [a, 1], [b, 1], [b, 1]], [[a, 4]], [[a, 2], [a, 1], [a, 1]]];
+      const bl = t.pick(pool), { A } = hideJ(t, jordanM(bl), 9), m = minDeg(bl);
+      return keypad({
+        data: { A, bl }, prompt: `${rootsOf(bl).length === 1 ? `${IA} has the single root ${neg(a)}` : `${IA} has the roots ${neg(a)} and ${neg(b)}`}. What is the degree <i>m</i> of its minimal annihilating polynomial?${named([[IA, A]])}`,
+        fields: ['m'], answer: [m], answerHTML: `${minPolyH(bl)}, degree ${m}`,
+        hint: `For each root <i>r</i>, find the least <i>s</i> with rank (${IA} − <i>rE</i>)<sup><i>s</i></sup> = rank (${IA} − <i>rE</i>)<sup><i>s</i>+1</sup>: that is its largest block.`,
+        diagnose: () => rootsOf(bl).map(r => `${neg(r)}’s largest block has size ${sizesOf(bl, r)[0]}`).join(', ') + '.',
+        walk: () => [
+          ...rootsOf(bl).map(r => ({ html: `${neg(r)}: ranks of (${AmE(r)})<sup><i>s</i></sup> for <i>s</i> = 1, 2, 3 are ${[1, 2, 3].map(k => rankAt(bl, r, k)).join(', ')}. They stop falling after <i>s</i> = ${sizesOf(bl, r)[0]}.` })),
+          { html: `So the minimal polynomial is ${minPolyH(bl)}, of degree ${m}.` }
+        ]
+      });
+    }
+  });
+
+  concept({
+    id: 'c65-simple', sec: '6.5', name: 'A projection is diagonal',
+    prompt: `${IA}<sup>2</sup> = ${IA}. Can ${IA} always be made diagonal?`,
+    options: [`Yes: ${LAM}<sup>2</sup> − ${LAM} = ${LAM}(${LAM} − 1) has simple roots`, 'No, only if det ' + IA + ' ≠ 0', 'Only on <i>K</i><sub>2</sub>', `No: ${IA} might be a single block`],
+    correct: 0, explain: `The minimal polynomial divides ${LAM}(${LAM} − 1), so it has no repeated root: every block has size 1.`
+  });
+  concept({
+    id: 'c65-equal', sec: '6.5', name: 'When the two polynomials agree',
+    prompt: 'When is the minimal polynomial of ' + IA + ' equal to its characteristic polynomial (up to sign)?',
+    options: ['When each root has a single Jordan block', 'Always', 'When ' + IA + ' can be made diagonal', 'When det ' + IA + ' ≠ 0'],
+    correct: 0, explain: 'The minimal one takes each root’s largest block, the characteristic one the sum of all its blocks. They agree when there is only one block for each root.'
+  });
+  concept({
+    id: 'c65-degree', sec: '6.5', name: 'At most n',
+    prompt: `§6.3 found an annihilating polynomial of degree <i>n</i><sup>2</sup>. Why does ${IA} have one of degree at most <i>n</i>?`,
+    options: ['Its characteristic polynomial annihilates it: Hamilton–Cayley', 'Every polynomial of degree <i>n</i> does', `${IA}<sup><i>n</i></sup> = 0`, 'It doesn’t, in general'],
+    correct: 0, explain: 'The minimal polynomial divides the characteristic one, which has degree <i>n</i>. So the characteristic polynomial annihilates ' + IA + ' too.'
+  });
+  concept({
+    id: 'c65-nilpotent', sec: '6.5', name: 'Nilpotent and diagonal',
+    prompt: 'A nilpotent operator can be made diagonal. What is it?',
+    options: ['0', IE, 'Any operator with det 0', 'A single Jordan block'],
+    correct: 0, explain: 'Its only root is 0. Diagonal with only 0 on the diagonal is the zero matrix, and 0 is 0 in every basis.'
+  });
+
+  proofOrder({
+    id: 'p65-block', sec: '6.5', name: 'The minimal polynomial of one block',
+    prompt: `${IA} is one Jordan block of size <i>p</i> for λ<sub>0</sub>, in the basis ${ev(0)}, …. Put the lines in order to prove that (${LAM} − λ<sub>0</sub>)<sup><i>p</i></sup> is its minimal polynomial.`,
+    steps: [
+      [`With ${IB} = ${IA} − λ<sub>0</sub>${IE}: ${IB}${bv('e')}<sub>1</sub> = ${ZV} and ${IB}${bv('e')}<sub><i>k</i></sub> = ${bv('e')}<sub><i>k</i>−1</sub>`, 'ones just above the diagonal'],
+      [`So ${IB}<sup><i>p</i></sup> = 0`, `each ${bv('e')}<sub><i>k</i></sub> reaches ${ZV} in <i>k</i> ≤ <i>p</i> steps`],
+      [`So the minimal polynomial divides (${LAM} − λ<sub>0</sub>)<sup><i>p</i></sup>: it is a power of ${LAM} − λ<sub>0</sub>, at most the <i>p</i>-th`, 'it divides every annihilating polynomial'],
+      [`But ${IB}<sup><i>p</i>−1</sup>${bv('e')}<sub><i>p</i></sub> = ${bv('e')}<sub>1</sub> ≠ ${ZV}`, `${bv('e')}<sub><i>p</i></sub> takes <i>p</i> steps`],
+      ['So no lower power will do', 'the line above']
+    ],
+    hint: `Name ${IA} − λ<sub>0</sub>${IE} first, and say what it does to the basis.`,
+    explain: 'The block’s chain has length <i>p</i>: the <i>p</i>-th power kills it, the one before does not. This is the book’s 6.52.'
+  });
+  proofOrder({
+    id: 'p65-degree-two', sec: '6.5', name: 'A plane from a quadratic',
+    prompt: `Put the lines in order to prove: if ${IA}<sup>2</sup> + <i>p</i>${IA} + <i>q</i>${IE} = 0, then for any ${bv('x')}, the vectors ${bv('x')} and ${IA}${bv('x')} span an invariant subspace.`,
+    steps: [
+      [`${IA}<sup>2</sup> + <i>p</i>${IA} + <i>q</i>${IE} = 0`, 'given'],
+      [`${IA}(${IA}${bv('x')}) = −<i>p</i>${IA}${bv('x')} − <i>q</i>${bv('x')}`, `apply it to ${bv('x')}`],
+      [`${IA} sends ${bv('x')} to ${IA}${bv('x')}, and ${IA}${bv('x')} into the span of ${bv('x')}, ${IA}${bv('x')}`, 'the line above'],
+      [`So ${IA} keeps every combination α${bv('x')} + β${IA}${bv('x')}`, `${IA} is linear`]
+    ],
+    hint: 'Apply the given equation to the vector.',
+    explain: `A polynomial of degree 2 that gives 0 means ${IA} never leaves the span of ${bv('x')} and ${IA}${bv('x')}: a plane, or a line if ${IA}${bv('x')} = <i>c</i>${bv('x')}. This is the book’s Problem 9.`
+  });
+  const P65 = [
+    ['<i>Q</i><sub>0</sub> = ∏(λ − λ<sub><i>k</i></sub>)<sup><i>p<sub>k</sub></i></sup>, with <i>p<sub>k</sub></i> the size of λ<sub><i>k</i></sub>’s largest block', '6.52'],
+    ['The characteristic polynomial is ±∏(λ − λ<sub><i>k</i></sub>)<sup><i>m<sub>k</sub></i></sup>, with <i>m<sub>k</sub></i> the sum of λ<sub><i>k</i></sub>’s sizes', 'the determinant of the Jordan form'],
+    ['<i>p<sub>k</sub></i> ≤ <i>m<sub>k</sub></i> for each <i>k</i>', 'the largest block is one of the blocks'],
+    ['So <i>Q</i><sub>0</sub> divides the characteristic polynomial', 'each power in <i>Q</i><sub>0</sub> is at most the one there'],
+    [`So the characteristic polynomial annihilates ${IA}`, `it is a multiple of <i>Q</i><sub>0</sub>, and <i>Q</i><sub>0</sub>(${IA}) = 0`]
+  ];
+  proofLine({
+    id: 'p65-cayley', sec: '6.5', name: 'The Hamilton–Cayley theorem',
+    prompt: `This proof that ${IA}’s characteristic polynomial annihilates ${IA} has one wrong line. Tap it.`,
+    lines: P65.map((s, i) => (i === 2 ? ['<i>m<sub>k</sub></i> ≤ <i>p<sub>k</sub></i> for each <i>k</i>', 'the largest block holds most of the root'] : s)), wrong: 2,
+    hint: 'Compare one block with the sum of all of them.',
+    explain: 'The largest block is at most the sum of all the blocks: <i>p<sub>k</sub></i> ≤ <i>m<sub>k</sub></i>. That is what lets <i>Q</i><sub>0</sub> divide the characteristic polynomial.'
+  });
+
+  kind({
+    id: 'b65-count', sec: '6.5', type: 'boss', name: 'Two roots, counted by the trace', levels: 1,
+    make(level, seed) {
+      const t = tools(seed), [a, b] = twoDistinct(t), n = t.int(3, 7), p = t.int(1, n - 1), T = p * a + (n - p) * b;
+      return keypad({
+        data: { a, b, n, p }, prompt: `On <i>K</i><sub>${n}</sub>, (${AmE(a)})(${AmE(b)}) = 0 and tr ${IA} = ${neg(T)}. ${IA} is neither ${sE(a)} nor ${sE(b)}. How many times are ${neg(a)} and ${neg(b)} on the diagonal of its Jordan form: <i>p</i> and <i>q</i>?`,
+        fields: ['p', 'q'], answer: [p, n - p], answerHTML: `${p} times ${neg(a)} and ${n - p} times ${neg(b)}`,
+        hint: `${lmH(a)}${lmH(b)} has simple roots, so ${IA} can be made diagonal with only ${neg(a)} and ${neg(b)} on it. Then <i>p</i> + <i>q</i> = ${n}, and the trace gives a second equation.`,
+        diagnose: ans => (ans[0] + ans[1] !== n ? `<i>p</i> + <i>q</i> must be ${n}.` : `That gives the trace ${neg(ans[0] * a + ans[1] * b)}.`),
+        walk: () => [
+          { html: `The minimal polynomial divides ${lmH(a)}${lmH(b)}: no repeated root, so ${IA} is diagonal in some basis, with entries ${neg(a)} and ${neg(b)}.` },
+          { html: `<i>p</i> + <i>q</i> = ${n} and ${neg(a)}<i>p</i> + ${par(b)}<i>q</i> = ${neg(T)}.` },
+          { html: `So <i>p</i> = ${p} and <i>q</i> = ${n - p}. This is the book’s Problem 7 with numbers in it.` }
+        ]
+      });
+    }
+  });
+  kind({
+    id: 'b65-root', sec: '6.5', type: 'boss', name: 'A square root of a matrix', levels: 1,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        const [r, s] = t.pick([[1, 2], [2, 1], [2, 3], [3, 2]]), P = unimod(t, 2, 3), Pi = fixZ(invU(P).map(x => x.map(Math.round))), conj = D => fixZ(mulMM(mulMM(P, D), Pi));
+        const A = conj([[r * r, 0], [0, s * s]]), B = conj([[r, 0], [0, -s]]);
+        if (big([A], 30) || big([B], 12) || A.flat().filter(v => v).length < 3) continue;
+        return keypad({
+          data: { A }, prompt: `${IA} has the roots ${r * r} and ${s * s}. Find a matrix <i>B</i> with whole entries and <i>B</i><sup>2</sup> = ${IA}. Many are right: give one.${named([[IA, A]])}`,
+          fields: ['b11', 'b12', 'b21', 'b22'], answer: B.flat(), answerHTML: `<i>B</i> = ${matx(B)}, or another with ±${r} and ±${s} as roots`,
+          test: ans => { const M = [ans.slice(0, 2), ans.slice(2)], Q = fixZ(mulMM(M, M)); return sameM(Q, A) ? { ok: true, why: '' } : { ok: false, why: `That <i>B</i> has <i>B</i><sup>2</sup> = ${matx(Q)}.` }; },
+          hint: `Look for <i>B</i> as a polynomial in ${IA}, <i>B</i> = <i>x</i>${IA} + <i>yE</i>, with roots ±${r} and ±${s}: <i>x</i>·${r * r} + <i>y</i> = ±${r} and <i>x</i>·${s * s} + <i>y</i> = ±${s}. Pick the signs that make <i>x</i> and <i>y</i> whole.`,
+          walk: () => [
+            { html: `In a basis of eigenvectors, ${IA} = ${matx([[r * r, 0], [0, s * s]])}, and ${matx([[r, 0], [0, -s]])} squares to it.` },
+            { html: `So <i>B</i> = <i>x</i>${IA} + <i>yE</i> with ${r * r}<i>x</i> + <i>y</i> = ${r} and ${s * s}<i>x</i> + <i>y</i> = ${neg(-s)}: <i>x</i> = ${neg(1 / (r - s))}, <i>y</i> = ${neg(r - (r * r) / (r - s))}.` },
+            { html: `<i>B</i> = ${matx(B)}. Check: <i>B</i><sup>2</sup> = ${IA}.` }
+          ]
+        });
+      }
+    }
+  });
+  kind({
+    id: 'b65-inverse', sec: '6.5', type: 'boss', name: 'An inverse from Hamilton–Cayley', levels: 1,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        const A = unimod(t, 3, 3), c1 = A[0][0] + A[1][1] + A[2][2], c2 = pminSum(A), c3 = det(A), i = t.int(0, 2);
+        if (big([A], 4) || A.flat().filter(v => v).length < 6) continue;
+        const Bi = fixZ(invU(A).map(r => r.map(Math.round))), A2 = powM(A, 2);
+        return keypad({
+          data: { A, i }, prompt: `det ${IA} = ${neg(c3)}. Find row ${i + 1} of <i>B</i> = ${IA}<sup>−1</sup>, using ${IA}’s characteristic polynomial.${named([[IA, A]])}`,
+          fields: [1, 2, 3].map(j => `b${i + 1}${j}`), answer: Bi[i], answerHTML: `${IA}<sup>−1</sup> = ${matx(Bi)}`,
+          hint: `Hamilton–Cayley: ${pLM([-c3, c2, -c1, 1])} = 0. So ${IA}(${pLM([c2, -c1, 1])}) = ${sE(c3)}.`,
+          diagnose: ans => { const row = mulMV(tr(A), ans).map(v => v + 0); return `That row times ${IA} is ${vecH(row)}, not row ${i + 1} of ${IE}.`; },
+          walk: () => [
+            { html: `tr ${IA} = ${neg(c1)}, the principal 2 × 2 minors add up to ${neg(c2)}, and det ${IA} = ${neg(c3)}.` },
+            { html: `Hamilton–Cayley: ${IA}<sup>−1</sup> = ${c3 === 1 ? '' : '−'}(${pLM([c2, -c1, 1])}), with ${IA}<sup>2</sup> = ${matx(A2)}.` },
+            { html: `${IA}<sup>−1</sup> = ${matx(Bi)}; row ${i + 1} is ${vecH(Bi[i])}.` }
+          ]
+        });
+      }
+    }
+  });
+
+  // =====================================================================
+  // §6.6 The real Jordan canonical form
+  // =====================================================================
+  const turnM = (s, u) => [[s, u], [-u, s]];                                   // the real block of s ± iu
+  const cpow = (s, u, N) => { let x = 1, y = 0; for (let k = 0; k < N; k++) [x, y] = [x * s - y * u, x * u + y * s]; return [x + 0, y + 0]; };
+  const cxH = (s, u) => (!u ? neg(s) : `${s ? neg(s) : ''}${s ? (u < 0 ? ' − ' : ' + ') : u < 0 ? '−' : ''}${Math.abs(u) === 1 ? '' : Math.abs(u)}${II}`);  // s + iu, written
+  const quadOf = (s, u) => [s * s + u * u, -2 * s, 1];                         // λ² − 2sλ + s² + u², lowest first
+  const block3 = (s, u, r) => [[s, u, 0], [-u, s, 0], [0, 0, r]];
+  const SIG = 'σ', TAU = 'τ', FBAR = `<span class="ov">${bv('f')}</span>`, LBAR = '<span class="ov">λ</span>';
+
+  kind({
+    id: 'real-block', sec: '6.6', type: 'gen', name: 'The real block', levels: 3,
+    make(level, seed) {
+      const t = tools(seed), s = t.int(-3, 3), u = t.int(1, 3);
+      if (level === 0) {
+        const { A } = hideJ(t, turnM(s, u), 9);
+        return keypad({
+          data: { A }, prompt: `${IA} has the roots ${SIG} ± ${II}${TAU}, with ${TAU} > 0. Find ${SIG} and ${TAU}.${named([[IA, A]])}`,
+          fields: ['si', 'ta'], answer: [s, u], answerHTML: `${cxH(s, u)} and ${cxH(s, -u)}; real block ${matx(turnM(s, u))}`,
+          hint: `tr ${IA} = 2${SIG} and det ${IA} = ${SIG}<sup>2</sup> + ${TAU}<sup>2</sup>.`,
+          diagnose: ans => (ans[0] !== s ? `tr ${IA} = ${neg(2 * s)} = 2${SIG}.` : `det ${IA} = ${s * s + u * u} = ${SIG}<sup>2</sup> + ${TAU}<sup>2</sup>.`),
+          walk: () => [
+            { html: `tr ${IA} = ${neg(2 * s)}, so ${SIG} = ${neg(s)}.` },
+            { html: `det ${IA} = ${s * s + u * u} = ${s * s} + ${TAU}<sup>2</sup>, so ${TAU} = ${u}.` },
+            { html: `The roots are ${cxH(s, u)} and ${cxH(s, -u)}, and the real Jordan form is ${matx(turnM(s, u))}.` }
+          ]
+        });
+      }
+      if (level === 1) { // given g, the h with Ag = σg − τh
+        for (;;) {
+          const P = unimod(t, 2, 3), Pi = fixZ(invU(P).map(r => r.map(Math.round))), A = fixZ(mulMM(mulMM(P, turnM(s, u)), Pi)), g = columns(P)[0], h = columns(P)[1];
+          if (big([A], 9) || zeroV(g)) continue;
+          return keypad({
+            data: { A, g, s, u }, prompt: `${IA} has the roots ${cxH(s, u)} and ${cxH(s, -u)}. Find ${bv('h')} = (<i>y</i><sub>1</sub>, <i>y</i><sub>2</sub>) so that in the basis ${bv('g')} = ${vecH(g)}, ${bv('h')}, ${IA} has the matrix ${matx(turnM(s, u))}.${named([[IA, A]])}`,
+            fields: ['y1', 'y2'], answer: h, answerHTML: `${bv('h')} = ${vecH(h)}`,
+            hint: `The first column of that matrix says ${IA}${bv('g')} = ${sE(s, bv('g'))} − ${u === 1 ? '' : u}${bv('h')}. Solve it for ${bv('h')}.`,
+            diagnose: ans => `With that ${bv('h')}, ${sE(s, bv('g'))} − ${u === 1 ? '' : u}${bv('h')} = ${vecH(g.map((v, i) => s * v - u * ans[i] + 0))}, but ${IA}${bv('g')} = ${vecH(mulMV(A, g))}.`,
+            walk: () => [
+              { html: `${IA}${bv('g')} = ${vecH(mulMV(A, g))}.` },
+              { html: `${IA}${bv('g')} = ${sE(s, bv('g'))} − ${u === 1 ? '' : u}${bv('h')} gives ${bv('h')} = ${u === 1 ? '' : `(1/${u})`}(${sE(s, bv('g'))} − ${IA}${bv('g')}) = ${vecH(h)}.`.replace(`${sE(0, bv('g'))} − `, '−') },
+              { html: `Check the second column: ${IA}${bv('h')} = ${vecH(mulMV(A, h))} = ${u === 1 ? '' : u}${bv('g')} + ${sE(s, bv('h'))}.`.replace(` + ${sE(0, bv('h'))}`, '') }
+            ]
+          });
+        }
+      }
+      // level 2: from real elementary divisors, the real blocks of order 2 and 4
+      const r = t.nz(-3, 3), sz = t.pick([[2, 1], [2, 2], [1, 1], [2, 1, 1], [1, 1, 1], [2, 2, 1], [2]]), szr = t.pick([[1], [2], [1, 1], []]), q = quadOf(s, u);
+      const e = k => { const parts = []; const p = sz[k - 1] || 0, pr = szr[k - 1] || 0; if (p) parts.push(p === 1 ? `(${pL(q)})` : `(${pL(q)})<sup>${p}</sup>`); if (pr) parts.push(powLam(r, pr)); return parts.join('') || '1'; };
+      const ks = [1, 2, 3].filter(k => (sz[k - 1] || 0) + (szr[k - 1] || 0) > 0), ans = [sz.filter(p => p === 1).length, sz.filter(p => p === 2).length];
+      return keypad({
+        data: { sz, szr }, prompt: `A real operator has the elementary divisors ${ks.map(k => `${ePow(k)} = ${e(k)}`).join(', ')}, and every other one is 1. In its real Jordan form, how many blocks of order 2 (<i>u</i>) and of order 4 (<i>v</i>) come from the roots ${cxH(s, u)} and ${cxH(s, -u)}?`,
+        fields: ['u', 'v'], answer: ans, answerHTML: `${ans[0]} of order 2 and ${ans[1]} of order 4`,
+        hint: `${pL(q)} has the roots ${cxH(s, u)}. Each power of it in an elementary divisor is one complex block of that size, and a complex block of size <i>p</i> becomes a real block of order 2<i>p</i>.`,
+        diagnose: () => `The powers of ${pL(q)} in the divisors are ${sz.join(', ')}.`,
+        walk: () => [
+          { html: `The powers of ${pL(q)}: ${sz.join(', ')}. So ${cxH(s, u)} has complex blocks of sizes ${sz.join(', ')}, and so has ${cxH(s, -u)}.` },
+          { html: `Each pair of complex blocks of size <i>p</i> makes one real block of order 2<i>p</i>: ${ans[0]} of order 2 and ${ans[1]} of order 4.` }
+        ]
+      });
+    }
+  });
+
+  kind({
+    id: 'invariant-plane', sec: '6.6', type: 'gen', name: 'Planes that stay', levels: 3,
+    make(level, seed) {
+      const t = tools(seed), s = t.int(-2, 2), u = t.int(1, 2), r = t.int(-3, 3);
+      for (;;) {
+        const { A, P, Pi } = hideJ(t, block3(s, u, r), 9), n = Pi[2];
+        if (level > 0 && Math.abs(n[2]) !== 1) continue;
+        if (level === 0) {
+          const al = t.int(-2, 2), be = t.nz(-2, 2), x = fzV(mulMV(P, [al, be, 0])), b = 2 * s, c = -(s * s + u * u);
+          if (big([x], 6)) continue;
+          return keypad({
+            data: { A, x }, prompt: `Find <i>b</i> and <i>c</i> with ${IA}<sup>2</sup>${bv('x')} = <i>b</i>${IA}${bv('x')} + <i>c</i>${bv('x')}, for ${bv('x')} = ${vecH(x)}. Then ${bv('x')} and ${IA}${bv('x')} span a plane that ${IA} keeps.${named([[IA, A]])}`,
+            fields: ['b', 'c'], answer: [b, c], answerHTML: `<i>b</i> = ${neg(b)}, <i>c</i> = ${neg(c)}`,
+            hint: `Work out ${IA}${bv('x')} and ${IA}<sup>2</sup>${bv('x')}, then compare two of their components.`,
+            diagnose: ans => `<i>b</i>${IA}${bv('x')} + <i>c</i>${bv('x')} = ${vecH(mulMV(A, x).map((v, i) => ans[0] * v + ans[1] * x[i] + 0))}, but ${IA}<sup>2</sup>${bv('x')} = ${vecH(mulMV(A, mulMV(A, x)))}.`,
+            walk: () => [
+              { html: `${IA}${bv('x')} = ${vecH(mulMV(A, x))}, ${IA}<sup>2</sup>${bv('x')} = ${vecH(mulMV(A, mulMV(A, x)))}.` },
+              { html: `Two components give <i>b</i> = ${neg(b)} and <i>c</i> = ${neg(c)}, and the third agrees.` },
+              { html: `${LAM}<sup>2</sup> ${b ? `${b > 0 ? '−' : '+'} ${Math.abs(b) === 1 ? '' : Math.abs(b)}${LAM} ` : ''}+ ${-c} has the roots ${cxH(s, u)}: this plane carries ${IA}’s complex pair.` }
+            ]
+          });
+        }
+        const p = -n[0] * n[2], q = -n[1] * n[2]; // x₃ = p x₁ + q x₂, since n₂ = ±1
+        if (level === 1) {
+          if (!p && !q) continue;
+          return keypad({
+            data: { A, p, q }, prompt: `${IA} has one real root, ${neg(r)}, and keeps exactly one plane, <i>x</i><sub>3</sub> = <i>px</i><sub>1</sub> + <i>qx</i><sub>2</sub>. Find <i>p</i> and <i>q</i>.${named([[IA, A]])}`,
+            fields: ['p', 'q'], answer: [p, q], answerHTML: `<i>p</i> = ${neg(p)}, <i>q</i> = ${neg(q)}`,
+            hint: `The plane is spanned by ${bv('x')} and ${IA}${bv('x')} for a vector ${bv('x')} in it. Or: ${AmE(r)} sends every vector into it, so its columns lie in the plane.`,
+            diagnose: ans => { const c0 = columns(sumM(A, scaleM(-r, idM(3))))[0]; return `The plane must hold ${vecH(c0)}, a column of ${AmE(r)}: ${neg(c0[2])} = ${neg(ans[0])}·${par(c0[0])} + ${neg(ans[1])}·${par(c0[1])}?`; },
+            walk: () => [
+              { html: `${AmE(r)} = ${matx(sumM(A, scaleM(-r, idM(3))))}. It kills the eigenvector for ${neg(r)}, so its columns span the other invariant subspace, the plane.` },
+              { html: `Two of its columns, put into <i>x</i><sub>3</sub> = <i>px</i><sub>1</sub> + <i>qx</i><sub>2</sub>, give <i>p</i> = ${neg(p)} and <i>q</i> = ${neg(q)}.` }
+            ]
+          });
+        }
+        // level 2: the k that makes the plane of u and v invariant
+        const uu = fzV(mulMV(P, [t.nz(-2, 2), t.int(-2, 2), 0])), vv = fzV(mulMV(P, [t.int(-2, 2), t.nz(-2, 2), 0]));
+        if (big([uu, vv], 6) || uu[0] * vv[1] === uu[1] * vv[0]) continue;
+        const vk = [vv[0], vv[1], '<i>k</i>'];
+        return keypad({
+          data: { A, uu, vv }, prompt: `${IA} has one real root, ${neg(r)}. For which <i>k</i> is the plane of ${bv('u')} = ${vecH(uu)} and ${bv('v')} = ${vecH(vk)} invariant under ${IA}?${named([[IA, A]])}`,
+          fields: ['k'], answer: [vv[2]], answerHTML: `<i>k</i> = ${neg(vv[2])}`,
+          hint: `The plane must contain ${IA}${bv('u')}. So ${bv('u')}, ${IA}${bv('u')} and ${bv('v')} must be dependent: their determinant is 0.`,
+          diagnose: ans => `With <i>k</i> = ${neg(ans[0])}, ${bv('u')}, ${IA}${bv('u')}, ${bv('v')} have determinant ${neg(det([uu, mulMV(A, uu), [vv[0], vv[1], ans[0]]]))}, not 0.`,
+          walk: () => [
+            { html: `${IA}${bv('u')} = ${vecH(mulMV(A, uu))}. ${bv('u')} and ${IA}${bv('u')} span the one plane ${IA} keeps.` },
+            { html: `${bv('v')} lies in it when det(${bv('u')}, ${IA}${bv('u')}, ${bv('v')}) = 0, which gives <i>k</i> = ${neg(vv[2])}.` }
+          ]
+        });
+      }
+    }
+  });
+
+  kind({
+    id: 'real-power', sec: '6.6', type: 'gen', name: 'Powers of a turn', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        const s = t.int(-2, 2), u = t.int(1, 2), N = level === 2 ? t.int(3, 4) : t.int(2, 4), M = turnM(s, u), [X, Y] = cpow(s, u, N);
+        if (Math.abs(X) > 60 || Math.abs(Y) > 60 || (!X && !Y)) continue;
+        if (level === 0) {
+          return keypad({
+            data: { M, N }, prompt: `Find the first row of <i>M</i><sup>${N}</sup>.${named([['<i>M</i>', M]])}`,
+            fields: ['a11', 'a12'], answer: [X, Y], answerHTML: `<i>M</i><sup>${N}</sup> = ${matx(turnM(X, Y))}`,
+            hint: `<i>M</i> is the real block of ${cxH(s, u)}. Its powers are the blocks of the powers: work out (${cxH(s, u)})<sup>${N}</sup> with ${II}<sup>2</sup> = −1.`,
+            diagnose: () => `(${cxH(s, u)})<sup>${N}</sup> = ${cxH(X, Y)}.`,
+            walk: () => [
+              { html: `<i>M</i> multiplies like ${cxH(s, u)}: (${cxH(s, u)})<sup>${N}</sup> = ${cxH(X, Y)}.` },
+              { html: `So <i>M</i><sup>${N}</sup> = ${matx(turnM(X, Y))}.` }
+            ]
+          });
+        }
+        if (level === 1) {
+          const { A, P, Pi } = hideJ(t, M, 6), AN = powM(A, N), i = t.int(0, 1), j = t.int(0, 1);
+          if (big([AN], 80)) continue;
+          return keypad({
+            data: { A, N, i, j }, prompt: `Find the entry <i>x</i> in row ${i + 1}, column ${j + 1} of ${IA}<sup>${N}</sup>.${named([[IA, A]])}`,
+            fields: ['x'], answer: [AN[i][j]], answerHTML: `${IA}<sup>${N}</sup> = ${matx(AN)}`,
+            hint: `Multiply out, or use the roots: ${IA} = <i>PMP</i><sup>−1</sup> with <i>M</i> = ${matx(M)}, so ${IA}<sup>${N}</sup> = <i>PM</i><sup>${N}</sup><i>P</i><sup>−1</sup>.`,
+            diagnose: () => `${IA}<sup>2</sup> = ${matx(powM(A, 2))}${N > 2 ? `, ${IA}<sup>3</sup> = ${matx(powM(A, 3))}` : ''}.`,
+            walk: () => [
+              { html: `${IA} has the roots ${cxH(s, u)} and ${cxH(s, -u)}: ${IA} = <i>PMP</i><sup>−1</sup> with <i>P</i> = ${matx(P)}.` },
+              { html: `<i>M</i><sup>${N}</sup> = ${matx(turnM(X, Y))}, so ${IA}<sup>${N}</sup> = ${matx(AN)}, and <i>x</i> = ${neg(AN[i][j])}.` }
+            ]
+          });
+        }
+        // level 2: the top right corner of a real block of order 4, N M^{N−1}
+        const C = scaleM(N, powM(M, N - 1)), R = [[s, u, 1, 0], [-u, s, 0, 1], [0, 0, s, u], [0, 0, -u, s]];
+        if (big([C], 60)) continue;
+        return keypad({
+          data: { M, N }, prompt: `<i>R</i> is a real Jordan block of order 4. Find the top right 2 × 2 corner of <i>R</i><sup>${N}</sup>.${named([['<i>R</i>', R]])}`,
+          fields: ['r13', 'r14', 'r23', 'r24'], answer: C.flat(), answerHTML: `${matx(C)} = ${N}<i>M</i><sup>${N - 1}</sup>`,
+          hint: `<i>R</i> = ${matx([['<i>M</i>', IE], [0, '<i>M</i>']])}, and <i>M</i> commutes with ${IE}. So its powers behave like those of ${matx([['<i>z</i>', 1], [0, '<i>z</i>']])}: the corner is <i>N</i><i>M</i><sup><i>N</i>−1</sup>.`,
+          diagnose: () => `<i>M</i><sup>${N - 1}</sup> = ${matx(powM(M, N - 1))}, and the corner is ${N} times it.`,
+          walk: () => [
+            { html: `In 2 × 2 blocks, <i>R</i> = ${matx([['<i>M</i>', IE], [0, '<i>M</i>']])} with <i>M</i> = ${matx(M)}.` },
+            { html: `Its powers are ${matx([['<i>M</i><sup><i>N</i></sup>', '<i>NM</i><sup><i>N</i>−1</sup>'], [0, '<i>M</i><sup><i>N</i></sup>']])}, as for one Jordan block.` },
+            { html: `<i>M</i><sup>${N - 1}</sup> = ${matx(powM(M, N - 1))}, so the corner is ${matx(C)}.` }
+          ]
+        });
+      }
+    }
+  });
+
+  kind({
+    id: 'real-pair', sec: '6.6', type: 'gen', name: 'Conjugate pairs', levels: 3,
+    make(level, seed) {
+      const t = tools(seed), s = t.int(-3, 3), u = t.int(1, 3);
+      if (level === 0) {
+        return keypad({
+          data: { s, u }, prompt: `A real 2 × 2 matrix has the root ${cxH(s, u)}. What are its trace and determinant?`,
+          fields: ['tr', 'det'], answer: [2 * s, s * s + u * u], answerHTML: `trace ${neg(2 * s)}, determinant ${s * s + u * u}`,
+          hint: `A real matrix’s complex roots come in pairs: the other root is ${cxH(s, -u)}. The trace is their sum, the determinant their product.`,
+          diagnose: ans => (ans[0] !== 2 * s ? `(${cxH(s, u)}) + (${cxH(s, -u)}) = ${neg(2 * s)}.` : `(${cxH(s, u)})(${cxH(s, -u)}) = ${s * s} + ${u * u}.`),
+          walk: () => [
+            { html: `The other root is ${cxH(s, -u)}.` },
+            { html: `Trace: their sum, ${neg(2 * s)}. Determinant: their product, ${SIG}<sup>2</sup> + ${TAU}<sup>2</sup> = ${s * s + u * u}.` }
+          ]
+        });
+      }
+      if (level === 1) {
+        const r = t.nz(-3, 3), T = r + 2 * s, D = r * (s * s + u * u);
+        return keypad({
+          data: { r, s, u }, prompt: `A real 3 × 3 matrix has the real root ${neg(r)} and the roots ${SIG} ± ${II}${TAU}, ${TAU} > 0. Its trace is ${neg(T)} and its determinant ${neg(D)}. Find ${SIG} and ${TAU}.`,
+          fields: ['si', 'ta'], answer: [s, u], answerHTML: `${cxH(s, u)} and ${cxH(s, -u)}`,
+          hint: `trace = ${neg(r)} + 2${SIG}, and determinant = ${neg(r)}(${SIG}<sup>2</sup> + ${TAU}<sup>2</sup>).`,
+          diagnose: ans => (ans[0] !== s ? `${neg(T)} − ${par(r)} = ${neg(2 * s)} = 2${SIG}.` : `${neg(D)} / ${par(r)} = ${s * s + u * u} = ${SIG}<sup>2</sup> + ${TAU}<sup>2</sup>.`),
+          walk: () => [
+            { html: `2${SIG} = ${neg(T)} − ${par(r)} = ${neg(2 * s)}, so ${SIG} = ${neg(s)}.` },
+            { html: `${SIG}<sup>2</sup> + ${TAU}<sup>2</sup> = ${neg(D)}/${par(r)} = ${s * s + u * u}, so ${TAU} = ${u}.` }
+          ]
+        });
+      }
+      // level 2: the other quadratic factor of a real quartic
+      for (;;) {
+        const p = t.int(-4, 4), q = t.int(-4, 4), Q = pMul(quadOf(s, u), [q, p, 1]);
+        if (Q.some(c => Math.abs(c) > 60) || (!p && !q)) continue;
+        return keypad({
+          data: { s, u, p, q }, prompt: `${pL(Q)} has the root ${cxH(s, u)}. It is (${pL(quadOf(s, u))})(${LAM}<sup>2</sup> + <i>p</i>${LAM} + <i>q</i>). Find <i>p</i> and <i>q</i>.`,
+          fields: ['p', 'q'], answer: [p, q], answerHTML: `${pL(Q)} = (${pL(quadOf(s, u))})(${pL([q, p, 1])})`,
+          hint: `The factor ${pL(quadOf(s, u))} has the roots ${cxH(s, u)} and ${cxH(s, -u)}. Compare the coefficients of ${LAM}<sup>3</sup>, then the constants.`,
+          diagnose: ans => `(${pL(quadOf(s, u))})(${pL([ans[1], ans[0], 1])}) = ${pL(pMul(quadOf(s, u), [ans[1], ans[0], 1]))}.`,
+          walk: () => [
+            { html: `The ${LAM}<sup>3</sup> coefficient: ${neg(Q[3])} = <i>p</i> ${-2 * s < 0 ? '−' : '+'} ${Math.abs(2 * s)}, so <i>p</i> = ${neg(p)}.`.replace(' + 0', '').replace(' − 0', '') },
+            { html: `The constant: ${neg(Q[0])} = ${s * s + u * u}<i>q</i>, so <i>q</i> = ${neg(q)}.` }
+          ]
+        });
+      }
+    }
+  });
+
+  concept({
+    id: 'c66-odd', sec: '6.6', name: 'Odd dimension, a real root',
+    prompt: 'Must an operator on a real space of dimension 3 have a real eigenvalue?',
+    options: ['Yes: complex roots come in pairs, so one root is left over', 'No', 'Only if it is symmetric', 'Only if its determinant is positive'],
+    correct: 0, explain: 'A real polynomial of degree 3 has 3 roots, and the ones that aren’t real come in conjugate pairs. So at least one is real.'
+  });
+  concept({
+    id: 'c66-pairs', sec: '6.6', name: 'Why the roots pair up',
+    prompt: `${IA} is real and ${IA}${bv('f')} = λ${bv('f')} with λ not real. What else is true?`,
+    options: [`${IA}${FBAR} = ${LBAR}${FBAR}: the conjugates are a root and an eigenvector too`, `${IA}${FBAR} = λ${FBAR}`, `${LBAR} is not a root`, `${bv('f')} is real`],
+    correct: 0, explain: `Conjugate both sides: ${IA} has real entries, so ${IA}${FBAR} = ${LBAR}${FBAR}.`
+  });
+  concept({
+    id: 'c66-turn', sec: '6.6', name: 'A quarter turn',
+    prompt: `Which lines through 0 does the quarter turn ${matx([[0, -1], [1, 0]])} keep?`,
+    options: ['None: only 0 and the whole plane are invariant', 'The two axes', 'Every line', 'The line <i>y</i> = <i>x</i>'],
+    correct: 0, explain: `An invariant line would hold a real eigenvector, but the roots are ±${II}.`
+  });
+  concept({
+    id: 'c66-two-dim', sec: '6.6', name: 'No real root in the plane',
+    prompt: `An operator on <i>R</i><sub>2</sub> has no real root. What is its real Jordan form?`,
+    options: [`One block ${matx([[SIG, TAU], ['−' + TAU, SIG]])}`, 'Two blocks of order 1', 'A Jordan block of size 2', 'It has none'],
+    correct: 0, explain: `Its roots are ${SIG} ± ${II}${TAU}, a single pair, so one real block of order 2.`
+  });
+
+  proofNext({
+    id: 'p66-plane', sec: '6.6', name: 'The plane of g and h',
+    prompt: `Claim: if ${IA} is real and ${IA}${bv('f')} = (${SIG} + ${II}${TAU})${bv('f')} with ${bv('f')} = ${bv('g')} + ${II}${bv('h')}, then ${IA} keeps the plane of ${bv('g')} and ${bv('h')}. So far:${sofar([[`${IA}${bv('g')} + ${II}${IA}${bv('h')} = (${SIG} + ${II}${TAU})(${bv('g')} + ${II}${bv('h')})`, `${IA}${bv('f')} = (${SIG} + ${II}${TAU})${bv('f')}`], [`= (${SIG}${bv('g')} − ${TAU}${bv('h')}) + ${II}(${TAU}${bv('g')} + ${SIG}${bv('h')})`, `multiply out, with ${II}<sup>2</sup> = −1`]])}Which line comes next?`,
+    options: [[`${IA}${bv('g')} = ${SIG}${bv('g')} − ${TAU}${bv('h')} and ${IA}${bv('h')} = ${TAU}${bv('g')} + ${SIG}${bv('h')}`, `${IA}, ${bv('g')}, ${bv('h')} are real: compare real and imaginary parts`], [`${IA}${bv('g')} = ${SIG}${bv('g')} and ${IA}${bv('h')} = ${TAU}${bv('h')}`, 'match the terms'], [`${bv('g')} = ${bv('h')}`, 'the two sides are equal']],
+    correct: 0, explain: `Real vectors on both sides: the real parts agree and so do the imaginary ones. Then ${IA}${bv('g')} and ${IA}${bv('h')} are combinations of ${bv('g')} and ${bv('h')}, the book’s 6.62.`
+  });
+  proofOrder({
+    id: 'p66-conjugate', sec: '6.6', name: 'Conjugate roots',
+    prompt: `${IA} is real. Put the lines in order to prove: if ${IA}${bv('f')} = λ${bv('f')}, then ${LBAR} is a root too.`,
+    steps: [
+      [`${IA}${bv('f')} = λ${bv('f')}`, `${bv('f')} ≠ ${ZV} is an eigenvector`],
+      [`The conjugate of ${IA}${bv('f')} is ${LBAR}${FBAR}`, 'conjugating keeps products'],
+      [`And that conjugate is also ${IA}${FBAR}`, `${IA}’s entries are real`],
+      [`So ${IA}${FBAR} = ${LBAR}${FBAR}, with ${FBAR} ≠ ${ZV}`, 'the two lines above']
+    ],
+    hint: 'Conjugate the eigenvector equation.',
+    explain: `Conjugating changes λ but not ${IA}. So the roots of a real operator that aren’t real come in pairs λ, ${LBAR}.`
+  });
+  const P66 = [
+    [`Suppose ${bv('g')} and ${bv('h')} are dependent. Then ${bv('f')} = <i>w</i>${bv('u')} for a real vector ${bv('u')} ≠ ${ZV} and a number <i>w</i> ≠ 0`, `${bv('f')} = ${bv('g')} + ${II}${bv('h')} ≠ ${ZV}`],
+    [`Then ${IA}${bv('u')} = (${SIG} + ${II}${TAU})${bv('u')}`, `divide ${IA}${bv('f')} = (${SIG} + ${II}${TAU})${bv('f')} by <i>w</i>`],
+    [`${IA}${bv('u')} and ${SIG}${bv('u')} are real`, `${IA}, ${bv('u')} and ${SIG} are real`],
+    [`So ${TAU}${bv('u')} = ${ZV}`, 'compare imaginary parts'],
+    [`So ${TAU} = 0, against ${TAU} ≠ 0`, `${bv('u')} ≠ ${ZV}`]
+  ];
+  proofLine({
+    id: 'p66-independent', sec: '6.6', name: 'g and h are independent',
+    prompt: `This proof that ${bv('g')} and ${bv('h')} are independent when ${TAU} ≠ 0 has one wrong line. Tap it.`,
+    lines: P66.map((s, i) => (i === 3 ? [`So ${SIG}${bv('u')} = ${ZV}`, 'compare real parts'] : s)), wrong: 3,
+    hint: 'Which part of the equation can’t match?',
+    explain: `The real parts say ${IA}${bv('u')} = ${SIG}${bv('u')}, which is no contradiction. The imaginary ones say ${TAU}${bv('u')} = ${ZV}, and that is.`
+  });
+
+  kind({
+    id: 'b66-real', sec: '6.6', type: 'boss', name: 'One real root and a pair', levels: 1,
+    make(level, seed) {
+      const t = tools(seed), s = t.int(-2, 2), u = t.int(1, 2), r = t.nz(-3, 3), { A } = hideJ(t, block3(s, u, r), 9), T = r + 2 * s, D = r * (s * s + u * u);
+      return keypad({
+        data: { A, r, s, u }, prompt: `${IA} has one real root <i>a</i> and the pair ${SIG} ± ${II}${TAU}, ${TAU} > 0, all whole numbers. Find <i>a</i>, ${SIG} and ${TAU}.${named([[IA, A]])}`,
+        fields: ['a', 'si', 'ta'], answer: [r, s, u], answerHTML: `<i>a</i> = ${neg(r)}, roots ${cxH(s, u)} and ${cxH(s, -u)}; real form ${matx(block3(s, u, r))}`,
+        hint: `det(${IA} − <i>a</i>${IE}) = 0 picks out <i>a</i>; it divides det ${IA} = ${neg(D)}. Then tr ${IA} = <i>a</i> + 2${SIG} and det ${IA} = <i>a</i>(${SIG}<sup>2</sup> + ${TAU}<sup>2</sup>).`,
+        diagnose: ans => (ans[0] !== r ? `det(${AmE(ans[0])}) = ${neg(det(sumM(A, scaleM(-ans[0], idM(3)))))}, not 0.` : ans[1] !== s ? `tr ${IA} = ${neg(T)} = ${neg(r)} + 2${SIG}.` : `det ${IA} = ${neg(D)} = ${neg(r)}(${SIG}<sup>2</sup> + ${TAU}<sup>2</sup>).`),
+        walk: () => [
+          { html: `Try the divisors of det ${IA} = ${neg(D)}: det(${AmE(r)}) = 0, so <i>a</i> = ${neg(r)}.` },
+          { html: `tr ${IA} = ${neg(T)} = ${neg(r)} + 2${SIG}, so ${SIG} = ${neg(s)}. det ${IA} = ${neg(D)} = ${neg(r)}·(${s * s} + ${TAU}<sup>2</sup>), so ${TAU} = ${u}.` },
+          { html: `Real Jordan form: ${matx(block3(s, u, r))}.` }
+        ]
+      });
+    }
+  });
+  kind({
+    id: 'b66-turn', sec: '6.6', type: 'boss', name: 'How many turns back to the start?', levels: 1,
+    make(level, seed) {
+      const t = tools(seed), [M, N] = t.pick([[[[0, -1], [1, -1]], 3], [[[0, -1], [1, 0]], 4], [[[1, -1], [1, 0]], 6], [[[-1, 1], [-1, 0]], 3], [[[0, 1], [-1, 1]], 6]]);
+      const { A } = hideJ(t, M, 9);
+      return keypad({
+        data: { A, N }, prompt: `What is the least <i>N</i> ≥ 1 with ${IA}<sup><i>N</i></sup> = ${IE}?${named([[IA, A]])}`,
+        fields: ['N'], answer: [N], answerHTML: `<i>N</i> = ${N}`,
+        hint: `tr ${IA} = ${neg(M[0][0] + M[1][1])} and det ${IA} = 1, so its roots are complex numbers of size 1. Find the turn they make.`,
+        diagnose: ans => `${IA}<sup>${ans[0]}</sup> = ${matx(powM(A, Math.max(1, Math.min(ans[0], 12))))}.`,
+        walk: () => [
+          { html: `${LAM}<sup>2</sup> ${M[0][0] + M[1][1] ? `${M[0][0] + M[1][1] > 0 ? '−' : '+'} ${LAM} ` : ''}+ 1 has roots of size 1, turned by ${({ 3: '120°', 4: '90°', 6: '60°' })[N]}.` },
+          { html: `So ${IA} is equivalent to a turn by ${({ 3: '120°', 4: '90°', 6: '60°' })[N]}, and ${N} of them make a full turn: ${IA}<sup>${N}</sup> = ${IE}, and no lower power is.` }
+        ]
+      });
+    }
+  });
+  kind({
+    id: 'b66-root', sec: '6.6', type: 'boss', name: 'A square root of −E', levels: 1,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        const a = t.int(-3, 3), c = t.pick([1, -1, 2, -2, 5, -5, 10, -10]);
+        if ((1 + a * a) % c) continue;
+        const b = -(1 + a * a) / c, d = -a;
+        return keypad({
+          data: { a, c }, prompt: `No real number has <i>x</i><sup>2</sup> = −1, but a real 2 × 2 matrix can. Find <i>B</i> = ${matx([[a, '<i>x</i>'], [c, '<i>y</i>']])} with <i>B</i><sup>2</sup> = −${IE}.`,
+          fields: ['x', 'y'], answer: [b, d], answerHTML: `<i>B</i> = ${matx([[a, b], [c, d]])}`,
+          hint: `<i>B</i>’s roots must be ±${II}: trace 0 and determinant 1.`,
+          diagnose: ans => { const B = [[a, ans[0]], [c, ans[1]]]; return `That <i>B</i> has <i>B</i><sup>2</sup> = ${matx(fixZ(mulMM(B, B)))}.`; },
+          walk: () => [
+            { html: `<i>B</i><sup>2</sup> = −${IE} means its roots square to −1: they are ±${II}. So the trace is 0 and the determinant 1.` },
+            { html: `Trace 0: <i>y</i> = ${neg(d)}. Determinant 1: ${neg(a)}·${par(d)} − ${par(c)}<i>x</i> = 1, so <i>x</i> = ${neg(b)}.` },
+            { html: `Check: ${matx([[a, b], [c, d]])}<sup>2</sup> = −${IE}.` }
+          ]
+        });
+      }
+    }
+  });
+
+
   const LESSONS = [
     { sec: '1.1', title: 'Number fields', pages: '1–3', cards: [
       { title: 'What a field is', html: `A <b>number field</b> is a set <i>K</i> where +, −, × and ÷ always give an answer back in <i>K</i>. You never divide by 0.${rule('Nine rules, the <b>axioms</b>, make this exact. The next card lists them.')}` },
@@ -14305,9 +15275,33 @@
       { title: 'A Jordan basis by hand', html: `For a 2 × 2 with a double root <i>a</i> that isn’t <i>a</i>${IE}:${cases([[bv('f') + '<sub>2</sub>', `any vector with (${IA} − <i>a</i>${IE})${bv('f')}<sub>2</sub> ≠ ${ZV}`], [bv('f') + '<sub>1</sub>', `(${IA} − <i>a</i>${IE})${bv('f')}<sub>2</sub>`]])}In ${bv('f')}<sub>1</sub>, ${bv('f')}<sub>2</sub> the matrix is ${matx([['<i>a</i>', 1], [0, '<i>a</i>']])}.` },
       { title: 'Each part keeps its place', html: `<i>Q</i>(${IA}) commutes with ${IA}, so its null space is invariant:${show(`<i>Q</i>(${IA})${bv('x')} = ${ZV} &nbsp;⇒&nbsp; <i>Q</i>(${IA})${IA}${bv('x')} = ${IA}<i>Q</i>(${IA})${bv('x')} = ${ZV}`)}` }
     ] },
-    { sec: '6.4', title: 'Elementary divisors', pages: '147–153', later: true, cards: [] },
-    { sec: '6.5', title: 'Further implications', pages: '153–155', later: true, cards: [] },
-    { sec: '6.6', title: 'The real Jordan canonical form', pages: '155–160', later: true, cards: [] },
+    { sec: '6.4', title: 'Elementary divisors', pages: '147–153', cards: [
+      { title: 'The block table', html: `Each root, with its block sizes, largest first:${cases([['3', '2, 2'], ['4', '3, 1, 1, 1']])}That table is the whole Jordan form: here of order 4 + 6 = 10.` },
+      { title: 'What the characteristic polynomial tells', html: `${rule('The roots, and each root’s multiplicity: the sum of its sizes. Not the sizes themselves.')}${cases([[matx([[2, 1], [0, 2]]), `(${LAM} − 2)<sup>2</sup>: one block of 2`], ['2' + IE, `(${LAM} − 2)<sup>2</sup>: two blocks of 1`]])}` },
+      { title: 'Minors of A − λE', html: `<i>D<sub>p</sub></i>(${LAM}) is the greatest common divisor of all minors of order <i>p</i> of ${IA} − ${LAM}${IE}, with leading coefficient 1. <i>D</i><sub>0</sub> = 1.${rule('It is the same in every basis.')}` },
+      { title: 'Elementary divisors', html: `${show('<i>E<sub>p</sub></i> = <i>D</i><sub><i>p</i>+1</sub> / <i>D<sub>p</sub></i>')}${cases([[matx([[2, 1], [0, 2]]), `<i>D</i><sub>1</sub> = 1, <i>D</i><sub>2</sub> = (${LAM} − 2)<sup>2</sup>: <i>E</i><sub>1</sub> = (${LAM} − 2)<sup>2</sup>, <i>E</i><sub>0</sub> = 1`], ['2' + IE, `<i>E</i><sub>1</sub> = <i>E</i><sub>0</sub> = ${LAM} − 2`]])}` },
+      { title: 'Reading the sizes', html: `${rule(`${ePow(1)} holds each root to the size of its largest block, ${ePow(2)} to the next, and so on.`)}For blocks 2, 1 for 3 and 1 for 5 on <i>K</i><sub>4</sub>:${cases([[ePow(1), `(${LAM} − 3)<sup>2</sup>(${LAM} − 5)`], [ePow(2), `${LAM} − 3`], [`${ePow(3)}, <i>E</i><sub>0</sub>`, '1']])}` },
+      { title: 'Equivalent operators', html: `${IA} and <i>B</i> = <i>P</i><sup>−1</sup>${IA}<i>P</i> are <b>equivalent</b>: one operator in two bases.${rule('Equivalent ⇔ the same elementary divisors ⇔ the same Jordan form.')}` },
+      { title: 'Counting with other roots there', html: `${show(`blocks of <i>a</i> = <i>n</i> − rank (${IA} − <i>a</i>${IE})`)}${rule('The blocks of the other roots keep their full rank: <i>b</i> − <i>a</i> ≠ 0 is down their diagonal.')}` },
+      { title: 'Equivalence chains', html: `${cases([[`<i>B</i> = <i>P</i><sup>−1</sup>${IA}<i>P</i>`, `${IA} = (<i>P</i><sup>−1</sup>)<sup>−1</sup><i>B</i><i>P</i><sup>−1</sup>: both ways`], ['<i>C</i> = <i>Q</i><sup>−1</sup><i>BQ</i>', `<i>C</i> = (<i>PQ</i>)<sup>−1</sup>${IA}(<i>PQ</i>): it chains`]])}` }
+    ] },
+    { sec: '6.5', title: 'Further implications', pages: '153–155', cards: [
+      { title: 'When A can be made diagonal', html: `${rule('When every block has size 1: the minimal polynomial has no repeated root.')}${matx([[2, 1], [0, 2]])} never can: (${LAM} − 2)<sup>2</sup> is minimal.` },
+      { title: 'The minimal polynomial from the blocks', html: `Each root to the size of its largest block.${cases([['2: sizes 3, 1', '(λ − 2)<sup>3</sup>'], ['5: size 2', '(λ − 5)<sup>2</sup>']])}${show(`<i>Q</i><sub>0</sub> = (${LAM} − 2)<sup>3</sup>(${LAM} − 5)<sup>2</sup>`)}` },
+      { title: 'The Hamilton–Cayley theorem', html: `${rule(`${IA} put into its own characteristic polynomial gives 0.`)}For a 2 × 2:${show(`${IA}<sup>2</sup> − (tr ${IA})${IA} + (det ${IA})${IE} = 0`)}` },
+      { title: 'What it is good for', html: `From ${IA}<sup>2</sup> − 5${IA} + ${IE} = 0:${cases([[`${IA}<sup>−1</sup>`, `5${IE} − ${IA}`], [`${IA}<sup>3</sup>`, `5${IA}<sup>2</sup> − ${IA} = 24${IA} − 5${IE}`]])}No multiplying out needed.` },
+      { title: 'How many eigenvectors', html: `For each root <i>a</i>, <i>n</i> − rank (${IA} − <i>a</i>${IE}) independent eigenvectors.${rule('Diagonal ⇔ for each root, that equals its multiplicity.')}` },
+      { title: 'A quadratic keeps planes', html: `If ${IA}<sup>2</sup> + <i>p</i>${IA} + <i>q</i>${IE} = 0:${show(`${IA}(${IA}${bv('x')}) = −<i>p</i>${IA}${bv('x')} − <i>q</i>${bv('x')}`)}${rule(`So ${IA} keeps the plane of ${bv('x')} and ${IA}${bv('x')}.`)}` }
+    ] },
+    { sec: '6.6', title: 'The real Jordan canonical form', pages: '155–160', cards: [
+      { title: 'Roots that aren’t real', html: `${matx([[0, 1], [-1, 0]])} has ${LAM}<sup>2</sup> + 1 = 0, so ${LAM} = ±${II}, with ${II}<sup>2</sup> = −1.${rule(`A real polynomial’s complex roots come in pairs σ ± ${II}τ, its <b>conjugates</b>.`)}` },
+      { title: 'The real block', html: `${show(`${LAM}<sup>2</sup> − 2σ${LAM} + (σ<sup>2</sup> + τ<sup>2</sup>) has the roots σ ± ${II}τ`)}Its block:${matx([['σ', 'τ'], ['−τ', 'σ']])}` },
+      { title: 'Where its basis comes from', html: `If ${IA}${bv('f')} = (σ + ${II}τ)${bv('f')} and ${bv('f')} = ${bv('g')} + ${II}${bv('h')}:${cases([[`${IA}${bv('g')}`, `σ${bv('g')} − τ${bv('h')}`], [`${IA}${bv('h')}`, `τ${bv('g')} + σ${bv('h')}`]])}` },
+      { title: 'Longer blocks', html: `The same 2 × 2 block down the diagonal, with ${IE} just above each:${matx([['σ', 'τ', 1, 0], ['−τ', 'σ', 0, 1], [0, 0, 'σ', 'τ'], [0, 0, '−τ', 'σ']])}` },
+      { title: 'An invariant plane', html: `${bv('g')} and ${bv('h')} span a plane that ${IA} keeps.${rule('So every operator on a real space of dimension 2 or more has an invariant line or plane.')}` },
+      { title: 'Powers of a turn', html: `${matx([['σ', 'τ'], ['−τ', 'σ']])}<sup><i>N</i></sup> is the block of (σ + ${II}τ)<sup><i>N</i></sup>.${show(`(1 + ${II})<sup>4</sup> = −4, &nbsp;so&nbsp; ${matx([[1, 1], [-1, 1]])}<sup>4</sup> = −4${IE}`)}` },
+      { title: 'Pairs in the trace and determinant', html: `A real 2 × 2 with the roots σ ± ${II}τ:${cases([['trace', '2σ'], ['determinant', 'σ<sup>2</sup> + τ<sup>2</sup>']])}` }
+    ] },
     { sec: '6.7', title: 'Spectra, jets and polynomials', pages: '160–169', later: true, cards: [] },
     { sec: '6.8', title: 'Operator functions and their matrices', pages: '169–176', later: true, cards: [] }
 
@@ -15655,7 +16649,98 @@
     'p63-divides': { claim: 'the minimal annihilating polynomial divides every annihilating polynomial',
       slip: [2, [`So <i>R</i>(${IA}) = <i>Q</i>(${IA})`, `<i>Q</i><sub>0</sub>(${IA}) = 0`], `Both <i>Q</i>(${IA}) and <i>Q</i><sub>0</sub>(${IA}) are 0, so <i>R</i>(${IA}) = 0: that is what makes <i>R</i> annihilate ${IA}.`] },
     'p63-invariant': { claim: `the null space of <i>Q</i>(${IA}) is invariant under ${IA}`,
-      slip: [1, [`<i>Q</i>(${IA})${IA} = ${IA}<i>Q</i>(${IA})`, 'all matrices commute'], `Matrices don’t commute in general. ${IA} commutes with <i>Q</i>(${IA}) because that is a polynomial in ${IA}.`] }
+      slip: [1, [`<i>Q</i>(${IA})${IA} = ${IA}<i>Q</i>(${IA})`, 'all matrices commute'], `Matrices don’t commute in general. ${IA} commutes with <i>Q</i>(${IA}) because that is a polynomial in ${IA}.`] },
+    // ---------- §6.4 ----------
+    'c64-char': { more: [
+      { prompt: `${matx([[1, 1, 0], [0, 1, 0], [0, 0, 1]])} and ${matx([[1, 1, 0], [0, 1, 1], [0, 0, 1]])} both have (${LAM} − 1)<sup>3</sup>. Are they equivalent?`, options: ['No: their blocks have sizes 2, 1 and 3', 'Yes: the same polynomial', 'Yes: both have rank 3', 'Only if one is the transpose of the other'], correct: 0,
+        explain: 'rank (' + IA + ' − ' + IE + ') is 1 for the first and 2 for the second: two blocks against one.' },
+      { prompt: 'Two matrices are equivalent. Which must they share?', options: ['The characteristic polynomial and every elementary divisor', 'Only the determinant', 'Every entry on the diagonal', 'Nothing in general'], correct: 0,
+        explain: 'The <i>D<sub>p</sub></i>, and so the <i>E<sub>p</sub></i>, are the same in every basis. The diagonal entries needn’t be.' }
+    ] },
+    'c64-top': { more: [
+      { prompt: `An operator on <i>K</i><sub>5</sub> has ${ePow(1)} = (${LAM} − 2)<sup>3</sup>, ${ePow(2)} = (${LAM} − 2)<sup>2</sup> and the rest 1. What are its blocks?`, options: ['Sizes 3 and 2, both for 2', 'One of size 5', 'Sizes 3, 1, 1', 'Sizes 2, 2, 1'], correct: 0,
+        explain: `${ePow(1)} holds the largest block, ${ePow(2)} the next, and no more are left.` },
+      { prompt: `${IA} = 4${IE} on <i>K</i><sub>3</sub>. What are its elementary divisors?`, options: [`${LAM} − 4 three times: ${ePow(1)} = ${ePow(2)} = ${ePow(3)} = ${LAM} − 4`, `(${LAM} − 4)<sup>3</sup> once`, 'All 1', `${LAM} − 4 once, then 1`], correct: 0,
+        explain: 'Three blocks of size 1: each takes one elementary divisor.' }
+    ] },
+    'c64-one': { more: [
+      { prompt: `How many blocks does ${matx([[2, 3, 1], [0, 2, -1], [0, 0, 2]])} have?`, options: ['One', 'Three', 'Two', 'It can’t be told'], correct: 0,
+        explain: 'Only 2 on the diagonal and no 0 just above it: one block of size 3.' },
+      { prompt: `How many blocks does ${matx([[2, 0, 1], [0, 2, 3], [0, 0, 2]])} have?`, options: ['Two', 'One', 'Three', 'None'], correct: 0,
+        explain: `There is a 0 just above the diagonal. ${IA} − 2${IE} = ${matx([[0, 0, 1], [0, 0, 3], [0, 0, 0]])} has rank 1, so 3 − 1 = 2 blocks.` }
+    ] },
+    'c64-block-count': { more: [
+      { prompt: `${IA} on <i>K</i><sub>4</sub> has the roots 1 and 5, and rank (${IA} − ${IE}) = 3. How many blocks does 1 have?`, options: ['1', '3', '2', '4'], correct: 0,
+        explain: '4 − 3 = 1: the blocks of 5 keep their full rank.' },
+      { prompt: `How many Jordan blocks does 2${IE} on <i>K</i><sub>3</sub> have?`, options: ['3', '1', '0', '2'], correct: 0,
+        explain: `2${IE} − 2${IE} = 0 has rank 0, so 3 − 0 = 3 blocks, all of size 1.` }
+    ] },
+    'p64-transpose': { claim: `${IA} and ${IA}ᵀ are equivalent`,
+      slip: [2, ['So the minors are opposite', 'transposing changes a determinant’s sign'], 'Transposing keeps a determinant: the minors are equal, not opposite.'] },
+    'p64-chain': { claim: `if ${IA} is equivalent to <i>B</i> and <i>B</i> to <i>C</i>, then ${IA} is equivalent to <i>C</i>`,
+      slip: [2, ['<i>Q</i><sup>−1</sup><i>P</i><sup>−1</sup> = (<i>QP</i>)<sup>−1</sup>', 'the inverse of a product'], '(<i>QP</i>)<sup>−1</sup> = <i>P</i><sup>−1</sup><i>Q</i><sup>−1</sup>. The order turns round, so it is (<i>PQ</i>)<sup>−1</sup>.'] },
+    'p64-count': { claim: `<i>a</i> has <i>n</i> − rank (${IA} − <i>a</i>${IE}) Jordan blocks`, fix: P64[2] },
+    // ---------- §6.5 ----------
+    'c65-simple': { more: [
+      { prompt: `${IA}<sup>2</sup> = ${IE}. Can ${IA} always be made diagonal?`, options: [`Yes: (${LAM} − 1)(${LAM} + 1) has simple roots`, 'No', 'Only if det ' + IA + ' = 1', `Only if ${IA} = ${IE}`], correct: 0,
+        explain: 'The minimal polynomial divides (λ − 1)(λ + 1), which has no repeated root.' },
+      { prompt: `${IA}<sup>2</sup> = 0 and ${IA} ≠ 0. Can ${IA} be made diagonal?`, options: [`No: its minimal polynomial is ${LAM}<sup>2</sup>`, 'Yes', 'Only on <i>K</i><sub>2</sub>', 'Only if its trace is 0'], correct: 0,
+        explain: `${LAM} alone doesn’t annihilate it, so ${LAM}<sup>2</sup> is minimal: a repeated root, so a block of size 2.` }
+    ] },
+    'c65-equal': { more: [
+      { prompt: `${IA} has blocks of sizes 2 and 1 for the root 3. What are its minimal and characteristic polynomials?`, options: [`(${LAM} − 3)<sup>2</sup> and ±(${LAM} − 3)<sup>3</sup>`, `Both (${LAM} − 3)<sup>3</sup>`, `Both (${LAM} − 3)<sup>2</sup>`, `${LAM} − 3 and (${LAM} − 3)<sup>3</sup>`], correct: 0,
+        explain: 'The minimal takes the largest block, 2; the characteristic takes all, 2 + 1.' },
+      { prompt: 'A 3 × 3 matrix has three different roots. Do its two polynomials agree?', options: ['Yes: each root has one block of size 1', 'No', 'Only if it is diagonal', 'Only over the complex numbers'], correct: 0,
+        explain: 'Each root has a single block, so the minimal polynomial is the whole product.' }
+    ] },
+    'c65-degree': { more: [
+      { prompt: `What is the largest the degree of the minimal polynomial of a 4 × 4 matrix can be?`, options: ['4', '16', '3', '8'], correct: 0,
+        explain: 'It divides the characteristic polynomial, of degree 4. A single block of size 4 reaches it.' },
+      { prompt: `Does det(${IA} − ${LAM}${IE}) with ${IA} put in for ${LAM} give 0?`, options: ['Yes: that is the Hamilton–Cayley theorem', 'Only when ' + IA + ' is diagonal', 'No: det is a number', 'Only when det ' + IA + ' = 0'], correct: 0,
+        explain: 'Expand det(' + IA + ' − λ' + IE + ') as a polynomial first, then put ' + IA + ' into it: the result is the zero matrix.' }
+    ] },
+    'c65-nilpotent': { more: [
+      { prompt: `${IA}<sup>3</sup> = 0 and ${IA} can be made diagonal. What is ${IA}<sup>2</sup>?`, options: ['0', IE, IA, 'It depends'], correct: 0,
+        explain: `${IA} itself is 0: its only root is 0 and every block has size 1.` },
+      { prompt: 'Which nilpotent 2 × 2 matrix can be made diagonal?', options: ['Only 0', matx([[0, 1], [0, 0]]), 'All of them', 'None'], correct: 0,
+        explain: 'A diagonal form with 0 on the diagonal is 0.' }
+    ] },
+    'p65-block': { claim: `one Jordan block of size <i>p</i> for λ<sub>0</sub> has the minimal polynomial (${LAM} − λ<sub>0</sub>)<sup><i>p</i></sup>`,
+      slip: [3, [`But ${IB}<sup><i>p</i>−1</sup>${bv('e')}<sub>1</sub> = ${bv('e')}<sub>1</sub> ≠ ${ZV}`, `${bv('e')}<sub>1</sub> stays where it is`], `${IB}${bv('e')}<sub>1</sub> = ${ZV} already. It is ${bv('e')}<sub><i>p</i></sub>, at the top of the chain, that needs all <i>p</i> steps.`] },
+    'p65-degree-two': { claim: `if ${IA}<sup>2</sup> + <i>p</i>${IA} + <i>q</i>${IE} = 0, the span of ${bv('x')} and ${IA}${bv('x')} is invariant`,
+      slip: [1, [`${IA}(${IA}${bv('x')}) = <i>p</i>${IA}${bv('x')} + <i>q</i>${bv('x')}`, `apply it to ${bv('x')}`], 'Moving the terms across changes their signs: −<i>p</i> and −<i>q</i>.'] },
+    'p65-cayley': { claim: `the characteristic polynomial of ${IA} annihilates ${IA}`, fix: P65[2] },
+    // ---------- §6.6 ----------
+    'c66-odd': { more: [
+      { prompt: 'Must an operator on a real space of dimension 2 have a real eigenvalue?', options: ['No: a quarter turn has none', 'Yes', 'Only if it is invertible', 'Yes: roots come in pairs'], correct: 0,
+        explain: `${matx([[0, -1], [1, 0]])} has the roots ±${II}: a pair, and nothing left over.` },
+      { prompt: 'An operator on a real space of dimension 5. At least how many real roots does it have, counted with their multiplicity?', options: ['1', '0', '5', '3'], correct: 0,
+        explain: 'The pairs use an even number of the 5 roots, so at least one is real.' }
+    ] },
+    'c66-pairs': { more: [
+      { prompt: `A real 3 × 3 matrix has the roots 2 and 1 + ${II}. What is the third?`, options: [`1 − ${II}`, '2', `−1 − ${II}`, `${II}`], correct: 0,
+        explain: 'The conjugate of a root of a real matrix is a root too.' },
+      { prompt: `Can a real 2 × 2 matrix have the roots ${II} and 2${II}?`, options: ['No: −' + II + ' would have to be a root too', 'Yes', 'Only if its trace is 3' + II, 'Only if det = −2'], correct: 0,
+        explain: `Its roots would include −${II} and −2${II} too: four roots for a 2 × 2.` }
+    ] },
+    'c66-turn': { more: [
+      { prompt: `Which lines does the reflection ${matx([[1, 0], [0, -1]])} keep?`, options: ['The two axes', 'None', 'Every line', 'Only the <i>x</i>-axis'], correct: 0,
+        explain: 'Its roots 1 and −1 are real, with eigenvectors along the axes.' },
+      { prompt: `Does ${matx([[0, -1], [1, -1]])} keep any line?`, options: [`No: ${LAM}<sup>2</sup> + ${LAM} + 1 has no real root`, 'Yes, the <i>x</i>-axis', 'Yes, every line', 'Yes, the line <i>y</i> = <i>x</i>'], correct: 0,
+        explain: 'Its trace is −1 and determinant 1: the discriminant 1 − 4 < 0.' }
+    ] },
+    'c66-two-dim': { more: [
+      { prompt: `What is the real Jordan form of ${matx([[1, -2], [1, 3]])}?`, options: [matx([[2, 1], [-1, 2]]), matx([[1, 0], [0, 3]]), matx([[2, 1], [0, 2]]), 'It has none'], correct: 0,
+        explain: 'Trace 4, determinant 5: the roots 2 ± ' + II + ', so σ = 2 and τ = 1.' },
+      { prompt: `What is the real Jordan form of ${matx([[0, -1], [1, 0]])}?`, options: [matx([[0, 1], [-1, 0]]), matx([[1, 0], [0, -1]]), IE, 'It has none'], correct: 0,
+        explain: `The roots ±${II}: σ = 0, τ = 1.` }
+    ] },
+    'p66-plane': { claim: `if ${IA}${bv('f')} = (${SIG} + ${II}${TAU})${bv('f')} with ${bv('f')} = ${bv('g')} + ${II}${bv('h')}, ${IA} keeps the plane of ${bv('g')} and ${bv('h')}`,
+      steps: [[`${IA}${bv('g')} + ${II}${IA}${bv('h')} = (${SIG} + ${II}${TAU})(${bv('g')} + ${II}${bv('h')})`, `${IA}${bv('f')} = (${SIG} + ${II}${TAU})${bv('f')}`], [`= (${SIG}${bv('g')} − ${TAU}${bv('h')}) + ${II}(${TAU}${bv('g')} + ${SIG}${bv('h')})`, `multiply out, with ${II}<sup>2</sup> = −1`], [`${IA}${bv('g')} = ${SIG}${bv('g')} − ${TAU}${bv('h')} and ${IA}${bv('h')} = ${TAU}${bv('g')} + ${SIG}${bv('h')}`, 'compare real and imaginary parts'], [`So ${IA} keeps the plane of ${bv('g')} and ${bv('h')}`, 'both images lie in it']],
+      about: 'The real and imaginary parts of a complex eigenvector span a plane the operator keeps.' },
+    'p66-conjugate': { claim: `if a real ${IA} has ${IA}${bv('f')} = λ${bv('f')}, then ${LBAR} is a root too`,
+      slip: [2, [`And that conjugate is also ${IA}${bv('f')}`, 'conjugating changes nothing'], `${bv('f')} may be complex: its conjugate is ${FBAR}. Only ${IA}, being real, stays as it is.`] },
+    'p66-independent': { claim: `${bv('g')} and ${bv('h')} are independent when ${TAU} ≠ 0`, fix: P66[3] }
   });
 
   /* Unit and Chapter reviews on the path. A chapter is cut into units; each ends with a Unit review, which opens
@@ -15683,6 +16768,7 @@
     { id: 'R5.1', ch: 5, type: 'unit', unit: 1, name: 'Changing the basis', after: '5.3', title: 'Unit review: §5.1–§5.3', covers: ['5.1', '5.2', '5.3'] },
     { id: 'R5.2', ch: 5, type: 'unit', unit: 2, name: 'What changes, and what stays', after: '5.6', title: 'Unit review: §5.4–§5.6', covers: ['5.4', '5.5', '5.6'] },
     { id: 'R6.1', ch: 6, type: 'unit', unit: 1, name: 'Into blocks', after: '6.3', title: 'Unit review: §6.1–§6.3', covers: ['6.1', '6.2', '6.3'] },
+    { id: 'R6.2', ch: 6, type: 'unit', unit: 2, name: 'Reading the blocks', after: '6.6', title: 'Unit review: §6.4–§6.6', covers: ['6.4', '6.5', '6.6'] },
     { id: 'R4', ch: 1, type: 'chapter', after: '1.9', needs: 'R9', title: 'Chapter review', covers: ['1.1', '1.2', '1.3', '1.4', '1.5', '1.6', '1.7', '1.8', '1.9'] },
     { id: 'R2.C', ch: 2, type: 'chapter', after: '2.7', needs: 'R2.3', title: 'Chapter review', covers: ['2.1', '2.2', '2.3', '2.4', '2.5', '2.6', '2.7'] },
     { id: 'R3.C', ch: 3, type: 'chapter', after: '3.6', needs: 'R3.2', title: 'Chapter review', covers: ['3.1', '3.2', '3.3', '3.4', '3.5', '3.6'] },

@@ -2395,7 +2395,7 @@ test('Chapter 5’s Units 1 and 2 hold 66 stars each, and its Chapter review fol
   assert.equal(stars(['5.4', '5.5', '5.6']), 66);
   const built = S.KINDS.filter(k => S.LESSONS.some(l => l.sec === k.sec && !l.later));
   assert.equal(built.length, S.KINDS.length, 'no kind waits for a Lesson');
-  assert.equal(built.reduce((n, k) => n + k.levels, 0), 882, 'the total in the comment above LADDER in js/ui.js');
+  assert.equal(built.reduce((n, k) => n + k.levels, 0), 948, 'the total in the comment above LADDER in js/ui.js');
   assert.equal(S.byId['basis-change'].sec, '5.5', '§4.7’s old change of basis is §5.5’s, under its old id');
   assert.equal(S.byId['c47-similar'].sec, '5.5');
   for (const [id, u, covers] of [['R5.1', 1, ['5.1', '5.2', '5.3']], ['R5.2', 2, ['5.4', '5.5', '5.6']]]) {
@@ -2745,7 +2745,7 @@ test('Chapter 6’s Unit 1 holds 66 stars, and its Unit review follows §6.3', (
   ['6.1', '6.2', '6.3'].forEach(sec => assert.equal(stars([sec]), 22, sec));
   const r = S.REVIEWS.find(x => x.id === 'R6.1');
   assert.deepEqual([r.after, r.covers, r.name], ['6.3', ['6.1', '6.2', '6.3'], 'Into blocks']);
-  assert.deepEqual(S.chapterSecs(6), ['6.1', '6.2', '6.3']);
+  assert.deepEqual(S.chapterSecs(6).slice(0, 3), ['6.1', '6.2', '6.3']);
 });
 
 test('§6.1: heights, blocks, chains and powers of a nilpotent operator match an independent calculation', () => {
@@ -2881,4 +2881,161 @@ test('§6.3: annihilating polynomials, the splitting by roots and Jordan forms m
   }
   for (let l = 0; l < 3; l++) { spread('jordan-basis', l, p => p.solution); spread('root-split', l, p => p.solution, 0.3); }
   spread('annihilate', 1, p => p.solution); spread('b63-cyclic', 0, p => p.solution);
+});
+
+// Jordan block tables, worked out from scratch: bl is [[root, size], …].
+const sizes6 = (bl, a) => bl.filter(b => b[0] === a).map(b => b[1]).sort((x, y) => y - x);
+const jordan6 = bl => { const n = bl.reduce((s, b) => s + b[1], 0), J = [...Array(n)].map(() => Array(n).fill(0)); let i = 0; for (const [r, s] of bl) { for (let k = 0; k < s; k++) { J[i + k][i + k] = r; if (k < s - 1) J[i + k][i + k + 1] = 1; } i += s; } return J; };
+const blocksOf6 = (A, roots) => roots.map(r => A.length - rk6(minusE(A, r)));
+const trace6 = A => A.reduce((s, r, i) => s + r[i], 0);
+const charPoly6 = A => { // det(λE − A) by evaluating at n + 1 points and solving: integers only, via Lagrange on small n
+  const n = A.length, xs = [...Array(n + 1)].map((_, i) => i - 1), ys = xs.map(x => O.bareissDet(A.map((r, i) => r.map((v, j) => (i === j ? x : 0) - v))));
+  return ys; // its values at −1, 0, …, n − 1 decide it
+};
+
+test('Chapter 6’s Unit 2 holds 66 stars, and its Unit review follows §6.6', () => {
+  const stars = secs => S.KINDS.filter(k => secs.includes(k.sec)).reduce((n, k) => n + k.levels, 0);
+  ['6.4', '6.5', '6.6'].forEach(sec => assert.equal(stars([sec]), 22, sec));
+  const r = S.REVIEWS.find(x => x.id === 'R6.2');
+  assert.deepEqual([r.after, r.covers, r.name], ['6.6', ['6.4', '6.5', '6.6'], 'Reading the blocks']);
+});
+
+test('§6.4: elementary divisors, minors, ranks and equivalence match an independent calculation', () => {
+  each2('divisors-blocks', (p, l) => {
+    if (l < 2) { const s = sizes6(p.data.bl, p.data.a); return assert.deepEqual(p.solution, l === 0 ? [s[0], s[1] || 0, s[2] || 0] : [s[0], s[1] || 0]); }
+    const { n, s } = p.data; assert.equal(s.reduce((x, y) => x + y, 0), n); assert.deepEqual(p.solution, [s[0], s[1] || 0, s[2] || 0]);
+  });
+  each2('minor-gcd', (p, l) => {
+    if (l < 2) {
+      const { A, a } = p.data, mult = rk6(mpow6(minusE(A, a), 3)), m = 3 - mult, blocks = 3 - rk6(minusE(A, a));
+      // exponent of λ − a in D3 is m; D2 drops the largest block, D1 the next
+      let big = 1; while (rk6(mpow6(minusE(A, a), big)) !== rk6(mpow6(minusE(A, a), big + 1))) big++;
+      assert.equal(p.solution[2], m); assert.equal(p.solution[1], m - big);
+      if (blocks === 1) assert.equal(p.solution[0], 0);
+      return;
+    }
+    const { a, b, y, z, perm } = p.data, Ak = k => { const T = [[a, k - p.data.c, y], [0, a, z], [0, 0, b]]; return perm.map(i => perm.map(j => T[i][j])); };
+    for (let k = -12; k <= 12; k++) assert.equal(rk6(minusE(Ak(k), a)) === 1, k === p.solution[0], `k = ${k}`);
+  });
+  each2('block-table', (p, l) => {
+    if (l === 0) { const r = [...new Set(p.data.bl.map(b => b[0]))]; return assert.deepEqual(p.solution, r.map(a => sizes6(p.data.bl, a).reduce((x, y) => x + y, 0))); }
+    if (l === 1) { const J = jordan6(p.data.bl), a = p.data.a; return assert.deepEqual(p.solution, [rk6(minusE(J, a)), rk6(mpow6(minusE(J, a), 2))]); }
+    const { n, a, r, sa } = p.data, J = jordan6([...sa.map(s => [a, s]), ...Array(n - sa.reduce((x, y) => x + y, 0)).fill([a + 7, 1])]);
+    assert.deepEqual(r, [1, 2, 3].map(k => rk6(mpow6(minusE(J, a), k))), 'the ranks in the prompt are right');
+    assert.deepEqual(p.solution, [1, 2, 3].map(k => sa.filter(s => s === k).length));
+  });
+  each2('equivalent-k', (p, l) => {
+    const { a, c } = p.data;
+    if (l === 0) { assert.equal(trace6(p.data.A), a + c); return assert.equal(p.solution[0], c); }
+    if (l === 1) return assert.deepEqual(p.solution, blocksOf6(p.data.A, [a]).concat(blocksOf6(p.data.B, [a])));
+    const B = k => [[a, 0, p.data.y], [0, k, p.data.z], [0, 0, c]];
+    for (let k = -8; k <= 8; k++) {
+      const eq = trace6(B(k)) === trace6(p.data.A) && O.bareissDet(B(k)) === O.bareissDet(p.data.A) && rk6(minusE(B(k), a)) === 1;
+      assert.equal(eq, k === p.solution[0], `k = ${k}`);
+    }
+  });
+  for (let s = 1; s <= 300; s++) {
+    const e = S.make('b64-equivalent', 0, s), { A, pool } = e.data, sig = M => JSON.stringify([trace6(M), O.bareissDet(M), charPoly6(M), [-3, -2, -1, 0, 1, 2, 3, 4, 5].map(r => [rk6(minusE(M, r)), rk6(mpow6(minusE(M, r), 2))])]);
+    pool.forEach(x => assert.equal(sig(x.M) === sig(A), x.eq, JSON.stringify(x.M)));
+    const f = S.make('b64-five', 0, s), { A: F, a, b } = f.data, [s1, n1, s2, n2] = f.solution;
+    assert.deepEqual([n1, n2], blocksOf6(F, [a, b]));
+    const largest = (M, r) => { let k = 1; while (rk6(mpow6(minusE(M, r), k)) !== rk6(mpow6(minusE(M, r), k + 1))) k++; return k; };
+    assert.deepEqual([s1, s2], [largest(F, a), largest(F, b)]);
+    const q = S.make('b64-pattern', 0, s), Q = q.data.A, r0 = Q[0][0];
+    assert.deepEqual(q.solution, [4 - rk6(minusE(Q, r0)), largest(Q, r0)]);
+  }
+  for (let l = 0; l < 3; l++) for (const id of ['divisors-blocks', 'block-table', 'equivalent-k']) spread(id, l, p => p.solution, 0.4);
+  spread('b64-five', 0, p => p.solution, 0.3);
+});
+
+test('§6.5: minimal polynomials, Hamilton–Cayley and diagonal forms match an independent calculation', () => {
+  each2('minimal-poly', (p, l) => {
+    if (l === 0) { const r = [...new Set(p.data.bl.map(b => b[0]))]; return assert.deepEqual(p.solution, r.map(a => sizes6(p.data.bl, a)[0])); }
+    if (l === 1) { const { A, a, b } = p.data, [P, Q] = p.solution; assert.ok(zero6(mm6(mpow6(minusE(A, a), P), mpow6(minusE(A, b), Q)).flat())); return assert.ok(P === 1 || !zero6(mm6(minusE(A, a), minusE(A, b)).flat())); }
+    const { a, b, xx, yy } = p.data, A = k => [[a, 1, 0], [0, k, 0], [xx, yy, b]], diag = M => [...new Set([a, b, ...[-9, -8, -7, -6, -5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9]])].filter(r => O.bareissDet(minusE(M, r)) === 0).reduce((s, r) => s + 3 - rk6(minusE(M, r)), 0) === 3;
+    for (let k = -9; k <= 9; k++) assert.equal(diag(A(k)), k !== p.solution[0], `k = ${k}`);
+  });
+  each2('cayley', (p, l) => {
+    const { A } = p.data, n = A.length;
+    if (l === 0) return assert.deepEqual(mpow6(A, 3), matP6([p.solution[1], p.solution[0]], A));
+    if (l === 1) return assert.deepEqual(mm6(A, matP6([p.solution[1], p.solution[0]], A)), E_(2));
+    assert.deepEqual(mpow6(A, 3), matP6([p.solution[2], p.solution[1], p.solution[0]], A));
+    assert.equal(n, 3);
+  });
+  each2('diag-test', (p, l) => {
+    if (l === 0) return assert.equal(p.solution[0], p.data.a);
+    if (l === 1) { const r = [...new Set(p.data.bl.map(b => b[0]))]; return assert.equal(p.solution[0], blocksOf6(p.data.A, r).reduce((x, y) => x + y, 0)); }
+    const { n, c, r } = p.data, D = [...Array(n)].map((_, i) => [...Array(n)].map((_, j) => (i === j && i < r ? c : 0)));
+    assert.deepEqual(mm6(D, D), D.map(row => row.map(v => c * v + 0)));
+    assert.equal(p.solution[0], rk6(D));
+  });
+  each2('min-degree', (p, l) => {
+    const r = [...new Set(p.data.bl.map(b => b[0]))], m = r.reduce((s, a) => s + sizes6(p.data.bl, a)[0], 0);
+    if (l === 0) return assert.deepEqual(p.solution, [m, p.data.bl.reduce((s, b) => s + b[1], 0)]);
+    const { A } = p.data;
+    assert.ok(zero6(r.reduce((M, a) => mm6(M, mpow6(minusE(A, a), sizes6(p.data.bl, a)[0])), E_(A.length)).flat()), 'that product annihilates A');
+    assert.equal(p.solution[0], m);
+  });
+  for (let s = 1; s <= 300; s++) {
+    const c = S.make('b65-count', 0, s), { a, b, n, p } = c.data;
+    assert.deepEqual(c.solution, [p, n - p]); assert.ok(p >= 1 && p < n);
+    const r = S.make('b65-root', 0, s), B = pairs2(r.solution);
+    assert.deepEqual(mm6(B, B), r.data.A);
+    assert.ok(r.check(r.solution.map(x => -x + 0)).ok, '−B is right too');
+    const v = S.make('b65-inverse', 0, s), { A, i } = v.data;
+    assert.deepEqual(mm6([v.solution], A)[0], E_(3)[i]);
+  }
+  for (let l = 0; l < 3; l++) spread('cayley', l, p => p.solution);
+  spread('b65-root', 0, p => p.solution); spread('b65-inverse', 0, p => p.solution);
+});
+
+test('§6.6: real blocks, invariant planes, powers and conjugate pairs match an independent calculation', () => {
+  const cmul = ([a, b], [c, d]) => [a * c - b * d, a * d + b * c];
+  each2('real-block', (p, l) => {
+    if (l === 0) { const { A } = p.data, [s, u] = p.solution; assert.equal(trace6(A), 2 * s); assert.equal(O.bareissDet(A), s * s + u * u); return assert.ok(u > 0); }
+    if (l === 1) {
+      const { A, g, s, u } = p.data, h = p.solution, P = [[g[0], h[0]], [g[1], h[1]]];
+      return assert.deepEqual(mm6(A, P), mm6(P, [[s, u], [-u, s]]));
+    }
+    const { sz } = p.data; assert.deepEqual(p.solution, [sz.filter(x => x === 1).length, sz.filter(x => x === 2).length]);
+  });
+  each2('invariant-plane', (p, l) => {
+    const { A } = p.data;
+    if (l === 0) { const { x } = p.data, Ax = mv(A, x); return assert.deepEqual(mv(A, Ax), Ax.map((v, i) => p.solution[0] * v + p.solution[1] * x[i] + 0)); }
+    const inPlane = (v, P, Q) => v[2] === P * v[0] + Q * v[1];
+    if (l === 1) {
+      const [P, Q] = p.solution, basis = [[1, 0, P], [0, 1, Q]];
+      basis.forEach(v => { const w = mv(A, v); assert.ok(inPlane(w, P, Q), 'A keeps the plane'); });
+      return;
+    }
+    const { uu, vv } = p.data, v = [vv[0], vv[1], p.solution[0]], span3 = (a, b, c) => O.bareissDet([a, b, c]) === 0;
+    assert.ok(span3(uu, v, mv(A, uu)) && span3(uu, v, mv(A, v)), 'A keeps the plane of u and v');
+    for (let k = -12; k <= 12; k++) if (k !== p.solution[0]) { const w = [vv[0], vv[1], k]; assert.ok(!(span3(uu, w, mv(A, uu)) && span3(uu, w, mv(A, w))), `k = ${k}`); }
+  });
+  each2('real-power', (p, l) => {
+    if (l === 0) return assert.deepEqual(p.solution, mpow6(p.data.M, p.data.N)[0]);
+    if (l === 1) return assert.equal(p.solution[0], mpow6(p.data.A, p.data.N)[p.data.i][p.data.j]);
+    const { M, N } = p.data, R = [[M[0][0], M[0][1], 1, 0], [M[1][0], M[1][1], 0, 1], [0, 0, M[0][0], M[0][1]], [0, 0, M[1][0], M[1][1]]], RN = mpow6(R, N);
+    assert.deepEqual(p.solution, [RN[0][2], RN[0][3], RN[1][2], RN[1][3]]);
+  });
+  each2('real-pair', (p, l) => {
+    const { s, u } = p.data;
+    if (l === 0) return assert.deepEqual(p.solution, [2 * s, s * s + u * u]);
+    if (l === 1) { const { r } = p.data, A = [[s, u, 0], [-u, s, 0], [0, 0, r]]; assert.equal(trace6(A), r + 2 * p.solution[0]); return assert.equal(O.bareissDet(A), r * (p.solution[0] ** 2 + p.solution[1] ** 2)); }
+    const Q = pmul6([s * s + u * u, -2 * s, 1], [p.solution[1], p.solution[0], 1]);
+    // σ + iτ is a root of the quartic
+    let z = [1, 0], val = [0, 0]; for (let k = 0; k < Q.length; k++) { val = [val[0] + Q[k] * z[0], val[1] + Q[k] * z[1]]; z = cmul(z, [s, u]); }
+    assert.deepEqual(val.map(v => v + 0), [0, 0]);
+  });
+  for (let s = 1; s <= 300; s++) {
+    const b = S.make('b66-real', 0, s), { A } = b.data, [a, sg, ta] = b.solution;
+    assert.equal(O.bareissDet(minusE(A, a)), 0); assert.equal(trace6(A), a + 2 * sg); assert.equal(O.bareissDet(A), a * (sg * sg + ta * ta)); assert.ok(ta > 0);
+    const t = S.make('b66-turn', 0, s), N = t.solution[0];
+    assert.deepEqual(mpow6(t.data.A, N), E_(2));
+    for (let k = 1; k < N; k++) assert.notDeepEqual(mpow6(t.data.A, k), E_(2));
+    const r = S.make('b66-root', 0, s), B = [[r.data.a, r.solution[0]], [r.data.c, r.solution[1]]];
+    assert.deepEqual(mm6(B, B), [[-1, 0], [0, -1]]);
+  }
+  for (let l = 0; l < 3; l++) for (const id of ['real-power', 'invariant-plane']) spread(id, l, p => p.solution, 0.3);
+  spread('b66-real', 0, p => p.solution);
 });
