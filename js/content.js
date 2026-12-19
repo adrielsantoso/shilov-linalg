@@ -15350,6 +15350,1009 @@
     }
   });
 
+  // =====================================================================
+  // Chapter 7: bilinear and quadratic forms (docs/plans/chapter-7.md).
+  // A form's matrix has a_ik = A(e_i, e_k); in a new basis it is PᵀAP, the columns of P being the new vectors. Symmetric
+  // matrices are made as UᵀDU with U whole and 1 on its diagonal, so squares, coefficients and vectors come out whole.
+  // =====================================================================
+  const FA = '<b>A</b>', BX = bv('x'), BY = bv('y'), BZ = bv('z'), formAt = (x, y) => `${FA}(${x}, ${y})`, AXY = formAt(BX, BY), AXX = formAt(BX, BX), AYX = formAt(BY, BX), AYY = formAt(BY, BY);
+  const tauH = j => `τ<sub>${j + 1}</sub>`, lcN = (cs, names) => (zeroV(cs) ? '0' : lcH(cs, names));
+  const linX = (row, name = xi) => lcN(row, row.map((_, j) => name(j)));                                     // aξ₁ + bξ₂
+  const biH = A => lcN(A.flat(), A.flatMap((r, i) => r.map((_, k) => xi(i) + eta(k))));                        // Σ a_ik ξ_i η_k
+  const qPairs = n => [...Array(n)].flatMap((_, i) => [...Array(n - i)].map((__, d) => [i, i + d]));          // (1,1), (1,2), …, (n,n)
+  const qTerm = (i, k, name = xi) => (i === k ? `${name(i)}²` : name(i) + name(k));
+  // A quadratic form written out from its coefficients b_ik, i ≤ k, in the order of qPairs: ξ₁² + 6ξ₁ξ₂ + 5ξ₂².
+  const quadH = (b, n, name = xi) => lcN(b, qPairs(n).map(([i, k]) => qTerm(i, k, name)));
+  const coefsOf = A => qPairs(A.length).map(([i, k]) => (i === k ? A[i][i] : A[i][k] + A[k][i]));              // a matrix's quadratic form
+  const symOf = (b, n) => { const M = idM(n).map(r => r.map(() => 0)); qPairs(n).forEach(([i, k], j) => { M[i][k] = M[k][i] = i === k ? b[j] : b[j] / 2; }); return M; };
+  const bAt = (A, x, y) => dotV(x, mulMV(A, y)) + 0, inBasis = (A, P) => fixZ(mulMM(tr(P), mulMM(A, P)));   // xᵀAy, PᵀAP
+  const upperU = (t, n, lim = 2) => idM(n).map((r, i) => r.map((v, j) => (j > i ? t.int(-lim, lim) : v)));
+  const sumH = (us, vs) => us.map((u, i) => `${par(u)}·${par(vs[i])}`).join(' + ');                           // 2·1 + (−3)·4
+  const valWalk = (A, x, y, xn = BX, yn = BY) => [                                                             // a form's value, worked out
+    { html: `First ${IA}${yn} = ${vecH(mulMV(A, y))}.` },
+    { html: `Then ${xn} times that: ${sumH(x, mulMV(A, y))} = ${neg(bAt(A, x, y))}.` }
+  ];
+  const killedBy = M => prim([[0, 1], [0, 2], [1, 2]].map(([p, q]) => crossR(M[p], M[q])).find(w => !isZero(w)));   // the x with Mx = 0, rank M = 2
+  const linK = (c0, c1) => kPoly([c0, c1]);
+
+  // =====================================================================
+  // §7.1 Bilinear forms
+  // =====================================================================
+  kind({
+    id: 'bilinear-matrix', sec: '7.1', type: 'gen', name: 'The matrix of a form', levels: 3,
+    make(level, seed) {
+      const t = tools(seed), F4 = ['a11', 'a12', 'a21', 'a22'];
+      const turned = (ans, A) => ans.every((v, i) => v === tr(A).flat()[i]) && 'That is the transpose. The row goes with the first vector, the column with the second.';
+      if (level === 0) {
+        let A; do A = randMat(t, 2, 2, -5, 5); while (A.flat().filter(v => v).length < 3 || A[0][1] === A[1][0]);
+        const at = t.shuffle([0, 1, 2, 3].filter(i => A.flat()[i])), nm = [0, 1, 2, 3].map(i => xi(i >> 1) + eta(i % 2));
+        return keypad({
+          data: { A }, prompt: `${BX} has the components ξ, and ${BY} the components η. Find the matrix of the form.<div class="big">${AXY} = ${lcH(at.map(i => A.flat()[i]), at.map(i => nm[i]))}</div>`,
+          fields: F4, answer: A.flat(), answerHTML: matx(A),
+          hint: `<i>a</i><sub><i>ik</i></sub> = ${formAt(`${bv('e')}<sub><i>i</i></sub>`, `${bv('e')}<sub><i>k</i></sub>`)} is the coefficient of ξ<sub><i>i</i></sub>η<sub><i>k</i></sub>. A term that isn’t there has the coefficient 0.`,
+          diagnose: ans => turned(ans, A) || vecWrong(ans, A.flat(), i => `the coefficient of ${nm[i]} is ${neg(A.flat()[i])}`),
+          walk: () => [
+            { html: 'The number of ξ is the row, the number of η the column.' },
+            { html: `${cases(nm.map((n, i) => [n, `${neg(A.flat()[i])}, so <i>a</i><sub>${(i >> 1) + 1}${i % 2 + 1}</sub> = ${neg(A.flat()[i])}`]))}` }
+          ]
+        });
+      }
+      if (level === 1) {
+        let p, q; do { p = [t.nz(-4, 4), t.nz(-4, 4)]; q = [t.nz(-4, 4), t.nz(-4, 4)]; } while (prop(p, q));
+        const A = p.map(x => q.map(y => x * y));
+        return keypad({
+          data: { p, q }, prompt: `Find the matrix of this product of two linear forms.<div class="big">${AXY} = (${linX(p)})(${linX(q, eta)})</div>`,
+          fields: F4, answer: A.flat(), answerHTML: matx(A),
+          hint: 'Multiply out. The coefficient of ξ<sub><i>i</i></sub>η<sub><i>k</i></sub> is one number from each bracket.',
+          diagnose: ans => turned(ans, A) || vecWrong(ans, A.flat(), i => `${par(p[i >> 1])}·${par(q[i % 2])} = ${neg(A.flat()[i])}`),
+          walk: () => [
+            { html: `Multiplied out: ${biH(A)}.` },
+            { html: `So the matrix is ${matx(A)}: the column ${matx(p.map(v => [v]))} times the row ${matx([q])}. Its rank is 1.` }
+          ]
+        });
+      }
+      // level 2: polynomials a + bx, A(p, q) = c·p(s)q(u) + d·p′q′, in the basis 1, x
+      const c = t.pick([1, 2, 3, -1, -2]), d = t.nz(-5, 5); let s, u; do { s = t.int(-3, 3); u = t.int(-3, 3); } while (s === u);
+      const A = fixZ([[c, c * u], [c * s, c * s * u + d]]), PQ = `${formAt('<i>p</i>', '<i>q</i>')} = ${kc(c)}<i>p</i>(${neg(s)})<i>q</i>(${neg(u)}) ${plusK(d, '<i>p</i>\u200a′<i>q</i>\u200a′')}`;
+      return keypad({
+        data: { c, d, s, u }, prompt: `On the polynomials <i>a</i> + <i>bx</i> the derivative is a number, so this is a bilinear form. Find its matrix in the basis ${ev(0)} = 1, ${ev(1)} = <i>x</i>.<div class="big">${PQ}</div>`,
+        fields: F4, answer: A.flat(), answerHTML: matx(A),
+        hint: `<i>a</i><sub>12</sub> is the value for <i>p</i> = 1 and <i>q</i> = <i>x</i>. The derivative of 1 is 0, and that of <i>x</i> is 1.`,
+        diagnose: ans => turned(ans, A) || vecWrong(ans, A.flat(), i => [`for 1 and 1 it is ${neg(c)}·1·1 + 0`, `for 1 and <i>x</i> it is ${neg(c)}·1·${par(u)} + 0`, `for <i>x</i> and 1 it is ${neg(c)}·${par(s)}·1 + 0`, `for <i>x</i> and <i>x</i> it is ${neg(c)}·${par(s)}·${par(u)} ${d < 0 ? '−' : '+'} ${Math.abs(d)} = ${neg(A[1][1])}`][i]),
+        walk: () => [
+          { html: 'Put in the basis, one pair at a time. Any derivative of 1 is 0.' },
+          { html: cases([[formAt('1', '1'), `${neg(c)}·1·1 = ${neg(A[0][0])}`], [formAt('1', '<i>x</i>'), `${neg(c)}·1·${par(u)} = ${neg(A[0][1])}`], [formAt('<i>x</i>', '1'), `${neg(c)}·${par(s)}·1 = ${neg(A[1][0])}`], [formAt('<i>x</i>', '<i>x</i>'), `${neg(c)}·${par(s)}·${par(u)} ${d < 0 ? '−' : '+'} ${Math.abs(d)} = ${neg(A[1][1])}`]]) }
+        ]
+      });
+    }
+  });
+
+  kind({
+    id: 'bilinear-value', sec: '7.1', type: 'gen', name: 'Values of a form', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      if (level < 2) {
+        const n = level + 2; let A, x, y;
+        do { A = randMat(t, n, n, -3, 4); x = nzRow(t, n, -3, 3); y = nzRow(t, n, -3, 3); } while (A.flat().filter(v => v).length < n * n - n || x.filter(v => v).length < 2 || y.filter(v => v).length < 2 || prop(x, y) || !bAt(A, x, y) || bAt(A, x, y) === bAt(A, y, x));
+        const v = bAt(A, x, y);
+        return keypad({
+          data: { A, x, y }, prompt: `${IA} is the matrix of a bilinear form ${FA}. Find <i>v</i> = ${AXY} for ${BX} = ${vecH(x)} and ${BY} = ${vecH(y)}.${named([[IA, A]])}`,
+          fields: ['v'], answer: [v], answerHTML: `${AXY} = ${neg(v)}`,
+          hint: `${AXY} = ${BX}ᵀ${IA}${BY}. Work out ${IA}${BY} first, then multiply by ${BX} entry by entry and add.`,
+          diagnose: ans => (ans[0] === bAt(A, y, x) ? `That is ${AYX}. Here ${BX} goes with the rows and ${BY} with the columns.` : `${IA}${BY} = ${vecH(mulMV(A, y))}. Now multiply by ${BX} = ${vecH(x)}.`),
+          walk: () => valWalk(A, x, y)
+        });
+      }
+      const [a, b, c, d] = [t.pick([1, 2, 3, -1, -2]), t.nz(-3, 3), t.pick([1, 2, -1, 3]), t.nz(-3, 3)], V = [0, 0, 0, 0].map(() => t.nz(-5, 6)), BW7 = bv('w');
+      const co = [a * c, a * d, b * c, b * d], v = dotV(co, V), nm = [AXY, formAt(BX, BW7), formAt(BZ, BY), formAt(BZ, BW7)], L = lcH([a, b], [BX, BZ]), R = lcH([c, d], [BY, BW7]);
+      return keypad({
+        data: { co, V }, prompt: `A bilinear form has the values below. Find <i>v</i> = ${formAt(L, R)}.<div class="sys">${nm.map((n, i) => `<div>${n} = ${neg(V[i])}</div>`).join('')}</div>`,
+        fields: ['v'], answer: [v], answerHTML: `<i>v</i> = ${neg(v)}`,
+        hint: 'Open the first place, then the second. There are four terms, each with two coefficients multiplied.',
+        diagnose: ans => (ans[0] === a * c * V[0] + b * d * V[3] ? `The mixed terms ${nm[1]} and ${nm[2]} count too.` : `The four coefficients are ${co.map(neg).join(', ')}.`),
+        walk: () => [
+          { html: `Linear in each place, so ${formAt(L, R)} = ${lcH(co, nm)}.` },
+          { html: `= ${sumH(co, V)} = ${neg(v)}.` }
+        ]
+      });
+    }
+  });
+
+  kind({
+    id: 'bilinear-change', sec: '7.1', type: 'gen', name: 'A form in a new basis', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        const A = randMat(t, 2, 2, -3, 4), P = unimod(t, 2, 3), B = inBasis(A, P);
+        if (A.flat().filter(v => v).length < 3 || A[0][1] === A[1][0] || big(B, 40) || !B[0][1] || B[0][1] === B[1][0]) continue;
+        const [f1, f2] = columns(P), basis = vecList([f1, f2], fv);
+        if (level === 0) return keypad({
+          data: { A, P }, prompt: `${IA} is the matrix of a form in the basis ${ev(0)}, ${ev(1)}. Find the entry <i>b</i><sub>12</sub> of its matrix ${IB} in the new basis.${named([[IA, A]])}${basis}`,
+          fields: ['b12'], answer: [B[0][1]], answerHTML: `<i>b</i><sub>12</sub> = ${neg(B[0][1])}`,
+          hint: `<i>b</i><sub>12</sub> = ${formAt(fv(0), fv(1))}: the value of the form at the first new vector and the second.`,
+          diagnose: ans => (ans[0] === B[1][0] ? `That is <i>b</i><sub>21</sub> = ${formAt(fv(1), fv(0))}. The first vector belongs to the row.` : `${IA}${fv(1)} = ${vecH(mulMV(A, f2))}. Multiply by ${fv(0)} = ${vecH(f1)}.`),
+          walk: () => [{ html: `<i>b</i><sub>12</sub> = ${formAt(fv(0), fv(1))}.` }].concat(valWalk(A, f1, f2, fv(0), fv(1)))
+        });
+        if (level === 1) return keypad({
+          data: { A, P }, prompt: `${IA} is the matrix of a form in the basis ${ev(0)}, ${ev(1)}. Find its matrix ${IB} in the new basis.${named([[IA, A]])}${basis}`,
+          fields: ['b11', 'b12', 'b21', 'b22'], answer: B.flat(), answerHTML: `${IB} = ${IP}ᵀ${IA}${IP} = ${matx(B)}`,
+          hint: `${IB} = ${IP}ᵀ${IA}${IP}, where the columns of ${IP} are ${fv(0)} and ${fv(1)}.`,
+          diagnose: ans => { const op = fixZ(mulMM(mulMM(invU(P), A), P).map(r => r.map(Math.round))); return ans.every((v, i) => v === op.flat()[i]) ? `That is ${IPI}${IA}${IP}, the rule for an operator. A form uses ${IP}ᵀ.` : vecWrong(ans, B.flat(), i => `${formAt(fv(i >> 1), fv(i % 2))} = ${neg(B.flat()[i])}`); },
+          walk: () => [
+            { html: `${IP} = ${matx(P)}, with the new vectors as columns.` },
+            { html: `${IA}${IP} = ${matx(mulMM(A, P))}.` },
+            { html: `${IP}ᵀ times that: ${matx(tr(P))}${matx(mulMM(A, P))} = ${matx(B)}.` }
+          ]
+        });
+        const Pi = fixZ(invU(P).map(r => r.map(Math.round)));
+        return keypad({
+          data: { B, P }, prompt: `In the basis ${fv(0)}, ${fv(1)} a form has the matrix ${IB}. Find its matrix ${IA} in the old basis ${ev(0)}, ${ev(1)}.${named([[IB, B]])}${basis}`,
+          fields: ['a11', 'a12', 'a21', 'a22'], answer: A.flat(), answerHTML: matx(A),
+          hint: `Write ${ev(0)} and ${ev(1)} through ${fv(0)} and ${fv(1)}: those are the columns of ${IPI}. Then change the basis as usual.`,
+          diagnose: ans => { const W = inBasis([[ans[0], ans[1]], [ans[2], ans[3]]], P); return `With that ${IA}, the form has ${matx(W)} in the new basis, not ${matx(B)}.`; },
+          walk: () => [
+            { html: `${IB} = ${IP}ᵀ${IA}${IP} with ${IP} = ${matx(P)}, so ${IA} = (${IPI})ᵀ${IB}${IPI}.` },
+            { html: `${IPI} = ${matx(Pi)}. Its columns are ${ev(0)} and ${ev(1)} in the new basis: ${ev(0)} = ${lcH(columns(Pi)[0], [fv(0), fv(1)])}, ${ev(1)} = ${lcH(columns(Pi)[1], [fv(0), fv(1)])}.` },
+            { html: `${IB}${IPI} = ${matx(fixZ(mulMM(B, Pi)))}, and (${IPI})ᵀ times that is ${matx(A)}.` }
+          ]
+        });
+      }
+    }
+  });
+
+  kind({
+    id: 'bilinear-rank', sec: '7.1', type: 'gen', name: 'Rank and determinant', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      if (level === 0) {
+        let P; do P = randMat(t, 2, 2, -3, 4); while (Math.abs(det(P)) < 2 || Math.abs(det(P)) > 5 || P.flat().filter(v => v).length < 3);
+        const d = t.nz(-5, 5), m = det(P), v = d * m * m;
+        return keypad({
+          data: { P, d }, prompt: `In the basis ${ev(0)}, ${ev(1)} the matrix of a form has determinant ${neg(d)}. What is the determinant in the new basis?${vecList(columns(P), fv)}`,
+          fields: ['det'], answer: [v], answerHTML: `${neg(d)}·${par(m)}² = ${neg(v)}`,
+          hint: `The new matrix is ${IP}ᵀ${IA}${IP}, and ${IP}ᵀ has the same determinant as ${IP}.`,
+          diagnose: ans => (ans[0] === d * m ? `det ${IP} = ${neg(m)} counts twice: once for ${IP} and once for ${IP}ᵀ.` : ans[0] === d ? `That would be right for an operator. A form’s determinant changes by (det ${IP})².` : `det ${IP} = ${neg(m)}.`),
+          walk: () => [
+            { html: `det ${IP} = ${twoByTwoH(...P.flat())} = ${neg(m)}.` },
+            { html: `det(${IP}ᵀ${IA}${IP}) = det ${IP}·det ${IA}·det ${IP} = ${neg(d)}·${par(m)}² = ${neg(v)}.` }
+          ]
+        });
+      }
+      if (level === 1) { // a singular 3 × 3 with k in one entry whose cofactor isn't 0
+        for (;;) {
+          const r = [nzRow(t, 3, -2, 3), nzRow(t, 3, -2, 3)], c = [t.nz(-2, 2), t.nz(-2, 2)], A = t.shuffle([r[0], r[1], lcV(c, r)]), i = t.int(0, 2), j = t.int(0, 2), k = A[i][j], cof = det(minorOf(A, i, j));
+          if (S.rank(A) < 2 || !cof || !k || big(A, 9) || A.flat().filter(v => !v).length > 1) continue;
+          const Ak = withAt(A, i, j, KK), [D0, D1] = kLinear(A, i, j);
+          return keypad({
+            data: { A, i, j }, prompt: `For which ${KK} is the form with this matrix singular?${named([[IA, Ak]])}`,
+            fields: ['k'], answer: [k], answerHTML: `${KK} = ${neg(k)}`,
+            hint: `A form is singular when the rank of its matrix is less than 3, so when det ${IA} = 0. Only one entry holds ${KK}.`,
+            diagnose: ans => `With ${KK} = ${neg(ans[0])}, det ${IA} = ${neg(D0 + D1 * ans[0])}, not 0.`,
+            walk: () => [
+              { html: `Expand along row ${i + 1}: det ${IA} = ${linK(D0, D1)}.` },
+              { html: `It is 0 for ${KK} = ${neg(k)}. The rank is then 2, so the form is singular.` }
+            ]
+          });
+        }
+      }
+      // level 2: singular on the plane of u and v; k in one entry adds k·(a matrix of rank 1), so the determinant is linear in k
+      for (;;) {
+        const A0 = randMat(t, 3, 3, -3, 3), i = t.int(0, 2), j = t.int(0, 2), u = nzRow(t, 3, -1, 2), v = nzRow(t, 3, -1, 2);
+        if (prop(u, v) || S.rank([u, v]) < 2 || A0.flat().filter(x => !x).length > 2) continue;
+        const at = k => inBasis(withAt(A0, i, j, k), tr([u, v])), D0 = det(at(0)), D1 = det(at(1)) - D0;
+        if (!D1 || D0 % D1 || !D0) continue;
+        const k = -D0 / D1, B0 = at(0), B1 = at(1), Bk = B0.map((r, a) => r.map((x, b) => (B1[a][b] === x ? x : linK(x, B1[a][b] - x))));
+        if (Math.abs(k) > 12 || !det(withAt(A0, i, j, k)) || big(B0, 25)) continue;
+        return keypad({
+          data: { A: withAt(A0, i, j, k), i, j, u, v }, prompt: `For which ${KK} is this form singular on the plane of ${BU} = ${vecH(u)} and ${BV} = ${vecH(v)}?${named([[IA, withAt(A0, i, j, KK)]])}`,
+          fields: ['k'], answer: [k], answerHTML: `${KK} = ${neg(k)}`,
+          hint: `On the plane, take the basis ${BU}, ${BV}. The form’s matrix there is 2 × 2: its values at ${BU}, ${BV}. Set its determinant to 0.`,
+          diagnose: ans => `With ${KK} = ${neg(ans[0])}, the form has the matrix ${matx(at(ans[0]))} on the plane, with determinant ${neg(det(at(ans[0])))}.`,
+          walk: () => [
+            { html: `In the basis ${BU}, ${BV} the form has the matrix ${matx(Bk)}.` },
+            { html: `Its determinant is ${linK(D0, D1)}, which is 0 for ${KK} = ${neg(k)}.` },
+            { html: `On the whole space the form is still nonsingular: det ${IA} = ${neg(det(withAt(A0, i, j, k)))}.` }
+          ]
+        });
+      }
+    }
+  });
+
+  concept({
+    id: 'c71-linear', sec: '7.1', name: 'Both places at once',
+    prompt: `${FA} is bilinear and ${AXY} = 5. What is ${formAt('2' + BX, '2' + BY)}?`,
+    options: ['20', '10', '5', '25'],
+    correct: 0, explain: `A 2 comes out of each place: 2·2·5 = 20. A bilinear form is linear in ${BX} alone and in ${BY} alone, not in both together.`
+  });
+  concept({
+    id: 'c71-tensor', sec: '7.1', name: 'How its matrix changes',
+    prompt: `The columns of ${IP} are the new basis vectors. How does the matrix ${IA} of a bilinear form change?`,
+    options: [`${IP}ᵀ${IA}${IP}`, `${IPI}${IA}${IP}`, `${IP}${IA}${IP}ᵀ`, 'It stays the same'],
+    correct: 0, explain: `Each new entry is ${formAt(`${bv('f')}<sub><i>i</i></sub>`, `${bv('f')}<sub><i>k</i></sub>`)}, so both places take a new vector, a column of ${IP}. ${IPI}${IA}${IP} is the rule for an operator.`
+  });
+  concept({
+    id: 'c71-symmetric', sec: '7.1', name: 'Symmetric in every basis',
+    prompt: `In one basis the matrix of a form is symmetric. What about another basis?`,
+    options: ['It is symmetric there too', 'It can be anything', 'It is symmetric only if the new vectors are at right angles', 'It is diagonal there'],
+    correct: 0, explain: `${IA} = ${IA}ᵀ means ${AXY} = ${AYX} for all vectors, and that says nothing about a basis. In matrices, (${IP}ᵀ${IA}${IP})ᵀ = ${IP}ᵀ${IA}ᵀ${IP} = ${IP}ᵀ${IA}${IP}.`
+  });
+  concept({
+    id: 'c71-sign', sec: '7.1', name: 'A determinant’s sign',
+    prompt: `Over the real numbers, the matrix of a form has determinant 6. Which determinant is impossible in another basis?`,
+    options: ['−6', '24', '6', '54'],
+    correct: 0, explain: `The determinant is multiplied by (det ${IP})², which is positive. So 24 = 6·2² and 54 = 6·3² can happen, and a negative number can’t.`
+  });
+
+  const eiH = `${bv('e')}<sub><i>i</i></sub>`, ekH = `${bv('e')}<sub><i>k</i></sub>`, Sik = 'Σ<sub><i>i</i>, <i>k</i></sub>', xiI = 'ξ<sub><i>i</i></sub>', etK = 'η<sub><i>k</i></sub>';
+  proofOrder({
+    id: 'p71-formula', sec: '7.1', name: 'A form is its matrix',
+    prompt: `Put the lines in order to prove that a bilinear form is given by its values at the basis.`,
+    steps: [
+      [`${BX} = Σ<sub><i>i</i></sub> ${xiI}${eiH} and ${BY} = Σ<sub><i>k</i></sub> ${etK}${ekH}`, 'write both vectors in the basis'],
+      [`${AXY} = Σ<sub><i>i</i></sub> ${xiI}${formAt(eiH, BY)}`, `${FA} is linear in the first place`],
+      [`= Σ<sub><i>i</i></sub> ${xiI} Σ<sub><i>k</i></sub> ${etK}${formAt(eiH, ekH)}`, `${FA} is linear in the second place`],
+      [`= ${Sik} ${formAt(eiH, ekH)}${xiI}${etK}`, 'put the two sums together'],
+      [`= ${Sik} ${aik}${xiI}${etK}`, `${aik} is the name of ${formAt(eiH, ekH)}`]
+    ],
+    hint: 'Open the first place, then the second.',
+    explain: `So <i>n</i>² numbers, the values at pairs of basis vectors, give the form everywhere.`
+  });
+  const XPR = 'ξ′', YPR = 'η′';
+  proofOrder({
+    id: 'p71-change', sec: '7.1', name: 'A form in a new basis',
+    prompt: `The columns of ${IP} are the new basis vectors. Put the lines in order to prove that a form’s new matrix is ${IP}ᵀ${IA}${IP}.`,
+    steps: [
+      [`${AXY} = ξᵀ${IA}η`, 'ξ and η are the columns of old components'],
+      [`ξ = ${IP}${XPR} and η = ${IP}${YPR}`, `${XPR} and ${YPR} are the new components`],
+      [`So ${AXY} = (${IP}${XPR})ᵀ${IA}(${IP}${YPR})`, 'put the second line into the first'],
+      [`= ${XPR}ᵀ(${IP}ᵀ${IA}${IP})${YPR}`, 'a transposed product turns round'],
+      [`So the new matrix is ${IP}ᵀ${IA}${IP}`, 'it stands between the new components']
+    ],
+    alts: [[0, 1, 2, 3, 4], [1, 0, 2, 3, 4]],
+    hint: 'Start from the old components, then replace them by the new ones.',
+    explain: `Both vectors bring a ${IP}. The first one stands on the left, so its ${IP} comes out transposed.`
+  });
+  const X07 = `${BX}<sub>0</sub>`, Y07 = `${BY}<sub>0</sub>`, P71N = [
+    [`Suppose ${formAt(X07, BY)} = 0 for every ${BY}`, 'suppose the claim is false'],
+    [`There is a basis with ${ev(0)} = ${X07}`, `${X07} ≠ ${ZV}, so it can start a basis`],
+    [`In that basis the whole first row of the matrix is 0`, `its entries are ${formAt(X07, ekH)}`],
+    ['So the rank of the form is less than <i>n</i>', 'a matrix with a row of zeros'],
+    [`That can’t be, so some ${Y07} has ${formAt(X07, Y07)} ≠ 0`, 'the form is nonsingular: its rank is <i>n</i>']
+  ];
+  proofLine({
+    id: 'p71-nonsingular', sec: '7.1', name: 'Never 0 everywhere',
+    prompt: `${FA} is nonsingular and ${X07} ≠ ${ZV}. This proof that some ${Y07} has ${formAt(X07, Y07)} ≠ 0 has one wrong line. Tap it.`,
+    lines: P71N.map((s, i) => (i === 2 ? [`In that basis the whole first column of the matrix is 0`, `its entries are ${formAt(X07, ekH)}`] : s)), wrong: 2,
+    hint: 'Does the first vector give the row or the column?',
+    explain: `${formAt(X07, ekH)} has ${X07} = ${ev(0)} in the first place, so it is an entry of row 1. The proof never said anything about ${formAt(ekH, X07)}.`
+  });
+
+  kind({
+    id: 'b71-values', sec: '7.1', type: 'boss', name: 'A form from four values', levels: 1,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        const A = randMat(t, 2, 2, -3, 4), U = unimod(t, 2, 2), W = unimod(t, 2, 2), [u1, u2] = columns(U), [w1, w2] = columns(W), V = fixZ(mulMM(tr(U), mulMM(A, W)));
+        if (A.flat().filter(v => v).length < 3 || big(V, 25) || [u1, u2].some(u => prop(u, w1) && prop(u, w2)) || S.rank([u1, w1]) < 2 && S.rank([u2, w2]) < 2 || prop(u1, u2)) continue;
+        const us = [u1, u2], ws = [w1, w2], Ui = fixZ(invU(U).map(r => r.map(Math.round))), Wi = fixZ(invU(W).map(r => r.map(Math.round)));
+        return keypad({
+          data: { U, W, V }, prompt: `Find the matrix ${IA} of a bilinear form from these four values.<div class="sys">${us.flatMap((u, i) => ws.map((w, k) => `<div>${formAt(vecH(u), vecH(w))} = ${neg(V[i][k])}</div>`)).join('')}</div>`,
+          fields: ['a11', 'a12', 'a21', 'a22'], answer: A.flat(), answerHTML: matx(A),
+          hint: `Write ${ev(0)} and ${ev(1)} through the two first vectors, and again through the two second ones. Then open both places.`,
+          diagnose: ans => { const N = [[ans[0], ans[1]], [ans[2], ans[3]]], bad = [[0, 0], [0, 1], [1, 0], [1, 1]].find(([i, k]) => bAt(N, us[i], ws[k]) !== V[i][k]); return bad ? `That matrix gives ${formAt(vecH(us[bad[0]]), vecH(ws[bad[1]]))} = ${neg(bAt(N, us[bad[0]], ws[bad[1]]))}, not ${neg(V[bad[0]][bad[1]])}.` : ''; },
+          walk: () => [
+            { html: `First places: ${[0, 1].map(j => `${ev(j)} = ${lcH(columns(Ui)[j], us.map(vecH))}`).join(' and ')}.` },
+            { html: `Second places: ${[0, 1].map(j => `${ev(j)} = ${lcH(columns(Wi)[j], ws.map(vecH))}`).join(' and ')}.` },
+            { html: `Open the first places. The values with ${ev(0)}, ${ev(1)} on the left and ${vecH(w1)}, ${vecH(w2)} on the right are ${matx(fixZ(mulMM(A, W)))}.` },
+            { html: `Open the second places in the same way: ${IA} = ${matx(A)}.` }
+          ]
+        });
+      }
+    }
+  });
+  kind({
+    id: 'b71-product', sec: '7.1', type: 'boss', name: 'A hidden product', levels: 1,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        const f = [0, 0, 0].map(() => t.nz(-3, 4)), g = [0, 0, 0].map(() => t.nz(-3, 4)), A = f.map(x => g.map(y => x * y)), h = t.perm(3); // row i hides column h[i]
+        if (new Set(f.map(Math.abs)).size < 2 || new Set(g.map(Math.abs)).size < 2 || big(A, 12)) continue;
+        const GR = ['α', 'β', 'γ'], M = A.map((r, i) => r.map((v, j) => (h[i] === j ? GR[i] : v))), want = h.map((j, i) => A[i][j]);
+        const peer = i => { const r = [0, 1, 2].find(a => a !== i); return [r, [0, 1, 2].find(b => b !== h[i] && b !== h[r])]; }; // a row to compare with, and a column both show
+        return keypad({
+          data: { M, f, g, h }, prompt: `The form with this matrix is a product of two linear forms, one in ${BX} and one in ${BY}. Find α, β and γ.${named([[IA, M]])}`,
+          fields: ['al', 'be', 'ga'], answer: want, answerHTML: `${want.map((v, i) => `${GR[i]} = ${neg(v)}`).join(', ')}`,
+          hint: 'Such a matrix is a column times a row, so all its rows are multiples of one row. Compare two rows in a column where both numbers show.',
+          diagnose: ans => { const i = want.findIndex((v, k) => ans[k] !== v), [r, c] = peer(i); return `Rows ${i + 1} and ${r + 1} are in the ratio ${neg(A[i][c])} : ${neg(A[r][c])}, from column ${c + 1}. That doesn’t give ${GR[i]} = ${neg(ans[i])}.`; },
+          walk: () => [
+            { html: `${AXY} = <i>f</i>(${BX})<i>g</i>(${BY}) has the matrix <i>f<sub>i</sub>g<sub>k</sub></i>, so its rows are multiples of each other.` },
+            ...want.map((v, i) => { const [r, c] = peer(i); return { html: `Row ${i + 1} and row ${r + 1} show ${neg(A[i][c])} and ${neg(A[r][c])} in column ${c + 1}. In column ${h[i] + 1} row ${r + 1} has ${neg(A[r][h[i]])}, so ${GR[i]} = ${par(A[r][h[i]])}·${par(A[i][c])}/${par(A[r][c])} = ${neg(v)}.` }; }),
+            { html: `The form is (${linX(f)})(${linX(g, eta)}).` }
+          ]
+        });
+      }
+    }
+  });
+  kind({
+    id: 'b71-singular', sec: '7.1', type: 'boss', name: '0 against every vector', levels: 1,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        const rows = [nzRow(t, 3, -2, 3), nzRow(t, 3, -2, 3)], c = [t.nz(-2, 2), t.nz(-2, 2)], A = t.shuffle([rows[0], rows[1], lcV(c, rows)]);
+        if (S.rank(A) < 2 || big(A, 9) || A.flat().filter(v => !v).length > 2) continue;
+        const x0 = killedBy(tr(A)), y0 = killedBy(A);
+        if (big([x0], 6) || S.rank([x0, y0]) < 2) continue;
+        return keypad({
+          data: { A }, prompt: `This form is singular. Find a vector ${X07} ≠ ${ZV} with ${formAt(X07, BY)} = 0 for <b>every</b> ${BY}.${named([[IA, A]])}`,
+          fields: ['c1', 'c2', 'c3'], answer: x0, answerHTML: `${X07} = ${vecH(x0)}, or any multiple of it`,
+          test: ans => isZero(ans) ? { ok: false, why: `${X07} must not be ${ZV}.` } : mulMV(tr(A), ans).every(v => v === 0) ? { ok: true, why: '' }
+            : { ok: false, why: multipleOf(ans, y0) ? `That vector solves ${IA}${BY} = ${ZV}, so it works in the second place. Here it stands in the first.` : `${formAt(vecH(ans), ev(mulMV(tr(A), ans).findIndex(v => v)))} = ${neg(mulMV(tr(A), ans).find(v => v))}, not 0.` },
+          hint: `It is enough that ${formAt(X07, ev(0))}, ${formAt(X07, ev(1))} and ${formAt(X07, ev(2))} are 0. ${X07} stands in the first place, so use the columns of ${IA}.`,
+          walk: () => [
+            { html: `${formAt(X07, ekH)} is ${X07} times column <i>k</i>. All three must be 0:${homogK(tr(A)).replace(/<i>x<\/i>/g, 'ξ')}` },
+            { html: `A solution is ${X07} = ${vecH(x0)}.` },
+            { html: `Solving ${IA}${BY} = ${ZV} instead gives ${vecH(y0)}, a vector for the second place. ${IA} isn’t symmetric, so the two differ.` }
+          ]
+        });
+      }
+    }
+  });
+
+  // =====================================================================
+  // §7.2 Quadratic forms
+  // =====================================================================
+  const bigForm = f => `<div class="big">${AXX} = ${f}</div>`;
+  const throughH = (P, from = xi, to = eta) => `<div class="sys">${P.map((r, i) => `<div>${from(i)} = ${linX(r, to)}</div>`).join('')}</div>`;   // ξ₁ = η₁ + 2η₂, …
+  kind({
+    id: 'quad-matrix', sec: '7.2', type: 'gen', name: 'The matrix of a quadratic form', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      const doubled = 'The mixed coefficient is shared between two entries of the matrix: each takes half.';
+      if (level === 0) {
+        const b = [t.nz(-6, 6), 2 * t.nz(-5, 5), t.int(-6, 6)], A = symOf(b, 2), want = [A[0][0], A[0][1], A[1][1]];
+        return keypad({
+          data: { b }, prompt: `Find the entries <i>a</i><sub>11</sub>, <i>a</i><sub>12</sub> = <i>a</i><sub>21</sub> and <i>a</i><sub>22</sub> of the symmetric matrix of this quadratic form.${bigForm(quadH(b, 2))}`,
+          fields: ['a11', 'a12', 'a22'], answer: want, answerHTML: matx(A),
+          hint: 'The squares go on the diagonal. ξ<sub>1</sub>ξ<sub>2</sub> comes from two entries, <i>a</i><sub>12</sub> and <i>a</i><sub>21</sub>.',
+          diagnose: ans => (ans[1] === b[1] ? doubled : `The coefficients are ${b.map(neg).join(', ')}.`),
+          walk: () => [
+            { html: `The diagonal holds the coefficients of ξ<sub>1</sub>² and ξ<sub>2</sub>²: ${neg(b[0])} and ${neg(b[2])}.` },
+            { html: `<i>a</i><sub>12</sub> + <i>a</i><sub>21</sub> = ${neg(b[1])} and they are equal, so each is ${neg(b[1] / 2)}: ${matx(A)}.` }
+          ]
+        });
+      }
+      if (level === 1) {
+        let m; do m = [0, 0, 0].map(() => t.int(-5, 5)); while (m.filter(v => v).length < 2 || new Set(m).size < 2);
+        const b = [t.int(-4, 5), 2 * m[0], 2 * m[1], t.int(-4, 5), 2 * m[2], t.int(-4, 5)], A = symOf(b, 3), at = t.shuffle([0, 1, 2, 3, 4, 5]), ps = qPairs(3);
+        return keypad({
+          data: { b }, prompt: `Find the entries above the diagonal of the symmetric matrix of this quadratic form.${bigForm(lcH(at.map(i => b[i]), at.map(i => qTerm(...ps[i]))))}`,
+          fields: ['a12', 'a13', 'a23'], answer: m, answerHTML: matx(A),
+          hint: 'Each mixed term ξ<sub><i>i</i></sub>ξ<sub><i>k</i></sub> comes from two equal entries. A term that isn’t there gives 0.',
+          diagnose: ans => (ans.every((v, i) => v === 2 * m[i]) ? doubled : vecWrong(ans, m, i => `half the coefficient of ${['ξ<sub>1</sub>ξ<sub>2</sub>', 'ξ<sub>1</sub>ξ<sub>3</sub>', 'ξ<sub>2</sub>ξ<sub>3</sub>'][i]} is ${neg(m[i])}`)),
+          walk: () => [
+            { html: cases([[0, 1, 0], [0, 2, 1], [1, 2, 2]].map(([i, k, j]) => [xi(i) + xi(k), `${neg(2 * m[j])}, so <i>a</i><sub>${i + 1}${k + 1}</sub> = ${neg(m[j])}`])) },
+            { html: `With the squares on the diagonal: ${matx(A)}.` }
+          ]
+        });
+      }
+      for (;;) { // a product of two linear forms in the same vector
+        const p = [t.nz(-4, 4), t.nz(-4, 4)], q = [t.nz(-4, 4), t.nz(-4, 4)], mix = p[0] * q[1] + p[1] * q[0];
+        if (mix % 2 || !mix || prop(p, q)) continue;
+        const A = fixZ([[p[0] * q[0], mix / 2], [mix / 2, p[1] * q[1]]]), want = [A[0][0], A[0][1], A[1][1]];
+        return keypad({
+          data: { p, q }, prompt: `Find the entries <i>a</i><sub>11</sub>, <i>a</i><sub>12</sub> = <i>a</i><sub>21</sub> and <i>a</i><sub>22</sub> of the symmetric matrix of this quadratic form.${bigForm(`(${linX(p)})(${linX(q)})`)}`,
+          fields: ['a11', 'a12', 'a22'], answer: want, answerHTML: matx(A),
+          hint: 'Multiply out first. Two of the four products give ξ<sub>1</sub>ξ<sub>2</sub>; add them, then take half.',
+          diagnose: ans => (ans[1] === mix ? doubled : ans[1] === p[0] * q[1] || ans[1] === p[1] * q[0] ? 'That is only one of the two ξ<sub>1</sub>ξ<sub>2</sub> products. The matrix must be symmetric: take half their sum.' : `Multiplied out: ${quadH([want[0], mix, want[2]], 2)}.`),
+          walk: () => [
+            { html: `Multiplied out: ${quadH([want[0], mix, want[2]], 2)}, with ${par(p[0])}·${par(q[1])} + ${par(p[1])}·${par(q[0])} = ${neg(mix)} in the middle.` },
+            { html: `Half of ${neg(mix)} goes on each side: ${matx(A)}.` }
+          ]
+        });
+      }
+    }
+  });
+
+  kind({
+    id: 'quad-value', sec: '7.2', type: 'gen', name: 'Values of a quadratic form', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      if (level === 0) {
+        let b, x, v; do { b = [t.nz(-4, 5), t.nz(-6, 6), t.nz(-4, 5)]; x = [t.nz(-4, 4), t.nz(-4, 4)]; v = b[0] * x[0] ** 2 + b[1] * x[0] * x[1] + b[2] * x[1] ** 2; } while (!v || x.every(c => Math.abs(c) === 1));
+        return keypad({
+          data: { b, x }, prompt: `Find <i>v</i> = ${AXX} at ${BX} = ${vecH(x)}.${bigForm(quadH(b, 2))}`,
+          fields: ['v'], answer: [v], answerHTML: `<i>v</i> = ${neg(v)}`,
+          hint: 'Put the two components in, term by term. Watch the sign of the mixed term.',
+          diagnose: () => `ξ<sub>1</sub>² = ${x[0] ** 2}, ξ<sub>1</sub>ξ<sub>2</sub> = ${neg(x[0] * x[1])}, ξ<sub>2</sub>² = ${x[1] ** 2}.`,
+          walk: () => [
+            { html: `ξ<sub>1</sub>² = ${x[0] ** 2}, ξ<sub>1</sub>ξ<sub>2</sub> = ${neg(x[0] * x[1])}, ξ<sub>2</sub>² = ${x[1] ** 2}.` },
+            { html: `${sumH(b, [x[0] ** 2, x[0] * x[1], x[1] ** 2])} = ${neg(v)}.` }
+          ]
+        });
+      }
+      if (level === 1) { // k in one coefficient, 3 variables
+        for (;;) {
+          const b = [0, 0, 0, 0, 0, 0].map(() => t.int(-3, 4)), x = [t.nz(-3, 3), t.nz(-3, 3), t.nz(-3, 3)], i = t.int(0, 5), mon = qPairs(3).map(([p, q]) => x[p] * x[q]), v = dotV(b, mon);
+          if (b.filter(c => c).length < 4 || !b[i] || Math.abs(mon[i]) < 2 || Math.abs(v) > 40 || x.every(c => Math.abs(c) === Math.abs(x[0]))) continue;
+          const nm = qPairs(3).map(([p, q]) => qTerm(p, q)), rest = v - b[i] * mon[i], f = b.map((c, j) => (j === i ? null : c)).map((c, j) => (c === null ? KK + nm[j] : c ? lcH([c], [nm[j]]) : '')).filter(Boolean).reduce((s, c) => (!s ? c : c[0] === '−' ? `${s} − ${c.slice(1)}` : `${s} + ${c}`), '');
+          return keypad({
+            data: { b, x, i }, prompt: `For which ${KK} is ${AXX} = ${neg(v)} at ${BX} = ${vecH(x)}?${bigForm(f)}`,
+            fields: ['k'], answer: [b[i]], answerHTML: `${KK} = ${neg(b[i])}`,
+            hint: `Put the components in. Only one term holds ${KK}, so you get one equation.`,
+            diagnose: ans => `With ${KK} = ${neg(ans[0])} the value is ${neg(rest + ans[0] * mon[i])}, not ${neg(v)}.`,
+            walk: () => [
+              { html: `The term with ${KK} is ${KK}·${par(mon[i])}. The others add up to ${neg(rest)}.` },
+              { html: `${linK(rest, mon[i])} = ${neg(v)}, so ${KK} = ${neg(b[i])}.` }
+            ]
+          });
+        }
+      }
+      const [al, be] = [t.pick([1, 2, 3, -1, -2]), t.pick([2, 3, -1, -2, -3])], V = [t.nz(-4, 5), t.nz(-4, 5), t.nz(-4, 5)], co = [al * al, 2 * al * be, be * be], v = dotV(co, V), Z = lcH([al, be], [BX, BY]);
+      return keypad({
+        data: { al, be, V }, prompt: `${FA} is symmetric and bilinear. Find <i>v</i> = ${formAt(Z, Z)}.<div class="sys"><div>${AXX} = ${neg(V[0])}</div><div>${AXY} = ${neg(V[1])}</div><div>${AYY} = ${neg(V[2])}</div></div>`,
+        fields: ['v'], answer: [v], answerHTML: `<i>v</i> = ${neg(v)}`,
+        hint: `Open both places. ${AXY} and ${AYX} are equal, so the mixed value counts twice.`,
+        diagnose: ans => (ans[0] === al * al * V[0] + be * be * V[2] ? 'The mixed term is missing.' : ans[0] === al * al * V[0] + al * be * V[1] + be * be * V[2] ? `${AXY} and ${AYX} both appear, so the mixed term counts twice.` : ans[0] === al * V[0] + be * V[2] ? 'Numbers come out squared: both places hold them.' : `The coefficients are ${co.map(neg).join(', ')}.`),
+        walk: () => [
+          { html: `${formAt(Z, Z)} = ${lcH(co, [AXX, AXY, AYY])}.` },
+          { html: `= ${sumH(co, V)} = ${neg(v)}.` }
+        ]
+      });
+    }
+  });
+
+  kind({
+    id: 'polar', sec: '7.2', type: 'gen', name: 'Two vectors from one', levels: 3,
+    make(level, seed) {
+      const t = tools(seed), PL = `${BX} + ${BY}`, MI = `${BX} − ${BY}`, APP = formAt(PL, PL), AMM = formAt(MI, MI);
+      const give = rows => `<div class="sys">${rows.map(([n, v]) => `<div>${n} = ${neg(v)}</div>`).join('')}</div>`;
+      if (level < 2) {
+        const p = t.int(-6, 8), q = t.nz(-7, 7), r = t.int(-6, 8), S1 = p + 2 * q + r, S2 = p - 2 * q + r;
+        const rows = level === 0 ? [[APP, S1], [AXX, p], [AYY, r]] : [[APP, S1], [AMM, S2]];
+        return keypad({
+          data: { p, q, r }, prompt: `${FA} is a symmetric bilinear form. Find <i>v</i> = ${AXY} from these values.${give(rows)}`,
+          fields: ['v'], answer: [q], answerHTML: `${AXY} = ${neg(q)}`,
+          hint: level === 0 ? `${APP} = ${AXX} + 2${AXY} + ${AYY}.` : `Open both. The terms ${AXX} and ${AYY} are the same in the two, so subtract.`,
+          diagnose: ans => (level === 0 ? (ans[0] === 2 * q ? `That is 2${AXY}: both mixed terms. Halve it.` : `${neg(S1)} − ${par(p)} − ${par(r)} = ${neg(2 * q)} is twice the answer.`) : (ans[0] === 4 * q || ans[0] === 2 * q ? `The difference holds ${AXY} four times.` : `The difference of the two values is ${neg(4 * q)}.`)),
+          walk: () => (level === 0 ? [
+            { html: `${APP} = ${AXX} + 2${AXY} + ${AYY}.` },
+            { html: `2${AXY} = ${neg(S1)} − ${par(p)} − ${par(r)} = ${neg(2 * q)}, so ${AXY} = ${neg(q)}.` }
+          ] : [
+            { html: `${APP} = ${AXX} + 2${AXY} + ${AYY}<br>${AMM} = ${AXX} − 2${AXY} + ${AYY}` },
+            { html: `Subtract: 4${AXY} = ${neg(S1)} − ${par(S2)} = ${neg(4 * q)}, so ${AXY} = ${neg(q)}.` }
+          ])
+        });
+      }
+      let A, x, y, v; do { A = [[t.int(-4, 5), t.nz(-4, 4)], [0, t.int(-4, 5)]]; A[1][0] = A[0][1]; x = [t.nz(-3, 3), t.nz(-3, 3)]; y = [t.nz(-3, 3), t.nz(-3, 3)]; v = bAt(A, x, y); } while (prop(x, y) || !v || (x[0] * y[1] + x[1] * y[0]) === 0);
+      const e12 = `${ev(0)} + ${ev(1)}`, sv = A[0][0] + 2 * A[0][1] + A[1][1];
+      return keypad({
+        data: { A, x, y }, prompt: `You know a quadratic form at three vectors. Let ${FA} be its symmetric bilinear form. Find <i>v</i> = ${AXY} for ${BX} = ${vecH(x)}, ${BY} = ${vecH(y)}.${give([[formAt(ev(0), ev(0)), A[0][0]], [formAt(ev(1), ev(1)), A[1][1]], [formAt(e12, e12), sv]])}`,
+        fields: ['v'], answer: [v], answerHTML: `${AXY} = ${neg(v)}`,
+        hint: `The first two values are the diagonal of the matrix. The third gives <i>a</i><sub>12</sub>.`,
+        diagnose: () => `The matrix is symmetric, with ${neg(A[0][0])} and ${neg(A[1][1])} on its diagonal, and 2<i>a</i><sub>12</sub> = ${neg(sv)} − ${par(A[0][0])} − ${par(A[1][1])}.`,
+        walk: () => [
+          { html: `2<i>a</i><sub>12</sub> = ${neg(sv)} − ${par(A[0][0])} − ${par(A[1][1])} = ${neg(2 * A[0][1])}, so ${IA} = ${matx(A)}.` }
+        ].concat(valWalk(A, x, y))
+      });
+    }
+  });
+
+  kind({
+    id: 'quad-substitute', sec: '7.2', type: 'gen', name: 'New variables', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        if (level === 0) {
+          const b = [t.nz(-3, 4), 2 * t.int(-3, 3), t.nz(-3, 4)], P = randMat(t, 2, 2, -2, 2);
+          if (!det(P) || P.flat().filter(v => v).length < 3) continue;
+          const S0 = symOf(b, 2), B = inBasis(S0, P), c = coefsOf(B);
+          if (big([c], 40) || c.filter(v => v).length < 2) continue;
+          return keypad({
+            data: { b, P }, prompt: `Put the new variables into ${quadH(b, 2)} and write it as <i>a</i>η<sub>1</sub>² + <i>b</i>η<sub>1</sub>η<sub>2</sub> + <i>c</i>η<sub>2</sub>².${throughH(P)}`,
+            fields: ['a', 'b', 'c'], answer: c, answerHTML: quadH(c, 2, eta),
+            hint: `The matrix becomes ${IP}ᵀ${IA}${IP}, where the rows of ${IP} are the two lines given. Or put them in and multiply out.`,
+            diagnose: ans => (ans[0] === c[0] && ans[2] === c[2] && ans[1] === c[1] / 2 ? 'That is the entry of the matrix. The coefficient of η<sub>1</sub>η<sub>2</sub> is twice it.' : `At η = (1, 0) the form is ${neg(c[0])}, and at η = (0, 1) it is ${neg(c[2])}.`),
+            walk: () => [
+              { html: `${IP} = ${matx(P)} and ${IA} = ${matx(S0)}.` },
+              { html: `${IP}ᵀ${IA}${IP} = ${matx(B)}.` },
+              { html: `Read it off, with the mixed entry twice: ${quadH(c, 2, eta)}.` }
+            ]
+          });
+        }
+        if (level === 1) {
+          const b = [0, 0, 0, 0, 0, 0].map((_, i) => ([1, 2, 4].includes(i) ? 2 * t.int(-2, 2) : t.int(-3, 3))), P = unimod(t, 3, 2), [i, k] = t.pick([[0, 1], [0, 2], [1, 2]]), S0 = symOf(b, 3), B = inBasis(S0, P), v = 2 * B[i][k];
+          if (b.filter(c => c).length < 4 || !v || Math.abs(v) > 60) continue;
+          const pi = columns(P)[i], pk = columns(P)[k];
+          return keypad({
+            data: { b, P, i, k }, prompt: `After this change of variables, what is the coefficient <i>c</i> of ${eta(i)}${eta(k)}?${bigForm(quadH(b, 3))}${throughH(P)}`,
+            fields: ['c'], answer: [v], answerHTML: `<i>c</i> = ${neg(v)}`,
+            hint: `It is twice the entry in row ${i + 1}, column ${k + 1} of ${IP}ᵀ${IA}${IP}: twice ${formAt(fv(i), fv(k))}, for two columns of ${IP}.`,
+            diagnose: ans => (ans[0] === v / 2 ? `That is ${formAt(fv(i), fv(k))}, the entry of the matrix. The coefficient is twice it.` : `The columns you need are ${vecH(pi)} and ${vecH(pk)}.`),
+            walk: () => [
+              { html: `${IA} = ${matx(S0)}. The columns ${i + 1} and ${k + 1} of ${IP} are ${fv(i)} = ${vecH(pi)} and ${fv(k)} = ${vecH(pk)}.` },
+              { html: `${IA}${fv(k)} = ${vecH(mulMV(S0, pk))}, so ${formAt(fv(i), fv(k))} = ${sumH(pi, mulMV(S0, pk))} = ${neg(v / 2)}.` },
+              { html: `The coefficient is twice that: <i>c</i> = ${neg(v)}.` }
+            ]
+          });
+        }
+        const a = t.pick([1, 2, 3, -1, -2]), s = t.nz(-4, 4), c0 = t.nz(-6, 6), h = -a * s, b = [a, 2 * h, c0 + a * s * s];
+        if (Math.abs(b[2]) > 30) continue;
+        return keypad({
+          data: { b }, prompt: `Put ξ<sub>1</sub> = η<sub>1</sub> + <i>s</i>η<sub>2</sub> and ξ<sub>2</sub> = η<sub>2</sub>. For which <i>s</i> does the mixed term vanish, and which <i>c</i> is then in front of η<sub>2</sub>²?${bigForm(quadH(b, 2))}`,
+          fields: ['s', 'c'], answer: [s, c0], answerHTML: `<i>s</i> = ${neg(s)}: ${quadH([a, 0, c0], 2, eta)}`,
+          hint: 'Multiply out and collect η<sub>1</sub>η<sub>2</sub>. Its coefficient holds <i>s</i>; set it to 0.',
+          diagnose: ans => (ans[0] !== s ? `With <i>s</i> = ${neg(ans[0])} the coefficient of η<sub>1</sub>η<sub>2</sub> is ${neg(2 * a * ans[0] + 2 * h)}, not 0.` : `<i>c</i> is the value of the form at (<i>s</i>, 1) = ${vecH([s, 1])}.`),
+          walk: () => [
+            { html: `The coefficient of η<sub>1</sub>η<sub>2</sub> is 2·${par(a)}<i>s</i> ${h < 0 ? '−' : '+'} ${Math.abs(2 * h)}, which is 0 for <i>s</i> = ${neg(s)}.` },
+            { html: `η<sub>2</sub>² gets the value at ξ = ${vecH([s, 1])}: ${sumH(b, [s * s, s, 1])} = ${neg(c0)}.` },
+            { html: `So the form is ${quadH([a, 0, c0], 2, eta)}: squares only. §7.3 does this for every form.` }
+          ]
+        });
+      }
+    }
+  });
+
+  const AQ1 = matx([[1, 6], [0, 5]]), AQ2 = matx([[1, 2], [4, 5]]), AQ3 = matx([[1, 3], [3, 5]]);
+  concept({
+    id: 'c72-many', sec: '7.2', name: 'Many matrices, one form',
+    prompt: 'Which bilinear form does <b>not</b> become ξ<sub>1</sub>² + 6ξ<sub>1</sub>ξ<sub>2</sub> + 5ξ<sub>2</sub>² when both vectors are the same?',
+    options: [`The one with matrix ${matx([[1, 6], [6, 5]])}`, `The one with matrix ${AQ1}`, `The one with matrix ${AQ2}`, `The one with matrix ${AQ3}`],
+    correct: 0, explain: 'Only <i>a</i><sub>12</sub> + <i>a</i><sub>21</sub> shows, and it must be 6. In the first matrix it is 12.'
+  });
+  concept({
+    id: 'c72-scale', sec: '7.2', name: 'Not linear',
+    prompt: `${AXX} = 4. What is the quadratic form at 3${BX}?`,
+    options: ['36', '12', '4', '24'],
+    correct: 0, explain: `A 3 comes out of each place: ${formAt('3' + BX, '3' + BX)} = 9·4 = 36.`
+  });
+  concept({
+    id: 'c72-antisymmetric', sec: '7.2', name: 'A form that disappears',
+    prompt: `${IA}ᵀ = −${IA}. What is ${AXX}?`,
+    options: [`0 for every ${BX}`, `0 only for ${BX} = ${ZV}`, 'Always positive', `It depends on ${BX}`],
+    correct: 0, explain: `Each diagonal entry is 0, and <i>a<sub>ik</sub></i> + <i>a<sub>ki</sub></i> = 0 for the rest. So every term cancels.`
+  });
+  concept({
+    id: 'c72-half', sec: '7.2', name: 'One mixed term',
+    prompt: 'What is the rank of the quadratic form 2ξ<sub>1</sub>ξ<sub>2</sub> on a plane?',
+    options: ['2', '1', '0', 'It has no rank: there are no squares'],
+    correct: 0, explain: `Its symmetric matrix is ${matx([[0, 1], [1, 0]])}, of rank 2. The rank is never read off from the number of terms.`
+  });
+
+  const XpY = `${BX} + ${BY}`, APPH = formAt(XpY, XpY);
+  proofOrder({
+    id: 'p72-polar', sec: '7.2', name: 'Back from squares',
+    prompt: `${FA} is bilinear and symmetric. Put the lines in order to prove that its quadratic form gives ${AXY}.`,
+    steps: [
+      [`${APPH} = ${formAt(BX, XpY)} + ${formAt(BY, XpY)}`, 'linear in the first place'],
+      [`= ${AXX} + ${AXY} + ${AYX} + ${AYY}`, 'linear in the second place'],
+      [`= ${AXX} + 2${AXY} + ${AYY}`, `${FA} is symmetric`],
+      [`So ${AXY} = ½[${APPH} − ${AXX} − ${AYY}]`, 'move two terms over and halve']
+    ],
+    hint: `Open ${APPH} one place at a time.`,
+    explain: `On the right there are only values of the quadratic form, at ${XpY}, ${BX} and ${BY}. So the quadratic form knows the whole symmetric bilinear form.`
+  });
+  const BXY = `${IB0}(${BX}, ${BY})`, BYX = `${IB0}(${BY}, ${BX})`, P72U = [
+    [`${APPH} = ${IB0}(${XpY}, ${XpY})`, `the quadratic forms agree at ${XpY}`],
+    [`${AXX} + ${AXY} + ${AYX} + ${AYY} = ${IB0}(${BX}, ${BX}) + ${BXY} + ${BYX} + ${IB0}(${BY}, ${BY})`, 'open both sides'],
+    [`${AXY} + ${AYX} = ${BXY} + ${BYX}`, `they agree at ${BX} and at ${BY}, so take those away`],
+    [`2${AXY} = 2${BXY}`, 'both forms are symmetric'],
+    [`${AXY} = ${BXY}`, 'halve']
+  ];
+  proofLine({
+    id: 'p72-unique', sec: '7.2', name: 'Only one symmetric form',
+    prompt: `${FA} and ${IB0} are symmetric and have the same quadratic form. This proof that ${FA} = ${IB0} has one wrong line. Tap it.`,
+    lines: P72U.map((s, i) => (i === 2 ? [`${AXY} + ${AYX} = 0`, `${AXX}, ${AYY} and the ${IB0} terms cancel`] : s)), wrong: 2,
+    hint: 'What is left on the right side after taking away the equal values?',
+    explain: `Only the values at ${BX} and at ${BY} are known to be equal. The mixed terms of ${IB0} stay on the right.`
+  });
+  const SYMP = '<i>S</i>', P72S = [
+    [`Let ${SYMP} = ½(${IA} + ${IA}ᵀ)`, `then ${SYMP}ᵀ = ${SYMP}, so ${SYMP} is symmetric`],
+    [`ξᵀ${SYMP}ξ = ½ξᵀ${IA}ξ + ½ξᵀ${IA}ᵀξ`, `put ${SYMP} in and open the bracket`],
+    [`ξᵀ${IA}ᵀξ = (ξᵀ${IA}ξ)ᵀ = ξᵀ${IA}ξ`, 'it is a single number, equal to its transpose'],
+    [`So ξᵀ${SYMP}ξ = ξᵀ${IA}ξ`, 'the two halves are equal']
+  ];
+  proofNext({
+    id: 'p72-part', sec: '7.2', name: 'The symmetric part',
+    prompt: `Claim: ${IA} and ${SYMP} = ½(${IA} + ${IA}ᵀ) give the same quadratic form. So far:${sofar(P72S.slice(0, 2))}Which line comes next?`,
+    options: [P72S[2], [`ξᵀ${IA}ᵀξ = −ξᵀ${IA}ξ`, 'a transpose changes the sign'], [`${IA}ᵀ = ${IA}`, `${SYMP} is symmetric`]],
+    correct: 0, explain: `ξᵀ${IA}ξ is a single number, and a number is its own transpose. Nothing says that ${IA} itself is symmetric.`
+  });
+
+  kind({
+    id: 'b72-three', sec: '7.2', type: 'boss', name: 'A form from three values', levels: 1,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        const b = [t.nz(-5, 5), t.nz(-6, 6), t.nz(-5, 5)], vs = [0, 0, 0].map(() => [t.nz(-2, 2), t.nz(-2, 2)]);
+        if (prop(vs[0], vs[1]) || prop(vs[0], vs[2]) || prop(vs[1], vs[2])) continue;
+        const M = vs.map(([x, y]) => [x * x, x * y, y * y]), val = M.map(r => dotV(r, b)), L = ['<i>a</i>', '<i>b</i>', '<i>c</i>'];
+        if (big([val], 50)) continue;
+        return keypad({
+          data: { vs, val }, prompt: `Find the quadratic form <i>a</i>ξ<sub>1</sub>² + <i>b</i>ξ<sub>1</sub>ξ<sub>2</sub> + <i>c</i>ξ<sub>2</sub>² with these values.<div class="sys">${vs.map((v, i) => `<div>at ${vecH(v)}: ${neg(val[i])}</div>`).join('')}</div>`,
+          fields: ['a', 'b', 'c'], answer: b, answerHTML: quadH(b, 2),
+          hint: 'Each value is one linear equation in <i>a</i>, <i>b</i>, <i>c</i>. Put the vector in to get its three coefficients.',
+          diagnose: ans => { const i = M.findIndex((r, j) => dotV(r, ans) !== val[j]); return i < 0 ? '' : `At ${vecH(vs[i])} that form is ${neg(dotV(M[i], ans))}, not ${neg(val[i])}.`; },
+          walk: () => [
+            { html: `Each vector gives one equation:<div class="sys">${M.map((r, i) => `<div>${lcH(r, L)} = ${neg(val[i])}</div>`).join('')}</div>` },
+            { html: `No two of the vectors are multiples of each other, so the system has exactly one solution: ${L.map((l, i) => `${l} = ${neg(b[i])}`).join(', ')}.` },
+            { html: `The form is ${quadH(b, 2)}.` }
+          ]
+        });
+      }
+    }
+  });
+  kind({
+    id: 'b72-curve', sec: '7.2', type: 'boss', name: 'Better axes', levels: 1,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        const [p, q] = t.pick([[1, 1], [2, 1], [1, 2], [3, 1], [1, 3]]), l = t.nz(-3, 5), m = t.nz(-3, 5), N = p * p + q * q;
+        if (l === m) continue;
+        const raw = [l * p * p + m * q * q, 2 * p * q * (l - m), l * q * q + m * p * p], g = gcdOf([raw[0], raw[1] / 2, raw[2]]), b = raw.map(v => v / g), want = [l * N * N / g, m * N * N / g];
+        if (want.some(v => Math.abs(v) > 120) || !b[0] || !b[2]) continue;
+        const nx = j => ['<i>x</i>', '<i>y</i>'][j], nu = j => ['<i>u</i>', '<i>v</i>'][j], P = [[p, -q], [q, p]];
+        return keypad({
+          data: { b, P }, prompt: `In the new axes <i>u</i>, <i>v</i> below, this form is <i>au</i>² + <i>bv</i>². Find <i>a</i> and <i>b</i>.<div class="big">${quadH(b, 2, nx)}</div>${throughH(P, nx, nu)}`,
+          fields: ['a', 'b'], answer: want, answerHTML: quadH([want[0], 0, want[1]], 2, nu),
+          hint: '<i>a</i> is the value of the form at <i>u</i> = 1, <i>v</i> = 0, and <i>b</i> at <i>u</i> = 0, <i>v</i> = 1.',
+          diagnose: ans => (ans[0] !== want[0] ? `At <i>u</i> = 1, <i>v</i> = 0 we have (<i>x</i>, <i>y</i>) = ${vecH([p, q])}.` : `At <i>u</i> = 0, <i>v</i> = 1 we have (<i>x</i>, <i>y</i>) = ${vecH([-q, p])}.`),
+          walk: () => [
+            { html: `<i>u</i> = 1, <i>v</i> = 0 is the point ${vecH([p, q])}: <i>a</i> = ${sumH(b, [p * p, p * q, q * q])} = ${neg(want[0])}.` },
+            { html: `<i>u</i> = 0, <i>v</i> = 1 is the point ${vecH([-q, p])}: <i>b</i> = ${sumH(b, [q * q, -p * q, p * p])} = ${neg(want[1])}.` },
+            { html: `The <i>uv</i> term is 0. The curve ${quadH(b, 2, nx)} = <i>d</i> is ${quadH([want[0], 0, want[1]], 2, nu)} = <i>d</i>: ${want[0] * want[1] > 0 ? 'an ellipse' : 'a hyperbola'} with its axes along ${vecH([p, q])} and ${vecH([-q, p])}.` }
+          ]
+        });
+      }
+    }
+  });
+  kind({
+    id: 'b72-rank', sec: '7.2', type: 'boss', name: 'One square short', levels: 1,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        const U = upperU(t, 3), o = t.perm(3), S0 = subM(fixZ(mulMM(mulMM(tr(U), [[t.pick([1, -1, 2]), 0, 0], [0, t.pick([1, -1, 2, -2]), 0], [0, 0, 0]]), U)), o, o), i = t.int(0, 2), k = S0[i][i], cof = det(minorOf(S0, i, i)), b = coefsOf(S0);
+        if (!cof || !k || Math.abs(k) > 15 || b.filter(v => v).length < 5 || S.rank(S0) !== 2) continue;
+        const at = qPairs(3).findIndex(([p, q]) => p === i && q === i), nm = qPairs(3).map(([p, q]) => qTerm(p, q)), b0 = b.map((v, j) => (j === at ? 0 : v)), Sk = withAt(S0, i, i, KK), D0 = -k * cof;
+        return keypad({
+          data: { S: S0, i }, prompt: `For which ${KK} does this quadratic form have rank 2?${bigForm(`${lcH(b0, nm)} + ${KK}${nm[at]}`)}`,
+          fields: ['k'], answer: [k], answerHTML: `${KK} = ${neg(k)}`,
+          hint: 'Write its symmetric matrix, with half of each mixed coefficient on each side. The rank is below 3 when the determinant is 0.',
+          diagnose: ans => `With ${KK} = ${neg(ans[0])} the determinant of its matrix is ${neg(cof * (ans[0] - k))}, so the rank is 3.`,
+          walk: () => [
+            { html: `Its matrix is ${matx(Sk)}.` },
+            { html: `The determinant is ${linK(D0, cof)}, so it is 0 for ${KK} = ${neg(k)}.` },
+            { html: `The rank is exactly 2 there: without row ${i + 1} and column ${i + 1} the minor is ${neg(cof)}.` }
+          ]
+        });
+      }
+    }
+  });
+
+  // =====================================================================
+  // §7.3 Reduction of a quadratic form to canonical form
+  // =====================================================================
+  const sq = (c, inner) => lcH([c], [inner]), shiftH = (p, name = xi(1), head = xi(0)) => lcH([1, p], [head, name]);
+  const diagM = d => d.map((v, i) => d.map((_, j) => (i === j ? v : 0)));
+  const formOf = (d, U) => fixZ(mulMM(mulMM(tr(U), diagM(d)), U));                                             // UᵀDU
+  const squaresH = (d, U) => lcN(d, U.map(r => (r.filter(v => v).length === 1 ? linX(r) : `(${linX(r)})`) + '²')); // the squares, written out
+  const RULE73 = `Take the ξ<sub>1</sub> square first, then the ξ<sub>2</sub> square, with η<sub>1</sub> = ξ<sub>1</sub> + …, η<sub>2</sub> = ξ<sub>2</sub> + … and η<sub>3</sub> = ξ<sub>3</sub>.`;
+  const hidden3 = (t, ds = [1, -1, 2, -2, 3]) => { // a form UᵀDU in 3 variables, with its squares in order
+    for (;;) {
+      const d = [t.pick([1, -1, 2]), t.pick(ds), t.pick([1, -1, 2, -2, 3, 4, -3, -5])], U = upperU(t, 3, 3), A = formOf(d, U), b = coefsOf(A);
+      if (!U[0][1] || !U[1][2] || big([b], 40) || b.filter(v => v).length < 5) continue;
+      return { d, U, A, b };
+    }
+  };
+  // What is left of UᵀDU after its first square: coefficients of ξ₂², ξ₂ξ₃, ξ₃².
+  const leftOver = (d, U) => coefsOf(formOf([0, d[1], d[2]], U)).slice(3);
+  const inTwo = b => quadH(b, 2, j => xi(j + 1));
+  const walk3 = ({ d, U, b }) => {
+    const rest = leftOver(d, U);
+    return [
+      { html: `The terms with ξ<sub>1</sub> go into ${sq(d[0], `(${linX(U[0])})²`)}. Take it away from ${quadH(b, 3)}: ${inTwo(rest)} is left.` },
+      { html: `The terms with ξ<sub>2</sub> go into ${sq(d[1], `(${linX(U[1])})²`)}. What is left is ${lcN([d[2]], ['ξ<sub>3</sub>²'])}.` },
+      { html: `So ${AXX} = ${squaresH(d, U)}.` }
+    ];
+  };
+
+  kind({
+    id: 'square-one', sec: '7.3', type: 'gen', name: 'Complete one square', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      if (level < 2) {
+        const a = level === 0 ? 1 : t.pick([2, 3, -1, -2, 4]), p = t.nz(level ? -4 : -6, level ? 4 : 6), q = t.nz(-9, 9), b = [a, 2 * a * p, a * p * p + q], got = (x, y) => [a, 2 * a * x, a * x * x + y];
+        return keypad({
+          data: { b }, prompt: `Complete the square: find <i>p</i> and <i>q</i>.<div class="big">${quadH(b, 2)} = ${a === 1 ? '' : kc(a)}(ξ<sub>1</sub> + <i>p</i>ξ<sub>2</sub>)² + <i>q</i>ξ<sub>2</sub>²</div>`,
+          fields: ['p', 'q'], answer: [p, q], answerHTML: `${sq(a, `(${shiftH(p)})²`)} ${plusK(q, 'ξ<sub>2</sub>²')}`,
+          hint: `${a === 1 ? '' : `Take ${neg(a)} out of the first two terms. `}The ξ<sub>1</sub>ξ<sub>2</sub> term of the square is ${a === 1 ? '2<i>p</i>' : `${neg(2 * a)}<i>p</i>`}. Then compare the ξ<sub>2</sub>² terms.`,
+          diagnose: ans => `${sq(a, `(${shiftH(ans[0])})²`)} ${ans[1] ? plusK(ans[1], 'ξ<sub>2</sub>²') : '+ 0'} = ${quadH(got(...ans), 2)}.`,
+          walk: () => [
+            { html: `The mixed term: ${neg(2 * a)}<i>p</i> = ${neg(b[1])}, so <i>p</i> = ${neg(p)}.` },
+            { html: `${sq(a, `(${shiftH(p)})²`)} = ${quadH([a, 2 * a * p, a * p * p], 2)}.` },
+            { html: `The form has ${b[2] ? sq(b[2], 'ξ<sub>2</sub>²') : 'no ξ<sub>2</sub>²'}, so <i>q</i> = ${neg(b[2])} − ${par(a * p * p)} = ${neg(q)}.` }
+          ]
+        });
+      }
+      const f = hidden3(t), { d, U, b } = f, rest = leftOver(d, U), miss = [b[3], b[4], b[5]];
+      return keypad({
+        data: { b }, prompt: `Put every term with ξ<sub>1</sub> into one square. Find what is left: <i>b</i><sub>22</sub>ξ<sub>2</sub>² + <i>b</i><sub>23</sub>ξ<sub>2</sub>ξ<sub>3</sub> + <i>b</i><sub>33</sub>ξ<sub>3</sub>².${bigForm(quadH(b, 3))}`,
+        fields: ['b22', 'b23', 'b33'], answer: rest, answerHTML: `${sq(d[0], `(${linX(U[0])})²`)} and ${inTwo(rest)}`,
+        hint: `The square is ${kc(d[0])}(ξ<sub>1</sub> + …)², with half of each mixed coefficient${d[0] === 1 ? '' : `, divided by ${neg(d[0])},`} inside. Multiply it out and take it away.`,
+        diagnose: ans => (ans.every((v, i) => v === miss[i]) ? 'The square brings its own ξ<sub>2</sub>², ξ<sub>2</sub>ξ<sub>3</sub> and ξ<sub>3</sub>² terms. Take them away.' : `The square is ${sq(d[0], `(${linX(U[0])})²`)} = ${quadH(coefsOf(formOf([d[0], 0, 0], U)), 3)}.`),
+        walk: () => [
+          { html: `The terms with ξ<sub>1</sub> are ${quadH([b[0], b[1], b[2], 0, 0, 0], 3)}, so the square is ${sq(d[0], `(${linX(U[0])})²`)}.` },
+          { html: `It equals ${quadH(coefsOf(formOf([d[0], 0, 0], U)), 3)}.` },
+          { html: `Take it away from the form: ${inTwo(rest)} is left.` }
+        ]
+      });
+    }
+  });
+
+  kind({
+    id: 'square-all', sec: '7.3', type: 'gen', name: 'All the squares', levels: 3,
+    make(level, seed) {
+      const t = tools(seed), f = hidden3(t), { d, U, A, b } = f, rest = leftOver(d, U);
+      if (level === 0) return keypad({
+        data: { A }, prompt: `The first square is done. Finish the job: find λ<sub>2</sub> and λ<sub>3</sub>.<div class="big">${quadH(b, 3)} = ${sq(d[0], `(${linX(U[0])})²`)} ${/^−/.test(inTwo(rest)) ? '− ' + inTwo(rest).slice(1) : '+ ' + inTwo(rest)}</div>The canonical form is ${sq(d[0], 'η<sub>1</sub>²')} + λ<sub>2</sub>η<sub>2</sub>² + λ<sub>3</sub>η<sub>3</sub>², with η<sub>2</sub> = ξ<sub>2</sub> + … and η<sub>3</sub> = ξ<sub>3</sub>.`,
+        fields: ['l2', 'l3'], answer: [d[1], d[2]], answerHTML: quadH([d[0], 0, 0, d[1], 0, d[2]], 3, eta),
+        hint: `Complete the square for ${inTwo(rest)}. λ<sub>2</sub> is the coefficient of ξ<sub>2</sub>².`,
+        diagnose: ans => (ans[0] !== d[1] ? `λ<sub>2</sub> is the coefficient of ξ<sub>2</sub>² in what is left, ${inTwo(rest)}.` : `The square ${sq(d[1], `(${linX(U[1])})²`)} brings ${sq(d[1] * U[1][2] ** 2, 'ξ<sub>3</sub>²')} of its own.`),
+        walk: () => walk3(f).slice(1)
+      });
+      if (level === 1) return keypad({
+        data: { A }, prompt: `Reduce the form to λ<sub>1</sub>η<sub>1</sub>² + λ<sub>2</sub>η<sub>2</sub>² + λ<sub>3</sub>η<sub>3</sub>². ${RULE73}${bigForm(quadH(b, 3))}`,
+        fields: ['l1', 'l2', 'l3'], answer: d, answerHTML: quadH([d[0], 0, 0, d[1], 0, d[2]], 3, eta),
+        hint: 'One square at a time. After the first, only ξ<sub>2</sub> and ξ<sub>3</sub> are left.',
+        diagnose: ans => (ans[0] !== d[0] ? `λ<sub>1</sub> is the coefficient of ξ<sub>1</sub>²: ${neg(d[0])}.` : `After the first square, ${sq(d[0], `(${linX(U[0])})²`)}, ${inTwo(rest)} is left.`),
+        walk: () => walk3(f)
+      });
+      // level 2: the k in front of ξ₃² that gives a wanted λ₃
+      const k = b[5], bk = b.slice(0, 5).concat(0), nm = qPairs(3).map(([p, q]) => qTerm(p, q));
+      return keypad({
+        data: { A }, prompt: `For which ${KK} is the last coefficient λ<sub>3</sub> = ${neg(d[2])}? ${RULE73}${bigForm(`${lcH(bk, nm)} + ${KK}ξ<sub>3</sub>²`)}`,
+        fields: ['k'], answer: [k], answerHTML: `${KK} = ${neg(k)}`,
+        hint: `${KK} stays outside both squares. Each square brings some ξ<sub>3</sub>² of its own, and λ<sub>3</sub> is ${KK} less those.`,
+        diagnose: ans => `With ${KK} = ${neg(ans[0])}, λ<sub>3</sub> = ${neg(d[2] + ans[0] - k)}.`,
+        walk: () => [
+          { html: `The first square is ${sq(d[0], `(${linX(U[0])})²`)}. It brings ${U[0][2] ? sq(d[0] * U[0][2] ** 2, 'ξ<sub>3</sub>²') : 'no ξ<sub>3</sub>²'}.` },
+          { html: `The second is ${sq(d[1], `(${linX(U[1])})²`)}. It brings ${sq(d[1] * U[1][2] ** 2, 'ξ<sub>3</sub>²')}.` },
+          { html: `λ<sub>3</sub> = ${linK(d[2] - k, 1).replace(/^(−?\d+) \+ <i>k<\/i>$/, (m, c) => (c[0] === '−' ? `<i>k</i> − ${c.slice(1)}` : `<i>k</i> + ${c}`))} = ${neg(d[2])}, so ${KK} = ${neg(k)}.` }
+        ]
+      });
+    }
+  });
+
+  kind({
+    id: 'no-squares', sec: '7.3', type: 'gen', name: 'When there are no squares', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      if (level === 0) {
+        const c = t.nz(-9, 9), m = t.pick([1, 2, 3]), P = [[1, m], [1, -m]];
+        return keypad({
+          data: { c, m }, prompt: `Put the new variables into ${sq(c, 'ξ<sub>1</sub>ξ<sub>2</sub>')}. Find <i>a</i> and <i>b</i> in the result, <i>a</i>τ<sub>1</sub>² + <i>b</i>τ<sub>2</sub>².${throughH(P, xi, tauH)}`,
+          fields: ['a', 'b'], answer: [c, -c * m * m], answerHTML: quadH([c, 0, -c * m * m], 2, tauH),
+          hint: '(<i>x</i> + <i>y</i>)(<i>x</i> − <i>y</i>) = <i>x</i>² − <i>y</i>².',
+          diagnose: ans => (ans[1] === c * m * m ? 'The second square comes with a minus.' : m > 1 && ans[1] === -c * m ? `${m}τ<sub>2</sub>·${m}τ<sub>2</sub> = ${m * m}τ<sub>2</sub>².` : 'Multiply the two brackets: the mixed terms cancel.'),
+          walk: () => [
+            { html: `ξ<sub>1</sub>ξ<sub>2</sub> = (${linX(P[0], tauH)})(${linX(P[1], tauH)}) = ${quadH([1, 0, -m * m], 2, tauH)}.` },
+            { html: `Times ${neg(c)}: ${quadH([c, 0, -c * m * m], 2, tauH)}.` }
+          ]
+        });
+      }
+      if (level === 1) {
+        let c, a, b; do { c = t.nz(-4, 4); a = t.nz(-6, 6); b = t.nz(-6, 6); } while (Math.abs(a) === Math.abs(b));
+        const f = lcH([c, a, b], ['ξ<sub>1</sub>ξ<sub>2</sub>', 'ξ<sub>1</sub>ξ<sub>3</sub>', 'ξ<sub>2</sub>ξ<sub>3</sub>']);
+        return keypad({
+          data: { c, a, b }, prompt: `Put ξ<sub>1</sub> = τ<sub>1</sub> + τ<sub>2</sub>, ξ<sub>2</sub> = τ<sub>1</sub> − τ<sub>2</sub>, ξ<sub>3</sub> = τ<sub>3</sub> into the form. Find <i>p</i> and <i>q</i> in the result, ${quadH([c, 0, -c], 2, tauH)} + <i>p</i>τ<sub>1</sub>τ<sub>3</sub> + <i>q</i>τ<sub>2</sub>τ<sub>3</sub>.${bigForm(f)}`,
+          fields: ['p', 'q'], answer: [a + b, a - b], answerHTML: `${lcN([c, -c, a + b, a - b], ['τ<sub>1</sub>²', 'τ<sub>2</sub>²', 'τ<sub>1</sub>τ<sub>3</sub>', 'τ<sub>2</sub>τ<sub>3</sub>'])}`,
+          hint: 'Only the two terms with ξ<sub>3</sub> matter here. Put the brackets in and collect τ<sub>1</sub>τ<sub>3</sub>, then τ<sub>2</sub>τ<sub>3</sub>.',
+          diagnose: ans => (ans[0] === a - b && ans[1] === a + b ? 'The other way round: ξ<sub>2</sub> holds −τ<sub>2</sub>.' : `${lcH([a, b], ['(τ<sub>1</sub> + τ<sub>2</sub>)τ<sub>3</sub>', '(τ<sub>1</sub> − τ<sub>2</sub>)τ<sub>3</sub>'])}: collect τ<sub>1</sub>τ<sub>3</sub> first.`),
+          walk: () => [
+            { html: `The terms with ξ<sub>3</sub> become ${lcH([a, b], ['(τ<sub>1</sub> + τ<sub>2</sub>)τ<sub>3</sub>', '(τ<sub>1</sub> − τ<sub>2</sub>)τ<sub>3</sub>'])}.` },
+            { html: `<i>p</i> = ${neg(a)} ${b < 0 ? '−' : '+'} ${Math.abs(b)} = ${neg(a + b)} and <i>q</i> = ${neg(a)} ${b < 0 ? '+' : '−'} ${Math.abs(b)} = ${neg(a - b)}.` },
+            { html: 'Now there are squares, so completing them works.' }
+          ]
+        });
+      }
+      // level 2: c ξ₁ξ₂ + a ξ₁ξ₃ + b ξ₂ξ₃ = c(ξ₁ + (b/c)ξ₃)(ξ₂ + (a/c)ξ₃) − (ab/c)ξ₃²
+      const c = t.pick([1, 1, 2, -1, -2, 3]), p = t.nz(-4, 4), q = t.nz(-4, 4), a = c * q, b = c * p, l3 = -c * p * q;
+      const f = lcH([c, a, b], ['ξ<sub>1</sub>ξ<sub>2</sub>', 'ξ<sub>1</sub>ξ<sub>3</sub>', 'ξ<sub>2</sub>ξ<sub>3</sub>']), s = (u, v) => (u + v) / 2, hf = v => (Number.isInteger(v) ? neg(v) : `${neg(2 * v)}/2`);
+      const inside = (v, u) => (u === 0 ? `${v}²` : `(${v} ${u < 0 ? '−' : '+'} ${Math.abs(u) === 1 ? '' : Number.isInteger(u) ? Math.abs(u) : `(${hf(Math.abs(u))})`}ξ<sub>3</sub>)²`);
+      return keypad({
+        data: { c, a, b }, prompt: `Reduce the form: put ξ<sub>1</sub> = τ<sub>1</sub> + τ<sub>2</sub>, ξ<sub>2</sub> = τ<sub>1</sub> − τ<sub>2</sub>, then complete the squares of τ<sub>1</sub> and τ<sub>2</sub>. Which number λ<sub>3</sub> is left in front of ξ<sub>3</sub>²?${bigForm(f)}`,
+        fields: ['l3'], answer: [l3], answerHTML: `λ<sub>3</sub> = ${neg(l3)}`,
+        hint: `The two squares are ${sq(c, '(τ<sub>1</sub> + …)²')} and ${sq(-c, '(τ<sub>2</sub> + …)²')}. Each brings some ξ<sub>3</sub>², one with a plus and one with a minus.`,
+        diagnose: ans => (ans[0] === -l3 ? 'The sign: what the squares bring too much must be taken away.' : `After the substitution: ${lcN([c, -c, a + b, a - b], ['τ<sub>1</sub>²', 'τ<sub>2</sub>²', 'τ<sub>1</sub>ξ<sub>3</sub>', 'τ<sub>2</sub>ξ<sub>3</sub>'])}.`),
+        walk: () => [
+          { html: `After the substitution: ${lcN([c, -c, a + b, a - b], ['τ<sub>1</sub>²', 'τ<sub>2</sub>²', 'τ<sub>1</sub>ξ<sub>3</sub>', 'τ<sub>2</sub>ξ<sub>3</sub>'])}.` },
+          { html: `The squares are ${sq(c, inside('τ<sub>1</sub>', s(p, q)))} and ${sq(-c, inside('τ<sub>2</sub>', s(p, -q)))}.` },
+          { html: `They bring ${par(c)}·(${hf(s(p, q))})² − ${par(c)}·(${hf(s(p, -q))})² = ${neg(c * p * q)} in front of ξ<sub>3</sub>². The form has none, so λ<sub>3</sub> = ${neg(l3)}.` }
+        ]
+      });
+    }
+  });
+
+  const etaList = U => `<div class="sys">${U.map((r, i) => `<div>${eta(i)} = ${linX(r)}</div>`).join('')}</div>`;
+  kind({
+    id: 'canonical-vector', sec: '7.3', type: 'gen', name: 'The basis behind the squares', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      if (level < 2) {
+        for (;;) {
+          const n = level + 2, U = level === 0 ? unimod(t, 2, 4) : upperU(t, 3, 3), Ui = fixZ(invU(U).map(r => r.map(Math.round))), j = n - 1, f = columns(Ui)[j], d = [0, 0, 0].slice(0, n).map(() => t.nz(-4, 5));
+          if (f.some(v => !v) || big([f], 9) || (level && !U[0][1])) continue;
+          const want = `η = ${vecH(idM(n)[j])}`;
+          return keypad({
+            data: { U }, prompt: `The form is ${quadH(qPairs(n).map(([a, b]) => (a === b ? d[a] : 0)), n, eta)} with the η below. Find the vector ${fv(j)} of its canonical basis, in components ξ.${etaList(U)}`,
+            fields: ['c1', 'c2', 'c3'].slice(0, n), answer: f, answerHTML: `${fv(j)} = ${vecH(f)}`,
+            hint: `${fv(j)} is the vector with ${want}. So solve ${[...Array(n)].map((_, i) => `${eta(i)} = ${i === j ? 1 : 0}`).join(', ')}.`,
+            diagnose: ans => `That vector has η = ${vecH(mulMV(U, ans).map(v => v + 0))}, not ${vecH(idM(n)[j])}.`,
+            walk: () => [
+              { html: `The new components of ${fv(j)} are ${vecH(idM(n)[j])}, so set ${[...Array(n)].map((_, i) => `${linX(U[i])} = ${i === j ? 1 : 0}`).join(', ')}.` },
+              { html: `${level ? 'From the last line up' : 'Solving'}: ${fv(j)} = ${vecH(f)}.` },
+              { html: `All the ${bv('f')}’s are the columns of ${INV('<i>U</i>')} = ${matx(Ui)}, where η = <i>U</i>ξ.` }
+            ]
+          });
+        }
+      }
+      for (;;) {
+        const f = hidden3(t), { d, U, A, b } = f, Ui = fixZ(invU(U).map(r => r.map(Math.round))), v = columns(Ui)[2];
+        if (big([v], 9) || !v[0] || !v[1]) continue;
+        return keypad({
+          data: { A, d }, prompt: `Reduce the form to squares. ${RULE73} Then find the third canonical basis vector, ${fv(2)} = (<i>x</i>, <i>y</i>, 1).${bigForm(quadH(b, 3))}`,
+          fields: ['x', 'y'], answer: [v[0], v[1]], answerHTML: `${fv(2)} = ${vecH(v)}`,
+          hint: `${fv(2)} is the vector with η<sub>1</sub> = 0, η<sub>2</sub> = 0 and η<sub>3</sub> = 1. Find the two squares first.`,
+          diagnose: ans => { const e = mulMV(U, [ans[0], ans[1], 1]).map(x => x + 0); return `That vector has η<sub>1</sub> = ${neg(e[0])} and η<sub>2</sub> = ${neg(e[1])}. Both must be 0.`; },
+          walk: () => walk3(f).slice(0, 2).concat([
+            { html: `${eta(1)} = ${linX(U[1])} = 0 with ξ<sub>3</sub> = 1 gives ξ<sub>2</sub> = ${neg(v[1])}. Then ${eta(0)} = ${linX(U[0])} = 0 gives ξ<sub>1</sub> = ${neg(v[0])}.` },
+            { html: `${fv(2)} = ${vecH(v)}. Check: the form at it is λ<sub>3</sub> = ${neg(d[2])}.` }
+          ])
+        });
+      }
+    }
+  });
+
+  concept({
+    id: 'c73-rank', sec: '7.3', name: 'How many squares',
+    prompt: 'A quadratic form in 4 variables has rank 2. How many squares have a nonzero coefficient in its canonical form?',
+    options: ['2', '4', '3', 'It depends on the basis'],
+    correct: 0, explain: 'In a canonical basis the matrix is diagonal, and its rank is the number of nonzero entries. The rank is the same in every basis.'
+  });
+  concept({
+    id: 'c73-scale', sec: '7.3', name: 'Other coefficients',
+    prompt: 'On a line over the <b>rational</b> numbers a form is 3η². With η = ατ, which coefficient can it <b>not</b> get?',
+    options: ['6', '12', '27', '3'],
+    correct: 0, explain: 'The coefficient becomes 3α². 12 = 3·2² and 27 = 3·3², but 6 needs α² = 2, and √2 is not rational.'
+  });
+  concept({
+    id: 'c73-minor', sec: '7.3', name: 'A minor on the diagonal',
+    prompt: 'A symmetric matrix has rank 2. What can you say about its <b>principal</b> minors, those with the same rows and columns?',
+    options: ['At least one of order 2 isn’t 0', 'All those of order 2 aren’t 0', 'The first one, rows and columns 1 and 2, isn’t 0', 'Nothing: they can all be 0'],
+    correct: 0, explain: `For a symmetric matrix, two rows that are a basis for the rows go with the same two columns, and their minor isn’t 0. Without symmetry it fails: ${matx([[0, 1], [0, 0]])} has rank 1, but both its principal minors of order 1 are 0.`
+  });
+  concept({
+    id: 'c73-swap', sec: '7.3', name: 'Making a square',
+    prompt: 'Which substitution may be used to make squares out of ξ<sub>1</sub>ξ<sub>2</sub>?',
+    options: ['ξ<sub>1</sub> = τ<sub>1</sub> + τ<sub>2</sub>, ξ<sub>2</sub> = τ<sub>1</sub> − τ<sub>2</sub>', 'ξ<sub>1</sub> = τ<sub>1</sub>, ξ<sub>2</sub> = τ<sub>1</sub>', 'ξ<sub>1</sub> = τ<sub>1</sub> + τ<sub>2</sub>, ξ<sub>2</sub> = 2τ<sub>1</sub> + 2τ<sub>2</sub>', 'ξ<sub>1</sub> = τ<sub>1</sub>², ξ<sub>2</sub> = τ<sub>2</sub>²'],
+    correct: 0, explain: 'A change of basis needs a matrix with a nonzero determinant. The first has −2. The next two have 0 and lose vectors, and the last isn’t linear.'
+  });
+
+  const LB = '<i>L</i>/<i>b</i>';
+  proofOrder({
+    id: 'p73-square', sec: '7.3', name: 'One square splits off',
+    prompt: 'A form has the term <i>b</i>ξ<sub>1</sub>² with <i>b</i> ≠ 0. Put the lines in order to prove that one square takes every term with ξ<sub>1</sub>.',
+    steps: [
+      ['The terms with ξ<sub>1</sub> are <i>b</i>ξ<sub>1</sub>² + 2ξ<sub>1</sub><i>L</i>', '<i>L</i> is linear in the other variables'],
+      [`<i>b</i>(ξ<sub>1</sub> + ${LB})² = <i>b</i>ξ<sub>1</sub>² + 2ξ<sub>1</sub><i>L</i> + <i>L</i>²/<i>b</i>`, 'multiply out, with this <i>L</i>'],
+      [`So those terms are <i>b</i>(ξ<sub>1</sub> + ${LB})² − <i>L</i>²/<i>b</i>`, 'move <i>L</i>²/<i>b</i> over'],
+      ['Outside the square, no term has ξ<sub>1</sub>', '<i>L</i>²/<i>b</i> has only the other variables']
+    ],
+    hint: 'First collect the terms, then compare them with a square.',
+    explain: 'The rest of the form has one variable fewer, so the same step can be used again.'
+  });
+  proofOrder({
+    id: 'p73-reduce', sec: '7.3', name: 'Every form is squares',
+    prompt: 'Put the lines in order to prove that every quadratic form has a canonical form.',
+    steps: [
+      ['In one variable a form is <i>b</i>ξ<sub>1</sub>²', 'that is already a square'],
+      ['Suppose it is true for <i>m</i> − 1 variables, and take a form ≠ 0 in <i>m</i>', 'induction on the number of variables'],
+      ['We may assume that this form has a square', 'if not, ξ<sub>1</sub> = τ<sub>1</sub> + τ<sub>2</sub>, ξ<sub>2</sub> = τ<sub>1</sub> − τ<sub>2</sub> in a term ξ<sub>1</sub>ξ<sub>2</sub> makes one'],
+      ['Then it is a square and a form in <i>m</i> − 1 variables', 'complete that square'],
+      ['The smaller form can be reduced too, so only squares are left', 'what we supposed for <i>m</i> − 1 variables']
+    ],
+    hint: 'Start with one variable. Then go from <i>m</i> − 1 to <i>m</i>.',
+    explain: 'Every step is a change of variables with a nonzero determinant, so all of them together are one change of basis.'
+  });
+  const P73R = [
+    ['In a canonical basis the matrix is diagonal, with the λ’s on its diagonal', 'the form has only squares there'],
+    ['Its rank is the number of nonzero λ’s', 'those rows are independent, the others are 0'],
+    [`The rank of the form’s matrix is the same in every basis`, `the new one is ${IP}ᵀ${IA}${IP}, with ${IP} nonsingular`],
+    ['So every canonical form has the same number of nonzero λ’s', 'each number is that rank']
+  ];
+  proofLine({
+    id: 'p73-rank', sec: '7.3', name: 'The number of squares',
+    prompt: 'This proof that the number of nonzero canonical coefficients doesn’t depend on the basis has one wrong line. Tap it.',
+    lines: P73R.map((s, i) => (i === 2 ? ['The form’s matrix is the same in every basis', 'it is the same form'] : s)), wrong: 2,
+    hint: 'Which of these really stays: the matrix, or something about it?',
+    explain: `The matrix becomes ${IP}ᵀ${IA}${IP}, so its entries change. Only its rank is sure to stay.`
+  });
+
+  kind({
+    id: 'b73-products', sec: '7.3', type: 'boss', name: 'No squares at all', levels: 1,
+    make(level, seed) {
+      const t = tools(seed), c = t.pick([1, 1, 2, -1, -2]), p = t.nz(-4, 4), q = t.nz(-4, 4), b = [0, c, c * q, 0, c * p, 0], A2 = symOf(b.map(v => 2 * v), 3), l3 = -c * p * q, f3 = [-p, -q, 1];
+      return keypad({
+        data: { b }, prompt: `Make squares with ξ<sub>1</sub> = τ<sub>1</sub> + τ<sub>2</sub>, ξ<sub>2</sub> = τ<sub>1</sub> − τ<sub>2</sub>, then reduce the form with η<sub>3</sub> = ξ<sub>3</sub>. Find the canonical basis vector ${fv(2)} = (<i>x</i>, <i>y</i>, 1) and its coefficient λ<sub>3</sub>.${bigForm(quadH(b, 3))}`,
+        fields: ['x', 'y', 'l3'], answer: [-p, -q, l3], answerHTML: `${fv(2)} = ${vecH(f3)}, λ<sub>3</sub> = ${neg(l3)}`,
+        hint: `${fv(2)} has η<sub>1</sub> = η<sub>2</sub> = 0 and η<sub>3</sub> = 1. Find η<sub>1</sub> and η<sub>2</sub> from the two squares. λ<sub>3</sub> is the value of the form at ${fv(2)}.`,
+        diagnose: ans => { const w = [ans[0], ans[1], 1], m = mulMV(A2, w); return m[0] || m[1] ? `The squares of τ<sub>1</sub> and τ<sub>2</sub> must both be 0 at ${fv(2)}. At ${vecH(w)} they aren’t.` : `λ<sub>3</sub> is the value of the form at ${vecH(f3)}.`; },
+        walk: () => {
+          const num = v => (v % 2 ? `${neg(v)}/2` : neg(v / 2)), br = (x, u) => (u === 0 ? `${x}` : `${x} ${u < 0 ? '−' : '+'} ${Math.abs(u) === 2 ? '' : u % 2 ? `(${num(Math.abs(u))})` : num(Math.abs(u))}ξ<sub>3</sub>`);
+          return [
+            { html: `After the substitution: ${lcN([c, -c, c * (p + q), c * (q - p)], ['τ<sub>1</sub>²', 'τ<sub>2</sub>²', 'τ<sub>1</sub>ξ<sub>3</sub>', 'τ<sub>2</sub>ξ<sub>3</sub>'])}.` },
+            { html: `Squares: η<sub>1</sub> = ${br('τ<sub>1</sub>', p + q)} and η<sub>2</sub> = ${br('τ<sub>2</sub>', p - q)}.` },
+            { html: `At ξ<sub>3</sub> = 1 both are 0 for τ<sub>1</sub> = ${num(-(p + q))}, τ<sub>2</sub> = ${num(q - p)}. So ξ<sub>1</sub> = τ<sub>1</sub> + τ<sub>2</sub> = ${neg(-p)} and ξ<sub>2</sub> = τ<sub>1</sub> − τ<sub>2</sub> = ${neg(-q)}.` },
+            { html: `λ<sub>3</sub> is the form at ${fv(2)} = ${vecH(f3)}: ${sumH([c, c * q, c * p], [p * q, -p, -q])} = ${neg(l3)}.` }
+          ];
+        }
+      });
+    }
+  });
+  kind({
+    id: 'b73-four', sec: '7.3', type: 'boss', name: 'Four variables', levels: 1,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        const s1 = t.pick([1, 1, -1, 2]), s2 = t.pick([1, -1, 2, -2, -4, 3]), a = t.nz(-3, 3), b = t.nz(-2, 2), c = t.nz(-2, 2), d = t.nz(-8, 8), e = t.pick([0, 0, 1, -1]);
+        const U = [[1, a, b, 0], [0, 1, 0, c], [0, 0, 1, 0], [0, 0, 0, 1]], D = diagM([s1, s2, 0, 0]);
+        U[0][3] = e; D[2][3] = D[3][2] = d / 2;
+        const A = mulMM(mulMM(tr(U), D), U), co = coefsOf(A).map(v => v + 0);
+        if (big([co], 30)) continue;
+        return keypad({
+          data: { co }, prompt: `Complete the square of ξ<sub>1</sub>, then that of ξ<sub>2</sub>: η<sub>1</sub> = ξ<sub>1</sub> + …, η<sub>2</sub> = ξ<sub>2</sub> + …. One product is left; put ξ<sub>3</sub> = η<sub>3</sub> + η<sub>4</sub>, ξ<sub>4</sub> = η<sub>3</sub> − η<sub>4</sub>. Find the four coefficients.${bigForm(quadH(co, 4))}`,
+          fields: ['l1', 'l2', 'l3', 'l4'], answer: [s1, s2, d, -d], answerHTML: lcH([s1, s2, d, -d], [0, 1, 2, 3].map(j => eta(j) + '²')),
+          hint: `Every term with ξ<sub>1</sub> goes into the first square. λ<sub>1</sub> is the coefficient of ξ<sub>1</sub>².`,
+          diagnose: ans => (ans[0] !== s1 ? `λ<sub>1</sub> is the coefficient of ξ<sub>1</sub>²: ${neg(s1)}.` : ans[1] !== s2 ? `The first square is ${sq(s1, `(${linX(U[0])})²`)}. Take it away before you read off ξ<sub>2</sub>².` : `After two squares ${sq(d, 'ξ<sub>3</sub>ξ<sub>4</sub>')} is left, and ξ<sub>3</sub>ξ<sub>4</sub> = η<sub>3</sub>² − η<sub>4</sub>².`),
+          walk: () => {
+            const D2 = diagM([0, s2, 0, 0]); D2[2][3] = D2[3][2] = d / 2; const rest = coefsOf(mulMM(mulMM(tr(U), D2), U)).map(v => v + 0);
+            return [
+              { html: `First square: ${sq(s1, `(${linX(U[0])})²`)}. Left: ${quadH(rest, 4)}.` },
+              { html: `Second square: ${sq(s2, `(${linX(U[1])})²`)}. Left: ${sq(d, 'ξ<sub>3</sub>ξ<sub>4</sub>')}.` },
+              { html: `ξ<sub>3</sub>ξ<sub>4</sub> = (η<sub>3</sub> + η<sub>4</sub>)(η<sub>3</sub> − η<sub>4</sub>) = η<sub>3</sub>² − η<sub>4</sub>².` },
+              { html: `The canonical form is ${lcH([s1, s2, d, -d], [0, 1, 2, 3].map(j => eta(j) + '²'))}.` }
+            ];
+          }
+        });
+      }
+    }
+  });
+  kind({
+    id: 'b73-minor', sec: '7.3', type: 'boss', name: 'A minor on the diagonal', levels: 1,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) { // rank 2, rows 1 and 2 dependent: row i is made from the pair w_i, and the minor of rows i, j is d₁d₂·det(w_i, w_j)²
+        const w0 = [t.int(-2, 2), t.int(-2, 2)], odd = t.int(2, 3), w1 = [t.int(-2, 2), t.int(-2, 2)];
+        const m = [0, 1, 2, 3].map(() => t.pick([1, -1, 2])), W = m.map((c, i) => (i === odd ? w1 : w0.map(v => v * c)));
+        const d = [t.pick([1, -1, 2]), t.pick([1, -1, 2])], A = fixZ(W.map(u => W.map(v => d[0] * u[0] * v[0] + d[1] * u[1] * v[1])));
+        if (isZero(w0) || S.rank(A) !== 2 || big(A, 12) || A.flat().filter(v => !v).length > 4 || new Set(m).size < 2) continue;
+        const mn = (i, j) => A[i][i] * A[j][j] - A[i][j] ** 2, good = [0, 1, 2, 3].find(i => i !== odd && mn(i, odd) !== 0);
+        if (good === undefined) continue;
+        const want = sortN([good, odd]).map(v => v + 1);
+        return keypad({
+          data: { A }, prompt: `This matrix is symmetric and has rank 2, so one of its principal minors of order 2 isn’t 0. Find two rows <i>p</i> and <i>q</i> whose minor, with columns <i>p</i> and <i>q</i>, isn’t 0.${named([[IA, A]])}`,
+          fields: ['p', 'q'], answer: want, answerHTML: `rows and columns ${want[0]} and ${want[1]}: the minor is ${neg(mn(good, odd))}`,
+          test: ans => { const [i, j] = ans.map(v => v - 1); if (![i, j].every(v => v >= 0 && v <= 3)) return { ok: false, why: 'The rows are numbered 1 to 4.' }; if (i === j) return { ok: false, why: 'Choose two different rows.' }; return mn(i, j) !== 0 ? { ok: true, why: '' } : { ok: false, why: `Rows and columns ${ans[0]} and ${ans[1]} give ${twoByTwoH(A[i][i], A[i][j], A[j][i], A[j][j])} = 0.` }; },
+          hint: 'Find two rows that aren’t multiples of each other. For a symmetric matrix the same two columns go with them.',
+          walk: () => [
+            { html: `Rows ${want[0]} and ${want[1]} aren’t multiples of each other, so they are a basis of the rows. By symmetry columns ${want[0]} and ${want[1]} are a basis of the columns.` },
+            { html: `Where they cross, the minor is ${twoByTwoH(A[want[0] - 1][want[0] - 1], A[want[0] - 1][want[1] - 1], A[want[1] - 1][want[0] - 1], A[want[1] - 1][want[1] - 1])} = ${neg(mn(good, odd))}.` },
+            { html: `The other three rows are multiples of one row, so any two of them give 0.` }
+          ]
+        });
+      }
+    }
+  });
+
   const LESSONS = [
     { sec: '1.1', title: 'Number fields', pages: '1–3', cards: [
       { title: 'What a field is', html: `A <b>number field</b> is a set <i>K</i> where +, −, × and ÷ always give an answer back in <i>K</i>. You never divide by 0.${rule('Nine rules, the <b>axioms</b>, make this exact. The next card lists them.')}` },
@@ -15982,7 +16985,42 @@
       { title: 'What commutes with a block', html: `${rule('<i>X</i> commutes with one Jordan block exactly when it is a polynomial in it: constant along each line above the diagonal, 0 below.')}${matx([['<i>x</i>', '<i>y</i>', '<i>z</i>'], [0, '<i>x</i>', '<i>y</i>'], [0, 0, '<i>x</i>']])} has 3 free numbers for a block of size 3.` },
       { title: 'What commutes with several', html: `Cut <i>X</i> into parts, one for each pair of blocks.${cases([['one root, sizes <i>p</i> and <i>q</i>', 'min(<i>p</i>, <i>q</i>) free numbers'], ['different roots', '0']])}For one root with blocks 2 and 1: 2 + 1 for each with itself, and 1 + 1 for joining them both ways. In all, 5.` },
       { title: 'Real blocks are complex numbers', html: `${cases([[`3 + 2${II}`, matx([[3, 2], [-2, 3]])], [II, matx([[0, 1], [-1, 0]])]])}They add and multiply alike.${rule(`So ${FJ} of the block of σ + ${II}τ is the block of ${FJ}(σ + ${II}τ).`)}` }
-    ] }
+    ] },
+    { sec: '7.1', title: 'Bilinear forms', pages: '179–182', cards: [
+      { title: 'Linear in each place', html: `A <b>bilinear form</b> gives a number for two vectors, and is linear in each one while the other stays fixed.${cases([[formAt(`${BX} + ${BZ}`, BY), `${AXY} + ${formAt(BZ, BY)}`], [formAt('α' + BX, BY), `α${AXY}`]])}The same holds in the second place.` },
+      { title: 'Both places at once', html: `Numbers come out of each place, and sums open in each place.${cases([[formAt('2' + BX, '3' + BY), `6${AXY}`], [formAt(`${BX} + ${BZ}`, `${BY} + ${bv('w')}`), 'four terms']])}` },
+      { title: 'Its matrix', html: `${rule(`${aik} = ${formAt(eiH, ekH)}`)}${show(`ξ<sub>1</sub>η<sub>1</sub> + 2ξ<sub>1</sub>η<sub>2</sub> − 3ξ<sub>2</sub>η<sub>1</sub> &nbsp;→&nbsp; ${matx([[1, 2], [-3, 0]])}`)}The row says which ξ, the column which η. As a product, ${AXY} = ξᵀ${IA}η.` },
+      { title: 'A product of two linear forms', html: `${show(`(ξ<sub>1</sub> + 2ξ<sub>2</sub>)(3η<sub>1</sub> − η<sub>2</sub>)`)}Its matrix is a column times a row, so its rank is 1:${show(`${matx([[1], [2]])}${matx([[3, -1]])} = ${matx([[3, -1], [6, -2]])}`)}` },
+      { title: 'Symmetric', html: `A form is <b>symmetric</b> if ${AXY} = ${AYX} for all vectors.${rule(`That is so exactly when ${IA}ᵀ = ${IA}.`)}${named([['symmetric', [[1, 3], [3, 5]]], ['not', [[1, 2], [4, 5]]]])}` },
+      { title: 'A new basis', html: `The columns of ${IP} are the new vectors.${cases([['an operator', `${IPI}${IA}${IP}`], ['a form', `${IP}ᵀ${IA}${IP}`]])}Each entry is the form at two of the new vectors.` },
+      { title: 'What stays', html: `The rank is the same in every basis. If it is <i>n</i>, the form is <b>nonsingular</b>.${rule(`The determinant changes: it is multiplied by (det ${IP})².`)}` },
+      { title: 'Singular on a subspace', html: `ξ<sub>1</sub>η<sub>1</sub> − ξ<sub>2</sub>η<sub>2</sub> is nonsingular on the plane. But on the line of ${BU} = (1, 1) it is always 0:${show(`${formAt(BU, BU)} = 1·1 − 1·1 = 0`)}On a subspace with the basis ${BU}, ${BV}, the form’s matrix holds its values at ${BU} and ${BV}.` }
+    ] },
+    { sec: '7.2', title: 'Quadratic forms', pages: '183–185', cards: [
+      { title: 'The same vector twice', html: `Put ${BY} = ${BX} in a bilinear form: ${AXX} is a <b>quadratic form</b>.${show('ξ<sub>1</sub>² + 6ξ<sub>1</sub>ξ<sub>2</sub> + 5ξ<sub>2</sub>²')}Every term has degree 2. So ${formAt('3' + BX, '3' + BX)} = 9${AXX}.` },
+      { title: 'Many bilinear forms, one quadratic', html: `These three all give ξ<sub>1</sub>² + 6ξ<sub>1</sub>ξ<sub>2</sub> + 5ξ<sub>2</sub>²:${show(`${AQ1} ${AQ2} ${AQ3}`)}Only the sum <i>a</i><sub>12</sub> + <i>a</i><sub>21</sub> = 6 shows.` },
+      { title: 'Take the symmetric one', html: `Exactly one of them is symmetric. Its matrix is the matrix of the quadratic form.${cases([['squares', 'on the diagonal'], ['mixed terms', 'half on each side']])}${show(`ξ<sub>1</sub>² + 6ξ<sub>1</sub>ξ<sub>2</sub> + 5ξ<sub>2</sub>² &nbsp;→&nbsp; ${AQ3}`)}` },
+      { title: 'The symmetric part', html: `Any ${IA} splits in two:${cases([[`½(${IA} + ${IA}ᵀ)`, 'symmetric: gives the same quadratic form'], [`½(${IA} − ${IA}ᵀ)`, `antisymmetric: gives 0 at every ${BX}`]])}` },
+      { title: 'Back from squares', html: `For a symmetric form, the quadratic form knows everything:${rule(`${AXY} = ½[${APPH} − ${AXX} − ${AYY}]`)}` },
+      { title: 'New variables', html: `In 5<i>x</i>² + 8<i>xy</i> + 5<i>y</i>² put <i>x</i> = <i>u</i> − <i>v</i>, <i>y</i> = <i>u</i> + <i>v</i>:${show('18<i>u</i>² + 2<i>v</i>²')}The mixed term is gone. In matrices:${show(`${matx([[1, 1], [-1, 1]])}${matx([[5, 4], [4, 5]])}${matx([[1, -1], [1, 1]])}`)}${show(`= ${matx([[18, 0], [0, 2]])}`)}` },
+      { title: 'Rank', html: `A quadratic form has the rank of its symmetric matrix, the same in every basis.${show(`2ξ<sub>1</sub>ξ<sub>2</sub> &nbsp;→&nbsp; ${matx([[0, 1], [1, 0]])}, &nbsp;rank 2`)}If the rank is <i>n</i>, the form is <b>nonsingular</b>.` }
+    ] },
+    { sec: '7.3', title: 'Reduction of a quadratic form to canonical form', pages: '185–189', cards: [
+      { title: 'Squares only', html: `In some basis, every quadratic form looks like this:${rule('λ<sub>1</sub>η<sub>1</sub>² + λ<sub>2</sub>η<sub>2</sub>² + ⋯ + λ<sub><i>n</i></sub>η<sub><i>n</i></sub>²')}That is a <b>canonical form</b>. The λ’s are its <b>canonical coefficients</b>.` },
+      { title: 'Complete one square', html: `${show('ξ<sub>1</sub>² + 6ξ<sub>1</sub>ξ<sub>2</sub> + 5ξ<sub>2</sub>² = (ξ<sub>1</sub> + 3ξ<sub>2</sub>)² − 4ξ<sub>2</sub>²')}Half of 6 goes inside. The square brings 9ξ<sub>2</sub>², and 5 − 9 = −4.` },
+      { title: 'All the ξ₁ terms go in', html: `With three variables, the first square takes every term that has ξ<sub>1</sub>.${show('ξ<sub>1</sub>² + 2ξ<sub>1</sub>ξ<sub>2</sub> − 4ξ<sub>1</sub>ξ<sub>3</sub> + …')}${show('= (ξ<sub>1</sub> + ξ<sub>2</sub> − 2ξ<sub>3</sub>)² + …')}What is left has only ξ<sub>2</sub> and ξ<sub>3</sub>. Do it again there.` },
+      { title: 'No squares?', html: `Then make two out of a product:${cases([['ξ<sub>1</sub>', 'τ<sub>1</sub> + τ<sub>2</sub>'], ['ξ<sub>2</sub>', 'τ<sub>1</sub> − τ<sub>2</sub>'], ['ξ<sub>1</sub>ξ<sub>2</sub>', 'τ<sub>1</sub>² − τ<sub>2</sub>²']])}` },
+      { title: 'An example in four variables', html: `<div class="big">ξ<sub>1</sub>² + 6ξ<sub>1</sub>ξ<sub>2</sub> + 5ξ<sub>2</sub>² − 4ξ<sub>1</sub>ξ<sub>3</sub> − 12ξ<sub>2</sub>ξ<sub>3</sub> + 4ξ<sub>3</sub>² − 4ξ<sub>2</sub>ξ<sub>4</sub> − 8ξ<sub>3</sub>ξ<sub>4</sub> − ξ<sub>4</sub>²</div>${cases([['η<sub>1</sub>', 'ξ<sub>1</sub> + 3ξ<sub>2</sub> − 2ξ<sub>3</sub>'], ['η<sub>2</sub>', '2ξ<sub>2</sub> + ξ<sub>4</sub>'], ['left', '−8ξ<sub>3</sub>ξ<sub>4</sub>'], ['ξ<sub>3</sub>, ξ<sub>4</sub>', 'η<sub>3</sub> − η<sub>4</sub>, η<sub>3</sub> + η<sub>4</sub>']])}${show('η<sub>1</sub>² − η<sub>2</sub>² − 8η<sub>3</sub>² + 8η<sub>4</sub>²')}` },
+      { title: 'The basis', html: `The η’s are components in a <b>canonical basis</b>. Its second vector ${fv(1)} has η = (0, 1).${cases([['η<sub>1</sub> = ξ<sub>1</sub> + 3ξ<sub>2</sub>', '0'], ['η<sub>2</sub> = ξ<sub>2</sub>', '1']])}So ${fv(1)} = (−3, 1). The form there is its coefficient, −4.` },
+      { title: 'Not the only one', html: `Put η = ατ with α ≠ 0: λη² becomes λα²τ².${show('3η² = 12τ², &nbsp; η = 2τ')}So the coefficients can change by squares.` },
+      { title: 'But the count is fixed', html: `${rule('The number of nonzero coefficients is the rank of the form.')}The rank doesn’t depend on the basis, so neither does the count.${show('ξ<sub>1</sub>² + 6ξ<sub>1</sub>ξ<sub>2</sub> + 9ξ<sub>2</sub>²')}${show('= (ξ<sub>1</sub> + 3ξ<sub>2</sub>)²')}One square, so its rank is 1.` }
+    ] },
+    { sec: '7.4', title: 'The canonical basis of a bilinear form', pages: '190–192', later: true, cards: [] },
+    { sec: '7.5', title: 'Construction of a canonical basis by Jacobi’s method', pages: '192–196', later: true, cards: [] },
+    { sec: '7.6', title: 'Adjoint linear operators', pages: '196–199', later: true, cards: [] },
+    { sec: '7.7', title: 'Isomorphism of spaces equipped with a bilinear form', pages: '199–202', later: true, cards: [] },
+    { sec: '7.8', title: 'Multilinear forms', pages: '202–204', later: true, cards: [] },
+    { sec: '7.9', title: 'Bilinear and quadratic forms in a real space', pages: '204–210', later: true, cards: [] }
 
   ];
 
@@ -17479,7 +18517,72 @@
       slip: [3, [`In that sum, ${IB}<sup><i>k</i></sup> has its ones just above the diagonal`, `as ${IB} has`], `Only ${IB} itself has them there. Each further ${IB} moves the ones one step up, so ${IB}<sup><i>k</i></sup> has them <i>k</i> steps above.`] },
     'p68-commute': { claim: 'what commutes with a Jordan block <i>J</i> is a polynomial in <i>J</i>',
       slip: [3, [`They then agree on every ${IB}<sup><i>k</i></sup>${bv('e')}`, 'any two matrices that agree on one vector do'], `Agreeing on ${bv('e')} isn’t enough by itself. It is because both commute with ${IB} that <i>X</i>${IB}<sup><i>k</i></sup>${bv('e')} = ${IB}<sup><i>k</i></sup><i>X</i>${bv('e')} carries it along the chain.`] },
-    'p68-det': { claim: `${fA} has an inverse exactly when ${FJ} is 0 at no root of ${IA}`, fix: P68[3] }
+    'p68-det': { claim: `${fA} has an inverse exactly when ${FJ} is 0 at no root of ${IA}`, fix: P68[3] },
+    // Chapter 7, Unit 1 (§7.1–§7.3)
+    'c71-linear': { more: [
+      { prompt: `${FA} is bilinear. What is ${formAt(ZV, BY)}?`, options: ['0', `${BY}`, '1', `It depends on ${BY}`], correct: 0, explain: `${ZV} = 0·${BX}, and the 0 comes out of the first place.` },
+      { prompt: 'Which of these is <b>not</b> a bilinear form?', options: ['ξ<sub>1</sub>η<sub>2</sub> + 1', 'ξ<sub>1</sub>η<sub>2</sub>', 'ξ<sub>1</sub>η<sub>1</sub> − 5ξ<sub>2</sub>η<sub>1</sub>', '(ξ<sub>1</sub> + ξ<sub>2</sub>)η<sub>1</sub>'], correct: 0, explain: `At ${BX} = ${ZV} it gives 1, and a form that is linear in ${BX} gives 0 there.` }
+    ] },
+    'c71-tensor': { more: [
+      { prompt: `${bv('f')}<sub>1</sub> = 2${ev(0)} and ${bv('f')}<sub>2</sub> = 3${ev(1)}. The entry <i>a</i><sub>12</sub> of a form’s matrix was 5. What is it in the new basis?`, options: ['30', '5', '15/2', '10'], correct: 0, explain: `${formAt('2' + ev(0), '3' + ev(1))} = 2·3·5 = 30. Both vectors bring their number.` },
+      { prompt: `The new basis is 2${ev(0)}, 2${ev(1)}. What happens to the matrix ${IA} of a form, and to the matrix ${IB} of an operator?`, options: [`${IA} becomes 4${IA}, ${IB} stays`, 'Both stay', `${IA} becomes 2${IA}, ${IB} becomes 2${IB}`, `${IA} stays, ${IB} becomes 4${IB}`], correct: 0, explain: `${IP} = 2${IE}: ${IP}ᵀ${IA}${IP} = 4${IA}, but ${IPI}${IB}${IP} = ${IB}.` }
+    ] },
+    'c71-symmetric': { more: [
+      { prompt: 'Which of these forms is symmetric?', options: ['ξ<sub>1</sub>η<sub>2</sub> + ξ<sub>2</sub>η<sub>1</sub>', 'ξ<sub>1</sub>η<sub>2</sub>', 'ξ<sub>1</sub>η<sub>2</sub> − ξ<sub>2</sub>η<sub>1</sub>', 'ξ<sub>1</sub>η<sub>1</sub> + 2ξ<sub>1</sub>η<sub>2</sub>'], correct: 0, explain: 'Exchange ξ and η. The first gives itself back. The third changes its sign.' },
+      { prompt: `${FA} is any bilinear form. Which form is always symmetric?`, options: [`${AXY} + ${AYX}`, `${AXY} − ${AYX}`, `2${AXY}`, `${formAt(BX, '2' + BY)}`], correct: 0, explain: `Exchanging ${BX} and ${BY} only exchanges its two terms.` }
+    ] },
+    'c71-sign': { more: [
+      { prompt: `A form on a plane has a matrix with determinant 5, and det ${IP} = −2. What is the determinant in the new basis?`, options: ['20', '−10', '5', '−20'], correct: 0, explain: `It is multiplied by (det ${IP})² = 4.` },
+      { prompt: 'In one basis a form’s matrix has determinant 0. In another basis?', options: ['0 too', 'Anything', 'Never 0', '1'], correct: 0, explain: `0·(det ${IP})² = 0. The form is singular in every basis.` }
+    ] },
+    'p71-formula': { claim: 'a bilinear form is given by its values at the basis',
+      slip: [2, [`= Σ<sub><i>i</i></sub> ${xiI} Σ<sub><i>k</i></sub> ${xiI}${formAt(eiH, ekH)}`, `${FA} is linear in the second place`], `The second place holds ${BY}, so its numbers are the components η of ${BY}, not ξ.`] },
+    'p71-change': { claim: `a form’s new matrix is ${IP}ᵀ${IA}${IP}`,
+      slip: [3, [`= ${XPR}ᵀ(${IPI}${IA}${IP})${YPR}`, 'a transposed product turns round'], `(${IP}${XPR})ᵀ = ${XPR}ᵀ${IP}ᵀ. Transposing gives ${IP}ᵀ, not the inverse.`] },
+    'p71-nonsingular': { claim: `for a nonsingular ${FA} and ${X07} ≠ ${ZV}, some ${Y07} has ${formAt(X07, Y07)} ≠ 0`, fix: P71N[2] },
+    'c72-many': { more: [
+      { prompt: 'How many <b>symmetric</b> bilinear forms give the quadratic form ξ<sub>1</sub>² + 6ξ<sub>1</sub>ξ<sub>2</sub> + 5ξ<sub>2</sub>²?', options: ['Exactly one', 'None', 'Two', 'Infinitely many'], correct: 0, explain: '<i>a</i><sub>12</sub> + <i>a</i><sub>21</sub> = 6 and <i>a</i><sub>12</sub> = <i>a</i><sub>21</sub> leave only 3 and 3.' },
+      { prompt: `Which two matrices give the same quadratic form?`, options: [`${matx([[2, 5], [1, 3]])} and ${matx([[2, 3], [3, 3]])}`, `${matx([[2, 5], [1, 3]])} and ${matx([[2, 5], [5, 3]])}`, `${matx([[2, 5], [1, 3]])} and ${matx([[3, 5], [1, 2]])}`, `${matx([[2, 5], [1, 3]])} and ${matx([[2, 4], [4, 3]])}`], correct: 0, explain: 'The diagonals agree, and 5 + 1 = 3 + 3.' }
+    ] },
+    'c72-scale': { more: [
+      { prompt: `${AXX} = 4. What is the quadratic form at −${BX}?`, options: ['4', '−4', '0', '16'], correct: 0, explain: '(−1)² = 1: a quadratic form can’t tell a vector from its negative.' },
+      { prompt: `${AXX} = 1 and ${AYY} = 1. What is ${formAt(XpY, XpY)}?`, options: [`It can’t be known without ${AXY}`, '2', '4', '1'], correct: 0, explain: `It is ${AXX} + 2${AXY} + ${AYY}. The middle term is missing.` }
+    ] },
+    'c72-antisymmetric': { more: [
+      { prompt: `${IA} = ${matx([[1, 7], [3, 2]])}. Which matrix is antisymmetric and, added to ${IA}, makes it symmetric?`, options: [matx([[0, -2], [2, 0]]), matx([[0, 2], [-2, 0]]), matx([[-1, 0], [0, -2]]), matx([[0, -4], [0, 0]])], correct: 0, explain: `${matx([[1, 5], [5, 2]])} is symmetric. The quadratic form stays the same, since an antisymmetric matrix adds 0 to it.` },
+      { prompt: `${AXX} = 0 for every ${BX}. What follows for the matrix ${IA}?`, options: [`${IA}ᵀ = −${IA}`, `${IA} = 0`, `${IA}ᵀ = ${IA}`, `det ${IA} = 0`], correct: 0, explain: `The symmetric part must be 0, so only an antisymmetric part is left. ${matx([[0, 1], [-1, 0]])} is one, and its determinant is 1.` }
+    ] },
+    'c72-half': { more: [
+      { prompt: 'What stands in row 1, column 2 of the matrix of ξ<sub>1</sub>² + 10ξ<sub>1</sub>ξ<sub>2</sub>?', options: ['5', '10', '0', '20'], correct: 0, explain: 'The matrix is symmetric, so 10 is shared: 5 in row 1, column 2 and 5 in row 2, column 1.' },
+      { prompt: 'What is the rank of ξ<sub>1</sub>² + 2ξ<sub>1</sub>ξ<sub>2</sub> + ξ<sub>2</sub>²?', options: ['1', '2', '3', '0'], correct: 0, explain: `Its matrix is ${matx([[1, 1], [1, 1]])}, of rank 1. The form is (ξ<sub>1</sub> + ξ<sub>2</sub>)², one square.` }
+    ] },
+    'p72-polar': { claim: `a symmetric form’s value ${AXY} comes from its quadratic form`,
+      slip: [2, [`= ${AXX} + ${AXY} + ${AYY}`, `${FA} is symmetric`], `${AXY} and ${AYX} are equal, but both are there. Together they are 2${AXY}.`] },
+    'p72-unique': { claim: `two symmetric forms ${FA} and ${IB0} with the same quadratic form are equal`, fix: P72U[2] },
+    'p72-part': { claim: `${IA} and ½(${IA} + ${IA}ᵀ) give the same quadratic form`, steps: P72S,
+      slip: [2, [`ξᵀ${IA}ᵀξ = −ξᵀ${IA}ξ`, 'a transpose changes the sign'], `Transposing a single number changes nothing: ξᵀ${IA}ᵀξ = (ξᵀ${IA}ξ)ᵀ = ξᵀ${IA}ξ.`],
+      about: `ξᵀ${IA}ξ is a single number, so ${IA} and ${IA}ᵀ give the same quadratic form, and so does half their sum.` },
+    'c73-rank': { more: [
+      { prompt: 'One canonical form of a quadratic form is 2η<sub>1</sub>² − 3η<sub>2</sub>². Which can be another one of the same form?', options: ['8τ<sub>1</sub>² − 3τ<sub>2</sub>²', '2τ<sub>1</sub>²', '2τ<sub>1</sub>² − 3τ<sub>2</sub>² + τ<sub>3</sub>²', '0'], correct: 0, explain: 'η<sub>1</sub> = 2τ<sub>1</sub> gives 8τ<sub>1</sub>². The others have a different number of squares, so a different rank.' },
+      { prompt: 'A nonsingular quadratic form has 3 variables. How many of its canonical coefficients are 0?', options: ['None', 'One', 'It depends on the basis', 'All'], correct: 0, explain: 'Nonsingular means rank 3, so all three coefficients are nonzero, in every canonical basis.' }
+    ] },
+    'c73-scale': { more: [
+      { prompt: 'A form is 5η². How does its coefficient change when η = 3τ?', options: ['It becomes 45', 'It becomes 15', 'It becomes 5/9', 'It stays 5'], correct: 0, explain: '5(3τ)² = 45τ².' },
+      { prompt: 'Over the <b>complex</b> numbers, which canonical form can −η<sub>1</sub>² + 4η<sub>2</sub>² be turned into?', options: ['τ<sub>1</sub>² + τ<sub>2</sub>²', 'τ<sub>1</sub>²', 'None: the signs are fixed', '0'], correct: 0, explain: `η<sub>1</sub> = ${II}τ<sub>1</sub> gives −η<sub>1</sub>² = τ<sub>1</sub>², and η<sub>2</sub> = ½τ<sub>2</sub> gives 4η<sub>2</sub>² = τ<sub>2</sub>². The count, 2, stays.` }
+    ] },
+    'c73-minor': { more: [
+      { prompt: 'Every entry on the diagonal of a symmetric matrix is 0, and its rank is 2. What about the principal minors of order 2?', options: ['At least one isn’t 0, and it is negative over the real numbers', 'They are all 0', 'They are all positive', 'There are none'], correct: 0, explain: `One of them isn’t 0, as for every symmetric matrix of rank 2. It is ${matx([[0, '<i>b</i>'], ['<i>b</i>', 0]])}, with determinant −<i>b</i>².` },
+      { prompt: 'A symmetric matrix of order 3 has rank 1. Must some entry on its diagonal be nonzero?', options: ['Yes', 'No', 'Only if every entry is nonzero', 'Only the first one'], correct: 0, explain: `Rank 1 needs a nonzero principal minor of order 1, and that is a diagonal entry. The matrix ${matx([[0, 1], [0, 0]])} isn’t symmetric, so it doesn’t count.` }
+    ] },
+    'c73-swap': { more: [
+      { prompt: 'Why can’t you complete a square in ξ<sub>1</sub>ξ<sub>2</sub> + ξ<sub>2</sub>ξ<sub>3</sub> right away?', options: ['No variable appears squared', 'The rank is too small', 'There are three variables', 'The coefficients are 1'], correct: 0, explain: 'Completing a square needs a term <i>b</i>ξ<sub><i>i</i></sub>² with <i>b</i> ≠ 0. So first put ξ<sub>1</sub> = τ<sub>1</sub> + τ<sub>2</sub>, ξ<sub>2</sub> = τ<sub>1</sub> − τ<sub>2</sub>.' },
+      { prompt: 'ξ<sub>1</sub> = τ<sub>1</sub> + τ<sub>2</sub> and ξ<sub>2</sub> = τ<sub>1</sub> − τ<sub>2</sub>. What is τ<sub>1</sub>?', options: ['½(ξ<sub>1</sub> + ξ<sub>2</sub>)', 'ξ<sub>1</sub> + ξ<sub>2</sub>', '½(ξ<sub>1</sub> − ξ<sub>2</sub>)', 'ξ<sub>1</sub> − ξ<sub>2</sub>'], correct: 0, explain: 'Add the two lines: ξ<sub>1</sub> + ξ<sub>2</sub> = 2τ<sub>1</sub>.' }
+    ] },
+    'p73-square': { claim: 'one square takes every term with ξ<sub>1</sub>, if <i>b</i>ξ<sub>1</sub>² with <i>b</i> ≠ 0 is there',
+      slip: [1, [`<i>b</i>(ξ<sub>1</sub> + ${LB})² = <i>b</i>ξ<sub>1</sub>² + 2ξ<sub>1</sub><i>L</i> + <i>L</i>²`, 'multiply out, with this <i>L</i>'], `The last term is <i>b</i>·(${LB})² = <i>L</i>²/<i>b</i>.`] },
+    'p73-reduce': { claim: 'every quadratic form has a canonical form',
+      slip: [3, ['Then it is a square and a form in <i>m</i> variables', 'complete that square'], 'The square takes every term with its variable, so the rest has one variable fewer. Without that, the induction would not move.'] },
+    'p73-rank': { claim: 'the number of nonzero canonical coefficients doesn’t depend on the basis', fix: P73R[2] }
   });
 
   /* Unit and Chapter reviews on the path. A chapter is cut into units; each ends with a Unit review, which opens
@@ -17514,7 +18617,8 @@
     { id: 'R3.C', ch: 3, type: 'chapter', after: '3.6', needs: 'R3.2', title: 'Chapter review', covers: ['3.1', '3.2', '3.3', '3.4', '3.5', '3.6'] },
     { id: 'R4.C', ch: 4, type: 'chapter', after: '4.9', needs: 'R4.3', title: 'Chapter review', covers: ['4.1', '4.2', '4.3', '4.4', '4.5', '4.6', '4.7', '4.8', '4.9'] },
     { id: 'R5.C', ch: 5, type: 'chapter', after: '5.6', needs: 'R5.2', title: 'Chapter review', covers: ['5.1', '5.2', '5.3', '5.4', '5.5', '5.6'] },
-    { id: 'R6.C', ch: 6, type: 'chapter', after: '6.8', needs: 'R6.3', title: 'Chapter review', covers: ['6.1', '6.2', '6.3', '6.4', '6.5', '6.6', '6.7', '6.8'] }
+    { id: 'R6.C', ch: 6, type: 'chapter', after: '6.8', needs: 'R6.3', title: 'Chapter review', covers: ['6.1', '6.2', '6.3', '6.4', '6.5', '6.6', '6.7', '6.8'] },
+    { id: 'R7.1', ch: 7, type: 'unit', unit: 1, name: 'From two vectors to squares', after: '7.3', title: 'Unit review: §7.1–§7.3', covers: ['7.1', '7.2', '7.3'] }
   ];
 
   /* The book's chapters, in order, as the Book home lists them. A chapter opens when it has a Lesson that is not
@@ -17527,7 +18631,7 @@
     { ch: 4, title: 'Linear functions of a vector argument', pages: '75–117' },
     { ch: 5, title: 'Coordinate transformations', pages: '118–132' },
     { ch: 6, title: 'The canonical form of the matrix of a linear operator', pages: '133–178' },
-    { ch: 7, title: 'Bilinear and quadratic forms' },
+    { ch: 7, title: 'Bilinear and quadratic forms', pages: '179–213' },
     { ch: 8, title: 'Euclidean spaces' },
     { ch: 9, title: 'Unitary spaces' },
     { ch: 10, title: 'Quadratic forms in Euclidean and unitary spaces' },

@@ -2395,7 +2395,7 @@ test('Chapter 5’s Units 1 and 2 hold 66 stars each, and its Chapter review fol
   assert.equal(stars(['5.4', '5.5', '5.6']), 66);
   const built = S.KINDS.filter(k => S.LESSONS.some(l => l.sec === k.sec && !l.later));
   assert.equal(built.length, S.KINDS.length, 'no kind waits for a Lesson');
-  assert.equal(built.reduce((n, k) => n + k.levels, 0), 992, 'the total in the comment above LADDER in js/ui.js');
+  assert.equal(built.reduce((n, k) => n + k.levels, 0), 1058, 'the total in the comment above LADDER in js/ui.js');
   assert.equal(S.byId['basis-change'].sec, '5.5', '§4.7’s old change of basis is §5.5’s, under its old id');
   assert.equal(S.byId['c47-similar'].sec, '5.5');
   for (const [id, u, covers] of [['R5.1', 1, ['5.1', '5.2', '5.3']], ['R5.2', 2, ['5.4', '5.5', '5.6']]]) {
@@ -3146,4 +3146,152 @@ test('§6.8: functions of matrices and what commutes with them match an independ
   }
   for (const id of ['block-function', 'matrix-function', 'commute-with', 'block-complex']) for (let l = 0; l < 3; l++) spread(id, l, p => p.solution, 0.3);
   spread('b68-exp', 0, p => p.solution); spread('b68-commutant', 0, p => p.solution, 0.45); spread('b68-sqrt', 0, p => p.solution);
+});
+
+// ---------- Chapter 7 ----------
+const no0 = v => (Array.isArray(v) ? v.map(no0) : v === 0 ? 0 : v), eq7 = (a, b, why) => assert.deepEqual(no0(a), no0(b), why);   // −0 counts as 0
+const tr7 = M => cols(M), fm7 = (A, x, y) => mv(tr7(A), x).reduce((s, v, i) => s + v * y[i], 0);        // xᵀAy, from the left
+const pq7 = n => { const r = []; for (let i = 0; i < n; i++) for (let k = i; k < n; k++) r.push([i, k]); return r; };
+const qv7 = (b, x) => pq7(x.length).reduce((s, [i, k], j) => s + b[j] * x[i] * x[k], 0);                  // Σ b_ik x_i x_k, straight from the formula
+const pts7 = n => { let r = [[]]; for (let i = 0; i < n; i++) r = r.flatMap(v => [-2, -1, 0, 1, 3].map(x => v.concat(x))); return r; };
+
+test('Chapter 7’s Unit 1 holds 66 stars, and its Unit review follows §7.3', () => {
+  const stars = secs => S.KINDS.filter(k => secs.includes(k.sec)).reduce((n, k) => n + k.levels, 0);
+  ['7.1', '7.2', '7.3'].forEach(sec => eq7(stars([sec]), 22, sec));
+  const r = S.REVIEWS.find(x => x.id === 'R7.1');
+  eq7([r.ch, r.after, r.covers, r.name], [7, '7.3', ['7.1', '7.2', '7.3'], 'From two vectors to squares']);
+  eq7(S.chapterSecs(7).slice(0, 3), ['7.1', '7.2', '7.3']);
+});
+
+test('§7.1: bilinear forms, their matrices and ranks match an independent calculation', () => {
+  each2('bilinear-matrix', (p, l) => {
+    const [a, b, c, d] = p.solution, A = [[a, b], [c, d]], lin = (f, x) => f[0] * x[0] + f[1] * x[1];
+    if (l === 0) return eq7(A, p.data.A);
+    for (const x of pts7(2)) for (const y of [[1, 0], [0, 1], [2, -3]]) {
+      const want = l === 1 ? lin(p.data.p, x) * lin(p.data.q, y)
+        : p.data.c * (x[0] + x[1] * p.data.s) * (y[0] + y[1] * p.data.u) + p.data.d * x[1] * y[1];
+      eq7(fm7(A, x, y), want);
+    }
+  });
+  each2('bilinear-value', (p, l) => eq7(p.solution[0], l < 2 ? fm7(p.data.A, p.data.x, p.data.y) : p.data.co.reduce((s, c, i) => s + c * p.data.V[i], 0)));
+  each2('bilinear-change', (p, l) => {
+    const [f1, f2] = cols(p.data.P), at = A => [fm7(A, f1, f1), fm7(A, f1, f2), fm7(A, f2, f1), fm7(A, f2, f2)];
+    if (l === 0) eq7(p.solution[0], at(p.data.A)[1]);
+    else if (l === 1) eq7(p.solution, at(p.data.A));
+    else eq7(at([p.solution.slice(0, 2), p.solution.slice(2)]), p.data.B.flat());
+  });
+  each2('bilinear-rank', (p, l) => {
+    if (l === 0) { const m = O.bareissDet(p.data.P); return eq7(p.solution[0], p.data.d * m * m); }
+    const { A, i, j, u, v } = p.data, at = k => A.map((r, a) => r.map((x, b) => (a === i && b === j ? k : x)));
+    const D = k => (l === 1 ? O.bareissDet(at(k)) : fm7(at(k), u, u) * fm7(at(k), v, v) - fm7(at(k), u, v) * fm7(at(k), v, u));
+    onlyThese(p, p.solution, k => D(k) === 0);
+    if (l === 1) eq7(rk6(at(p.solution[0])), 2); else eq7(rk6(at(p.solution[0])), 3, 'nonsingular on the whole space');
+  });
+  for (let s = 1; s <= 300; s++) {
+    const a = S.make('b71-values', 0, s), { U, W, V } = a.data, A = [a.solution.slice(0, 2), a.solution.slice(2)];
+    cols(U).forEach((u, i) => cols(W).forEach((w, k) => eq7(fm7(A, u, w), V[i][k])));
+    const b = S.make('b71-product', 0, s), M = b.data.f.map(x => b.data.g.map(y => x * y));
+    eq7(rk6(M), 1);
+    eq7(b.solution, b.data.h.map((j, i) => M[i][j]));
+    eq7(new Set(b.data.h).size, 3, 'one gap in each row and column, so the others settle it');
+    const c = S.make('b71-singular', 0, s), x = c.solution, C = c.data.A;
+    for (const y of E_(3)) eq7(fm7(C, x, y), 0);
+    assert.ok(c.check(x.map(v => -2 * v + 0)).ok, 'any multiple');
+    assert.ok(!c.check([0, 0, 0]).ok);
+    const r = [[0, 1], [0, 2], [1, 2]].map(([i, j]) => [C[i][1] * C[j][2] - C[i][2] * C[j][1], C[i][2] * C[j][0] - C[i][0] * C[j][2], C[i][0] * C[j][1] - C[i][1] * C[j][0]]).find(w => !zero6(w));
+    assert.ok(zero6(mv(C, r)) && /second/.test(c.check(r.map(v => v + 0)).why), 'a solution of Ay = 0 is told it fits the second place');
+  }
+  for (const id of ['bilinear-matrix', 'bilinear-value', 'bilinear-change', 'bilinear-rank']) for (let l = 0; l < 3; l++) spread(id, l, p => p.solution);
+  for (const id of ['b71-values', 'b71-product', 'b71-singular']) spread(id, 0, p => p.solution);
+});
+
+test('§7.2: quadratic forms and their symmetric matrices match an independent calculation', () => {
+  const sym = (d, m) => d.map((x, i) => d.map((_, k) => (i === k ? x : m[i + k - 1])));                   // m = a12, a13, a23
+  each2('quad-matrix', (p, l) => {
+    const v = p.solution;
+    for (const x of pts7(l === 1 ? 3 : 2)) {
+      if (l === 0) eq7(fm7([[v[0], v[1]], [v[1], v[2]]], x, x), qv7(p.data.b, x));
+      if (l === 1) eq7(fm7(sym([p.data.b[0], p.data.b[3], p.data.b[5]], v), x, x), qv7(p.data.b, x));
+      if (l === 2) eq7(fm7([[v[0], v[1]], [v[1], v[2]]], x, x), (p.data.p[0] * x[0] + p.data.p[1] * x[1]) * (p.data.q[0] * x[0] + p.data.q[1] * x[1]));
+    }
+  });
+  each2('quad-value', (p, l) => {
+    const d = p.data;
+    if (l === 0) return eq7(p.solution[0], qv7(d.b, d.x));
+    if (l === 1) return onlyThese(p, p.solution, k => qv7(d.b.map((c, i) => (i === d.i ? k : c)), d.x) === qv7(d.b, d.x));
+    eq7(p.solution[0], fm7([[d.V[0], d.V[1]], [d.V[1], d.V[2]]], [d.al, d.be], [d.al, d.be]));
+  });
+  each2('polar', (p, l) => {
+    const d = p.data;
+    if (l === 2) return eq7(2 * p.solution[0], fm7(d.A, d.x.map((v, i) => v + d.y[i]), d.x.map((v, i) => v + d.y[i])) - fm7(d.A, d.x, d.x) - fm7(d.A, d.y, d.y));
+    const A = [[d.p, p.solution[0]], [p.solution[0], d.r]], at = v => fm7(A, v, v);
+    eq7(at([1, 1]), d.p + 2 * d.q + d.r); eq7(at([1, -1]), d.p - 2 * d.q + d.r);
+  });
+  each2('quad-substitute', (p, l) => {
+    const { b, P, i, k } = p.data;
+    if (l === 0) return pts7(2).forEach(e => eq7(qv7(p.solution, e), qv7(b, mv(P, e))));
+    if (l === 1) { const f = cols(P), q = x => qv7(b, x); return eq7(p.solution[0], q(f[i].map((v, a) => v + f[k][a])) - q(f[i]) - q(f[k])); }
+    const [s, c] = p.solution;
+    pts7(2).forEach(([e, h]) => eq7(b[0] * e * e + c * h * h, qv7(b, [e + s * h, h])));
+  });
+  for (let s = 1; s <= 300; s++) {
+    const a = S.make('b72-three', 0, s), { vs, val } = a.data;
+    vs.forEach((v, i) => eq7(qv7(a.solution, v), val[i]));
+    eq7(rk6(vs.map(([x, y]) => [x * x, x * y, y * y])), 3, 'only one form has these values');
+    const c = S.make('b72-curve', 0, s);
+    pts7(2).forEach(([u, v]) => eq7(c.solution[0] * u * u + c.solution[1] * v * v, qv7(c.data.b, mv(c.data.P, [u, v]))));
+    const r = S.make('b72-rank', 0, s), at = k => r.data.S.map((row, a) => row.map((v, b) => (a === b && a === r.data.i ? k : v)));
+    onlyThese(r, r.solution, k => rk6(at(k)) === 2);
+  }
+  for (const id of ['quad-matrix', 'quad-value', 'polar', 'quad-substitute']) for (let l = 0; l < 3; l++) spread(id, l, p => p.solution);
+  for (const id of ['b72-three', 'b72-curve', 'b72-rank']) spread(id, 0, p => p.solution);
+});
+
+test('§7.3: squares, canonical coefficients and canonical bases match an independent calculation', () => {
+  const coef = A => pq7(A.length).map(([i, k]) => (i === k ? A[i][i] : A[i][k] + A[k][i]));
+  const schur = (A, i = 0) => A.filter((_, r) => r !== i).map((row, r0) => { const r = r0 < i ? r0 : r0 + 1; return A[0].map((_, c) => c).filter(c => c !== i).map(c => A[r][c] - (A[r][i] * A[i][c]) / A[i][i]); }); // what one square leaves
+  const ls = A => [A[0][0], schur(A)[0][0], schur(schur(A))[0][0]];                                         // λ's, ξ₁ first
+  const symb = (b, n) => { const M = E_(n).map(r => r.map(() => 0)); pq7(n).forEach(([i, k], j) => { M[i][k] += b[j] / 2; M[k][i] += b[j] / 2; }); return M; };
+  each2('square-one', (p, l) => {
+    const { b } = p.data, v = p.solution;
+    if (l < 2) return pts7(2).forEach(x => eq7(b[0] * (x[0] + v[0] * x[1]) ** 2 + v[1] * x[1] ** 2, qv7(b, x)));
+    eq7(v, coef(schur(symb(b, 3))).map(x => x + 0));
+  });
+  each2('square-all', (p, l) => {
+    const want = ls(p.data.A);
+    if (l === 0) return eq7(p.solution, want.slice(1));
+    if (l === 1) return eq7(p.solution, want);
+    assert.match(p.prompt, new RegExp(`λ<sub>3</sub> = ${String(want[2]).replace('-', '−')}\\?`));
+    eq7(p.solution[0], p.data.A[2][2]);
+  });
+  each2('no-squares', (p, l) => {
+    const d = p.data, v = p.solution;
+    if (l === 0) return pts7(2).forEach(([a, b]) => eq7(v[0] * a * a + v[1] * b * b, d.c * (a + d.m * b) * (a - d.m * b)));
+    const f = x => d.c * x[0] * x[1] + d.a * x[0] * x[2] + d.b * x[1] * x[2];
+    if (l === 1) return pts7(3).forEach(([a, b, c]) => eq7(d.c * (a * a - b * b) + v[0] * a * c + v[1] * b * c, f([a + b, a - b, c])));
+    // λ₃ is det(form)/det(form on ξ₁, ξ₂)
+    const M = [[0, d.c, d.a], [d.c, 0, d.b], [d.a, d.b, 0]];
+    eq7(2 * v[0], O.bareissDet(M) / -(d.c * d.c));
+  });
+  each2('canonical-vector', (p, l) => {
+    if (l < 2) { const n = l + 2; return eq7(mv(p.data.U, p.solution).map(v => v + 0), E_(n)[n - 1]); }
+    const f = [...p.solution, 1];
+    eq7(mv(p.data.A, f).map(v => v + 0), [0, 0, p.data.d[2]], 'f₃ goes with ξ₁ and ξ₂ to 0');
+  });
+  for (let s = 1; s <= 300; s++) {
+    const a = S.make('b73-products', 0, s), b = a.data.b, f = [a.solution[0], a.solution[1], 1], M = symb(b.map(v => 2 * v), 3);
+    eq7(mv(M, f).slice(0, 2).map(v => v + 0), [0, 0]);
+    eq7(a.solution[2], qv7(b, f));
+    const c = S.make('b73-four', 0, s), C = symb(c.data.co, 4), L = c.solution;
+    const R = schur(schur(C));
+    eq7([C[0][0], schur(C)[0][0]], L.slice(0, 2));
+    eq7([R[0][0] + 0, R[1][1] + 0, 2 * R[0][1]], [0, 0, L[2]], 'one product is left');
+    eq7(L[3], -L[2]);
+    const m = S.make('b73-minor', 0, s), A = m.data.A, mn = (i, j) => A[i][i] * A[j][j] - A[i][j] * A[j][i];
+    eq7(A, tr7(A)); eq7(rk6(A), 2); eq7(mn(0, 1), 0, 'the first one is 0');
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) eq7(m.check([i + 1, j + 1]).ok, i !== j && mn(i, j) !== 0);
+    assert.ok(!m.check([0, 5]).ok);
+  }
+  for (const id of ['square-one', 'square-all', 'no-squares', 'canonical-vector']) for (let l = 0; l < 3; l++) spread(id, l, p => p.solution);
+  for (const id of ['b73-products', 'b73-four']) spread(id, 0, p => p.solution);
 });
