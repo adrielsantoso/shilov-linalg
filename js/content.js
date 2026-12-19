@@ -339,10 +339,10 @@
     id: 'c11-two', sec: '1.1', name: 'A two-element system',
     prompt: 'Take two numbers N and E with N + N = N, N + E = E, E + E = N, N times anything = N, and E · E = E. Is this a number field?',
     options: ['Yes: all nine axioms hold', 'No: E has no reciprocal', 'No: here 1 + 1 = 0, and the extra rule needs 1, 1 + 1, 1 + 1 + 1, … to be nonzero', 'No: addition is not associative'],
-    correct: 2, explain: 'N plays 0 and E plays 1, and the nine axioms do hold. But E + E = N says 1 + 1 = 0. The extra rule on the axiom card rules such systems out: 1, 1 + 1, 1 + 1 + 1, … must never be 0.'
+    correct: 2, explain: 'N plays 0 and E plays 1, and the nine axioms do hold. So it is a field, the smallest finite one. But E + E = N says 1 + 1 = 0, and the extra rule for number fields forbids that.'
   });
   concept({
-    id: 'c11-rationals', sec: '1.1', name: 'Rationals inside every field',
+    id: 'c11-rationals', sec: '1.1', name: 'Rationals inside every number field',
     prompt: 'Why does every number field contain a copy of the rational numbers?',
     options: ['It contains 1, so 1 + 1, 1 + 1 + 1, … (all nonzero), their negatives, 0, and every quotient p/q', 'Every number field is part of the real numbers', 'The axioms list the rationals by name', 'It does not: some number fields have no 1'],
     correct: 0, explain: 'The multiplicative identity axiom gives 1. Adding it to itself gives the natural numbers, nonzero by the extra rule. Negatives give the integers, and quotients give every p/q.'
@@ -19385,13 +19385,30 @@
         ['Associativity: grouping doesn’t matter', '(α + β) + γ = α + (β + γ)', '(αβ)γ = α(βγ)'],
         ['Identity: a number that changes nothing', 'α + 0 = α', 'α · 1 = α'],
         ['Inverse: a way back (for ×, when α ≠ 0)', 'α + (−α) = 0', 'α · α<sup>−1</sup> = 1'],
-        ['Distributivity: joining + and ×', 'α(β + γ) = αβ + αγ']
-      ])}${rule('<b>One more rule:</b> 1, 1 + 1, 1 + 1 + 1, … are never 0. Without it, the computer bits 0 and 1, where 1 + 1 = 0, would count as a field.')}` },
+        ['Distributivity: joining + and ×', 'α(β + γ) = αβ + αγ'],
+        ['The extra rule, for number fields only: counting up never returns to 0', '1 + 1 + ⋯ + 1 ≠ 0']
+      ])}` },
+      { title: 'A field with two numbers', html: `Take only the computer bits 0 and 1, with 1 + 1 = 0. All nine axioms hold, so this <b>is</b> a field. It breaks only the extra rule.${cases([
+        ['Field', 'the nine axioms'],
+        ['Number field', 'the nine axioms and the extra rule'],
+        ['Finite field', 'a field with finitely many numbers, so never a number field']])}They are also called <b>Galois fields</b>, after Évariste Galois, who was 18 when he published on them in 1830. Today they help a scratched QR code still be read.` },
       { title: 'Testing a set', html: `To test a set, look for an axiom it breaks.${cases([
         ['Rationals ✓', '1/2 + 1/3 = 5/6, and 2/3 has the reciprocal 3/2'],
         ['Integers ✗', '2 has no reciprocal: no integer γ has 2γ = 1 (multiplicative inverse)']])}` },
-      { title: 'Complex numbers', html: `Multiply out the brackets, then use the one new rule, ${II}² = −1:${show(`(2 + 3${II})(1 − ${II}) = 2 − 2${II} + 3${II} − 3${II}²`)}${show(`= 5 + ${II}`)}` },
-      { title: 'Why it matters', html: `From now on, <i>K</i> stands for any number field.${rule('Whatever is proved for <i>K</i> holds for the real numbers R and the complex numbers C at once.')}` }
+      { title: 'From “body” to “field”', html: `The idea is older than its English name.${cases([
+        ['1871', 'Richard Dedekind names it <i>Körper</i>, German for “body”: numbers that the four operations never leave'],
+        ['1893', 'Heinrich Weber lets the members be anything that obeys the axioms. In English, E. H. Moore writes “field”'],
+        ['1910', 'Ernst Steinitz builds the general theory of fields']])}French and Spanish still say “body”: <i>corps</i>, <i>cuerpo</i>.` },
+      { title: 'Is “number field” the right name?', html: `It depends on who is speaking.${cases([
+        ['Shilov, and this game', 'any field that keeps the extra rule. The real numbers count, as they did for Dedekind'],
+        ['Algebra today', 'the same thing is a <b>field of characteristic 0</b>'],
+        ['Number theory today', `only fields built from the rationals and finitely many pieces, such as all <i>a</i> + <i>b</i>${R2}. The real numbers don’t count`]])}${rule('Outside this book, say “field of characteristic 0”.')}` },
+      { title: 'Complex numbers', html: `Multiply out the brackets, then use the one new rule, ${II}² = −1:${show(`(2 + 3${II})(1 − ${II}) = 2 − 2${II} + 3${II} − 3${II}²`)}${show(`= 5 + ${II}`)}René Descartes called such numbers “imaginary” in 1637, and didn’t mean it kindly. Carl Friedrich Gauss wrote “complex” in 1831: made of two parts.` },
+      { title: 'Dividing', html: `Multiply the top and the bottom by the <b>conjugate</b>, the same number with the second sign changed. The root disappears below:${show(`1/(3 + 2${R2}) = (3 − 2${R2})/(9 − 8)`)}${show(`= 3 − 2${R2}`)}It works for ${II} too:${show(`5/(2 + ${II}) = 5(2 − ${II})/(4 + 1) = 2 − ${II}`)}` },
+      { title: 'Why it matters', html: `From now on, <i>K</i> stands for any number field. What is proved for <i>K</i> holds for all of these at once:${cases([
+        ['Q', 'the rational numbers. Every number field contains a copy of them'],
+        ['R', 'the real numbers'],
+        ['C', `the complex numbers. Here every polynomial equation in <i>z</i> has a solution, even <i>z</i>² + 1 = 0: the <b>fundamental theorem of algebra</b>`]])}` }
     ] },
     { sec: '1.2', title: 'Systems of linear equations', pages: '3–5', cards: [
       { title: 'A system', html: `A system of linear equations:${sys([[1, 2], [3, -1]], [5, 1])}In ${a('<i>i</i>', '<i>j</i>')}, <i>i</i> is the equation and <i>j</i> the unknown. Read ${a(3, 4)} as “a three four”.` },
@@ -20166,15 +20183,15 @@
     ] },
     'c11-two': { more: [
       { prompt: 'Take the numbers 0, 1, 2, and add and multiply them by taking the remainder after dividing by 3, so 2 + 2 = 1 and 2 · 2 = 1. Is this a number field?', options: ['Yes: all nine axioms hold', 'No: 2 has no reciprocal', 'No: here 1 + 1 + 1 = 0, and the extra rule needs 1, 1 + 1, 1 + 1 + 1, … to be nonzero', 'No: multiplication is not commutative'], correct: 2,
-        explain: 'The nine axioms hold, and 2 is its own reciprocal, since 2 · 2 = 1. But 1 + 1 + 1 = 0, and the extra rule rules such systems out: 1, 1 + 1, 1 + 1 + 1, … must never be 0.' },
+        explain: 'The nine axioms hold, and 2 is its own reciprocal, since 2 · 2 = 1. So it is a finite field. But 1 + 1 + 1 = 0, and the extra rule for number fields forbids that.' },
       { prompt: 'Which of these is a number field?', options: ['The real numbers', 'The remainders after dividing by 2: 0 and 1, with 1 + 1 = 0', 'The remainders after dividing by 5', 'The integers'], correct: 0,
-        explain: 'The remainders after dividing by 2 or by 5 satisfy the nine axioms, but there 1 + 1 = 0 or 1 + 1 + 1 + 1 + 1 = 0, which the extra rule rules out. The integers fail the multiplicative inverse axiom: 2 has no reciprocal.' }
+        explain: 'The remainders after dividing by 2 or by 5 are finite fields, since they satisfy the nine axioms. But there 1 + 1 = 0 or 1 + 1 + 1 + 1 + 1 = 0, which the extra rule rules out. The integers fail the multiplicative inverse axiom: 2 has no reciprocal.' }
     ] },
     'c11-rationals': { more: [
       { prompt: 'Does every number field contain a number that behaves like 1/3?', options: ['Yes: 1 + 1 + 1 is not 0, so the multiplicative inverse axiom gives it a reciprocal', 'No: only the rationals and the reals do', 'Only if the field contains √3', 'No: the axioms say nothing about fractions'], correct: 0,
         explain: 'In a number field 1 + 1 + 1 ≠ 0, so it has a reciprocal, and that reciprocal multiplies and adds exactly like 1/3.' },
       { prompt: 'Which number field is contained in every number field?', options: ['The rational numbers', 'The integers', 'The real numbers', 'The field {0, 1}'], correct: 0,
-        explain: 'Every field contains a copy of the rationals, and the rationals form a field themselves. The integers are not a field, not every field contains √2, and {0, 1} has 1 + 1 = 0.' }
+        explain: 'Every number field contains a copy of the rationals, and the rationals form one themselves. The integers are not a field, not every number field contains √2, and {0, 1} is a finite field, since there 1 + 1 = 0.' }
     ] },
     'c11-roots': { more: [
       { prompt: 'In which fields does <i>z</i>² − 2 = 0 have a solution?', options: ['Q, R and C', 'R and C, but not Q', 'Only C', 'Only Q'], correct: 1,
