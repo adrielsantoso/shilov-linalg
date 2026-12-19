@@ -17404,6 +17404,1020 @@
     }
   });
 
+  // =====================================================================
+  // §7.7 Isomorphism of spaces equipped with a bilinear form
+  // Images stay in the columns, so Q keeps (x, y) when QᵀGQ = G: a test on the columns of Q.
+  // =====================================================================
+  const OPQ = '<b>Q</b>', OPT = '<b>T</b>', OPE = '<b>E</b>', OQA = `${OPQ}′`, OMG = 'ω', WX = x => `${OMG}${x}`, AISO = `${FA}-isomorphic`;
+  // A whole matrix that keeps Σ ε_i ξ_i η_i. In the plane it comes from t² + ε₁ε₂u² = 1; in space it is a product of
+  // reflections x − 2(x, r)/(r, r)·r, each of them whole.
+  const keepsE = (t, e, lim) => {
+    const n = e.length;
+    if (n === 2) {
+      let u = 1; while (!Number.isInteger(Math.sqrt(1 - e[0] * e[1] * u * u))) u++;
+      const w = Math.sqrt(1 - e[0] * e[1] * u * u), s = [0, 1, 2, 3].map(() => t.pick([1, -1]));
+      return [[w, -e[1] * u], [e[0] * u, w]].map((r, i) => r.map((v, j) => v * s[i] * s[2 + j] + 0));
+    }
+    for (;;) {
+      let Q = idM(n);
+      for (let m = t.int(2, 3); m > 0;) {
+        const r = nzRow(t, n, -2, 2), rr = spE(e, r, r);
+        if (!rr || r.filter(v => v).length < 2) continue;
+        const R = idM(n).map((row, i) => row.map((v, j) => v - 2 * e[j] * r[j] * r[i] / rr));
+        if (isWhole(R)) { Q = fixZ(mulMM(R, Q)); m--; }
+      }
+      if (!big(Q, lim) && Q.flat().filter(v => !v).length <= 1) return Q;
+    }
+  };
+  const E22 = [[1, -2], [2, -1], [-1, 2], [-2, 1], [1, -3], [3, -1], [-1, 3], [1, -5], [2, -3], [3, -2], [1, -6], [1, -8], [3, -5], [1, -15]], E33 = [[1, 1, -1], [1, -1, 1], [-1, 1, 1], [1, 1, -3], [2, 1, -1], [1, 2, -1], [1, -1, 2]];
+  const opQ = (M, name = OPQ) => named([[`matrix of ${name}`, M]]), colH = (Q, j) => vecH(columns(Q)[j]);
+  const upTo = (want, why) => ans => { const ok = same(ans, want) || same(ans, want.map(v => -v + 0)); return { ok, why: ok ? '' : why(ans) }; };   // a vector up to its sign
+
+  kind({
+    id: 'keeps-form', sec: '7.7', type: 'gen', name: 'Does it keep the form?', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      if (level === 0) {
+        const e = t.pick(E22), Q = keepsE(t, e), i = t.int(0, 1), j = t.int(0, 1), k = Q[i][j], [c1, c2] = columns(withAt(Q, i, j, KK)), o = 1 - i, oj = 1 - j;
+        return keypad({
+          data: { Q, e, i, j }, prompt: `Let ${epsH(e)}. For which ${KK} does ${OPQ} keep this form: (${OPQ}${BX}, ${OPQ}${BY}) = ${sp(BX, BY)} for all ${BX} and ${BY}?${opQ(withAt(Q, i, j, KK))}`,
+          fields: ['k'], answer: [k], answerHTML: `${KK} = ${neg(k)}`,
+          hint: `The columns are ${OPQ}${ev(0)} and ${OPQ}${ev(1)}. They must be conjugate, like ${ev(0)} and ${ev(1)}. That gives one equation for ${KK}.`,
+          diagnose: ans => { const [a, b] = columns(withAt(Q, i, j, ans[0])); return `With ${KK} = ${neg(ans[0])}, (${OPQ}${ev(0)}, ${OPQ}${ev(1)}) = ${neg(spE(e, a, b))}. It must be 0.`; },
+          walk: () => [
+            { html: `${OPQ}${ev(0)} = (${c1.map(v => (typeof v === 'number' ? neg(v) : v)).join(', ')}) and ${OPQ}${ev(1)} = (${c2.map(v => (typeof v === 'number' ? neg(v) : v)).join(', ')}) must be conjugate.` },
+            { html: `So ${linK(e[o] * Q[o][0] * Q[o][1], e[i] * Q[i][oj])} = 0, and ${KK} = ${neg(k)}.` },
+            { html: `Check: (${OPQ}${ev(j)}, ${OPQ}${ev(j)}) = ${spSum(e, columns(Q)[j], columns(Q)[j])} = ${neg(e[j])}, as for ${ev(j)}.` }
+          ]
+        });
+      }
+      const n = level + 1, e = t.pick(level === 1 ? E22 : E33), Q = keepsE(t, e, 9), cs = columns(Q), want = cs[n - 1], given = cs.slice(0, n - 1), names = given.map((_, j) => `${OPQ}${ev(j)}`);
+      const wrong = ans => { const b = given.findIndex(c => spE(e, c, ans)); return b >= 0 ? `It isn’t conjugate to ${names[b]}: the form gives ${neg(spE(e, given[b], ans))}, not 0.` : `It is conjugate to ${names.join(' and ')}, but (${OPQ}${ev(n - 1)}, ${OPQ}${ev(n - 1)}) must be ${neg(e[n - 1])}, not ${neg(spE(e, ans, ans))}.`; };
+      const dir = prim(want), dd = spE(e, dir, dir);
+      return keypad({
+        data: { Q, e }, prompt: `Let ${epsH(e)}. ${OPQ} keeps this form. Find ${OPQ}${ev(n - 1)}. Both signs are accepted.<div class="sys">${given.map((c, j) => `<div>${names[j]} = ${vecH(c)}</div>`).join('')}</div>`,
+        fields: want.map((_, i) => `q${i + 1}${n}`), answer: want, answerHTML: `${OPQ}${ev(n - 1)} = ${vecH(want)} or ${vecH(want.map(v => -v + 0))}`,
+        test: upTo(want, wrong),
+        hint: `${OPQ}${ev(n - 1)} is conjugate to ${names.join(' and to ')}, and (${OPQ}${ev(n - 1)}, ${OPQ}${ev(n - 1)}) = (${ev(n - 1)}, ${ev(n - 1)}) = ${neg(e[n - 1])}.`,
+        walk: () => [
+          { html: `Write ${OPQ}${ev(n - 1)} with the components η. Conjugate means<div class="sys">${given.map(c => `<div>${linX(c.map((v, i) => v * e[i]), eta)} = 0</div>`).join('')}</div>` },
+          { html: `The solutions are the multiples <i>c</i>·${vecH(dir)}.` },
+          { html: `The form gives ${sq(dd, '<i>c</i>²')} there, and it must be ${neg(e[n - 1])}. So <i>c</i> = 1 or −1.` }
+        ]
+      });
+    }
+  });
+
+  kind({
+    id: 'invariant-inverse', sec: '7.7', type: 'gen', name: 'The free inverse', levels: 3,
+    make(level, seed) {
+      const t = tools(seed), e = t.pick(level ? E33 : E22), Q = keepsE(t, e, 7), B = adjE(Q, e);
+      if (level === 0) return keypad({
+        data: { Q, e }, prompt: `${OPQ} keeps the form ${epsH(e)}. Find the matrix <i>B</i> of ${OPQ}<sup>−1</sup>.${opQ(Q)}`,
+        fields: BB4, answer: B.flat(), answerHTML: matx(B),
+        hint: `${OPQ}<sup>−1</sup> = ${OQA}, the adjoint. Transpose, multiply the columns by ${neg(e[0])} and ${neg(e[1])}, and divide the rows by them.`,
+        diagnose: ans => (same(ans, tr(Q).flat()) ? 'That is only the transpose. The ε’s aren’t equal here.' : `<i>B</i> times the matrix of ${OPQ} must be ${matx(idM(2))}, not ${matx(fixZ(mulMM(asM(ans), Q)))}.`),
+        walk: () => [
+          { html: `Transpose: ${matx(tr(Q))}.` },
+          { html: `Columns times ε: ${matx(fixZ(mulMM(tr(Q), diagM(e))))}.` },
+          { html: `Rows divided by ε: <i>B</i> = ${matx(B)}.` },
+          { html: `Check: <i>B</i>·${matx(Q)} = ${matx(idM(2))}.` }
+        ]
+      });
+      if (level === 1) {
+        const j = t.int(0, 2), c = columns(Q)[j];
+        return keypad({
+          data: { Q, e, j }, prompt: `${OPQ} keeps the form ${epsH(e)}. Find row ${j + 1} of the matrix <i>B</i> of ${OPQ}<sup>−1</sup>.${opQ(Q)}`,
+          fields: [1, 2, 3].map(m => `b${j + 1}${m}`), answer: B[j], answerHTML: `row ${j + 1}: ${vecH(B[j])}`,
+          hint: `${OPQ}<sup>−1</sup> is the adjoint. Its row ${j + 1} comes from column ${j + 1} of ${OPQ}: multiply by ε<sub>1</sub>, ε<sub>2</sub>, ε<sub>3</sub>, then divide by ε<sub>${j + 1}</sub>.`,
+          diagnose: ans => `Row ${j + 1} of <i>B</i> times the columns of ${OPQ} must give ${vecH(idM(3)[j])}, not ${vecH(fzV(mulMV(tr(Q), ans)))}.`,
+          walk: () => [
+            { html: `Column ${j + 1} of ${OPQ} is ${vecH(c)}.` },
+            { html: `Times ε = ${vecH(e)}, entry by entry: ${vecH(fzV(c.map((v, i) => v * e[i])))}.` },
+            { html: `Divided by ε<sub>${j + 1}</sub> = ${neg(e[j])}: ${vecH(B[j])}.` },
+            { html: `Times the columns of ${OPQ} it gives ${vecH(idM(3)[j])}, as a row of an inverse must.` }
+          ]
+        });
+      }
+      const x = nzRow(t, 3, -4, 4), b = fzV(mulMV(Q, x)), cs = columns(Q);
+      return keypad({
+        data: { Q, e, b }, prompt: `${OPQ} keeps the form ${epsH(e)}. Solve ${OPQ}${BX} = ${bv('b')} for ${bv('b')} = ${vecH(b)}, without solving a system.${opQ(Q)}`,
+        fields: ['c1', 'c2', 'c3'], answer: x, answerHTML: `${BX} = ${vecH(x)}`,
+        hint: `${EPS(0)}ξ<sub>1</sub> = (${BX}, ${ev(0)}) = (${OPQ}${BX}, ${OPQ}${ev(0)}) = (${bv('b')}, column 1).`,
+        diagnose: ans => `That ${BX} gives ${OPQ}${BX} = ${vecH(fzV(mulMV(Q, ans)))}, not ${vecH(b)}.`,
+        walk: () => [
+          { html: `${OPQ} keeps the form, so (${BX}, ${ev(0)}) = (${OPQ}${BX}, ${OPQ}${ev(0)}): the form at ${bv('b')} and column 1.` },
+          ...cs.map((c, j) => ({ html: `(${bv('b')}, column ${j + 1}) = ${spSum(e, b, c)} = ${neg(spE(e, b, c))}, so ξ<sub>${j + 1}</sub> = ${neg(spE(e, b, c))}/${par(e[j])} = ${neg(x[j])}.` }))
+        ]
+      });
+    }
+  });
+
+  kind({
+    id: 'match-forms', sec: '7.7', type: 'gen', name: 'Match two spaces', levels: 3,
+    make(level, seed) {
+      const t = tools(seed), WE = [WX(ev(0)), WX(ev(1))];
+      if (level === 0) {
+        let A, x, y; do { A = symU(t, 2).A; x = [t.nz(-3, 3), t.nz(-3, 3)]; y = [t.nz(-3, 3), t.nz(-3, 3)]; } while (prop(x, y));
+        const v = bAt(A, x, y), X1 = lcH(x, WE), Y7 = lcH(y, WE);
+        return keypad({
+          data: { A, x, y }, prompt: `${OMG} maps <b>K</b> to <b>L</b> and keeps the form: ${formAt(WX(BX), WX(BY))} = ${AXY}. The matrix ${IA} is the one in <b>K</b>. Find <i>v</i> = ${formAt(X1, Y7)} in <b>L</b>.${symH(A)}`,
+          fields: ['v'], answer: [v], answerHTML: `<i>v</i> = ${neg(v)}`,
+          hint: `${OMG} is linear, so ${X1} = ${WX(`(${lcH(x, eNames(2))})`)}. Go back to <b>K</b>.`,
+          diagnose: () => `In <b>K</b> the two vectors are ${BX} = ${vecH(x)} and ${BY} = ${vecH(y)}. ${IA}${BY} = ${vecH(mulMV(A, y))}.`,
+          walk: () => [{ html: `The two vectors are ${WX(BX)} and ${WX(BY)} for ${BX} = ${vecH(x)} and ${BY} = ${vecH(y)}. So <i>v</i> = ${AXY}.` }, ...valWalk(A, x, y)]
+        });
+      }
+      if (level === 1) {
+        const c = [0, 1, 2].map(() => t.pick([1, 2, 3, 5, -1, -2, -3])), s = [0, 1, 2].map(() => t.int(1, 6)), to = t.perm(3);   // e_i goes to s_i·f_to(i)
+        if (s.every(v => v === 1)) s[0] = 2;
+        const a = s.map((v, i) => c[to[i]] * v * v), S3 = ['<i>p</i>', '<i>q</i>', '<i>r</i>'];
+        return keypad({
+          data: { a, c, to }, prompt: `In <b>K</b> the basis ${eNames(3).join(', ')} is canonical with the coefficients ${a.map(neg).join(', ')}. In <b>L</b> ${fNames(3).join(', ')} is canonical with ${c.map(neg).join(', ')}. Find positive <i>p</i>, <i>q</i>, <i>r</i> so that ${OMG} keeps the form.<div class="sys">${to.map((k, i) => `<div>${WX(ev(i))} = ${S3[i]}${fv(k)}</div>`).join('')}</div>`,
+          fields: ['p', 'q', 'r'], answer: s, answerHTML: s.map((v, i) => `${S3[i]} = ${v}`).join(', '),
+          test: ans => { const i = s.findIndex((v, k) => Math.abs(ans[k]) !== v); return i < 0 ? { ok: true, why: '' } : { ok: false, why: `${formAt(WX(ev(i)), WX(ev(i)))} would be ${neg(c[to[i]])}·${par(ans[i])}² = ${neg(c[to[i]] * ans[i] ** 2)}, but ${formAt(ev(i), ev(i))} = ${neg(a[i])}.` }; },
+          hint: `${formAt(WX(ev(0)), WX(ev(0)))} must be ${formAt(ev(0), ev(0))} = ${neg(a[0])}. A number comes out of both places, so it comes out squared.`,
+          walk: () => s.map((v, i) => ({ html: `${formAt(`${S3[i]}${fv(to[i])}`, `${S3[i]}${fv(to[i])}`)} = ${sq(c[to[i]], `${S3[i]}²`)} = ${neg(a[i])}, so ${S3[i]}² = ${v * v} and ${S3[i]} = ${v}.` }))
+        });
+      }
+      for (;;) {
+        const R = unimod(t, 2, 4), e = [t.pick([1, 2, 3, -1, -2, 5]), t.pick([1, 2, 3, -1, -2, -3])], A = inBasis(diagM(e), R), [f1, f2] = columns(roundM(invU(R)));
+        if (big(A, 25) || A.flat().some(v => !v) || f1.some(v => !v) || f2.some(v => !v)) continue;
+        const w = fzV(mulMV(A, f2));
+        return keypad({
+          data: { A, f2, e }, prompt: `Another space has a canonical basis with the coefficients ${neg(e[0])} and ${neg(e[1])}. To match it, find ${fv(0)} conjugate to ${fv(1)} = ${vecH(f2)} with ${formAt(fv(0), fv(0))} = ${neg(e[0])}. Both signs are accepted.${symH(A)}`,
+          fields: ['c1', 'c2'], answer: f1, answerHTML: `${fv(0)} = ${vecH(f1)} or ${vecH(f1.map(v => -v + 0))}`,
+          test: upTo(f1, ans => (bAt(A, ans, f2) ? `${formAt(fv(0), fv(1))} = ${neg(bAt(A, ans, f2))}, not 0.` : `It is conjugate to ${fv(1)}, but ${formAt(fv(0), fv(0))} = ${neg(bAt(A, ans, ans))}, not ${neg(e[0])}.`)),
+          hint: `${formAt(fv(0), fv(1))} = 0 gives ${fv(0)} up to a multiple. Then choose the multiple with the second condition.`,
+          walk: () => [
+            { html: `${IA}${fv(1)} = ${vecH(w)}, so ${fv(0)} must solve ${linX(w)} = 0.` },
+            { html: `The solutions are the multiples <i>c</i>·${vecH(f1)}.` },
+            { html: `${formAt(vecH(f1), vecH(f1))} = ${neg(e[0])}, so <i>c</i> = 1 or −1.` }
+          ]
+        });
+      }
+    }
+  });
+
+  kind({
+    id: 'invariant-product', sec: '7.7', type: 'gen', name: 'One after another', levels: 3,
+    make(level, seed) {
+      const t = tools(seed), e = t.pick(level === 1 ? E22 : E22.slice(0, 7).concat([[1, -8], [2, -4], [4, -2]]));   // small products
+      if (level === 0) {
+        let Q, T, c; do { Q = keepsE(t, e); T = keepsE(t, e); if (t.int(0, 1)) T = fixZ(mulMM(T, keepsE(t, e))); c = fzV(mulMV(Q, columns(T)[0])); } while (big([c], 150) || c.some(v => !v) || T.flat().some(v => !v));
+        return keypad({
+          data: { Q, T, e }, prompt: `${OPQ} and ${OPT} keep the form ${epsH(e)}. Find the first column of the matrix <i>C</i> of ${OPQ}${OPT}.${opQ(Q)}${opQ(T, OPT)}`,
+          fields: ['c11', 'c21'], answer: c, answerHTML: `first column ${vecH(c)}`,
+          hint: `The first column is ${OPQ}${OPT}${ev(0)}. ${OPT} acts first. You can check your answer: the form must give ${neg(e[0])} there.`,
+          diagnose: ans => (same(ans, fzV(mulMV(T, columns(Q)[0]))) ? `That is ${OPT}${OPQ}. In ${OPQ}${OPT}, ${OPT} acts first.` : spE(e, ans, ans) !== e[0] ? `The form gives ${neg(spE(e, ans, ans))} there. ${OPQ}${OPT} keeps the form too, so it must give ${neg(e[0])}.` : `${OPT}${ev(0)} = ${colH(T, 0)}. Apply ${OPQ} to it.`),
+          walk: () => [
+            { html: `${OPT}${ev(0)} = ${colH(T, 0)}, the first column of ${OPT}.` },
+            { html: `${OPQ} takes it to (${Q.map(r => sumH(r, columns(T)[0])).join(', ')}) = ${vecH(c)}.` },
+            { html: `Check: ${spSum(e, c, c)} = ${neg(e[0])}, as for ${ev(0)}.` }
+          ]
+        });
+      }
+      if (level === 1) {
+        let Q, x, y; do { Q = keepsE(t, e); x = [t.nz(-3, 3), t.nz(-3, 3)]; y = [t.nz(-3, 3), t.nz(-3, 3)]; } while (prop(x, y));
+        const qx = fzV(mulMV(Q, x)), v = spE(e, qx, y) + 0, way = t.int(0, 1), L = way ? `(${OPQ}${BX}, ${OPQ}<sup>2</sup>${BY})` : `(${OPQ}<sup>2</sup>${BX}, ${OPQ}${BY})`, less = way ? `(${BX}, ${OPQ}${BY})` : `(${OPQ}${BX}, ${BY})`, u = way ? fzV(mulMV(Q, y)) : qx, w = way ? x : y, val = way ? spE(e, x, u) + 0 : v;
+        return keypad({
+          data: { Q, e, x, y, way }, prompt: `${OPQ} keeps the form ${epsH(e)}. Find <i>v</i> = ${L} for ${BX} = ${vecH(x)} and ${BY} = ${vecH(y)}.${opQ(Q)}`,
+          fields: ['v'], answer: [val], answerHTML: `<i>v</i> = ${neg(val)}`,
+          hint: `Both places have a ${OPQ} in front. Taking one away from each doesn’t change the value.`,
+          diagnose: () => `<i>v</i> = ${less}, and ${OPQ}${way ? BY : BX} = ${vecH(u)}.`,
+          walk: () => [
+            { html: `${OPQ} keeps the form, so ${L} = ${less}.` },
+            { html: `${OPQ}${way ? BY : BX} = ${vecH(u)}.` },
+            { html: `The value is ${way ? spSum(e, w, u) : spSum(e, u, w)} = ${neg(val)}.` }
+          ]
+        });
+      }
+      let Q, c1, c2, c3; do { Q = keepsE(t, e); c1 = columns(Q)[0]; c2 = fzV(mulMV(Q, c1)); c3 = fzV(mulMV(Q, c2)); } while (big([c3], 500) || c2.some(v => !v) || c3.some(v => !v) || prop(c1, c3));
+      return keypad({
+        data: { Q, e }, prompt: `${OPQ} keeps the form ${epsH(e)}. Find the first column of the matrix <i>C</i> of ${OPQ}<sup>3</sup>.${opQ(Q)}`,
+        fields: ['c11', 'c21'], answer: c3, answerHTML: `first column ${vecH(c3)}`,
+        hint: `The first column is ${OPQ}<sup>3</sup>${ev(0)}. Apply ${OPQ} three times. After each step the form must still give ${neg(e[0])}.`,
+        diagnose: ans => (same(ans, c2) ? `That is ${OPQ}<sup>2</sup>${ev(0)}. Apply ${OPQ} once more.` : spE(e, ans, ans) !== e[0] ? `The form gives ${neg(spE(e, ans, ans))} there. It must give ${neg(e[0])}, as for ${ev(0)}.` : `${OPQ}<sup>2</sup>${ev(0)} = ${vecH(c2)}.`),
+        walk: () => [
+          { html: `${OPQ}${ev(0)} = ${vecH(c1)}, the first column.` },
+          { html: `${OPQ}<sup>2</sup>${ev(0)} = (${Q.map(r => sumH(r, c1)).join(', ')}) = ${vecH(c2)}.` },
+          { html: `${OPQ}<sup>3</sup>${ev(0)} = (${Q.map(r => sumH(r, c2)).join(', ')}) = ${vecH(c3)}.` },
+          { html: `Check: ${spSum(e, c3, c3)} = ${neg(e[0])}.` }
+        ]
+      });
+    }
+  });
+
+  concept({
+    id: 'c77-det', sec: '7.7', name: 'Its determinant',
+    prompt: `${OPQ} keeps a nonsingular form ${sp(BX, BY)}. What can det ${OPQ} be?`,
+    options: ['1 or −1', 'Only 1', 'Any number except 0', 'Any number'],
+    correct: 0, explain: `${IQ}ᵀ${IGm}${IQ} = ${IGm} gives (det ${IQ})²·det ${IGm} = det ${IGm}. Here det ${IGm} ≠ 0, so (det ${IQ})² = 1.`
+  });
+  concept({
+    id: 'c77-sum', sec: '7.7', name: 'Sums of invariant operators',
+    prompt: `${OPQ} and ${OPT} keep a form. Which of these surely keeps it too?`,
+    options: [`${OPQ}${OPT}`, `${OPQ} + ${OPT}`, `2${OPQ}`, `${OPQ} − ${OPT}`],
+    correct: 0, explain: `(${OPQ}${OPT}${BX}, ${OPQ}${OPT}${BY}) = (${OPT}${BX}, ${OPT}${BY}) = ${sp(BX, BY)}. A sum fails already for ${OPE} + ${OPE}, which multiplies the form by 4.`
+  });
+  concept({
+    id: 'c77-coeffs', sec: '7.7', name: 'Real or complex',
+    prompt: 'A plane has the form ξ<sub>1</sub>² + ξ<sub>2</sub>², another plane has σ<sub>1</sub>² − σ<sub>2</sub>². Can a one-to-one linear map keep the form?',
+    options: ['Yes over the complex numbers, no over the real ones', 'Yes, over both', 'No, over neither', 'Yes over the real numbers, no over the complex ones'],
+    correct: 0, explain: 'With <i>i</i> we can put σ<sub>2</sub> = <i>i</i>ξ<sub>2</sub>, and −σ<sub>2</sub>² = ξ<sub>2</sub>². Over the real numbers the second form is 0 at (1, 1), and the first is 0 only at <b>0</b>.'
+  });
+  concept({
+    id: 'c77-scale', sec: '7.7', name: 'Multiples of the unit operator',
+    prompt: `For which numbers <i>c</i> does <i>c</i>${OPE} keep a form that isn’t 0 everywhere?`,
+    options: ['<i>c</i> = 1 and <i>c</i> = −1', 'Only <i>c</i> = 1', 'Every <i>c</i> ≠ 0', '<i>c</i> = 0 and <i>c</i> = 1'],
+    correct: 0, explain: `(<i>c</i>${BX}, <i>c</i>${BY}) = <i>c</i>²${sp(BX, BY)}, so <i>c</i>² = 1.`
+  });
+
+  proofOrder({
+    id: 'p77-inverse', sec: '7.7', name: 'The inverse is the adjoint',
+    prompt: `${sp(BX, BY)} is symmetric and nonsingular. Put the lines in order to prove that if ${OPQ} keeps it, then ${OPQ}<sup>−1</sup> = ${OQA}.`,
+    steps: [
+      [`(${BX}, ${BY}) = (${OPQ}${BX}, ${OPQ}${BY}) for all ${BX} and ${BY}`, `${OPQ} keeps the form`],
+      [`= (${BX}, ${OQA}${OPQ}${BY})`, `move the first ${OPQ} across`],
+      [`So ${OQA}${OPQ} = ${OPE}`, 'a form comes from only one operator'],
+      [`So ${OPQ} has the inverse ${OQA}`, 'the space has finite dimension']
+    ],
+    hint: `Move one ${OPQ} to the other side.`,
+    explain: `Read upwards, the same lines show that ${OQA}${OPQ} = ${OPE} makes ${OPQ} keep the form.`
+  });
+  proofOrder({
+    id: 'p77-product', sec: '7.7', name: 'Products and inverses',
+    prompt: `${OPQ} and ${OPT} keep a nonsingular form. Put the lines in order to prove that ${OPQ}${OPT} keeps it, and then that ${OPQ}<sup>−1</sup> does.`,
+    steps: [
+      [`(${OPQ}${OPT}${BX}, ${OPQ}${OPT}${BY}) = (${OPT}${BX}, ${OPT}${BY})`, `${OPQ} keeps the form`],
+      [`= (${BX}, ${BY}), so ${OPQ}${OPT} keeps it`, `${OPT} keeps the form`],
+      [`For the inverse, put ${BU} = ${OPQ}<sup>−1</sup>${BX} and ${BV} = ${OPQ}<sup>−1</sup>${BY}`, `${OPQ} has an inverse`],
+      [`Then (${BU}, ${BV}) = (${OPQ}${BU}, ${OPQ}${BV}) = (${BX}, ${BY})`, `${OPQ} keeps the form`]
+    ],
+    hint: `In ${OPQ}${OPT}${BX} the outer operator is ${OPQ}. Take it away first.`,
+    explain: 'So the invariant operators form a group: products and inverses stay inside.'
+  });
+  const FI7 = `${bv('f')}<sub><i>i</i></sub>`, EPS7 = 'ε<sub><i>i</i></sub>', SMI = 'Σ<sub><i>i</i></sub>', P77B = [
+    [`${OPQ} takes each ${eiH} to ${FI7}`, 'this defines one linear operator'],
+    [`So ${OPQ}${BX} = ${SMI} ${xiI}${FI7} and ${OPQ}${BY} = ${SMI} η<sub><i>i</i></sub>${FI7}`, `${OPQ} is linear`],
+    [`(${OPQ}${BX}, ${OPQ}${BY}) = ${SMI} (${FI7}, ${FI7})${xiI}η<sub><i>i</i></sub>`, `the ${bv('f')}’s are conjugate in pairs`],
+    [`= ${SMI} ${EPS7}${xiI}η<sub><i>i</i></sub>`, `(${FI7}, ${FI7}) = ${EPS7}: both bases have the same coefficients`],
+    [`= (${BX}, ${BY})`, `the ${bv('e')}’s are canonical with the coefficients ${EPS7}`]
+  ];
+  proofLine({
+    id: 'p77-basis', sec: '7.7', name: 'From basis to basis',
+    prompt: `Two bases ${bv('e')} and ${bv('f')} are canonical for ${sp(BX, BY)}, with the same coefficients. This proof that the operator taking each ${eiH} to ${FI7} keeps the form has one wrong line. Tap it.`,
+    lines: P77B.map((s, i) => (i === 3 ? [`= ${SMI} ${EPS7}${xiI}η<sub><i>i</i></sub>`, `(${FI7}, ${FI7}) = ${EPS7}: both bases are canonical`] : s)), wrong: 3,
+    hint: 'Where must the two bases have the same coefficients?',
+    explain: `Two canonical bases can have different coefficients: 2${ev(0)}, ${ev(1)} is canonical too, with 4ε<sub>1</sub> in place of ε<sub>1</sub>. The proof needs them to be the same.`
+  });
+
+  const PELL = [[2, 3, 2], [3, 2, 1], [5, 9, 4], [6, 5, 2], [7, 8, 3], [8, 3, 1], [12, 7, 2], [15, 4, 1]];   // t² − du² = 1
+  kind({
+    id: 'b77-squares', sec: '7.7', type: 'boss', name: 'Larger whole numbers', levels: 1,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        const [d, a, u] = t.pick(PELL), Q = [[a, d * u], [u, a]], x = [t.int(1, 5), t.int(0, 3)], m = x[0] ** 2 - d * x[1] ** 2, go = [x];
+        while (go[go.length - 1].some(v => v <= 10)) go.push(mulMV(Q, go[go.length - 1]));
+        const w = go[go.length - 1], at = v => v[0] ** 2 - d * v[1] ** 2, FQ = `ξ<sub>1</sub>² − ${d}ξ<sub>2</sub>²`;
+        if (!m || Math.abs(m) > 12 || big([w], 250) || gcd(x[0], x[1]) !== 1) continue;
+        return keypad({
+          data: { d, Q, x }, prompt: `${OPQ} keeps the form ${FQ}, and ${vecH(x)} gives ${neg(m)}. Use ${OPQ} to find whole numbers, <b>both above 10</b>, with ${FQ} = ${neg(m)}.${opQ(Q)}`,
+          fields: ['c1', 'c2'], answer: w, answerHTML: `${vecH(w)}, for example`,
+          test: ans => (at(ans) !== m ? { ok: false, why: `${vecH(ans)} gives ${neg(at(ans))}, not ${neg(m)}.` } : ans.some(v => v <= 10) ? { ok: false, why: 'The form is right there. But both numbers must be above 10.' } : { ok: true, why: '' }),
+          hint: `If the form gives ${neg(m)} at ${BX}, it gives ${neg(m)} at ${OPQ}${BX} too.`,
+          walk: () => [
+            ...go.slice(1).map((v, i) => ({ html: `${OPQ} takes ${vecH(go[i])} to ${vecH(v)}.` })),
+            { html: `Check: ${w[0]}² − ${d}·${w[1]}² = ${w[0] ** 2} − ${d * w[1] ** 2} = ${neg(m)}. Going on gives as many more as you like.` }
+          ]
+        });
+      }
+    }
+  });
+  const HALL = [[[1, 2, 2], [2, 1, 2], [2, 2, 3]], [[1, -2, 2], [2, -1, 2], [2, -2, 3]], [[-1, 2, 2], [-2, 1, 2], [-2, 2, 3]]];
+  kind({
+    id: 'b77-triangle', sec: '7.7', type: 'boss', name: 'Right triangles', levels: 1,
+    make(level, seed) {
+      const t = tools(seed), Q = t.pick(HALL), x = t.pick([[3, 4, 5], [4, 3, 5], [5, 12, 13], [12, 5, 13], [8, 15, 17], [15, 8, 17], [7, 24, 25], [24, 7, 25], [20, 21, 29], [21, 20, 29]]), b = mulMV(Q, x), e = [1, 1, -1], B = adjE(Q, e);
+      return keypad({
+        data: { Q, b }, prompt: `${OPQ} keeps ξ<sub>1</sub>² + ξ<sub>2</sub>² − ξ<sub>3</sub>², so it takes the sides of a right triangle to those of another. Which triangle (ξ<sub>1</sub>, ξ<sub>2</sub>, ξ<sub>3</sub>) goes to ${vecH(b)}?${opQ(Q)}`,
+        fields: ['c1', 'c2', 'c3'], answer: x, answerHTML: vecH(x),
+        hint: `You need ${OPQ}<sup>−1</sup>, and it is free: the adjoint of ${OPQ}, with ε = (1, 1, −1).`,
+        diagnose: ans => (ans[0] ** 2 + ans[1] ** 2 !== ans[2] ** 2 ? `${vecH(ans)} isn’t a right triangle: ${ans[0] ** 2} + ${ans[1] ** 2} isn’t ${ans[2] ** 2}.` : `${OPQ} takes ${vecH(ans)} to ${vecH(fzV(mulMV(Q, ans)))}.`),
+        walk: () => [
+          { html: `Transpose, then change the sign of column 3 and of row 3: ${OPQ}<sup>−1</sup> has the matrix ${matx(B)}.` },
+          { html: `It takes ${vecH(b)} to ${vecH(x)}.` },
+          { html: `Check: ${x[0]}² + ${x[1]}² = ${x[2]}², and ${b[0]}² + ${b[1]}² = ${b[2]}².` }
+        ]
+      });
+    }
+  });
+  kind({
+    id: 'b77-match', sec: '7.7', type: 'boss', name: 'Build the map', levels: 1,
+    make(level, seed) {
+      const t = tools(seed), r = t.int(1, 3), p = t.nz(-4, 4), s = t.int(1, 3), e = t.pick([[1, -1], [1, 1], [1, 2], [1, -2], [-1, 1], [2, -1], [-1, 2], [1, 3]]), R = [[r, p], [0, s]], A = inBasis(diagM(e), R), O = `${WX(ev(0))}`, O2 = WX(ev(1)), L7 = ['<i>p</i>', '<i>q</i>', '<i>r</i>', '<i>s</i>'];
+      return keypad({
+        data: { A, e }, prompt: `<b>K</b> has the form with the matrix ${IA}, and <b>L</b> has ${biDiag(e)}. Find whole images ${O} = (<i>p</i>, <i>q</i>) and ${O2} = (<i>r</i>, <i>s</i>) so that ${OMG} keeps the form. There are several answers.${symH(A)}`,
+        fields: ['p', 'q', 'r', 's'], answer: [r, 0, p, s], answerHTML: `${O} = ${vecH([r, 0])} and ${O2} = ${vecH([p, s])}, for example`,
+        test: ans => {
+          const a = ans.slice(0, 2), b = ans.slice(2), bad = [[a, a, A[0][0], O, O], [a, b, A[0][1], O, O2], [b, b, A[1][1], O2, O2]].find(([u, v, w]) => spE(e, u, v) !== w);
+          return bad ? { ok: false, why: `${formAt(bad[3], bad[4])} = ${neg(spE(e, bad[0], bad[1]))}, but it must be ${neg(bad[2])}.` } : { ok: true, why: '' };
+        },
+        hint: `Three values must agree: ${neg(A[0][0])}, ${neg(A[0][1])} and ${neg(A[1][1])}. Try ${O} = (<i>p</i>, 0) first.`,
+        walk: () => [
+          { html: `Take ${L7[1]} = 0. Then ${sq(e[0], '<i>p</i>²')} = ${neg(A[0][0])}, so <i>p</i> = ${r} works.` },
+          { html: `The mixed value: ${sq(e[0] * r, '<i>r</i>')} = ${neg(A[0][1])}${e[0] * r === 1 ? '' : `, so <i>r</i> = ${neg(p)}`}.` },
+          { html: `The last: ${neg(e[0])}·${par(p)}² ${plusK(e[1], '<i>s</i>²')} = ${neg(A[1][1])}, so <i>s</i>² = ${s * s} and <i>s</i> = ${s}.` }
+        ]
+      });
+    }
+  });
+
+  // =====================================================================
+  // §7.8 Multilinear forms
+  // =====================================================================
+  const zeta = j => `ζ<sub>${j + 1}</sub>`, formOn = (...xs) => `${FA}(${xs.join(', ')})`, A3X = formOn(BX, BY, BZ), E123 = formOn(ev(0), ev(1), ev(2));
+  const antiM = (n, up) => { const M = idM(n).map(r => r.map(() => 0)); let i = 0; for (let a = 0; a < n; a++) for (let b = a + 1; b < n; b++) { M[a][b] = up[i++]; M[b][a] = -M[a][b] + 0; } return M; };   // from the entries above the diagonal, row by row
+  const pf4 = M => M[0][1] * M[2][3] - M[0][2] * M[1][3] + M[0][3] * M[1][2] + 0, PF4 = `${a(1, 2)}${a(3, 4)} − ${a(1, 3)}${a(2, 4)} + ${a(1, 4)}${a(2, 3)}`;
+  const pfSum = M => `${par(M[0][1])}·${par(M[2][3])} − ${par(M[0][2])}·${par(M[1][3])} + ${par(M[0][3])}·${par(M[1][2])}`;
+  const orderH = p => p.map(v => v + 1).join(', '), detRows = vs => `det ${matx(vs)}`;
+  const swapsH = p => { const n = inversions(p); return `The order ${orderH(p)} has ${plural(n, 'inversion')}, an ${parity(n)} number`; };
+
+  kind({
+    id: 'multilinear-value', sec: '7.8', type: 'gen', name: 'Forms of three vectors', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      if (level === 0) {
+        for (;;) {
+          const fs = [0, 1, 2].map(() => [t.int(-3, 3), t.int(-3, 3)]), vs = [0, 1, 2].map(() => [t.int(-3, 4), t.int(-3, 4)]), w = fs.map((f, i) => dotV(f, vs[i])), v = w[0] * w[1] * w[2];
+          if (fs.some(isZero) || fs.filter(f => f.includes(0)).length > 1 || !v || Math.abs(v) > 120 || w.filter(x => Math.abs(x) > 1).length < 2) continue;
+          const N = [xi, eta, zeta], NV = [BX, BY, BZ];
+          return keypad({
+            data: { fs, vs }, prompt: `${BX}, ${BY} and ${BZ} have the components ξ, η and ζ. Find <i>v</i> = ${A3X}.<div class="big">${A3X} = ${fs.map((f, i) => (f.includes(0) ? (f[0] + f[1] === 1 ? linX(f, N[i]) : `(${linX(f, N[i])})`) : `(${linX(f, N[i])})`)).join('')}</div>${vecRows(vs, NV)}`,
+            fields: ['v'], answer: [v], answerHTML: `<i>v</i> = ${neg(v)}`,
+            hint: 'Each bracket holds the components of one vector only. Work out the three numbers, then multiply them.',
+            diagnose: () => `The three brackets are ${w.map(neg).join(', ')}.`,
+            walk: () => [
+              ...fs.map((f, i) => ({ html: `${NV[i]}: ${linX(f, N[i])} = ${neg(w[i])}.` })),
+              { html: `<i>v</i> = ${w.map(par).join('·')} = ${neg(v)}.` }
+            ]
+          });
+        }
+      }
+      const v = t.nz(-6, 6);
+      if (level === 1) {
+        const c = [t.pick([2, 3, -1, -2, 4]), t.pick([-1, 2, -3, 1]), t.pick([1, 2, 3, -2])], k = t.nz(-5, 5), m = c[0] * c[1] * c[2], way = t.int(0, 2);
+        const second = [[`${lcH([1, k], [BX, BY])}`, BY, BZ], [BY, lcH([1, k], [BX, BY]), BZ], [BZ, BY, lcH([1, k], [BX, BZ])]][way], s = way ? -1 : 1, drop = way === 2 ? BZ : BY, base = way === 1 ? [BY, BX, BZ] : way === 2 ? [BZ, BY, BX] : [BX, BY, BZ];
+        return keypad({
+          data: { v, c, way }, prompt: `${FA} is an antisymmetric form of three vectors, and ${A3X} = ${neg(v)}. Find <i>p</i> and <i>q</i>.<div class="sys"><div><i>p</i> = ${formOn(...[BX, BY, BZ].map((n, i) => lcH([c[i]], [n])))}</div><div><i>q</i> = ${formOn(...second)}</div></div>`,
+          fields: ['p', 'q'], answer: [m * v, s * v], answerHTML: `<i>p</i> = ${neg(m * v)}, <i>q</i> = ${neg(s * v)}`,
+          hint: 'A number comes out of each place. For <i>q</i>, open the sum: a term with two equal vectors is 0.',
+          diagnose: ans => (ans[0] !== m * v ? `The numbers ${c.map(neg).join(', ')} come out, one from each place: multiply them all.` : `In <i>q</i>, the term with ${drop} twice is 0. What is left is ${formOn(...base)}.`),
+          walk: () => [
+            { html: `<i>p</i> = ${c.map(par).join('·')}·${par(v)} = ${neg(m * v)}.` },
+            { html: `Open the sum in <i>q</i>. The term with ${drop} twice is 0, so <i>q</i> = ${formOn(...base)}.` },
+            { html: s < 0 ? `That is one swap away from ${A3X}, so <i>q</i> = ${neg(-v)}.` : `So <i>q</i> = ${neg(v)}.` }
+          ]
+        });
+      }
+      let M; do M = [[t.nz(-3, 4), t.nz(-3, 4)], [t.nz(-3, 4), t.nz(-3, 4)]]; while (!det(M) || Math.abs(det(M)) === 1);
+      const D = det(M), at = t.int(0, 2), nm = [BX, BY, BZ], pair = [0, 1, 2].filter(i => i !== at), [U1, U2] = pair.map(i => nm[i]), L1 = lcH(M[0], [U1, U2]), L2 = lcH(M[1], [U1, U2]), args = nm.slice(), mid = nm.slice(), mid2 = nm.slice();
+      args[pair[0]] = L1; args[pair[1]] = L2; mid2[pair[0]] = U2; mid2[pair[1]] = U1;
+      return keypad({
+        data: { v, M, at }, prompt: `${FA} is an antisymmetric form of three vectors, and ${A3X} = ${neg(v)}. Find <i>w</i>.<div class="sys"><div><i>w</i> = ${formOn(...args)}</div></div>`,
+        fields: ['w'], answer: [D * v], answerHTML: `<i>w</i> = ${neg(D)}·${par(v)} = ${neg(D * v)}`,
+        hint: `Open both sums. Of the four terms, two have a vector twice, so they are 0.`,
+        diagnose: ans => (ans[0] === (M[0][0] * M[1][1] + M[0][1] * M[1][0]) * v ? `${formOn(...mid2)} is ${neg(-v)}, not ${neg(v)}: one swap.` : `The terms left have the coefficients ${par(M[0][0])}·${par(M[1][1])} and ${par(M[0][1])}·${par(M[1][0])}.`),
+        walk: () => [
+          { html: `The terms with ${U1} twice or ${U2} twice are 0.` },
+          { html: `Left: ${neg(M[0][0] * M[1][1])} times ${formOn(...mid)} and ${neg(M[0][1] * M[1][0])} times ${formOn(...mid2)}, which is ${neg(-v)}.` },
+          { html: `So <i>w</i> = (${twoByTwoH(...M.flat())})·${par(v)} = ${neg(D)}·${par(v)} = ${neg(D * v)}. The number in front is a determinant.` }
+        ]
+      });
+    }
+  });
+
+  kind({
+    id: 'antisym-sign', sec: '7.8', type: 'gen', name: 'Swaps and signs', levels: 3,
+    make(level, seed) {
+      const t = tools(seed), n = level ? 4 : 3, v = t.nz(-9, 9), all = formOn(...eNames(n));
+      if (level < 2) {
+        const ps = t.shuffle(permutations(n).filter(p => inversions(p))), p = ps[0], q = ps.find(x => sign(x) !== sign(p)), P = level ? [p] : [p, q], names = ['<i>p</i>', '<i>q</i>'], mul = level ? n === 4 && [t.pick([2, 3, -1, -2]), t.pick([1, 2, -1, 3])] : null;
+        if (!level) return keypad({
+          data: { v, P }, prompt: `${FA} is antisymmetric, and ${all} = ${neg(v)}. Find <i>p</i> and <i>q</i>.<div class="sys">${P.map((x, i) => `<div>${names[i]} = ${formOn(...x.map(ev))}</div>`).join('')}</div>`,
+          fields: ['p', 'q'], answer: P.map(x => sign(x) * v), answerHTML: P.map((x, i) => `${names[i]} = ${neg(sign(x) * v)}`).join(', '),
+          hint: 'Count the inversions: pairs where the larger number comes first. Each swap of two vectors changes the sign.',
+          diagnose: ans => { const i = P.findIndex((x, k) => ans[k] !== sign(x) * v); return `${swapsH(P[i])}.`; },
+          walk: () => P.map((x, i) => ({ html: `${swapsH(x)}, so ${names[i]} = ${neg(sign(x) * v)}.` }))
+        });
+        const [m1, m2] = mul, [i, j] = t.shuffle([0, 1, 2, 3]).slice(0, 2).sort(), args = p.map((x, k) => (k === i ? lcH([m1], [ev(x)]) : k === j ? lcH([m2], [ev(x)]) : ev(x))), want = sign(p) * m1 * m2 * v;
+        return keypad({
+          data: { v, p, m: [m1, m2] }, prompt: `${FA} is antisymmetric, and ${all} = ${neg(v)}. Find <i>w</i>.<div class="sys"><div><i>w</i> = ${formOn(...args)}</div></div>`,
+          fields: ['w'], answer: [want], answerHTML: `<i>w</i> = ${neg(want)}`,
+          hint: 'Take the numbers out first. Then count the inversions of the order.',
+          diagnose: ans => (ans[0] === -want ? `${swapsH(p)}.` : `The numbers in front multiply to ${neg(m1 * m2)}.`),
+          walk: () => [
+            { html: `The numbers come out: ${par(m1)}·${par(m2)} = ${neg(m1 * m2)}.` },
+            { html: `${swapsH(p)}, so the sign is ${sign(p) < 0 ? '−' : '+'}.` },
+            { html: `<i>w</i> = ${sign(p) < 0 ? '−' : ''}${par(m1 * m2)}·${par(v)} = ${neg(want)}.` }
+          ]
+        });
+      }
+      const p = t.perm(4), [i, j] = t.shuffle([0, 1, 2, 3]).slice(0, 2), m = t.pick([1, 2, 3, -1, -2]), c = t.nz(-5, 5), want = sign(p) * m * v, args = p.map((x, k) => (k === j ? lcH([m, c], [ev(x), ev(p[i])]) : ev(x)));
+      return keypad({
+        data: { v, p, i, j, m, c }, prompt: `${FA} is antisymmetric, and ${all} = ${neg(v)}. Find <i>w</i>.<div class="sys"><div><i>w</i> = ${formOn(...args)}</div></div>`,
+        fields: ['w'], answer: [want], answerHTML: `<i>w</i> = ${neg(want)}`,
+        hint: `Open the sum. One of the two terms has ${ev(p[i])} twice.`,
+        diagnose: ans => (ans[0] === -want ? `${inversions(p) ? swapsH(p) : 'Without the extra term the order is 1, 2, 3, 4: no inversions'}.` : `The term with ${neg(c)} has ${ev(p[i])} twice, so it is 0. Only ${lcH([m], [ev(p[j])])} counts.`),
+        walk: () => [
+          { html: `The term with ${lcH([c], [ev(p[i])])} has ${ev(p[i])} in two places, so it is 0.` },
+          { html: `Left: ${m === 1 ? '' : `${neg(m)} times `}${formOn(...p.map(ev))}.` },
+          { html: `${inversions(p) ? swapsH(p) : 'The order 1, 2, 3, 4 has no inversions'}, so <i>w</i> = ${neg(want)}.` }
+        ]
+      });
+    }
+  });
+
+  const vecRows = (vs, nm) => `<div class="sys">${vs.map((v, j) => `<div>${nm[j]} = ${vecH(v)}</div>`).join('')}</div>`;
+  kind({
+    id: 'antisym-det', sec: '7.8', type: 'gen', name: 'Only the determinant', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      if (level < 2) {
+        const n = level + 2, l = t.nz(-5, 5); let M; do M = randMat(t, n, n, -3, 4); while (!det(M) || Math.abs(det(M)) > 20 || M.flat().filter(v => !v).length > n - 1);
+        const D = det(M), nm = [BX, BY, BZ].slice(0, n), EN = formOn(...eNames(n));
+        return keypad({
+          data: { M, l }, prompt: `${FA} is an antisymmetric form of ${level ? 'three' : 'two'} vectors in ${KN(n)}, with ${EN} = ${neg(l)}. Find <i>v</i> = ${formOn(...nm)}.${vecRows(M, nm)}`,
+          fields: ['v'], answer: [l * D], answerHTML: `<i>v</i> = ${neg(l)}·${par(D)} = ${neg(l * D)}`,
+          hint: `${formOn(...nm)} = λ·det, where the rows of the determinant are the vectors and λ = ${EN}.`,
+          diagnose: ans => (ans[0] === D ? `That is the determinant. Multiply it by ${EN} = ${neg(l)}.` : ans[0] === -l * D ? 'The sign is wrong. Keep the vectors in their order.' : `The determinant is ${neg(D)}.`),
+          walk: () => [
+            { html: `The determinant of ${matx(M)} is ${n === 2 ? `${twoByTwoH(...M.flat())} = ` : ''}${neg(D)}.` },
+            { html: `<i>v</i> = λ·det = ${neg(l)}·${par(D)} = ${neg(l * D)}.` }
+          ]
+        });
+      }
+      const l = t.nz(-6, 6); let M, N; do { M = randMat(t, 2, 2, -4, 5); N = randMat(t, 2, 2, -4, 5); } while ([M, N].some(X7 => Math.abs(det(X7)) < 2 || Math.abs(det(X7)) > 20 || X7.flat().filter(v => !v).length > 1) || Math.abs(det(M)) === Math.abs(det(N)));
+      const D = det(M), F = det(N);
+      return keypad({
+        data: { M, N, l }, prompt: `${FA} is an antisymmetric form of two vectors in ${KN(2)}, and ${formAt(vecH(M[0]), vecH(M[1]))} = ${neg(l * D)}. Find λ = ${formAt(ev(0), ev(1))} and <i>v</i> = ${formAt(vecH(N[0]), vecH(N[1]))}.`,
+        fields: ['la', 'v'], answer: [l, l * F], answerHTML: `λ = ${neg(l)}, <i>v</i> = ${neg(l * F)}`,
+        hint: 'The form is λ times the determinant. The given value tells you λ.',
+        diagnose: ans => (ans[0] !== l ? `The first determinant is ${neg(D)}, and λ·${par(D)} = ${neg(l * D)}.` : `The second determinant is ${neg(F)}.`),
+        walk: () => [
+          { html: `First determinant: ${twoByTwoH(...M.flat())} = ${neg(D)}. So λ = ${neg(l * D)}/${par(D)} = ${neg(l)}.` },
+          { html: `Second determinant: ${twoByTwoH(...N.flat())} = ${neg(F)}.` },
+          { html: `<i>v</i> = ${neg(l)}·${par(F)} = ${neg(l * F)}.` }
+        ]
+      });
+    }
+  });
+
+  kind({
+    id: 'antisym-matrix', sec: '7.8', type: 'gen', name: 'Antisymmetric matrices', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      if (level === 0) {
+        const M = antiM(3, [0, 0, 0].map(() => t.nz(-9, 9))), d = t.int(0, 2), off = t.shuffle([[0, 1], [0, 2], [1, 2]]).slice(0, 2).map(c => (t.int(0, 1) ? c : [c[1], c[0]])), at = t.shuffle([[d, d], ...off]), L = ['<i>p</i>', '<i>q</i>', '<i>r</i>'], want = at.map(([i, j]) => M[i][j]);
+        const W = M.map((r, i) => r.map((v, j) => { const k = at.findIndex(c => c[0] === i && c[1] === j); return k < 0 ? v : L[k]; }));
+        return keypad({
+          data: { W: W.map(r => r.map(v => (typeof v === 'number' ? v : 'pqr'.indexOf(v[3])))), M, at }, prompt: `The form with this matrix is antisymmetric. Find <i>p</i>, <i>q</i> and <i>r</i>.${named([[IA, W]])}`,
+          fields: ['p', 'q', 'r'], answer: want, answerHTML: want.map((v, i) => `${L[i]} = ${neg(v)}`).join(', '),
+          hint: `${AYX} = −${AXY}, so ${IA}ᵀ = −${IA}. What does that say on the diagonal?`,
+          diagnose: ans => { const i = want.findIndex((v, k) => ans[k] !== v), [r, c] = at[i]; return r === c ? `${L[i]} is on the diagonal: it equals its own negative.` : `${L[i]} stands across the diagonal from ${neg(M[c][r])}, so it has the opposite sign.`; },
+          walk: () => at.map(([i, j], k) => ({ html: i === j ? `${L[k]} = ${a(i + 1, i + 1)} = −${a(i + 1, i + 1)}, so ${L[k]} = 0.` : `${L[k]} = ${a(i + 1, j + 1)} = −${a(j + 1, i + 1)} = ${neg(M[i][j])}.` }))
+        });
+      }
+      if (level === 1) {
+        for (;;) {
+          const M = antiM(4, [...Array(6)].map(() => t.int(-4, 4))), P = pf4(M), want2 = t.int(0, 3) === 0;
+          if (want2 !== (P === 0) || Math.abs(P) > 12 || M.flat().filter(v => !v).length > 6 || isZero(M.flat())) continue;
+          const r = P ? 4 : 2;
+          return keypad({
+            data: { M }, prompt: `Find the rank <i>r</i> and the determinant of this antisymmetric matrix.${named([[IA, M]])}`,
+            fields: ['r', 'det'], answer: [r, P * P], answerHTML: `rank ${r}, det ${IA} = ${P * P}`,
+            hint: `The rank is even, so it is 2 or 4. And det ${IA} is the square of ${PF4}.`,
+            diagnose: ans => (ans[0] % 2 ? 'The rank of an antisymmetric matrix is even.' : `${PF4} = ${neg(P)} here, and the determinant is its square.`),
+            walk: () => [
+              { html: `${PF4} = ${pfSum(M)} = ${neg(P)}.` },
+              { html: `det ${IA} = ${P < 0 ? par(P) : P}² = ${P * P}.` },
+              { html: P ? 'It isn’t 0, so the rank is 4.' : `It is 0, so the rank is less than 4. It is even and ${IA} ≠ 0, so it is 2.` }
+            ]
+          });
+        }
+      }
+      for (;;) {
+        const up = [...Array(6)].map(() => t.nz(-5, 6)), i = t.int(0, 5), base = up.slice(); base[i] = 0;
+        const one = base.slice(); one[i] = 1; const D0 = pf4(antiM(4, base)), D1 = pf4(antiM(4, one)) - D0, k = -D0 / D1;
+        if (!Number.isInteger(k) || !k || Math.abs(k) > 12 || Math.abs(D1) === 1) continue;
+        const M = antiM(4, base.map((v, j) => (j === i ? k : v))), cell = [[0, 1], [0, 2], [0, 3], [1, 2], [1, 3], [2, 3]][i], Mk = withAt(withAt(M, ...cell, KK), cell[1], cell[0], `−${KK}`);
+        return keypad({
+          data: { M, cell }, prompt: `For which ${KK} is this antisymmetric matrix singular?${named([[IA, Mk]])}`,
+          fields: ['k'], answer: [k + 0], answerHTML: `${KK} = ${neg(k)}`,
+          hint: `det ${IA} is the square of ${PF4}. So that number must be 0, and ${KK} is in only one of its terms.`,
+          diagnose: ans => `With ${KK} = ${neg(ans[0])}, ${PF4} = ${neg(D0 + D1 * ans[0])}, so det ${IA} = ${(D0 + D1 * ans[0]) ** 2}.`,
+          walk: () => [
+            { html: `${PF4} = ${linK(D0, D1)}.` },
+            { html: `It is 0 for ${KK} = ${neg(k)}. The rank is then 2.` }
+          ]
+        });
+      }
+    }
+  });
+
+  concept({
+    id: 'c78-dependent', sec: '7.8', name: 'Dependent vectors',
+    prompt: `${FA} is an antisymmetric form of three vectors, and ${BZ} = 2${BX} − ${BY}. What is ${A3X}?`,
+    options: ['0', `2${formOn(BX, BY, BX)}, which can be anything`, '1', `−${A3X}, which can be anything`],
+    correct: 0, explain: `Open the last place: 2${formOn(BX, BY, BX)} − ${formOn(BX, BY, BY)}. Each term has a vector twice, so each is 0.`
+  });
+  concept({
+    id: 'c78-odd', sec: '7.8', name: 'Odd order',
+    prompt: `${IA} is an antisymmetric 5 × 5 matrix. What is det ${IA}?`,
+    options: ['0', 'It can be any number', 'A square, such as 4 or 9', 'A negative number'],
+    correct: 0, explain: `det ${IA} = det ${IA}ᵀ = det(−${IA}) = (−1)<sup>5</sup>det ${IA} = −det ${IA}, so it is 0.`
+  });
+  concept({
+    id: 'c78-dimension', sec: '7.8', name: 'How many are there?',
+    prompt: `The antisymmetric forms of three vectors in ${KN(3)} are a linear space. What is its dimension?`,
+    options: ['1', '3', '6', '27'],
+    correct: 0, explain: `Each one is λ times the determinant, so one number, λ = ${E123}, gives the whole form.`
+  });
+  concept({
+    id: 'c78-both', sec: '7.8', name: 'Symmetric and antisymmetric',
+    prompt: 'Which bilinear forms are symmetric and antisymmetric at once?',
+    options: ['Only the form that is 0 everywhere', 'None', 'Those with a diagonal matrix', 'Every form of rank 1'],
+    correct: 0, explain: `${AXY} = ${AYX} and ${AXY} = −${AYX} give 2${AXY} = 0.`
+  });
+
+  proofOrder({
+    id: 'p78-det', sec: '7.8', name: 'Only the determinant',
+    prompt: `${FA} is an antisymmetric form of two vectors in ${KN(2)}. Put the lines in order to prove that it is ${formAt(ev(0), ev(1))} times a determinant.`,
+    steps: [
+      [`Write ${BX} = ξ<sub>1</sub>${ev(0)} + ξ<sub>2</sub>${ev(1)} and ${BY} = η<sub>1</sub>${ev(0)} + η<sub>2</sub>${ev(1)}`, 'in the basis'],
+      [`${AXY} has four terms ξ<sub><i>i</i></sub>η<sub><i>k</i></sub>${formAt(eiH, ekH)}`, 'linear in each place'],
+      [`Those with ${formAt(ev(0), ev(0))} and ${formAt(ev(1), ev(1))} are 0`, 'equal vectors'],
+      [`In the last one ${formAt(ev(1), ev(0))} = −${formAt(ev(0), ev(1))}`, 'one swap'],
+      [`So ${AXY} = (ξ<sub>1</sub>η<sub>2</sub> − ξ<sub>2</sub>η<sub>1</sub>)${formAt(ev(0), ev(1))}`, 'the bracket is the determinant']
+    ],
+    hint: 'Open the form first. Then look at each term.',
+    explain: `In ${KNn} it is the same: of all the terms only those with <i>n</i> different basis vectors stay, each with the sign of its order. That sum is the determinant.`
+  });
+  proofOrder({
+    id: 'p78-extra', sec: '7.8', name: 'One vector too many',
+    prompt: `Put the lines in order to prove that an antisymmetric form of <i>n</i> + 1 vectors in ${KNn} is 0.`,
+    steps: [
+      [`Write each of the <i>n</i> + 1 vectors in the basis ${ev(0)}, …, ${bv('e')}<sub><i>n</i></sub>`, 'every vector has components'],
+      ['Open every place: each term is a number times the form at <i>n</i> + 1 basis vectors', 'linear in each place'],
+      ['In each term two of these basis vectors are equal', 'there are only <i>n</i> different ones'],
+      ['So each term is 0, and the form is 0', 'antisymmetric: equal vectors give 0']
+    ],
+    hint: 'How many different basis vectors are there?',
+    explain: 'So an antisymmetric form needs at least as many dimensions as it has places.'
+  });
+  const P78S = [
+    [`${formAt(`${BX} + ${BY}`, `${BX} + ${BY}`)} = 0`, `${FA}(${bv('z')}, ${bv('z')}) = 0 for every ${bv('z')}`],
+    [`= ${AXX} + ${AXY} + ${AYX} + ${AYY}`, 'linear in each place'],
+    [`${AXX} = 0 and ${AYY} = 0`, 'the same rule'],
+    [`So ${AXY} + ${AYX} = 0`, 'two terms are left'],
+    [`So ${AYX} = −${AXY}`, `${FA} is antisymmetric`]
+  ];
+  proofLine({
+    id: 'p78-swap', sec: '7.8', name: 'Equal vectors are enough',
+    prompt: `${FA} is bilinear, and ${AXX} = 0 for every ${BX}. This proof that ${FA} is antisymmetric has one wrong line. Tap it.`,
+    lines: P78S.map((s, i) => (i === 1 ? [`= ${AXX} + 2${AXY} + ${AYY}`, 'linear in each place'] : s)), wrong: 1,
+    hint: 'Open both places. How many terms are there?',
+    explain: `The two mixed terms are ${AXY} and ${AYX}. They can be put together as 2${AXY} only if the form is symmetric, and nobody said so.`
+  });
+
+  const antiH = M => { const up = [[0, 1], [0, 2], [1, 2]]; return lcN(up.map(([i, k]) => M[i][k]), up.map(([i, k]) => `(${xi(i)}${eta(k)} − ${xi(k)}${eta(i)})`)); };
+  kind({
+    id: 'b78-last-row', sec: '7.8', type: 'boss', name: 'One fixed row', levels: 1,
+    make(level, seed) {
+      const t = tools(seed); let up; do up = [0, 0, 0].map(() => t.int(-9, 9)); while (up.filter(v => v).length < 2);
+      const M = antiM(3, up), c = [M[1][2], -M[0][2] + 0, M[0][1]], L3 = ['<i>p</i>', '<i>q</i>', '<i>r</i>'], N = matx([[0, 1, 2].map(xi), [0, 1, 2].map(eta), L3]);
+      return keypad({
+        data: { M }, prompt: `This antisymmetric form of two vectors in ${KN(3)} is ${AXY} = det ${N}. Find the fixed row (<i>p</i>, <i>q</i>, <i>r</i>).${named([[IA, M]])}`,
+        fields: ['p', 'q', 'r'], answer: c, answerHTML: `(<i>p</i>, <i>q</i>, <i>r</i>) = ${vecH(c)}`,
+        hint: `Put two basis vectors in. At ${ev(1)}, ${ev(2)} the determinant is <i>p</i>. What is it at ${ev(0)}, ${ev(2)}?`,
+        diagnose: ans => (ans[1] === -c[1] && ans[0] === c[0] && ans[2] === c[2] ? `At ${ev(0)}, ${ev(2)} the determinant is −<i>q</i>, not <i>q</i>.` : vecWrong(ans, c, i => [`<i>p</i> = ${formAt(ev(1), ev(2))} = ${neg(c[0])}`, `<i>q</i> = −${formAt(ev(0), ev(2))} = ${neg(c[1])}`, `<i>r</i> = ${formAt(ev(0), ev(1))} = ${neg(c[2])}`][i])),
+        walk: () => [
+          { html: `At ${ev(1)}, ${ev(2)} the determinant is <i>p</i>, and the form is ${a(2, 3)} = ${neg(M[1][2])}. So <i>p</i> = ${neg(c[0])}.` },
+          { html: `At ${ev(0)}, ${ev(2)} it is −<i>q</i>, and the form is ${a(1, 3)} = ${neg(M[0][2])}. So <i>q</i> = ${neg(c[1])}.` },
+          { html: `At ${ev(0)}, ${ev(1)} it is <i>r</i>, and the form is ${a(1, 2)} = ${neg(M[0][1])}. So <i>r</i> = ${neg(c[2])}.` },
+          { html: `Both sides are antisymmetric, so they agree everywhere: ${AXY} = ${antiH(M)}.` }
+        ]
+      });
+    }
+  });
+  kind({
+    id: 'b78-pairs', sec: '7.8', type: 'boss', name: 'Into pairs', levels: 1,
+    make(level, seed) {
+      const t = tools(seed), up = [1, ...[0, 0, 0, 0].map(() => t.nz(-4, 4)), t.int(-6, 6)], M = antiM(4, up), al = M[1][2], be = -M[0][2], v = M[2][3] + al * M[0][3] + be * M[1][3] + 0;
+      return keypad({
+        data: { M }, prompt: `${FA} is antisymmetric, with ${formAt(ev(0), ev(1))} = 1. Find α and β that make ${fv(2)} = ${ev(2)} + α${ev(0)} + β${ev(1)} conjugate to ${ev(0)} and to ${ev(1)}. Then find <i>v</i> = ${formAt(fv(2), ev(3))}.${named([[IA, M]])}`,
+        fields: ['al', 'be', 'v'], answer: [al, be, v], answerHTML: `α = ${neg(al)}, β = ${neg(be)}, <i>v</i> = ${neg(v)}`,
+        hint: `In ${formAt(fv(2), ev(0))} the term with α is 0, so it gives β. In ${formAt(fv(2), ev(1))} the term with β is 0.`,
+        diagnose: ans => (ans[0] !== al ? `${formAt(fv(2), ev(1))} = ${neg(M[2][1])} + α must be 0.` : ans[1] !== be ? `${formAt(fv(2), ev(0))} = ${neg(M[2][0])} − β must be 0.` : `<i>v</i> = ${a(3, 4)} + α${a(1, 4)} + β${a(2, 4)}.`),
+        walk: () => [
+          { html: `${formAt(fv(2), ev(1))} = ${a(3, 2)} + α${a(1, 2)} = ${neg(M[2][1])} + α = 0, so α = ${neg(al)}.` },
+          { html: `${formAt(fv(2), ev(0))} = ${a(3, 1)} + β${a(2, 1)} = ${neg(M[2][0])} − β = 0, so β = ${neg(be)}.` },
+          { html: `<i>v</i> = ${neg(M[2][3])} + ${par(al)}·${par(M[0][3])} + ${par(be)}·${par(M[1][3])} = ${neg(v)}.` },
+          { html: v ? `${ev(0)}, ${ev(1)} are one pair. The rest of the space gives a second pair, so the rank is 4.` : `${ev(0)}, ${ev(1)} are one pair, and nothing is left for a second: the rank is 2.` }
+        ]
+      });
+    }
+  });
+  kind({
+    id: 'b78-volume', sec: '7.8', type: 'boss', name: 'Another box', levels: 1,
+    make(level, seed) {
+      const t = tools(seed), l = t.pick([1, 2, 3, 4, 5, -1, -2, -3]); let M, N;
+      do { M = randMat(t, 3, 3, -2, 3); N = randMat(t, 3, 3, -2, 3); } while ([M, N].some(Z => Math.abs(det(Z)) < 2 || Math.abs(det(Z)) > 12 || Z.flat().filter(v => !v).length > 3) || Math.abs(det(M)) === Math.abs(det(N)));
+      const D = det(M), F = det(N), L3 = j => [BU, BV, BW][j];
+      return keypad({
+        data: { M, N, l }, prompt: `The basis isn’t known. In it, the box on ${BX}, ${BY}, ${BZ} has the signed volume ${neg(l * D)}. Find the signed volume <i>V</i> of the box on ${BU}, ${BV}, ${BW}.${vecRows(M, [BX, BY, BZ])}${vecList(N, L3)}`,
+        fields: ['V'], answer: [l * F], answerHTML: `<i>V</i> = ${neg(l)}·${par(F)} = ${neg(l * F)}`,
+        hint: 'The signed volume is an antisymmetric form, so it is λ times the determinant of the components. λ is the volume of the basis box.',
+        diagnose: ans => (ans[0] === F ? `That is the determinant. The box on the basis has the volume ${neg(l)}, not 1.` : `The determinants are ${neg(D)} and ${neg(F)}.`),
+        walk: () => [
+          { html: `The determinant of ${BX}, ${BY}, ${BZ} is ${neg(D)}, so λ = ${neg(l * D)}/${par(D)} = ${neg(l)}.` },
+          { html: `The determinant of ${BU}, ${BV}, ${BW} is ${neg(F)}.` },
+          { html: `<i>V</i> = ${neg(l)}·${par(F)} = ${neg(l * F)}.` }
+        ]
+      });
+    }
+  });
+
+  // =====================================================================
+  // §7.9 Bilinear and quadratic forms in a real space
+  // =====================================================================
+  const RNh = n => `<i>R</i><sub>${n}</sub>`, PQ79 = ['<i>p</i>', '<i>q</i>'], posDef = A => cornersOf(A).every(v => v > 0), X2H = AXX;
+  const signsOf = d => [d.filter(v => v > 0).length, d.filter(v => v < 0).length], pqH = ([p, q]) => `<i>p</i> = ${p}, <i>q</i> = ${q}`;
+  const rankPQ = ans => `Together <i>p</i> + <i>q</i> is the rank, but you have ${ans[0] + ans[1]}.`;
+  const setK = (A, i, j, k) => withAt(withAt(A, i, j, k), j, i, k), negM = A => A.map(r => r.map(v => -v + 0));
+  const wholeK = (ok, lim = 80) => { const out = []; for (let k = -lim; k <= lim; k++) if (ok(k)) out.push(k); return out; };
+  const M2 = (A, i, j) => A[i][i] * A[j][j] - A[i][j] * A[j][i] + 0, DL = delH;
+
+  kind({
+    id: 'inertia', sec: '7.9', type: 'gen', name: 'Count the signs', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      if (level === 0) {
+        const n = t.int(4, 6), d = [...Array(n)].map(() => (t.int(0, 4) ? t.nz(-6, 6) : 0)); if (isZero(d)) d[0] = -2;
+        const want = signsOf(d);
+        return keypad({
+          data: { d }, prompt: `In a canonical basis of ${RNh(n)} a quadratic form is as below. Find its positive index <i>p</i> and its negative index <i>q</i>.<div class="big">${X2H} = ${lcN(d, d.map((_, j) => `${eta(j)}²`))}</div>`,
+          fields: ['p', 'q'], answer: want, answerHTML: pqH(want),
+          hint: '<i>p</i> counts the positive coefficients and <i>q</i> the negative ones. The size of a coefficient doesn’t matter.',
+          diagnose: ans => (ans[0] + ans[1] === n && d.includes(0) ? 'A square that isn’t there has the coefficient 0. It counts in neither.' : `The coefficients are ${d.map(neg).join(', ')}.`),
+          walk: () => [
+            { html: `The coefficients are ${d.map(neg).join(', ')}.` },
+            { html: `${want[0]} positive and ${want[1]} negative: ${pqH(want)}.` },
+            { html: `The rank is <i>p</i> + <i>q</i> = ${want[0] + want[1]}. By the law of inertia every canonical basis gives the same two numbers.` }
+          ]
+        });
+      }
+      if (level === 1) {
+        for (;;) {
+          const goal = t.pick([[3, 0], [2, 1], [1, 2], [0, 3], [2, 0], [1, 1], [0, 2]]), z = goal[0] + goal[1] === 2, sg = t.shuffle([...Array(goal[0]).fill(1), ...Array(goal[1]).fill(-1)]), d = sg.map(s => s * t.pick([1, 1, 2, 3])); if (z) d.push(0);
+          const U = upperU(t, 3), A = formOf(d, U), D = cornersOf(A);
+          if (big(A, 12) || !U[0][1] || A.flat().filter(v => !v).length > 2) continue;
+          return keypad({
+            data: { A }, prompt: `Find the positive index <i>p</i> and the negative index <i>q</i> of this form.${symH(A)}`,
+            fields: ['p', 'q'], answer: goal, answerHTML: pqH(goal),
+            hint: `The corner minors give the signs: ${lamH(1)} = ${DL(1)}, ${lamH(2)} = ${DL(2)}/${DL(1)}, ${lamH(3)} = ${DL(3)}/${DL(2)}.`,
+            diagnose: ans => (ans[0] + ans[1] !== 3 - (z ? 1 : 0) ? `det ${IA} = ${neg(D[2])}, so the rank is ${z ? 2 : 3}. That must be <i>p</i> + <i>q</i>.` : `The corner minors are ${D.map(neg).join(', ')}.`),
+            walk: () => [
+              cornersWalk(A, D),
+              { html: `In 1, ${D.map(neg).join(', ')} each change of sign is one negative coefficient: ${lamList(d)}.` },
+              { html: `So ${pqH(goal)}.` }
+            ]
+          });
+        }
+      }
+      for (;;) { // a₁₁ = 0 and a₁₂ ≠ 0: δ₂ = −a₁₂² < 0, so there is one sign of each kind, and det A decides the third
+        const goal = t.pick([[2, 1], [1, 2], [1, 1], [2, 1], [1, 2]]), a12 = t.nz(-3, 3), A = [[0, a12, t.int(-3, 3)], [a12, t.int(-4, 4), t.int(-3, 3)], [0, 0, t.int(-5, 5)]]; A[2][0] = A[0][2]; A[2][1] = A[1][2];
+        const D = det(A) + 0, got = D < 0 ? [2, 1] : D > 0 ? [1, 2] : [1, 1];
+        if (!same(got, goal) || A.flat().filter(v => !v).length > 3) continue;
+        return keypad({
+          data: { A }, prompt: `Here ${DL(1)} = 0. Find the positive index <i>p</i> and the negative index <i>q</i>.${symH(A)}`,
+          fields: ['p', 'q'], answer: goal, answerHTML: pqH(goal),
+          hint: `Look at the plane of ${ev(0)}, ${ev(1)} first: ${DL(2)} is negative. Then det ${IA} has the sign of the product of all the coefficients.`,
+          diagnose: ans => (ans[0] + ans[1] !== goal[0] + goal[1] ? `det ${IA} = ${neg(D)}, so the rank is ${goal[0] + goal[1]}.` : ans.includes(0) ? `${DL(2)} = ${neg(-a12 * a12)} is negative, so both signs appear.` : `det ${IA} = ${neg(D)} is ${D > 0 ? 'positive, so the number of negative coefficients is even' : 'negative, so the number of negative coefficients is odd'}.`),
+          walk: () => [
+            { html: `${DL(2)} = 0·${par(A[1][1])} − ${par(a12)}² = ${neg(-a12 * a12)} < 0. On the plane of ${ev(0)}, ${ev(1)} the two coefficients have opposite signs.` },
+            { html: `A basis of that plane can be completed to a canonical basis, so <i>p</i> ≥ 1 and <i>q</i> ≥ 1.` },
+            { html: `det ${IA} = ${neg(D)}${D ? ` has the sign of the product of the three coefficients, so the third is ${D < 0 ? 'positive' : 'negative'}` : ', so the third coefficient is 0'}: ${pqH(goal)}.` }
+          ]
+        });
+      }
+    }
+  });
+
+  kind({
+    id: 'definite-test', sec: '7.9', type: 'gen', name: 'Positive or negative?', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        if (level === 0) {
+          const c = t.int(1, 7), b = t.nz(-9, 9), i = t.int(0, 1), A = i ? [[c, b], [b, KK]] : [[KK, b], [b, c]], k = Math.floor(b * b / c) + 1;
+          if (k > 40 || k < 2) continue;
+          return keypad({
+            data: { b, c, i }, prompt: `What is the <b>least</b> whole ${KK} that makes this form positive definite?${symH(A)}`,
+            fields: ['k'], answer: [k], answerHTML: `${KK} = ${k}`,
+            hint: `Both corner minors must be positive: ${DL(1)} > 0 and ${DL(2)} = det ${IA} > 0.`,
+            diagnose: ans => { const d = c * ans[0] - b * b; return d > 0 ? `${KK} = ${neg(ans[0])} works, but a smaller one does too.` : `With ${KK} = ${neg(ans[0])}, ${DL(2)} = ${neg(d)}. It must be more than 0.`; },
+            walk: () => [
+              { html: `${DL(2)} = ${linK(-b * b, c)} > 0 means ${KK} > ${b * b % c ? `${b * b}/${c}` : b * b / c}.` },
+              { html: `The least whole number is ${KK} = ${k}. ${i ? `${DL(1)} = ${c}` : `${DL(1)} = ${KK}`} is positive too.` }
+            ]
+          });
+        }
+        if (level === 1) {
+          const p = t.int(1, 6), m = t.int(1, 6), r = t.int(1, 6), c = t.nz(-4, 4), way = t.int(0, 1), K0 = k => (way ? [[p, c, 0], [c, m, k], [0, k, r]] : [[p, k, 0], [k, m, c], [0, c, r]]), ks = wholeK(k => posDef(K0(k)), 40);
+          const rest = (way ? p * m : m * r) - c * c, lead = way ? p : r, other = way ? r : p; // det = other·rest − lead·k²
+          if (rest <= 0 || !ks.length || ks.length > 11 || ks.length < 2) continue;
+          const R = other * rest, top = Math.max(...ks);
+          return keypad({
+            data: { p, m, r, c, way }, prompt: `For how many whole numbers ${KK} is this form positive definite?${symH(K0(KK))}`,
+            fields: ['N'], answer: [ks.length], answerHTML: `<i>N</i> = ${ks.length}: ${KK} from ${neg(-top)} to ${top}`,
+            hint: `All three corner minors must be positive. det ${IA} holds ${KK}², so ${KK} and −${KK} go together.`,
+            diagnose: ans => (ans[0] === top ? `The negative ${KK} and 0 count too.` : ans[0] === 2 * top ? `${KK} = 0 counts too.` : `det ${IA} = ${R} − ${lead === 1 ? '' : lead}${KK}² must be more than 0.`),
+            walk: () => [
+              { html: `det ${IA} = ${R} − ${lead === 1 ? '' : lead}${KK}², so ${KK}² < ${R % lead ? `${R}/${lead}` : R / lead}.` },
+              { html: `So ${KK} goes from ${neg(-top)} to ${top}.` },
+              { html: way ? `${DL(1)} = ${p} and ${DL(2)} = ${twoByTwoH(p, c, c, m)} = ${p * m - c * c} are positive.` : `${DL(1)} = ${p}, and ${DL(2)} = ${p * m} − ${KK}² is positive for all of these.` },
+              { html: `With 0, that is 2·${top} + 1 = ${ks.length} numbers.` }
+            ]
+          });
+        }
+        const d = [-t.int(1, 3), -t.int(1, 4)], U = upperU(t, 3, 2), A0 = formOf([...d, 0], U), j = 2, B = setK(A0, j, j, 0), [D0, D1] = kLinear(B, j, j); // det = D0 + D1 k, D1 = δ₂ > 0, and it must be negative
+        const ks = wholeK(k => posDef(negM(setK(B, j, j, k)))), k = Math.max(...ks);
+        if (big(A0, 12) || !ks.length || Math.abs(D0 / D1) > 40 || (D0 % D1 === 0 && t.int(0, 2)) || A0.flat().filter(v => !v).length > 2) continue;
+        return keypad({
+          data: { A: setK(B, j, j, k) }, prompt: `What is the <b>greatest</b> whole ${KK} that makes this form negative definite?${symH(setK(B, j, j, KK))}`,
+          fields: ['k'], answer: [k], answerHTML: `${KK} = ${neg(k)}`,
+          hint: `For a negative definite form the corner minors have the signs −, +, −. Only det ${IA} holds ${KK}.`,
+          diagnose: ans => { const v = D0 + D1 * ans[0]; return v < 0 ? `${KK} = ${neg(ans[0])} works, but a greater one does too.` : `With ${KK} = ${neg(ans[0])}, det ${IA} = ${neg(v)}. It must be negative.`; },
+          walk: () => [
+            { html: `${DL(1)} = ${neg(B[0][0])} is negative and ${DL(2)} = ${D1} is positive, as they must be.` },
+            { html: `det ${IA} = ${linK(D0, D1)} < 0 means ${KK} < ${D0 % D1 ? `${neg(-D0)}/${D1}` : neg(-D0 / D1)}.` },
+            { html: `The greatest whole number is ${KK} = ${neg(k)}.` }
+          ]
+        });
+      }
+    }
+  });
+
+  kind({
+    id: 'never-negative', sec: '7.9', type: 'gen', name: 'At least zero', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      if (level === 0) {
+        for (;;) {
+          const c = t.int(1, 9), b = t.nz(-10, 10), i = t.int(0, 1), k = Math.ceil(b * b / c);
+          if (k > 50 || (b * b % c && t.int(0, 2))) continue;
+          return keypad({
+            data: { b, c, i }, prompt: `What is the least whole ${KK} with ${X2H} ≥ 0 for every ${BX}?${symH(i ? [[c, b], [b, KK]] : [[KK, b], [b, c]])}`,
+            fields: ['k'], answer: [k], answerHTML: `${KK} = ${k}`,
+            hint: `Here 0 is allowed. All principal minors must be at least 0: the two diagonal entries and det ${IA}.`,
+            diagnose: ans => { const d = c * ans[0] - b * b; return d < 0 ? `With ${KK} = ${neg(ans[0])}, det ${IA} = ${neg(d)} is negative.` : `${KK} = ${neg(ans[0])} works, but a smaller one does too.${c * (ans[0] - 1) === b * b ? ` det ${IA} = 0 is allowed.` : ''}`; },
+            walk: () => [
+              { html: `det ${IA} = ${linK(-b * b, c)} ≥ 0 means ${KK} ≥ ${b * b % c ? `${b * b}/${c}` : b * b / c}.` },
+              { html: `So ${KK} = ${k}${b * b % c ? '' : `. Then det ${IA} = 0, and the form is ${c === 1 ? '' : 'a positive number times '}one square`}.` }
+            ]
+          });
+        }
+      }
+      // a(ξ₁ + pξ₂ + rξ₃)² + cξ₃²: its corner minors are a, 0, 0, all at least 0, whatever c is
+      for (;;) {
+        const a0 = t.pick([1, 1, 2, 3]), p = t.nz(-3, 3), r = t.nz(-3, 3), c = level === 1 ? t.nz(-5, 5) : -t.int(1, 6), A = formOf([a0, 0, c], [[1, p, r], [0, 1, 0], [0, 0, 1]]);
+        if (big(A, 20)) continue;
+        if (level === 1) {
+          const w = [M2(A, 0, 1), M2(A, 0, 2), M2(A, 1, 2)], at = [[0, 1], [0, 2], [1, 2]], mh = ([i, j]) => twoByTwoH(A[i][i], A[i][j], A[j][i], A[j][j]);
+          return keypad({
+            data: { A }, prompt: `The corner minors of this form are ${a0}, 0, 0: none is negative. Find the three principal minors of order 2. <i>M</i><sub>13</sub> uses rows and columns 1 and 3.${symH(A)}`,
+            fields: ['M12', 'M13', 'M23'], answer: w, answerHTML: `${w.map(neg).join(', ')}: ${X2H} ≥ 0 ${c > 0 ? 'for every' : 'fails for some'} ${BX}`,
+            hint: 'A principal minor uses the same numbers for its rows and its columns. Cross out the row and the column of the third number.',
+            diagnose: ans => { const i = w.findIndex((v, k) => ans[k] !== v); return `Rows and columns ${at[i].map(v => v + 1).join(' and ')}: ${mh(at[i])}.`; },
+            walk: () => [
+              ...at.map((x, i) => ({ html: `<i>M</i><sub>${x[0] + 1}${x[1] + 1}</sub> = ${mh(x)} = ${neg(w[i])}.` })),
+              { html: c > 0 ? `No principal minor is negative, and the diagonal isn’t either. So ${X2H} ≥ 0 for every ${BX}.` : `A negative one appears, so ${X2H} is negative for some ${BX}. The corners alone don’t show it.` }
+            ]
+          });
+        }
+        const s = fzV([-r, 0, 1]);
+        return keypad({
+          data: { A }, prompt: `The corner minors of this form are ${a0}, 0, 0. Still, it is negative somewhere. Find whole numbers ${BX} with ${X2H} < 0.${symH(A)}`,
+          fields: ['c1', 'c2', 'c3'], answer: s, answerHTML: `${BX} = ${vecH(s)}, for example`,
+          test: ans => { const v = bAt(A, ans, ans); return v < 0 ? { ok: true, why: '' } : { ok: false, why: `${formAt(vecH(ans), vecH(ans))} = ${neg(v)}, which isn’t negative.` }; },
+          hint: `Complete the ξ<sub>1</sub> square. Then choose ${BX} so that this square is 0.`,
+          walk: () => [
+            { html: `The terms with ξ<sub>1</sub> go into ${sq(a0, `(${linX([1, p, r])})²`)}.` },
+            { html: `What is left is ${sq(c, 'ξ<sub>3</sub>²')}.` },
+            { html: `Take ξ<sub>3</sub> = 1, ξ<sub>2</sub> = 0 and ξ<sub>1</sub> = ${neg(-r)}: the square is 0, and the form is ${neg(c)}.` }
+          ]
+        });
+      }
+    }
+  });
+
+  const planeH = b => `${linX(b)} = 0`, planeB = b => [fzV([-b[1], 1, 0]), fzV([-b[2], 0, 1])];                   // a basis of b·ξ = 0, b₁ = 1
+  const onPl = (A, b) => inBasis(A, tr(planeB(b)));
+  kind({
+    id: 'on-subspace', sec: '7.9', type: 'gen', name: 'On a line or a plane', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        if (level === 0) {
+          const { A } = symU(t, 3), u = nzRow(t, 3, -3, 3), c = bAt(A, u, u);
+          if (u.filter(v => v).length < 2 || Math.abs(c) > 60 || !c) continue;
+          return keypad({
+            data: { A, u }, prompt: `On the line of ${BU} = ${vecH(u)} the form is <i>c</i>α² at α${BU}. Find <i>c</i>.${symH(A)}`,
+            fields: ['c'], answer: [c], answerHTML: `<i>c</i> = ${neg(c)}: ${c > 0 ? 'positive' : 'negative'} definite on the line`,
+            hint: `${formAt('α' + BU, 'α' + BU)} = α²${formAt(BU, BU)}. One value decides the sign on the whole line.`,
+            diagnose: () => `${IA}${BU} = ${vecH(fzV(mulMV(A, u)))}. Multiply that by ${BU}.`,
+            walk: () => [...valWalk(A, u, u, BU, BU), { html: `It is ${c > 0 ? 'positive' : 'negative'}, so on this line the form is ${c > 0 ? 'positive' : 'negative'} definite.` }]
+          });
+        }
+        if (level === 1) {
+          const { A } = symU(t, 3), u = nzRow(t, 3, -2, 2), v = nzRow(t, 3, -2, 2), X7 = tr([u, v]), B = inBasis(A, X7), D = cornersOf(B);
+          if (S.rank([u, v]) < 2 || big(B, 30) || big([D], 99) || !D[0] || !D[1] || [u, v].some(w => w.filter(x => x).length < 2)) continue;
+          const say = D[1] < 0 ? 'It takes both signs on the plane.' : D[0] > 0 ? 'Both are positive: positive definite on the plane.' : 'The signs are −, +: negative definite on the plane.';
+          return keypad({
+            data: { A, u, v }, prompt: `Take the form on the plane with the basis ${BU} = ${vecH(u)}, ${BV} = ${vecH(v)}. Find the corner minors of its 2 × 2 matrix there.${symH(A)}`,
+            fields: ['de1', 'de2'], answer: D, answerHTML: `${DL(1)} = ${neg(D[0])}, ${DL(2)} = ${neg(D[1])}`,
+            hint: `The matrix on the plane holds ${formAt(BU, BU)}, ${formAt(BU, BV)} and ${formAt(BV, BV)}.`,
+            diagnose: ans => (ans[0] !== D[0] ? `${DL(1)} = ${formAt(BU, BU)}, and ${IA}${BU} = ${vecH(fzV(mulMV(A, u)))}.` : `On the plane the matrix is ${matx(B)}.`),
+            walk: () => [
+              { html: `${IA}${BU} = ${vecH(fzV(mulMV(A, u)))} and ${IA}${BV} = ${vecH(fzV(mulMV(A, v)))}.` },
+              { html: `On the plane the matrix is ${matx(B)}.` },
+              { html: `${DL(1)} = ${neg(D[0])} and ${DL(2)} = ${twoByTwoH(...B.flat())} = ${neg(D[1])}. ${say}` }
+            ]
+          });
+        }
+        const A = symOf([t.int(-2, 4), 2 * t.int(-2, 2), 2 * t.int(-2, 2), t.int(-2, 4), 2 * t.int(-2, 2), 0], 3), b = [1, t.nz(-2, 2), t.nz(-2, 2)], at = k => onPl(setK(A, 2, 2, k), b), B0 = at(0), B1 = at(1), D0 = det(B0), D1 = det(B1) - D0;
+        if (B0[0][0] <= 0 || D1 <= 0 || Math.abs(D0 / D1) > 25 || big(B0, 20) || B0[0][0] === 1 && t.int(0, 2)) continue;
+        const k = Math.floor(-D0 / D1) + 1, [u, v] = planeB(b), Bk = B0.map((r, i) => r.map((x, j) => (i && j ? linK(x, 1) : x)));
+        return keypad({
+          data: { A: setK(A, 2, 2, k), b }, prompt: `What is the least whole ${KK} that makes this form positive definite on the plane ${planeH(b)}?${symH(setK(A, 2, 2, KK))}`,
+          fields: ['k'], answer: [k + 0], answerHTML: `${KK} = ${neg(k)}`,
+          hint: `Take a basis of the plane, such as ${vecH(u)} and ${vecH(v)}. Only the 2 × 2 matrix of the form there matters.`,
+          diagnose: ans => { const d = D0 + D1 * ans[0]; return d > 0 ? `${KK} = ${neg(ans[0])} works, but a smaller one does too.` : `With ${KK} = ${neg(ans[0])}, the matrix on the plane is ${matx(at(ans[0]))}, with determinant ${neg(d)}.`; },
+          walk: () => [
+            { html: `A basis of the plane: ${BU} = ${vecH(u)}, ${BV} = ${vecH(v)}.` },
+            { html: `The form’s matrix there is ${matx(Bk)}. Its first corner, ${B0[0][0]}, is positive.` },
+            { html: `Its determinant ${linK(D0, D1)} is positive for ${KK} > ${D0 % D1 ? `${neg(-D0)}/${D1}` : neg(-D0 / D1)}.` },
+            { html: `So the least whole number is ${KK} = ${neg(k)}.` }
+          ]
+        });
+      }
+    }
+  });
+
+  concept({
+    id: 'c79-coeffs', sec: '7.9', name: 'Which coefficients can it have?',
+    prompt: `A form on ${RNh(3)} has <i>p</i> = 2 and <i>q</i> = 1. Which canonical coefficients can it <b>not</b> have?`,
+    options: ['−1, −1, 5', '1, 1, −1', '100, −3, 2', '−7, 4, 4'],
+    correct: 0, explain: 'Every canonical basis gives two positive coefficients and one negative. Their sizes and their order can be anything.'
+  });
+  concept({
+    id: 'c79-diagonal', sec: '7.9', name: 'The diagonal',
+    prompt: 'All corner minors of a symmetric 3 × 3 matrix are positive. What about <i>a</i><sub>33</sub>?',
+    options: ['It is positive', 'It can be 0, but not negative', 'It can be any number', 'It is greater than <i>a</i><sub>11</sub>'],
+    correct: 0, explain: `The form is positive definite, and <i>a</i><sub>33</sub> = ${formAt(ev(2), ev(2))} is its value at a vector that isn’t 0.`
+  });
+  concept({
+    id: 'c79-corners', sec: '7.9', name: 'Corners at least 0',
+    prompt: `All corner minors of a form are ≥ 0. Is ${X2H} ≥ 0 for every ${BX}?`,
+    options: ['Not always', 'Yes, always', 'Only if the matrix is 2 × 2', 'Never'],
+    correct: 0, explain: `The form −ξ<sub>2</sub>² has the corner minors 0 and 0, but it is −1 at (0, 1). <i>All</i> principal minors must be ≥ 0, and here <i>a</i><sub>22</sub> = −1.`
+  });
+  concept({
+    id: 'c79-entries', sec: '7.9', name: 'Entry by entry',
+    prompt: `${IA} and ${IB} are matrices of two forms that are never negative. Which new matrix surely gives such a form too?`,
+    options: [`The one with the entries <i>a<sub>ik</sub>b<sub>ik</sub></i>`, `${IA}${IB}`, `${IA} − ${IB}`, `−${IA}`],
+    correct: 0, explain: `${IB} is a sum of forms of rank 1, with entries <i>c<sub>i</sub>c<sub>k</sub></i>. Multiplying ${IA} by these entry by entry gives Σ<i>a<sub>ik</sub></i>(<i>c<sub>i</sub></i>ξ<sub><i>i</i></sub>)(<i>c<sub>k</sub></i>ξ<sub><i>k</i></sub>) ≥ 0. ${IA}${IB} needn’t even be symmetric.`
+  });
+
+  const PK = '<i>p</i>′', E2P = `${bv('e')}<sub>1</sub>, …, ${bv('e')}<sub><i>p</i></sub>`;
+  proofOrder({
+    id: 'p79-inertia', sec: '7.9', name: 'The law of inertia',
+    prompt: `A form has <i>p</i> positive coefficients in one canonical basis and ${PK} in another. Put the lines in order to prove that <i>p</i> &gt; ${PK} is impossible.`,
+    steps: [
+      [`Let ${bv('P')} be spanned by the <i>p</i> vectors with positive coefficients in the first basis`, `so ${X2H} > 0 on ${bv('P')}, except at ${ZV}`],
+      [`Let ${bv('N')} be spanned by the other <i>n</i> − ${PK} vectors of the second basis`, `so ${X2H} ≤ 0 on ${bv('N')}`],
+      [`If <i>p</i> &gt; ${PK}, the dimensions add up to <i>p</i> + <i>n</i> − ${PK} &gt; <i>n</i>`, 'count the basis vectors'],
+      [`So some ${BX} ≠ ${ZV} lies in both`, 'two subspaces too large to meet only in 0'],
+      [`There ${X2H} > 0 and ${X2H} ≤ 0, which can’t be`, 'it is in both']
+    ],
+    alts: [[0, 1, 2, 3, 4], [1, 0, 2, 3, 4]],
+    hint: 'Find a subspace where the form is positive and one where it is not. Then count dimensions.',
+    explain: `The two bases can change places, so <i>p</i> = ${PK}. For the negative coefficients use the form −${FA}.`
+  });
+  proofOrder({
+    id: 'p79-corners', sec: '7.9', name: 'The test by corners',
+    prompt: 'Put the lines in order to prove that a positive definite form has positive corner minors, and then that positive corner minors are enough.',
+    steps: [
+      [`Let the form be positive definite. Then it is so on the subspace of ${bv('e')}<sub>1</sub>, …, ${bv('e')}<sub><i>m</i></sub>`, `${X2H} > 0 for all ${BX} ≠ ${ZV} there too`],
+      [`So ${DL('<i>m</i>')}·(det ${IP})² = a product of <i>m</i> positive numbers`, 'in a canonical basis of that subspace'],
+      [`So ${DL('<i>m</i>')} > 0`, `(det ${IP})² is positive`],
+      [`Now let all corner minors be positive. Then Jacobi’s method works`, 'no corner is 0'],
+      [`Its coefficients ${DL('<i>m</i>')}/${DL('<i>m</i>−1')} are all positive, so <i>p</i> = <i>n</i>`, 'a quotient of positive numbers']
+    ],
+    hint: 'First part: go to a subspace. Second part: Jacobi’s method.',
+    explain: `For a negative definite form use −${IA}: the signs of the corner minors go −, +, −, ….`
+  });
+  const LH7 = i => `<i>L</i><sub>${i}</sub>(${BX})`, P79S = [
+    [`In a canonical basis ${X2H} = λ<sub>1</sub>η<sub>1</sub>² + ⋯ + λ<sub><i>r</i></sub>η<sub><i>r</i></sub>²`, 'the rank is <i>r</i>, so <i>r</i> of the λ’s aren’t 0'],
+    ['Here every λ is positive', `λ<sub><i>i</i></sub> is ${X2H} at a basis vector, and it isn’t 0`],
+    ['Each term λ<sub><i>i</i></sub>η<sub><i>i</i></sub>² is a form of rank 1', 'one square'],
+    ['Each term is never negative', 'λ<sub><i>i</i></sub> > 0']
+  ];
+  proofLine({
+    id: 'p79-sum', sec: '7.9', name: 'A sum of squares',
+    prompt: `${X2H} ≥ 0 for every ${BX}, and the rank is <i>r</i>. This proof that the form is a sum of <i>r</i> such forms of rank 1 has one wrong line. Tap it.`,
+    lines: P79S.map((s, i) => (i === 1 ? ['Here some λ can be negative', 'only the whole sum must be ≥ 0'] : s)), wrong: 1,
+    hint: 'What is the form at one vector of the canonical basis?',
+    explain: 'At the basis vector number <i>i</i> every other square is 0, so the form is λ<sub><i>i</i></sub> there. A negative λ would make it negative.'
+  });
+
+  kind({
+    id: 'b79-range', sec: '7.9', type: 'boss', name: 'From least to greatest', levels: 1,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        const d = [t.int(1, 4), t.int(1, 6), t.int(1, 7)], o = [t.nz(-3, 3), t.nz(-3, 3)], at = t.int(0, 2), cell = [[0, 1], [0, 2], [1, 2]][at], A0 = symOf([d[0], 0, 0, d[1], 0, d[2]], 3), cells = [[0, 1], [0, 2], [1, 2]].filter((_, i) => i !== at);
+        let A = A0; cells.forEach(([i, j], m) => { A = setK(A, i, j, o[m]); });
+        const ks = wholeK(k => posDef(setK(A, ...cell, k)), 40), D = k => det(setK(A, ...cell, k)), c0 = D(0), c2 = (D(1) + D(-1)) / 2 - c0, c1 = (D(1) - D(-1)) / 2;
+        if (ks.length < 2 || ks[0] + ks[ks.length - 1] === 0) continue;
+        const lo = ks[0], hi = ks[ks.length - 1];
+        return keypad({
+          data: { A: setK(A, ...cell, 0), cell }, prompt: `Find the least and the greatest whole ${KK} that make this form positive definite.${symH(setK(A, ...cell, KK))}`,
+          fields: ['k1', 'k2'], answer: [lo, hi], answerHTML: `${KK} from ${neg(lo)} to ${neg(hi)}`,
+          hint: `det ${IA} holds ${KK} and ${KK}². Work it out, then try whole numbers near the place where it is greatest.`,
+          diagnose: ans => { const i = ans[0] !== lo ? 0 : 1, C = cornersOf(setK(A, ...cell, ans[i])); return C.every(v => v > 0) ? `${KK} = ${neg(ans[i])} works, but it isn’t the ${i ? 'greatest' : 'least'}.` : `With ${KK} = ${neg(ans[i])} the corner minors are ${C.map(neg).join(', ')}.`; },
+          walk: () => [
+            { html: `det ${IA} = ${kPoly([c0, c1, c2])}.` },
+            { html: `For ${KK} = ${neg(lo - 1)} it is ${neg(D(lo - 1))}, and for ${KK} = ${neg(lo)} it is ${neg(D(lo))}.` },
+            { html: `For ${KK} = ${neg(hi)} it is ${neg(D(hi))}, and for ${KK} = ${neg(hi + 1)} it is ${neg(D(hi + 1))}.` },
+            { html: `${DL(1)} and ${DL(2)} are positive from ${neg(lo)} to ${neg(hi)} too.` }
+          ]
+        });
+      }
+    }
+  });
+  kind({
+    id: 'b79-products', sec: '7.9', type: 'boss', name: 'Signs without squares', levels: 1,
+    make(level, seed) {
+      const t = tools(seed), goal = t.pick([[2, 2], [1, 2], [2, 1], [3, 1], [1, 3], [1, 1], [2, 2], [3, 1], [1, 3]]);
+      for (;;) { // ξ₁ξ₂ + ξ₁L + ξ₂M + cξ₃ξ₄ = (ξ₁ + M)(ξ₂ + L) + (cξ₃ξ₄ − LM), a form in ξ₃ and ξ₄ at the end
+        const L = [t.int(-3, 3), t.int(-3, 3)], M = [t.int(-3, 3), t.int(-3, 3)], c = t.int(-9, 9), rest = fzV([-L[0] * M[0], c - L[0] * M[1] - L[1] * M[0], -L[1] * M[1]]);
+        const ds = rest[1] ** 2 - 4 * rest[0] * rest[2], two = ds > 0 ? [1, 1] : isZero(rest) ? [0, 0] : ds === 0 ? (rest[0] + rest[2] > 0 ? [1, 0] : [0, 1]) : rest[0] > 0 ? [2, 0] : [0, 2];
+        if (goal.some((v, i) => v !== 1 + two[i]) || isZero(L) || isZero(M) || [...L, ...M].filter(v => !v).length > (isZero(rest) ? 2 : 1)) continue;
+        const b = [0, 1, L[0], L[1], 0, M[0], M[1], 0, c, 0], x34 = j => xi(j + 2), f1 = `(${xi(0)} ${M.map((v, j) => (v ? plusK(v, x34(j)) : '')).filter(Boolean).join(' ')})`, f2 = `(${xi(1)} ${L.map((v, j) => (v ? plusK(v, x34(j)) : '')).filter(Boolean).join(' ')})`, RH = quadH(rest, 2, x34);
+        return keypad({
+          data: { b }, prompt: `This form on ${RNh(4)} has no squares. Find its positive index <i>p</i> and negative index <i>q</i>.${bigForm(quadH(b, 4))}`,
+          fields: ['p', 'q'], answer: goal, answerHTML: pqH(goal),
+          hint: `Put every term with ξ<sub>1</sub> or ξ<sub>2</sub> into one product (ξ<sub>1</sub> + …)(ξ<sub>2</sub> + …). A product of two new components gives one + and one −.`,
+          diagnose: ans => (ans[0] < 1 || ans[1] < 1 ? 'ξ<sub>1</sub>ξ<sub>2</sub> takes both signs, so <i>p</i> and <i>q</i> are at least 1.' : `After the product ${f1}${f2}, what is left is ${RH}.`),
+          walk: () => [
+            { html: `${f1}${f2} holds every term with ξ<sub>1</sub> or ξ<sub>2</sub>. What is left is ${RH}.` },
+            { html: 'The product στ = ¼(σ + τ)² − ¼(σ − τ)² gives one + and one −.' },
+            { html: isZero(rest) ? 'Nothing is left for the other two.' : `The rest has the matrix ${matx([[rest[0], rest[1] % 2 ? `${neg(rest[1])}/2` : rest[1] / 2], [rest[1] % 2 ? `${neg(rest[1])}/2` : rest[1] / 2, rest[2]]])}, with ${ds > 0 ? 'a negative determinant: one + and one −' : ds === 0 ? `determinant 0: one ${two[0] ? '+' : '−'} and one 0` : `a positive determinant and ${two[0] ? 'a positive' : 'a negative'} diagonal: two ${two[0] ? '+' : '−'}`}.` },
+            { html: `Together ${pqH(goal)}.` }
+          ]
+        });
+      }
+    }
+  });
+  const borderM = (A, b) => [[0, ...b], ...A.map((r, i) => [b[i], ...r])];
+  kind({
+    id: 'b79-border', sec: '7.9', type: 'boss', name: 'Only on a plane', levels: 1,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        const d = [t.nz(-2, 6), t.nz(-2, 6)], b = [1, t.nz(-3, 3), t.nz(-3, 3)], three = d[1] + b[1] ** 2 * d[0], lone = b[2] ** 2 * d[0] * d[1]; // −δ₃ and −δ₄ = three·k + lone of the bordered matrix
+        if (three <= 0) continue;
+        const k = Math.floor(-lone / three) + 1, A = diagM([...d, k]), want = signsOf([...d, k]), Ak = diagM(d.concat(0)).map((r, i) => r.map((v, j) => (i === 2 && j === 2 ? KK : v)));
+        if (Math.abs(k) > 15 || want[0] === 3) continue;
+        return keypad({
+          data: { A, b }, prompt: `Find the least whole ${KK} that makes the form positive definite on the plane ${planeH(b)}. For that ${KK}, find <i>p</i> and <i>q</i> on the whole space.${bigForm(`${lcN(d, ['ξ<sub>1</sub>²', 'ξ<sub>2</sub>²'])} + ${KK}ξ<sub>3</sub>²`)}`,
+          fields: ['k', 'p', 'q'], answer: [k + 0, ...want], answerHTML: `${KK} = ${neg(k)}, ${pqH(want)}`,
+          hint: `Border ${IA} with ${vecH(b)}. The corner minors of orders 3 and 4 must be negative.`,
+          diagnose: ans => { const v = three * ans[0] + lone; return ans[0] !== k ? (v > 0 ? `${KK} = ${neg(ans[0])} works, but a smaller one does too.` : `With ${KK} = ${neg(ans[0])} the corner minor of order 4 is ${neg(-v)}. It must be negative.`) : `On the whole space the coefficients are ${[...d, k].map(neg).join(', ')}.`; },
+          walk: () => [
+            { html: `The bordered matrix: ${matx(borderM(Ak, b))}.` },
+            { html: `Its corner minor of order 3 is ${neg(-three)}, which is negative.` },
+            { html: `That of order 4 is −(${linK(lone, three)}). It is negative for ${KK} > ${lone % three ? `${neg(-lone)}/${three}` : neg(-lone / three)}, so ${KK} = ${neg(k)}.` },
+            { html: `On the whole space the coefficients are ${[...d, k].map(neg).join(', ')}: ${pqH(want)}. There the form isn’t positive definite.` }
+          ]
+        });
+      }
+    }
+  });
+
   const LESSONS = [
     { sec: '1.1', title: 'Number fields', pages: '1–3', cards: [
       { title: 'What a field is', html: `A <b>number field</b> is a set <i>K</i> where +, −, × and ÷ always give an answer back in <i>K</i>. You never divide by 0.${rule('Nine rules, the <b>axioms</b>, make this exact. The next card lists them.')}` },
@@ -18096,9 +19110,38 @@
       { title: 'Rules', html: `${cases([[`(${ADJ})′`, OPA], [`(${OPA} + ${OPB})′`, `${ADJ} + ${ADB}`], [`(λ${OPA})′`, `λ${ADJ}`], [`(${OPA}${OPB})′`, `${ADB}${ADJ}`]])}In a product the order turns round.` },
       { title: 'Subspaces', html: `${rule(`If ${OPA} maps ${KP7} into itself, then ${ADJ} maps ${KQ7} into itself.`)}For ${BY} in ${KQ7} and ${XIN}:${show(`(${BX}, ${ADJ}${BY}) = (${OPA}${BX}, ${BY}) = 0`)}` }
     ] },
-    { sec: '7.7', title: 'Isomorphism of spaces equipped with a bilinear form', pages: '199–202', later: true, cards: [] },
-    { sec: '7.8', title: 'Multilinear forms', pages: '202–204', later: true, cards: [] },
-    { sec: '7.9', title: 'Bilinear and quadratic forms in a real space', pages: '204–210', later: true, cards: [] }
+    { sec: '7.7', title: 'Isomorphism of spaces equipped with a bilinear form', pages: '199–202', cards: [
+      { title: 'The same space, with its form', html: `<b>K</b> and <b>L</b> are spaces, each with a form ${FA}. They are <b>${AISO}</b> if some one-to-one linear map ω from <b>K</b> onto <b>L</b> keeps the form:${rule(`${formAt(WX(BX), WX(BY))} = ${AXY}`)}` },
+      { title: 'When there is one', html: `${rule('For symmetric forms: the dimensions are equal, and some canonical bases have the same coefficients.')}Then send each vector of one basis to its partner in the other:${show(`${WX(ev(0))} = ${fv(0)}, &nbsp;${WX(ev(1))} = ${fv(1)}, …`)}` },
+      { title: 'Scaling can make them match', html: `Coefficients can differ at first. If ${formAt(fv(1), fv(1))} = 1, then${show(`${formAt(`2${fv(1)}`, `2${fv(1)}`)} = 4`)}So the coefficients 1, 4 match 1, 1: take ${WX(ev(0))} = ${fv(0)} and ${WX(ev(1))} = 2${fv(1)}.` },
+      { title: 'Invariant operators', html: `Fix a symmetric nonsingular form ${sp(BX, BY)} again. An operator ${OPQ} is <b>invariant</b> if it keeps the form:${rule(`(${OPQ}${BX}, ${OPQ}${BY}) = ${sp(BX, BY)}`)}It may move every vector. An invariant <i>subspace</i> (§4.8) is another idea: one that an operator maps into itself.` },
+      { title: 'The inverse is free', html: `Move one ${OPQ} across: (${BX}, ${OQA}${OPQ}${BY}) = ${sp(BX, BY)} for all vectors. So:${rule(`${OQA}${OPQ} = ${OPE}, &nbsp;${OPQ}<sup>−1</sup> = ${OQA}`)}The inverse is the adjoint. No system to solve.` },
+      { title: 'The test', html: `${rule(`${IQ}ᵀ${IGm}${IQ} = ${IGm}`)}Each column gives its own ε, and two columns are conjugate. For ξ<sub>1</sub>η<sub>1</sub> − 2ξ<sub>2</sub>η<sub>2</sub>:${named([[IQ, [[3, 4], [2, 3]]]])}${cases([['column 1', '9 − 2·4 = 1'], ['column 2', '16 − 2·9 = −2'], ['both', '3·4 − 2·2·3 = 0']])}` },
+      { title: 'Products and inverses', html: `If ${OPQ} and ${OPT} are invariant, so are ${OPQ}${OPT} and ${OPQ}<sup>−1</sup>.${show(`(${OPQ}${OPT}${BX}, ${OPQ}${OPT}${BY}) = (${OPT}${BX}, ${OPT}${BY})`)}So a pair ${OPQ}, ${OPQ} can always be taken away.` },
+      { title: 'Bases', html: `An invariant ${OPQ} takes a canonical basis to a canonical basis with the same coefficients. Any operator that does this is invariant.${show(`(${OPQ}${ev(0)}, ${OPQ}${ev(0)}) = ε<sub>1</sub>`)}${show(`(${OPQ}${ev(0)}, ${OPQ}${ev(1)}) = 0`)}` }
+    ] },
+    { sec: '7.8', title: 'Multilinear forms', pages: '202–204', cards: [
+      { title: 'More places', html: `A form of several vectors is <b>multilinear</b> if it is linear in each place. With three places it is <b>trilinear</b>. ζ are the components of ${BZ}:${show(`${A3X} = ξ<sub>1</sub>η<sub>2</sub>ζ<sub>3</sub>`)}` },
+      { title: 'Antisymmetric', html: `A form is <b>antisymmetric</b> if swapping two vectors changes its sign:${show(`${formOn(BY, BX, BZ)} = −${A3X}`)}The determinant, as a function of its rows, is such a form.` },
+      { title: 'Equal vectors give 0', html: `Swap two equal vectors: nothing changes, and the sign changes.${rule(`${formOn(BX, BX, BZ)} = 0`)}So dependent vectors give 0 too.` },
+      { title: 'Any order of the basis', html: `Count the inversions: pairs where the larger number comes first. An odd number means a minus.${show(`${formOn(ev(2), ev(0), ev(1))} = ${E123}`)}The order 3, 1, 2 has two inversions: 3 before 1, and 3 before 2.` },
+      { title: 'Only the determinant', html: `Take an antisymmetric form of <i>n</i> vectors in ${KNn}. Open every place, and only the determinant of the components is left:${rule(`${FA} = λ·det, &nbsp;λ = ${FA}(${ev(0)}, …, ${bv('e')}<sub><i>n</i></sub>)`)}In <i>K</i><sub>2</sub>: ${formAt('(1, 2)', '(3, 4)')} = −2λ.` },
+      { title: 'The triple product', html: `The signed volume of the box on three vectors is an antisymmetric form, the <b>triple product</b>. So in any basis:${rule('volume = det · (volume of the basis box)')}` },
+      { title: 'Antisymmetric matrices', html: `For two vectors: ${IA}ᵀ = −${IA}, with 0 on the diagonal.${named([[IA, [[0, 2, -1], [-2, 0, 3], [1, -3, 0]]]])}In a suitable basis the form falls into pairs, so its rank is even:${show('σ<sub>1</sub>τ<sub>2</sub> − σ<sub>2</sub>τ<sub>1</sub> + σ<sub>3</sub>τ<sub>4</sub> − σ<sub>4</sub>τ<sub>3</sub> + ⋯')}` },
+      { title: 'Its determinant', html: `For an antisymmetric 4 × 4 matrix, det ${IA} is the square of${show(PF4)}So it is singular exactly when this number is 0. With an odd number of rows det ${IA} = 0 always.` },
+      { title: 'One vector short', html: `An antisymmetric form of two vectors in <i>K</i><sub>3</sub> is a determinant with one fixed row:${show(`${AXY} = det ${matx([[0, 1, 2].map(xi), [0, 1, 2].map(eta), ['<i>p</i>', '<i>q</i>', '<i>r</i>']])}`)}In the same way, <i>n</i> − 1 vectors in ${KNn} need one fixed row.` }
+    ] },
+    { sec: '7.9', title: 'Bilinear and quadratic forms in a real space', pages: '204–210', cards: [
+      { title: 'Signs', html: `Over the real numbers a canonical coefficient can become 1 or −1 by scaling:${show('4η² = τ² with τ = 2η')}${show('−9η² = −τ² with τ = 3η')}But a plus never becomes a minus: a real square isn’t negative.` },
+      { title: 'The law of inertia', html: `${rule('Every canonical basis of a real form has the same number of positive coefficients, and the same number of negative ones.')}They are its <b>positive index</b> <i>p</i> and <b>negative index</b> <i>q</i>. Together, <i>p</i> + <i>q</i> is the rank.` },
+      { title: 'Nothing else is fixed', html: `For 2η<sub>1</sub>² − 5η<sub>2</sub>², <i>p</i> = 1 and <i>q</i> = 1. In other bases the coefficients can be any positive number and any negative number:${show('1, −1 &nbsp; or &nbsp; 300, −7')}` },
+      { title: 'Positive definite', html: `A form is <b>positive definite</b> if ${rule(`${X2H} > 0 for every ${BX} ≠ ${ZV}`)}Then <i>p</i> = <i>n</i>. In <i>R</i><sub>3</sub> the form ξ<sub>1</sub>² + ξ<sub>2</sub>² isn’t: it is 0 at (0, 0, 1). It is only never negative.` },
+      { title: 'Signs from the corners', html: `Jacobi’s method gives λ<sub><i>m</i></sub> = ${DL('<i>m</i>')}/${DL('<i>m</i>−1')}. So in the list 1, ${DL(1)}, ${DL(2)}, … each change of sign is one negative coefficient.${show('1, 2, −6, −6')}One change: <i>p</i> = 2, <i>q</i> = 1. This needs every corner before the last to be nonzero.` },
+      { title: 'The test', html: `${rule('Positive definite exactly when every corner minor is positive.')}<b>Negative definite</b>, ${X2H} < 0 for every ${BX} ≠ ${ZV}, means −${IA} is positive definite. Then the signs go −, +, −, ….`.replace(' < 0', ' &lt; 0') },
+      { title: 'Never negative', html: `A <b>principal minor</b> uses the same numbers for its rows and its columns. For ${X2H} ≥ 0 <i>all</i> of them must be ≥ 0, not only the corners.${named([[IA, [[0, 0], [0, -1]]]])}The corners are 0 and 0, but the form is −ξ<sub>2</sub>².` },
+      { title: 'On a subspace', html: `A positive definite form stays so on every subspace. Another form can become so on a smaller one. Put a basis ${BU}, ${BV} of the subspace in and test that matrix:${named([['', [[formAt(BU, BU), formAt(BU, BV)], [formAt(BV, BU), formAt(BV, BV)]]]]).replace('<span> =</span>', '')}` },
+      { title: 'From the equation', html: `For the plane <i>b</i><sub>1</sub>ξ<sub>1</sub> + <i>b</i><sub>2</sub>ξ<sub>2</sub> + <i>b</i><sub>3</sub>ξ<sub>3</sub> = 0, <b>border</b> ${IA} with the numbers <i>b</i> and a 0:${show(matx([[0, 1, 1, 1], [1, 3, 0, 0], [1, 0, 3, 0], [1, 0, 0, 1]]))}If <i>b</i><sub>1</sub> ≠ 0: positive definite on the plane exactly when the corner minors of orders 3 and 4 are negative. Here −6 and −15: yes.` }
+    ] }
 
   ];
 
@@ -19724,7 +20767,71 @@
       slip: [2, [`= (${BX}, ${ADJ}${ADB}${BY})`, `move ${OPB} across`], `${OPB} acts on ${BX} and moves onto ${ADJ}${BY}, so ${ADB} stands in front of ${ADJ}.`] },
     'p76-unique': { claim: `if (${OPA}${BX}, ${BY}) = 0 for all ${BX} and ${BY}, then ${OPA} = 0`, fix: P76U[2] },
     'p76-kept': { claim: `if ${OPA} maps ${KP7} into itself, ${ADJ} maps ${KQ7} into itself`,
-      slip: [1, [`Then ${OPA}${BX} is in ${KQ7}`, `${OPA} maps ${KP7} into itself`], `${BX} is in ${KP7}, and ${OPA} keeps it in ${KP7}. That is what makes (${OPA}${BX}, ${BY}) = 0.`] }
+      slip: [1, [`Then ${OPA}${BX} is in ${KQ7}`, `${OPA} maps ${KP7} into itself`], `${BX} is in ${KP7}, and ${OPA} keeps it in ${KP7}. That is what makes (${OPA}${BX}, ${BY}) = 0.`] },
+    // Chapter 7, Unit 3 (§7.7–§7.9)
+    'c77-det': { more: [
+      { prompt: `${OPQ} keeps a nonsingular form, and its matrix is triangular with whole entries. What can stand on its diagonal?`, options: ['Only 1 and −1', 'Any whole numbers', 'Only 1', 'Only 0'], correct: 0, explain: `det ${OPQ} = ±1 is the product of the diagonal. Whole numbers whose product is ±1 are all ±1.` },
+      { prompt: `An operator has determinant 2. Can it keep a nonsingular form?`, options: ['No', 'Yes, some form', 'Yes, every form', 'Only over the complex numbers'], correct: 0, explain: `(det ${IQ})²·det ${IGm} = det ${IGm} ≠ 0 forces (det ${IQ})² = 1, over any field.` }
+    ] },
+    'c77-sum': { more: [
+      { prompt: `${OPQ} and ${OPT} keep a nonsingular form. Which operator need <b>not</b> keep it?`, options: [`${OPQ} + ${OPT}`, `${OPQ}${OPT}`, `${OPQ}<sup>−1</sup>`, `${OPQ}<sup>3</sup>`], correct: 0, explain: `Products, powers and inverses of invariant operators are invariant. But ${OPQ} + ${OPQ} = 2${OPQ} multiplies the form by 4.` },
+      { prompt: `${OPQ} keeps a form. What is (${OPQ}<sup>5</sup>${BX}, ${OPQ}<sup>5</sup>${BY})?`, options: [sp(BX, BY), `5${sp(BX, BY)}`, `(${OPQ}${BX}, ${BY})`, 'It can’t be known'], correct: 0, explain: `Take ${OPQ} away from both places, five times.` }
+    ] },
+    'c77-coeffs': { more: [
+      { prompt: 'Two forms on complex planes have the canonical coefficients 1, 1 and 5, −3. Can a one-to-one linear map keep the form?', options: ['Yes', 'No: the signs differ', 'No: 5 isn’t a square of a whole number', 'Only if the coefficients are whole'], correct: 0, explain: 'Every complex number except 0 is the square of another, so each coefficient can be scaled to 1.' },
+      { prompt: 'Over the real numbers, which form on a plane matches 2ξ<sub>1</sub>² + 7ξ<sub>2</sub>²?', options: ['σ<sub>1</sub>² + σ<sub>2</sub>²', 'σ<sub>1</sub>² − σ<sub>2</sub>²', 'σ<sub>1</sub>²', '−σ<sub>1</sub>² − σ<sub>2</sub>²'], correct: 0, explain: 'Take σ<sub>1</sub> = √2·ξ<sub>1</sub> and σ<sub>2</sub> = √7·ξ<sub>2</sub>. Scaling changes the size of a coefficient, never its sign.' }
+    ] },
+    'c77-scale': { more: [
+      { prompt: `${OPQ} keeps a form. Which of these surely keeps it too?`, options: [`−${OPQ}`, `2${OPQ}`, `½${OPQ}`, `${OPQ} + ${OPE}`], correct: 0, explain: `The minus comes out of both places: (−1)·(−1) = 1. A factor 2 would multiply the form by 4.` },
+      { prompt: `3${OPQ} keeps the form ${sp(BX, BY)}. What is (${OPQ}${BX}, ${OPQ}${BY})?`, options: [`${sp(BX, BY)}/9`, `${sp(BX, BY)}/3`, sp(BX, BY), `9${sp(BX, BY)}`], correct: 0, explain: `(3${OPQ}${BX}, 3${OPQ}${BY}) = 9(${OPQ}${BX}, ${OPQ}${BY}), and this is ${sp(BX, BY)}.` }
+    ] },
+    'p77-inverse': { claim: `if ${OPQ} keeps a nonsingular symmetric form, then ${OPQ}<sup>−1</sup> = ${OQA}`,
+      slip: [1, [`= (${BX}, ${OPQ}${OQA}${BY})`, `move the first ${OPQ} across`], `${OPQ}${BY} stands in the second place already. The operator that comes across acts on it last: ${OQA}${OPQ}${BY}.`] },
+    'p77-product': { claim: `if ${OPQ} and ${OPT} keep a nonsingular form, so do ${OPQ}${OPT} and ${OPQ}<sup>−1</sup>`,
+      slip: [3, [`Then (${BU}, ${BV}) = (${OPQ}${BX}, ${OPQ}${BY}) = (${BX}, ${BY})`, `${OPQ} keeps the form`], `${BU} is ${OPQ}<sup>−1</sup>${BX}, not ${OPQ}${BX}. Apply ${OPQ} to ${BU} and ${BV}: that gives ${BX} and ${BY}.`] },
+    'p77-basis': { claim: `an operator taking one canonical basis to another with the same coefficients keeps the form`, fix: P77B[3] },
+    'c78-dependent': { more: [
+      { prompt: `${FA} is an antisymmetric form of three vectors. What is ${formOn(`${BX} + 5${BY}`, BY, BZ)}?`, options: [A3X, `6${A3X}`, `5${A3X}`, '0'], correct: 0, explain: `The extra term 5${formOn(BY, BY, BZ)} has ${BY} twice, so it is 0.` },
+      { prompt: `An antisymmetric form of three vectors isn’t 0 at ${BX}, ${BY}, ${BZ}. What about these vectors?`, options: ['They are independent', 'They are dependent', 'Two of them are equal', 'They are a basis of the whole space'], correct: 0, explain: `At dependent vectors the form is 0. They needn’t be a basis: the space can have more than three dimensions.` }
+    ] },
+    'c78-odd': { more: [
+      { prompt: 'An antisymmetric bilinear form on a space is nonsingular. What can the dimension be?', options: ['6', '5', '3', '1'], correct: 0, explain: 'The rank of an antisymmetric form is even. A nonsingular form has rank <i>n</i>, so <i>n</i> is even.' },
+      { prompt: `${IA} is antisymmetric with 4 rows. What is det(−${IA})?`, options: [`det ${IA}`, `−det ${IA}`, '0', `4·det ${IA}`], correct: 0, explain: `A minus from each of 4 rows: (−1)<sup>4</sup> = 1. So here nothing forces the determinant to be 0.` }
+    ] },
+    'c78-dimension': { more: [
+      { prompt: `The antisymmetric forms of two vectors in ${KN(3)} are a linear space. What is its dimension?`, options: ['3', '1', '9', '6'], correct: 0, explain: `The matrix is antisymmetric: ${a(1, 2)}, ${a(1, 3)} and ${a(2, 3)} are free, and they give the rest.` },
+      { prompt: `Two antisymmetric forms of three vectors in ${KN(3)} are equal at ${ev(0)}, ${ev(1)}, ${ev(2)}. Where else are they equal?`, options: ['Everywhere', 'Only at the basis vectors', 'Only at dependent vectors', 'Nowhere else for sure'], correct: 0, explain: `Each form is its value at the basis times the determinant of the components.` }
+    ] },
+    'c78-both': { more: [
+      { prompt: `${FA} is antisymmetric. What is its quadratic form ${AXX}?`, options: ['0 for every ' + BX, 'Never negative', `2${AXY}`, 'Any quadratic form'], correct: 0, explain: `${AXX} = −${AXX}, by swapping the two equal vectors. So it is 0.` },
+      { prompt: `The matrix of a form is ${matx([[0, 3], [-3, 0]])}. Which is right?`, options: ['It is antisymmetric and nonsingular', 'It is symmetric', 'It is singular, for its diagonal is 0', 'It is symmetric and antisymmetric'], correct: 0, explain: `${IA}ᵀ = −${IA}, and the determinant is 0·0 − 3·(−3) = 9.` }
+    ] },
+    'p78-det': { claim: `an antisymmetric form of two vectors in <i>K</i><sub>2</sub> is ${formAt(ev(0), ev(1))} times a determinant`,
+      slip: [3, [`In the last one ${formAt(ev(1), ev(0))} = ${formAt(ev(0), ev(1))}`, 'the same two vectors'], 'The vectors are the same, but their order isn’t. One swap changes the sign.'] },
+    'p78-extra': { claim: `an antisymmetric form of <i>n</i> + 1 vectors in ${KNn} is 0`,
+      slip: [2, ['In each term all these basis vectors are different', `${ev(0)}, …, ${bv('e')}<sub><i>n</i></sub> is a basis`], 'There are <i>n</i> + 1 places and only <i>n</i> basis vectors, so two places must hold the same one.'] },
+    'p78-swap': { claim: `if ${AXX} = 0 for every ${BX}, then ${FA} is antisymmetric`, fix: P78S[1] },
+    'c79-coeffs': { more: [
+      { prompt: 'A real form has the coefficients 2, 0, −5 in one canonical basis. Which can it have in another?', options: ['0, −1, 1', '2, 5, 0', '−1, −1, 0', '1, −1, −1'], correct: 0, explain: 'One positive, one negative, one 0, in any order and of any size.' },
+      { prompt: `Two forms on ${RNh(4)} have the same rank. Must there be bases in which they have the same matrix?`, options: ['No, their positive indices can differ', 'Yes, always', 'Never', 'Only if the rank is 4'], correct: 0, explain: 'The rank is only <i>p</i> + <i>q</i>. Over the real numbers <i>p</i> and <i>q</i> must both agree, and that is enough.' }
+    ] },
+    'c79-diagonal': { more: [
+      { prompt: 'A form is positive definite. Can <i>a</i><sub>22</sub> be 0?', options: ['No', 'Yes, if det <i>A</i> > 0', 'Yes, always', 'Only if <i>a</i><sub>11</sub> is large'], correct: 0, explain: `<i>a</i><sub>22</sub> = ${formAt(ev(1), ev(1))} must be more than 0, because ${ev(1)} ≠ ${ZV}.` },
+      { prompt: `All entries on the diagonal of ${IA} are positive. Is the form positive definite?`, options: ['Not always', 'Yes', 'Never', 'Yes, if all entries are positive'], correct: 0, explain: `${matx([[1, 2], [2, 1]])} has determinant −3. At (1, −1) the form is 1 − 4 + 1 = −2.` }
+    ] },
+    'c79-corners': { more: [
+      { prompt: `Which test shows that ${X2H} ≥ 0 for every ${BX}?`, options: ['All principal minors are ≥ 0', 'All corner minors are ≥ 0', 'The diagonal is ≥ 0', `det ${IA} ≥ 0`], correct: 0, explain: `The corners alone miss ${matx([[0, 0], [0, -1]])}: they are 0 and 0, but <i>a</i><sub>22</sub> = −1.` },
+      { prompt: 'All corner minors of a form are <b>greater</b> than 0. What follows?', options: ['It is positive definite', 'It is only never negative', 'Nothing for sure', 'Its matrix has only positive entries'], correct: 0, explain: `Then every λ<sub><i>m</i></sub> = ${DL('<i>m</i>')}/${DL('<i>m</i>−1')} is positive. With ≥ in place of > the method can divide by 0, and the test fails.` }
+    ] },
+    'c79-entries': { more: [
+      { prompt: `${IA} is the matrix of a form that is never negative. Square each entry of ${IA}. What about the new form?`, options: ['It is never negative too', 'It can be negative', 'It is always positive definite', 'Its matrix isn’t symmetric'], correct: 0, explain: `This multiplies ${IA} by itself entry by entry, and that rule keeps “never negative”.` },
+      { prompt: `${IA} and ${IB} give forms that are never negative. Which of these can be negative somewhere?`, options: [`${IA} − ${IB}`, `${IA} + ${IB}`, `3${IA}`, `<i>a<sub>ik</sub>b<sub>ik</sub></i>, entry by entry`], correct: 0, explain: `For ${IA} = 0 the difference is −${IB}. A sum of numbers ≥ 0 stays ≥ 0, and so does a positive multiple.` }
+    ] },
+    'p79-inertia': { claim: 'two canonical bases of a real form have the same number of positive coefficients',
+      slip: [1, [`Let ${bv('N')} be spanned by the ${PK} vectors with positive coefficients in the second basis`, `so ${X2H} ≤ 0 on ${bv('N')}`], `There the form is positive. ${bv('N')} needs the other <i>n</i> − ${PK} vectors, whose coefficients are negative or 0.`] },
+    'p79-corners': { claim: 'a form is positive definite exactly when its corner minors are positive',
+      slip: [4, [`Its coefficients ${DL('<i>m</i>')}·${DL('<i>m</i>−1')} are all positive, so <i>p</i> = <i>n</i>`, 'a product of positive numbers'], `Jacobi’s method gives the quotient ${DL('<i>m</i>')}/${DL('<i>m</i>−1')}, not the product.`] },
+    'p79-sum': { claim: 'a form of rank <i>r</i> that is never negative is a sum of <i>r</i> such forms of rank 1', fix: P79S[1] }
   });
 
   /* Unit and Chapter reviews on the path. A chapter is cut into units; each ends with a Unit review, which opens
@@ -19761,7 +20868,9 @@
     { id: 'R5.C', ch: 5, type: 'chapter', after: '5.6', needs: 'R5.2', title: 'Chapter review', covers: ['5.1', '5.2', '5.3', '5.4', '5.5', '5.6'] },
     { id: 'R6.C', ch: 6, type: 'chapter', after: '6.8', needs: 'R6.3', title: 'Chapter review', covers: ['6.1', '6.2', '6.3', '6.4', '6.5', '6.6', '6.7', '6.8'] },
     { id: 'R7.1', ch: 7, type: 'unit', unit: 1, name: 'From two vectors to squares', after: '7.3', title: 'Unit review: §7.1–§7.3', covers: ['7.1', '7.2', '7.3'] },
-    { id: 'R7.2', ch: 7, type: 'unit', unit: 2, name: 'Conjugate vectors', after: '7.6', title: 'Unit review: §7.4–§7.6', covers: ['7.4', '7.5', '7.6'] }
+    { id: 'R7.2', ch: 7, type: 'unit', unit: 2, name: 'Conjugate vectors', after: '7.6', title: 'Unit review: §7.4–§7.6', covers: ['7.4', '7.5', '7.6'] },
+    { id: 'R7.3', ch: 7, type: 'unit', unit: 3, name: 'What a form keeps', after: '7.9', title: 'Unit review: §7.7–§7.9', covers: ['7.7', '7.8', '7.9'] },
+    { id: 'R7.C', ch: 7, type: 'chapter', after: '7.9', needs: 'R7.3', title: 'Chapter review', covers: ['7.1', '7.2', '7.3', '7.4', '7.5', '7.6', '7.7', '7.8', '7.9'] }
   ];
 
   /* The book's chapters, in order, as the Book home lists them. A chapter opens when it has a Lesson that is not

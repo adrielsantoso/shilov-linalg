@@ -2395,7 +2395,7 @@ test('Chapter 5’s Units 1 and 2 hold 66 stars each, and its Chapter review fol
   assert.equal(stars(['5.4', '5.5', '5.6']), 66);
   const built = S.KINDS.filter(k => S.LESSONS.some(l => l.sec === k.sec && !l.later));
   assert.equal(built.length, S.KINDS.length, 'no kind waits for a Lesson');
-  assert.equal(built.reduce((n, k) => n + k.levels, 0), 1124, 'the total in the comment above LADDER in js/ui.js');
+  assert.equal(built.reduce((n, k) => n + k.levels, 0), 1190, 'the total in the comment above LADDER in js/ui.js');
   assert.equal(S.byId['basis-change'].sec, '5.5', '§4.7’s old change of basis is §5.5’s, under its old id');
   assert.equal(S.byId['c47-similar'].sec, '5.5');
   for (const [id, u, covers] of [['R5.1', 1, ['5.1', '5.2', '5.3']], ['R5.2', 2, ['5.4', '5.5', '5.6']]]) {
@@ -3444,4 +3444,145 @@ test('§7.6: operators, forms and adjoints match an independent calculation', ()
   }
   for (const id of ['operator-form', 'adjoint-matrix', 'adjoint-move', 'adjoint-rules']) for (let l = 0; l < 3; l++) spread(id, l, p => p.solution);
   for (const id of ['b76-itself', 'b76-fredholm', 'b76-third']) spread(id, 0, p => p.solution);
+});
+
+// Unit 3 (§7.7–§7.9). p and q come from the signs of the characteristic polynomial: all its roots are real, so Descartes' rule
+// counts them exactly. Its coefficients are sums of principal minors.
+const subs7 = n => [...Array(2 ** n)].map((_, m) => [...Array(n).keys()].filter(i => m >> i & 1));
+const sig7 = A => {
+  const E = A.map((_, m) => subs7(A.length).filter(x => x.length === m + 1).reduce((t, x) => t + O.bareissDet(x.map(i => x.map(j => A[i][j]))), 0));
+  const turns = c => { const w = c.filter(v => v); return w.slice(1).filter((v, i) => v * w[i] < 0).length; };
+  return [turns([1, ...E.map((v, i) => (i % 2 ? v : -v))]), turns([1, ...E])];
+};
+const pos7 = A => sig7(A)[0] === A.length, put7 = (A, i, j, k) => A.map((r, a) => r.map((v, b) => ((a === i && b === j) || (a === j && b === i) ? k : v)));
+const keeps7 = (Q, e) => eq7(mm6(mm6(tr7(Q), diag7(e)), Q), diag7(e), 'QᵀGQ = G');
+const least7 = (p, ok, why) => { const k = p.solution[0]; eq7([ok(k), ok(k - 1), ok(k - 2)], [true, false, false], why); for (let i = 1; i < 8; i++) eq7(ok(k + i), true); };
+
+test('Chapter 7’s Unit 3 finishes the chapter: 198 stars, its Unit review and the Chapter review', () => {
+  const stars = sec => S.KINDS.filter(k => k.sec === sec).reduce((n, k) => n + k.levels, 0), secs = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(i => `7.${i}`);
+  secs.forEach(sec => { eq7(stars(sec), 22, sec); assert.ok(!S.LESSONS.find(l => l.sec === sec).later, sec); });
+  const r = S.REVIEWS.find(x => x.id === 'R7.3'), c = S.REVIEWS.find(x => x.id === 'R7.C');
+  eq7([r.ch, r.after, r.covers, r.name], [7, '7.9', ['7.7', '7.8', '7.9'], 'What a form keeps']);
+  eq7([c.type, c.needs, c.after, c.covers], ['chapter', 'R7.3', '7.9', secs]);
+});
+
+test('§7.7: invariant operators and matching spaces agree with an independent calculation', () => {
+  const m2 = s => [s.slice(0, 2), s.slice(2)], ip = (e, x, y) => fm7(diag7(e), x, y);
+  each2('keeps-form', (p, l) => {
+    const { Q, e, i, j } = p.data; keeps7(Q, e);
+    if (l === 0) return onlyThese(p, p.solution, k => { const M = Q.map((r, a) => r.map((v, b) => (a === i && b === j ? k : v))); return JSON.stringify(no0(mm6(mm6(tr7(M), diag7(e)), M))) === JSON.stringify(no0(diag7(e))); });
+    const n = e.length, w = p.solution, ok = c => cols(Q).slice(0, n - 1).every(u => ip(e, u, c) === 0) && ip(e, c, c) === e[n - 1];
+    assert.ok(ok(w)); eq7(p.check(w.map(v => -v)).ok, true, 'both signs');
+    eq7(p.check(w.map(v => 2 * v)).ok, false); for (let m = 0; m < n; m++) { const bad = w.map((v, h) => v + (h === m ? 1 : 0)); eq7(p.check(bad).ok, ok(bad)); }
+  });
+  each2('invariant-inverse', (p, l) => {
+    const { Q, e, j, b } = p.data; keeps7(Q, e);
+    if (l === 0) return eq7(mm6(m2(p.solution), Q), E_(2));
+    if (l === 1) return eq7(mm6([p.solution], Q)[0], E_(3)[j]);
+    eq7(mv(Q, p.solution), b);
+  });
+  each2('match-forms', (p, l) => {
+    const { A, x, y, a, c, to, f2, e } = p.data, s = p.solution;
+    if (l === 0) return eq7(s[0], fm7(A, x, y));
+    if (l === 1) { eq7(s.map((v, i) => c[to[i]] * v * v), a); eq7([...to].sort(), [0, 1, 2]); return; }
+    sym7(A); eq7([fm7(A, s, f2), fm7(A, s, s), fm7(A, f2, f2)], [0, ...e]); eq7(p.check(s.map(v => -v)).ok, true); eq7(p.check(s.map(v => 2 * v)).ok, false);
+  });
+  each2('invariant-product', (p, l) => {
+    const { Q, T, e, x, y, way } = p.data; keeps7(Q, e);
+    if (l === 0) { keeps7(T, e); return eq7(p.solution, cols(mm6(Q, T))[0]); }
+    if (l === 1) { const Q2 = mm6(Q, Q); return eq7(p.solution[0], way ? ip(e, mv(Q, x), mv(Q2, y)) : ip(e, mv(Q2, x), mv(Q, y))); }
+    eq7(p.solution, cols(mm6(Q, mm6(Q, Q)))[0]);
+  });
+  for (let s = 1; s <= 300; s++) {
+    const a = S.make('b77-squares', 0, s), { d, Q, x } = a.data, f = v => v[0] ** 2 - d * v[1] ** 2; keeps7(Q, [1, -d]);
+    eq7(f(a.solution), f(x)); assert.ok(a.solution.every(v => v > 10)); eq7(a.check(mv(Q, a.solution)).ok, true, 'a larger pair too'); eq7(a.check(x).ok, false, 'not the small one'); eq7(a.check([a.solution[0] + 1, a.solution[1]]).ok, false);
+    const b = S.make('b77-triangle', 0, s), t = b.solution; keeps7(b.data.Q, [1, 1, -1]); eq7(mv(b.data.Q, t), b.data.b); eq7(t[0] ** 2 + t[1] ** 2, t[2] ** 2); assert.ok(t.every(v => v > 0) && b.data.b.every(v => v > 0));
+    const c = S.make('b77-match', 0, s), { A, e } = c.data, W = tr7(m2(c.solution)); eq7(mm6(mm6(tr7(W), diag7(e)), W), A);
+    eq7(c.check(c.solution.map(v => -v)).ok, true, 'another map'); eq7(c.check(c.solution.map((v, i) => v + (i === 0 ? 1 : 0))).ok, false);
+  }
+  for (const id of ['keeps-form', 'invariant-inverse', 'match-forms', 'invariant-product']) for (let l = 0; l < 3; l++) spread(id, l, p => p.solution);
+  for (const id of ['b77-squares', 'b77-triangle', 'b77-match']) spread(id, 0, p => p.solution);
+});
+
+test('§7.8: antisymmetric forms are the determinant, worked out independently', () => {
+  // the form with the value l at e₁, …, e_n, worked out from the sum over all orders
+  const anti = (l, vs) => l * O.bareissDet(vs), E3 = E_(3), E4 = E_(4), add = (a, x, b, y) => x.map((v, i) => a * v + b * y[i]);
+  each2('multilinear-value', (p, l) => {
+    const { fs, vs, v, c, way, M, at } = p.data, [x, y, z] = E3, s = p.solution;
+    if (l === 0) return eq7(s[0], fs.reduce((t, f, i) => t * (f[0] * vs[i][0] + f[1] * vs[i][1]), 1));
+    if (l === 1) {
+      eq7(s[0], anti(v, [x, y, z].map((u, i) => u.map(t => t * c[i]))));
+      return eq7(s[1], anti(v, way === 0 ? [add(1, x, 5, y), y, z] : way === 1 ? [y, add(1, x, 5, y), z] : [z, y, add(1, x, 5, z)]));
+    }
+    const at2 = [0, 1, 2].filter(i => i !== at), N = E3.map(r => r.slice()); at2.forEach((i, m) => { N[i] = add(M[m][0], E3[at2[0]], M[m][1], E3[at2[1]]); });
+    eq7(s[0], anti(v, N));
+  });
+  each2('antisym-sign', (p, l) => {
+    const { v, P, p: o, m, i, j, c } = p.data;
+    if (l === 0) return eq7(p.solution, P.map(x => anti(v, x.map(k => E3[k]))));
+    if (l === 1) return eq7(p.solution[0], anti(v, o.map(k => E4[k])) * m[0] * m[1]);
+    eq7(p.solution[0], anti(v, o.map((k, h) => (h === j ? add(m, E4[k], c, E4[o[i]]) : E4[k]))));
+  });
+  each2('antisym-det', (p, l) => {
+    const { M, N, l: la } = p.data;
+    if (l < 2) return eq7(p.solution[0], anti(la, M));
+    eq7(p.solution, [la, anti(la, N)]); assert.ok(p.prompt.includes(`= ${String(anti(la, M)).replace('-', '−')}`));
+  });
+  const anti7 = A => eq7(tr7(A), A.map(r => r.map(v => -v)), 'Aᵀ = −A');
+  each2('antisym-matrix', (p, l) => {
+    const { M, at, cell } = p.data; anti7(M);
+    if (l === 0) return eq7(p.solution, at.map(([i, j]) => M[i][j]));
+    if (l === 1) return eq7(p.solution, [rk6(M), O.bareissDet(M)]);
+    onlyThese(p, p.solution, k => O.bareissDet(M.map((r, a) => r.map((v, b) => (a === cell[0] && b === cell[1] ? k : a === cell[1] && b === cell[0] ? -k : v)))) === 0);
+  });
+  for (let s = 1; s <= 300; s++) {
+    const a = S.make('b78-last-row', 0, s); anti7(a.data.M);
+    E3.forEach(x => E3.forEach(y => eq7(fm7(a.data.M, x, y), O.bareissDet([x, y, a.solution]))));
+    const b = S.make('b78-pairs', 0, s), { M } = b.data, f3 = [b.solution[0], b.solution[1], 1, 0]; anti7(M);
+    eq7([fm7(M, f3, E4[0]), fm7(M, f3, E4[1]), fm7(M, f3, E4[3])], [0, 0, b.solution[2]]);
+    eq7(b.solution[2] ** 2, O.bareissDet(M), 'and v² is the determinant');
+    const c = S.make('b78-volume', 0, s), { M: X, N, l } = c.data; eq7(c.solution[0], anti(l, N)); assert.ok(c.prompt.includes(`volume ${String(anti(l, X)).replace('-', '−')}.`));
+  }
+  for (const id of ['multilinear-value', 'antisym-sign', 'antisym-det', 'antisym-matrix']) for (let l = 0; l < 3; l++) spread(id, l, p => p.solution);
+  for (const id of ['b78-last-row', 'b78-pairs', 'b78-volume']) spread(id, 0, p => p.solution);
+});
+
+test('§7.9: indices and definite forms match the signs of the characteristic polynomial', () => {
+  const on = (A, b) => { const X = pts7(3).filter(x => x.some(v => v) && b.reduce((t, v, i) => t + v * x[i], 0) === 0), u = X[0], v = X.find(w => rk6([u, w]) === 2); return [[fm7(A, u, u), fm7(A, u, v)], [fm7(A, v, u), fm7(A, v, v)]]; };
+  each2('inertia', (p, l) => {
+    const { d, A } = p.data; eq7(p.solution, l ? sig7(A) : sig7(diag7(d)));
+    if (l) { sym7(A); eq7(A[0][0] === 0, l === 2); }
+  });
+  each2('definite-test', (p, l) => {
+    const { b, c, i, p: a, m, r, way, A } = p.data;
+    if (l === 0) return least7(p, k => pos7(i ? [[c, b], [b, k]] : [[k, b], [b, c]]), 'the least k');
+    if (l === 1) { let n = 0; for (let k = -40; k <= 40; k++) if (pos7(way ? [[a, c, 0], [c, m, k], [0, k, r]] : [[a, k, 0], [k, m, c], [0, c, r]])) n++; return eq7(p.solution[0], n); }
+    const neg7 = k => sig7(put7(A, 2, 2, k))[1] === 3, k = p.solution[0]; eq7([neg7(k), neg7(k - 1), neg7(k + 1), neg7(k + 2)], [true, true, false, false]);
+  });
+  each2('never-negative', (p, l) => {
+    const { b, c, i, A } = p.data;
+    if (l === 0) return least7(p, k => sig7(i ? [[c, b], [b, k]] : [[k, b], [b, c]])[1] === 0, 'the least k');
+    sym7(A); const D = [1, 2, 3].map(m => O.bareissDet(A.slice(0, m).map(r => r.slice(0, m)))); assert.ok(D.every(v => v >= 0), 'no corner is negative');
+    if (l === 1) { eq7(p.solution, [[0, 1], [0, 2], [1, 2]].map(x => O.bareissDet(x.map(a => x.map(q => A[a][q]))))); return eq7(p.solution.every(v => v >= 0), sig7(A)[1] === 0); }
+    for (const x of pts7(3)) eq7(p.check(x).ok, fm7(A, x, x) < 0); eq7(p.check(p.solution).ok, true);
+  });
+  each2('on-subspace', (p, l) => {
+    const { A, u, v, b } = p.data; sym7(A);
+    if (l === 0) return eq7(p.solution[0], fm7(A, u, u));
+    if (l === 1) { const a = fm7(A, u, u), m = fm7(A, u, v), c = fm7(A, v, v); return eq7(p.solution, [a, a * c - m * m]); }
+    least7(p, k => pos7(on(put7(A, 2, 2, k), b)), 'the least k on the plane');
+  });
+  for (let s = 1; s <= 300; s++) {
+    const a = S.make('b79-range', 0, s), { A, cell } = a.data, all = []; for (let k = -40; k <= 40; k++) if (pos7(put7(A, ...cell, k))) all.push(k);
+    eq7(a.solution, [all[0], all[all.length - 1]]); eq7(all.length, all[all.length - 1] - all[0] + 1, 'no gaps');
+    const b = S.make('b79-products', 0, s), co = b.data.b, M = diag7([0, 0, 0, 0]); let i = 0;
+    for (let r = 0; r < 4; r++) for (let c = r; c < 4; c++) { if (r === c) { eq7(co[i], 0, 'no squares'); } M[r][c] = M[c][r] = co[i]; i++; }   // twice the form’s matrix
+    eq7(b.solution, sig7(M));
+    const c = S.make('b79-border', 0, s), [k, ...pq] = c.solution; least7(c, q => pos7(on(put7(c.data.A, 2, 2, q), c.data.b)), 'the least k on the plane'); eq7(pq, sig7(put7(c.data.A, 2, 2, k)));
+  }
+  spread('inertia', 0, p => p.solution); spread('inertia', 1, p => p.solution, 0.4); spread('inertia', 2, p => p.solution, 0.6);
+  spread('definite-test', 1, p => p.solution, 0.5);
+  for (const [id, l] of [['definite-test', 0], ['definite-test', 2], ['never-negative', 0], ['never-negative', 1], ['on-subspace', 0], ['on-subspace', 1], ['on-subspace', 2]]) spread(id, l, p => p.solution);
+  spread('never-negative', 2, p => p.data.A);
+  spread('b79-products', 0, p => p.solution, 0.35); spread('b79-range', 0, p => p.solution); spread('b79-border', 0, p => p.solution, 0.35);
 });

@@ -1,6 +1,6 @@
 # Chapter 7, Bilinear and quadratic forms: the plan
 
-Drafted on 2026-12-19, at Chapter 1's size from the start. Units 1 and 2 (§7.1–§7.6) are built; the rest isn't yet. Written from the book itself (the scan in `library/math/Shilov_Linear_Algebra.pdf`, pp. 179–213, and its answers on pp. 369–370).
+Drafted on 2026-12-19, at Chapter 1's size from the start. All three Units (§7.1–§7.9) and the Chapter review are built. Written from the book itself (the scan in `library/math/Shilov_Linear_Algebra.pdf`, pp. 179–213, and its answers on pp. 369–370).
 
 ## The chapter, from the book
 
@@ -301,6 +301,15 @@ The book: fix a nonsingular symmetric form (*x*, *y*). Every operator gives the 
 ---
 
 ## Unit 3: What a form keeps
+
+Where the build differs from the plan below:
+
+- `match-forms` level 1 asks for the form at two combinations of ω*e*<sub>1</sub> and ω*e*<sub>2</sub>, so the player goes back to *K* first.
+- §7.8 has a ninth card: the determinant of an antisymmetric 4 × 4 matrix is the square of *a*<sub>12</sub>*a*<sub>34</sub> − *a*<sub>13</sub>*a*<sub>24</sub> + *a*<sub>14</sub>*a*<sub>23</sub>. `antisym-matrix` level 2 asks for the rank and that determinant.
+- `antisym-det` level 3 uses two vectors in *K*<sub>2</sub>, to leave the 3 × 3 case to `b78-volume`.
+- `never-negative` level 2 asks for all three principal minors of order 2. The planned "one negative minor" hardly ever happens when every corner is ≥ 0.
+- `p78-det` proves 7.82 for *n* = 2, and its explanation says what changes for larger *n*.
+- `p79-inertia` compares the dimensions of two subspaces instead of counting equations.
 
 ### §7.7 Isomorphism of Spaces Equipped with a Bilinear Form (pp. 199–202)
 
