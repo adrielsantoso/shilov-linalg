@@ -14689,6 +14689,667 @@
   });
 
 
+  // =====================================================================
+  // §6.7 Spectra, jets and polynomials. Polynomials are lists of coefficients, lowest power first.
+  // =====================================================================
+  const FJ = '<i>f</i>', GJ = '<i>g</i>';                             // f′ is written f\u200a′: a hair space keeps the prime off the italic f
+  const dP1 = c => (c.length < 2 ? [0] : c.slice(1).map((v, i) => v * (i + 1)));              // the derivative
+  const jetAt = (c, a, n) => { const r = []; let p = c; for (let k = 0; k < n; k++) { r.push(pAt(p, a) + 0); p = dP1(p); } return r; }; // f(a), f′(a), f″(a), …
+  const taylorAt = (c, a) => jetAt(c, a, c.length).map((v, k) => v / fact(k));                // f in powers of (λ − a)
+  const fromTaylor = (c, a) => c.reduce((s, v, k) => pAdd(s, pPow(lMinus(a), k).map(x => x * v)), [0]).map(x => x + 0);
+  const jetMul = (u, v) => [u[0] * v[0], u[1] * v[0] + u[0] * v[1], u[2] * v[0] + 2 * u[1] * v[1] + u[0] * v[2]].map(x => x + 0);
+  const jetDiv = (v, u) => { const x = v[0] / u[0], y = (v[1] - u[1] * x) / u[0], z = (v[2] - u[2] * x - 2 * u[1] * y) / u[0]; return [x + 0, y + 0, z + 0]; };
+  const fAt = (n, a, k = 0) => `<i>${n}</i>${['', '\u200a′', '\u200a″'][k]}(${neg(a)})`;
+  const JXYZ = '(<i>x</i>, <i>y</i>, <i>z</i>)';
+
+  kind({
+    id: 'jet-of', sec: '6.7', type: 'gen', name: 'Values and derivatives', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        const a = t.nz(-3, 3);
+        if (level === 0) {
+          const f = [t.int(-5, 5), t.int(-4, 4), t.int(-3, 3), t.nz(-2, 2)], j = jetAt(f, a, 2);
+          if (big([j], 60)) continue;
+          return keypad({
+            data: { f, a }, prompt: `${FJ}(${LAM}) = ${pL(f)}. Find its jet at ${neg(a)} counted twice: <i>x</i> = ${fAt('f', a)} and <i>y</i> = ${fAt('f', a, 1)}.`,
+            fields: ['x', 'y'], answer: j, answerHTML: `${fAt('f', a)} = ${neg(j[0])}, ${fAt('f', a, 1)} = ${neg(j[1])}`,
+            hint: `The derivative of ${LAM}<sup><i>k</i></sup> is <i>k</i>${LAM}<sup><i>k</i>−1</sup>.`,
+            diagnose: ans => (ans[0] !== j[0] ? `Put ${neg(a)} in for ${LAM} in ${pL(f)}.` : `${FJ}\u200a′(${LAM}) = ${pL(dP1(f))}. Put ${neg(a)} in for ${LAM}.`),
+            walk: () => [
+              { html: `${fAt('f', a)} = ${neg(j[0])}.` },
+              { html: `${FJ}\u200a′(${LAM}) = ${pL(dP1(f))}, so ${fAt('f', a, 1)} = ${neg(j[1])}.` }
+            ]
+          });
+        }
+        if (level === 1) {
+          const u = [t.nz(-3, 3), t.int(-3, 3), t.int(-4, 4)], v = [t.nz(-3, 3), t.int(-3, 3), t.int(-4, 4)], j = jetMul(u, v);
+          if (!u[1] && !v[1]) continue;
+          return keypad({
+            data: { a, u, v }, prompt: `At ${neg(a)} counted three times, ${FJ} has the jet ${vecH(u)} and ${GJ} the jet ${vecH(v)}: value, first derivative, second derivative. Find the jet ${JXYZ} of <i>fg</i>.`,
+            fields: ['x', 'y', 'z'], answer: j, answerHTML: vecH(j),
+            hint: `(<i>fg</i>)′ = <i>f</i>\u200a′<i>g</i> + <i>fg</i>′. Differentiate once more: (<i>fg</i>)″ = <i>f</i>\u200a″<i>g</i> + 2<i>f</i>\u200a′<i>g</i>′ + <i>fg</i>″.`,
+            diagnose: ans => (ans[0] !== j[0] ? `The values multiply: ${neg(u[0])}·${par(v[0])}.` : ans[1] !== j[1] ? `<i>f</i>\u200a′<i>g</i> + <i>fg</i>′ = ${neg(u[1])}·${par(v[0])} + ${par(u[0])}·${par(v[1])}.` : ans[2] === j[2] - u[1] * v[1] ? 'The middle term counts twice: 2<i>f</i>\u200a′<i>g</i>′.' : `<i>f</i>\u200a″<i>g</i> + 2<i>f</i>\u200a′<i>g</i>′ + <i>fg</i>″ = ${neg(u[2])}·${par(v[0])} + 2·${par(u[1])}·${par(v[1])} + ${par(u[0])}·${par(v[2])}.`),
+            walk: () => [
+              { html: `Value: ${neg(u[0])}·${par(v[0])} = ${neg(j[0])}.` },
+              { html: `First derivative: ${neg(u[1])}·${par(v[0])} + ${par(u[0])}·${par(v[1])} = ${neg(j[1])}.` },
+              { html: `Second: ${neg(u[2])}·${par(v[0])} + 2·${par(u[1])}·${par(v[1])} + ${par(u[0])}·${par(v[2])} = ${neg(j[2])}.` }
+            ]
+          });
+        }
+        const u = [t.pick([1, -1]), t.nz(-3, 3), t.int(-4, 4)], j = jetDiv([1, 0, 0], u);
+        return keypad({
+          data: { a, u }, prompt: `At ${neg(a)} counted three times, ${FJ} has the jet ${vecH(u)}. Find the jet ${JXYZ} of its inverse, the one that multiplies it to (1, 0, 0).`,
+          fields: ['x', 'y', 'z'], answer: j, answerHTML: vecH(j),
+          hint: `Work line by line: ${neg(u[0])}·<i>x</i> = 1, then <i>f</i>\u200a′<i>x</i> + <i>fy</i> = 0, then <i>f</i>\u200a″<i>x</i> + 2<i>f</i>\u200a′<i>y</i> + <i>fz</i> = 0.`,
+          diagnose: ans => `${vecH(u)} times ${vecH(ans)} is ${vecH(jetMul(u, ans))}, not (1, 0, 0).`,
+          walk: () => [
+            { html: `${neg(u[0])}·<i>x</i> = 1, so <i>x</i> = ${neg(j[0])}.` },
+            { html: `${neg(u[1])}·${par(j[0])} ${u[0] < 0 ? '−' : '+'} <i>y</i> = 0, so <i>y</i> = ${neg(j[1])}.` },
+            { html: `${neg(u[2])}·${par(j[0])} + 2·${par(u[1])}·${par(j[1])} ${u[0] < 0 ? '−' : '+'} <i>z</i> = 0, so <i>z</i> = ${neg(j[2])}.` }
+          ]
+        });
+      }
+    }
+  });
+
+  kind({
+    id: 'jet-poly', sec: '6.7', type: 'gen', name: 'The polynomial with that jet', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        const a = t.nz(-3, 3), b = a + t.pick([1, -1]), h = b - a;
+        if (level === 0) {
+          const p = t.nz(-5, 5), q = t.int(-9, 9), f = [q, p], j = jetAt(f, a, 2);
+          return keypad({
+            data: { a, j }, prompt: `Find the polynomial <i>p</i>${LAM} + <i>q</i> with ${fAt('f', a)} = ${neg(j[0])} and ${fAt('f', a, 1)} = ${neg(j[1])}.`,
+            fields: ['p', 'q'], answer: [p, q], answerHTML: pL(f),
+            hint: `Start from Taylor’s formula: ${fAt('f', a)} + ${fAt('f', a, 1)}${lmH(a)}, then collect the terms.`,
+            diagnose: ans => `${pL([ans[1], ans[0]])} has the value ${neg(pAt([ans[1], ans[0]], a))} and the derivative ${neg(ans[0])} at ${neg(a)}.`,
+            walk: () => [
+              { html: `The derivative of <i>p</i>${LAM} + <i>q</i> is <i>p</i>, so <i>p</i> = ${neg(p)}.` },
+              { html: `At ${neg(a)}: ${neg(p)}·${par(a)} + <i>q</i> = ${neg(j[0])}, so <i>q</i> = ${neg(q)}.` }
+            ]
+          });
+        }
+        const n = level === 1 ? 3 : 4, f = [t.int(-5, 5), t.int(-4, 4), t.int(-3, 3), t.nz(-2, 2)].slice(4 - n), ja = jetAt(f, a, 2), jb = jetAt(f, b, n - 2);
+        if (!f[n - 1] || big([ja, jb], 50)) continue;
+        const L = fromTaylor(ja, a), Lb = pAt(L, b), c = jb[0] - Lb, ans0 = f.slice().reverse();
+        const names = level === 1 ? `<i>p</i>${LAM}<sup>2</sup> + <i>q</i>${LAM} + <i>r</i>` : `<i>a</i>${LAM}<sup>3</sup> + <i>b</i>${LAM}<sup>2</sup> + <i>c</i>${LAM} + <i>d</i>`;
+        const given = [[fAt('f', a), ja[0]], [fAt('f', a, 1), ja[1]], [fAt('f', b), jb[0]]].concat(level === 2 ? [[fAt('f', b, 1), jb[1]]] : []).map(([n1, v]) => `${n1} = ${neg(v)}`).join(', ');
+        const bad = ans => { const g = ans.slice().reverse(), ga = jetAt(g, a, 2), gb = jetAt(g, b, n - 2); const k = [0, 1].find(i => ga[i] !== ja[i]); return k !== undefined ? `That one has ${fAt('f', a, k)} = ${neg(ga[k])}, not ${neg(ja[k])}.` : (i => `That one has ${fAt('f', b, i)} = ${neg(gb[i])}, not ${neg(jb[i])}.`)([0, 1].find(i => gb[i] !== jb[i]) || 0); };
+        if (level === 1) return keypad({
+          data: { a, b, ja, jb }, prompt: `Find the polynomial ${names} with ${given}.`,
+          fields: ['p', 'q', 'r'], answer: ans0, answerHTML: pL(f), diagnose: bad,
+          hint: `Write it as ${fAt('f', a)} + ${fAt('f', a, 1)}${lmH(a)} + <i>k</i>${lmH(a)}<sup>2</sup>. The last term doesn’t touch the first two conditions. Find <i>k</i> from the third.`,
+          walk: () => [
+            { html: `The first two conditions give ${pL(L)}. Add <i>k</i>${lmH(a)}<sup>2</sup>, which keeps them.` },
+            { html: `At ${neg(b)}: ${neg(Lb)} + <i>k</i> = ${neg(jb[0])}, so <i>k</i> = ${neg(c)}.` },
+            { html: `Collect the terms: ${pL(f)}.` }
+          ]
+        });
+        const d = f[3];
+        return keypad({
+          data: { a, b, ja, jb }, prompt: `Find the cubic ${names} with ${given}.`,
+          fields: ['a', 'b', 'c', 'd'], answer: ans0, answerHTML: pL(f), diagnose: bad,
+          hint: `Write it as ${fAt('f', a)} + ${fAt('f', a, 1)}${lmH(a)} + <i>k</i>${lmH(a)}<sup>2</sup> + <i>m</i>${lmH(a)}<sup>2</sup>${lmH(b)}. The value at ${neg(b)} gives <i>k</i>, the derivative there gives <i>m</i>.`,
+          walk: () => [
+            { html: `The conditions at ${neg(a)} give ${pL(L)}. Add <i>k</i>${lmH(a)}<sup>2</sup> + <i>m</i>${lmH(a)}<sup>2</sup>${lmH(b)}, which keeps them.` },
+            { html: `Value at ${neg(b)}: ${neg(Lb)} + <i>k</i> = ${neg(jb[0])}, so <i>k</i> = ${neg(c)}.` },
+            { html: `Derivative at ${neg(b)}: ${neg(ja[1])} ${h > 0 ? '+' : '−'} 2<i>k</i> + <i>m</i> = ${neg(jb[1])}, so <i>m</i> = ${neg(d)}.` },
+            { html: `Collect the terms: ${pL(f)}.` }
+          ]
+        });
+      }
+    }
+  });
+
+  kind({
+    id: 'taylor-shift', sec: '6.7', type: 'gen', name: 'Taylor without limits', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        const a = t.nz(-3, 3);
+        if (level === 1) {
+          const f = [t.int(-5, 5), t.int(-5, 5), t.int(-4, 4), t.int(-3, 3), t.pick([1, -1, 2])], c = taylorAt(f, a)[2], f2 = dP1(dP1(f));
+          if (Math.abs(c) > 99) continue;
+          return keypad({
+            data: { f, a }, prompt: `${FJ}(${LAM}) = ${pL(f)}. In powers of ${lmH(a)}, what is the coefficient <i>c</i> of ${lmH(a)}<sup>2</sup>?`,
+            fields: ['c'], answer: [c], answerHTML: `<i>c</i> = ½${fAt('f', a, 2)} = ${neg(c)}`,
+            hint: `Taylor’s formula: that coefficient is ½${fAt('f', a, 2)}. Differentiate twice.`,
+            diagnose: ans => (ans[0] === 2 * c ? `That is ${fAt('f', a, 2)}. Taylor’s formula takes half of it.` : `${FJ}\u200a″(${LAM}) = ${pL(f2)}, which is ${neg(2 * c)} at ${neg(a)}.`),
+            walk: () => [
+              { html: `${FJ}\u200a′(${LAM}) = ${pL(dP1(f))} and ${FJ}\u200a″(${LAM}) = ${pL(f2)}.` },
+              { html: `${fAt('f', a, 2)} = ${neg(2 * c)}, so <i>c</i> = ½·${par(2 * c)} = ${neg(c)}.` }
+            ]
+          });
+        }
+        const lead = t.pick([1, -1, 2, -2]), f = [t.int(-5, 5), t.int(-5, 5), t.int(-5, 5), lead], c = taylorAt(f, a), ld = lead === 1 ? '' : lead === -1 ? '−' : neg(lead);
+        if (level === 0) {
+          if (big([c], 60)) continue;
+          return keypad({
+            data: { f, a }, prompt: `Write ${FJ}(${LAM}) = ${pL(f)} in powers of ${lmH(a)}: ${ld}${lmH(a)}<sup>3</sup> + <i>p</i>${lmH(a)}<sup>2</sup> + <i>q</i>${lmH(a)} + <i>r</i>. Find <i>p</i>, <i>q</i>, <i>r</i>.`,
+            fields: ['p', 'q', 'r'], answer: [c[2], c[1], c[0]], answerHTML: pL(c, lmH(a)),
+            hint: `<i>r</i> = ${fAt('f', a)}, <i>q</i> = ${fAt('f', a, 1)} and <i>p</i> = ½${fAt('f', a, 2)}.`,
+            diagnose: ans => (ans[2] !== c[0] ? `At ${LAM} = ${neg(a)} only <i>r</i> is left: <i>r</i> = ${fAt('f', a)}.` : ans[1] !== c[1] ? `<i>q</i> = ${fAt('f', a, 1)}, with ${FJ}\u200a′(${LAM}) = ${pL(dP1(f))}.` : `<i>p</i> = ½${fAt('f', a, 2)}, with ${FJ}\u200a″(${LAM}) = ${pL(dP1(dP1(f)))}.`),
+            walk: () => [
+              { html: `<i>r</i> = ${fAt('f', a)} = ${neg(c[0])}.` },
+              { html: `${FJ}\u200a′(${LAM}) = ${pL(dP1(f))}, so <i>q</i> = ${fAt('f', a, 1)} = ${neg(c[1])}.` },
+              { html: `${FJ}\u200a″(${LAM}) = ${pL(dP1(dP1(f)))}, so <i>p</i> = ½${fAt('f', a, 2)} = ${neg(c[2])}.` }
+            ]
+          });
+        }
+        const s = [t.int(-5, 5), t.int(-4, 4), t.int(-4, 4), lead], g = fromTaylor(s, a);
+        if (big([g], 70) || s.filter(v => v).length < 3) continue;
+        return keypad({
+          data: { s, a }, prompt: `${fAt('f', a)} = ${neg(s[0])}, ${fAt('f', a, 1)} = ${neg(s[1])}, ½${fAt('f', a, 2)} = ${neg(s[2])}, and ${FJ}(${LAM}) = ${ld}${LAM}<sup>3</sup> + <i>p</i>${LAM}<sup>2</sup> + <i>q</i>${LAM} + <i>r</i>. Find <i>p</i>, <i>q</i>, <i>r</i>.`,
+          fields: ['p', 'q', 'r'], answer: [g[2], g[1], g[0]], answerHTML: pL(g),
+          hint: `Taylor’s formula gives ${FJ} in powers of ${lmH(a)}: ${pL(s, lmH(a))}. Multiply out.`,
+          diagnose: ans => { const w = taylorAt([ans[2], ans[1], ans[0], lead], a), k = [0, 1, 2].find(i => w[i] !== s[i]); return `That one has ${k === 2 ? '½' : ''}${fAt('f', a, k)} = ${neg(w[k])}, not ${neg(s[k])}.`; },
+          walk: () => [
+            { html: `${FJ}(${LAM}) = ${pL(s, lmH(a))}.` },
+            { html: `${lmH(a)}<sup>2</sup> = ${pL(pPow(lMinus(a), 2))} and ${lmH(a)}<sup>3</sup> = ${pL(pPow(lMinus(a), 3))}.` },
+            { html: `Collect the terms: ${pL(g)}.` }
+          ]
+        });
+      }
+    }
+  });
+
+  kind({
+    id: 'interpolate', sec: '6.7', type: 'gen', name: 'Through given points', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        const a = t.int(-3, 3);
+        if (level === 0) {
+          const f = [t.int(-9, 9), t.nz(-6, 6)], y = [a, a + 1].map(x => pAt(f, x));
+          return keypad({
+            data: { a, y }, prompt: `Find the polynomial <i>p</i>${LAM} + <i>q</i> with ${fAt('f', a)} = ${neg(y[0])} and ${fAt('f', a + 1)} = ${neg(y[1])}.`,
+            fields: ['p', 'q'], answer: [f[1], f[0]], answerHTML: pL(f),
+            hint: 'One step to the right adds <i>p</i>.',
+            diagnose: ans => `${pL([ans[1], ans[0]])} is ${neg(pAt([ans[1], ans[0]], a))} at ${neg(a)} and ${neg(pAt([ans[1], ans[0]], a + 1))} at ${neg(a + 1)}.`,
+            walk: () => [
+              { html: `<i>p</i> = ${neg(y[1])} − ${par(y[0])} = ${neg(f[1])}.` },
+              { html: `At ${neg(a)}: ${neg(f[1])}·${par(a)} + <i>q</i> = ${neg(y[0])}, so <i>q</i> = ${neg(f[0])}.` }
+            ]
+          });
+        }
+        if (level === 1) {
+          const f = [t.int(-6, 6), t.int(-5, 5), t.nz(-3, 3)], y = [0, 1, 2].map(k => pAt(f, a + k)), d1 = y[1] - y[0], d2 = y[2] - y[1];
+          if (big([y], 60)) continue;
+          return keypad({
+            data: { a, y }, prompt: `Find the polynomial <i>p</i>${LAM}<sup>2</sup> + <i>q</i>${LAM} + <i>r</i> with ${y.map((v, k) => `${fAt('f', a + k)} = ${neg(v)}`).join(', ')}.`,
+            fields: ['p', 'q', 'r'], answer: [f[2], f[1], f[0]], answerHTML: pL(f),
+            hint: 'Take the steps between the values, then the step between those two steps. For neighbouring points, that last one is 2<i>p</i>.',
+            diagnose: ans => { const g = ans.slice().reverse(), k = [0, 1, 2].find(i => pAt(g, a + i) !== y[i]); return `That one is ${neg(pAt(g, a + k))} at ${neg(a + k)}, not ${neg(y[k])}.`; },
+            walk: () => [
+              { html: `The steps are ${neg(d1)} and ${neg(d2)}. They differ by ${neg(d2 - d1)} = 2<i>p</i>, so <i>p</i> = ${neg(f[2])}.` },
+              { html: `From ${neg(a)} to ${neg(a + 1)}, ${pL([0, 0, f[2]])} grows by ${neg(f[2] * (2 * a + 1))} and <i>q</i>${LAM} by <i>q</i>. Together ${neg(d1)}, so <i>q</i> = ${neg(f[1])}.` },
+              { html: `The value at ${neg(a)} gives <i>r</i> = ${neg(f[0])}: ${pL(f)}.` }
+            ]
+          });
+        }
+        const f = [t.int(-5, 5), t.int(-4, 4), t.int(-3, 3), t.pick([1, -1])], y = [0, 1, 2, 3, 4].map(k => pAt(f, a + k)), row = v => v.slice(1).map((x, i) => x - v[i]), r1 = row(y.slice(0, 4)), r2 = row(r1), r3 = row(r2);
+        if (big([y], 99)) continue;
+        return keypad({
+          data: { a, y: y.slice(0, 4) }, prompt: `${FJ} has degree at most 3, and ${y.slice(0, 4).map((v, k) => `${fAt('f', a + k)} = ${neg(v)}`).join(', ')}. What is <i>x</i> = ${fAt('f', a + 4)}?`,
+          fields: ['x'], answer: [y[4]], answerHTML: `${fAt('f', a + 4)} = ${neg(y[4])}, from ${pL(f)}`,
+          hint: 'Four values fix it. Write the steps between the values, the steps between those, and once more. For a cubic, the third row of steps stays constant.',
+          diagnose: () => `The first steps are ${r1.map(neg).join(', ')}; the second ${r2.map(neg).join(', ')}; the third ${neg(r3[0])}.`,
+          walk: () => [
+            { html: `Steps: ${r1.map(neg).join(', ')}. Steps of those: ${r2.map(neg).join(', ')}. Third steps: ${neg(r3[0])}, the same all along.` },
+            { html: `Go back up: the next second step is ${neg(r2[1] + r3[0])}, the next first step ${neg(r1[2] + r2[1] + r3[0])}.` },
+            { html: `So ${fAt('f', a + 4)} = ${neg(y[3])} + ${par(r1[2] + r2[1] + r3[0])} = ${neg(y[4])}.` }
+          ]
+        });
+      }
+    }
+  });
+
+  concept({
+    id: 'c67-same', sec: '6.7', name: 'When two jets agree',
+    prompt: `${FJ}(2) = ${GJ}(2), ${FJ}\u200a′(2) = ${GJ}′(2) and ${FJ}(5) = ${GJ}(5). What does that say about ${FJ} − ${GJ}?`,
+    options: [`(${LAM} − 2)<sup>2</sup>(${LAM} − 5) divides it`, 'It is 0', `(${LAM} − 2)(${LAM} − 5) divides it, and no more`, `(${LAM} − 2)<sup>2</sup>(${LAM} − 5)<sup>2</sup> divides it`],
+    correct: 0, explain: `${FJ} − ${GJ} has a double root at 2, where its value and derivative are 0, and a root at 5. It need not be 0.`
+  });
+  concept({
+    id: 'c67-root', sec: '6.7', name: 'A double root',
+    prompt: `${FJ}(<i>a</i>) = 0 and ${FJ}\u200a′(<i>a</i>) = 0. What follows?`,
+    options: [`(${LAM} − <i>a</i>)<sup>2</sup> divides ${FJ}`, `${FJ} = 0`, `${FJ} has degree 2`, `${FJ}\u200a″(<i>a</i>) = 0 too`],
+    correct: 0, explain: `In powers of (${LAM} − <i>a</i>), the first two coefficients are ${FJ}(<i>a</i>) and ${FJ}\u200a′(<i>a</i>). Both are 0, so every term left has (${LAM} − <i>a</i>)<sup>2</sup>.`
+  });
+  concept({
+    id: 'c67-inverse', sec: '6.7', name: 'Which jets have an inverse',
+    prompt: 'A jet is the three numbers <i>f</i>(2), <i>f</i>\u200a′(2), <i>f</i>(5). Which of these has an inverse?',
+    options: ['(3, 0, 1)', '(0, 3, 1)', '(3, 1, 0)', '(0, 0, 0)'],
+    correct: 0, explain: 'The values <i>f</i>(2) = 3 and <i>f</i>(5) = 1 are not 0. The derivative may be anything, 0 included.'
+  });
+  concept({
+    id: 'c67-unique', sec: '6.7', name: 'How many values fix it',
+    prompt: 'Two polynomials of degree at most 3 agree at 4 different points. What follows?',
+    options: ['They are equal', 'They may differ by a constant', 'They may differ by a cubic', 'They agree only at those points'],
+    correct: 0, explain: 'Their difference has degree at most 3 and 4 roots, so it is 0.'
+  });
+
+  const P67 = [
+    [`Write ${GJ} in powers of (${LAM} − <i>a</i>): ${GJ} = <i>c</i><sub>0</sub> + <i>c</i><sub>1</sub>(${LAM} − <i>a</i>) + …`, 'Taylor’s formula'],
+    [`Put it into ${FJ} = (${LAM} − <i>a</i>)<sup>2</sup>${GJ}`, 'given'],
+    [`So ${FJ} = <i>c</i><sub>0</sub>(${LAM} − <i>a</i>)<sup>2</sup> + <i>c</i><sub>1</sub>(${LAM} − <i>a</i>)<sup>3</sup> + …`, 'multiply each term'],
+    [`It has no constant term and no term in (${LAM} − <i>a</i>)`, 'its powers start at 2'],
+    [`So ${FJ}(<i>a</i>) = ${FJ}\u200a′(<i>a</i>) = 0`, 'those two coefficients, by Taylor’s formula']
+  ];
+  proofLine({
+    id: 'p67-double', sec: '6.7', name: 'A double factor, a double zero',
+    prompt: `This proof that ${FJ} = (${LAM} − <i>a</i>)<sup>2</sup>${GJ} has ${FJ}(<i>a</i>) = ${FJ}\u200a′(<i>a</i>) = 0 has one wrong line. Tap it.`,
+    lines: P67.map((s, i) => (i === 2 ? [`So ${FJ} = <i>c</i><sub>0</sub>(${LAM} − <i>a</i>) + <i>c</i><sub>1</sub>(${LAM} − <i>a</i>)<sup>2</sup> + …`, 'multiply each term'] : s)), wrong: 2,
+    hint: 'Count the powers after multiplying.',
+    explain: `Multiplying by (${LAM} − <i>a</i>)<sup>2</sup> raises every power by 2, so the first one is (${LAM} − <i>a</i>)<sup>2</sup>.`
+  });
+  proofOrder({
+    id: 'p67-leibniz', sec: '6.7', name: 'The product rule, without limits',
+    prompt: 'Put the lines in order to prove: (<i>fg</i>)′ = <i>f</i>\u200a′<i>g</i> + <i>fg</i>′ for polynomials.',
+    steps: [
+      [`${FJ} = ${FJ}(<i>a</i>) + ${FJ}\u200a′(<i>a</i>)(${LAM} − <i>a</i>) + …, and the same for ${GJ}`, 'Taylor’s formula at any <i>a</i>'],
+      [`Multiply them: the coefficient of (${LAM} − <i>a</i>) is ${FJ}\u200a′(<i>a</i>)${GJ}(<i>a</i>) + ${FJ}(<i>a</i>)${GJ}′(<i>a</i>)`, 'collect the powers'],
+      ['That same coefficient is (<i>fg</i>)′(<i>a</i>)', 'Taylor’s formula for <i>fg</i>'],
+      [`So (<i>fg</i>)′(<i>a</i>) = ${FJ}\u200a′(<i>a</i>)${GJ}(<i>a</i>) + ${FJ}(<i>a</i>)${GJ}′(<i>a</i>)`, 'one coefficient, found twice'],
+      ['So (<i>fg</i>)′ = <i>f</i>\u200a′<i>g</i> + <i>fg</i>′', '<i>a</i> was any number']
+    ],
+    hint: 'Expand both, multiply, and read one coefficient in two ways.',
+    explain: 'Algebra alone gives the rule: no limit is taken anywhere.'
+  });
+  proofOrder({
+    id: 'p67-inverse', sec: '6.7', name: 'Inverting a jet',
+    prompt: `Each point λ<sub><i>k</i></sub> is counted <i>r<sub>k</sub></i> times, and <i>T</i> is the product of all (${LAM} − λ<sub><i>k</i></sub>)<sup><i>r<sub>k</sub></i></sup>. Put the lines in order to prove: a jet with no value 0 has an inverse.`,
+    steps: [
+      ['Take a polynomial <i>P</i> with that jet', 'every jet comes from one'],
+      ['<i>P</i> and <i>T</i> have no common divisor', 'no <i>P</i>(λ<sub><i>k</i></sub>) is 0'],
+      ['So <i>PQ</i> + <i>TS</i> = 1 for some <i>Q</i>, <i>S</i>', 'no common divisor'],
+      ['The jet of <i>TS</i> is 0', '<i>T</i> divides it'],
+      ['So the jet of <i>PQ</i> is that of 1, and <i>Q</i> gives the inverse', 'the last two lines']
+    ],
+    hint: 'Pass from the jet to a polynomial, then use that it shares nothing with <i>T</i>.',
+    explain: 'It is the same step that inverts a class modulo <i>T</i> in §6.2: a jet is a polynomial modulo <i>T</i>.'
+  });
+
+  kind({
+    id: 'b67-remainder', sec: '6.7', type: 'boss', name: 'A huge power, divided', levels: 1,
+    make(level, seed) {
+      const t = tools(seed), e = t.pick([1, -1]), N = t.int(20, 100), eN = N % 2 ? e : 1, withL = t.r() < 0.5, D = withL ? pMul(pPow(lMinus(e), 2), [0, 1]) : pPow(lMinus(e), 2);
+      // value eN and derivative N·eN·e at e (and value 0 at 0)
+      const j = [eN, N * eN * e], [p, q] = withL ? [(N - 1) * eN, eN * e * (2 - N)] : [j[1], j[0] - e * j[1]], R = withL ? [0, q, p] : [q, p];
+      const DH = `${lmH(e)}<sup>2</sup>${withL ? LAM : ''}`, form = withL ? `<i>p</i>${LAM}<sup>2</sup> + <i>q</i>${LAM}` : `<i>p</i>${LAM} + <i>q</i>`;
+      return keypad({
+        data: { N, D, withL }, prompt: `Divide ${LAM}<sup>${N}</sup> by ${DH}. The remainder is ${form}. Find <i>p</i> and <i>q</i>.`,
+        fields: ['p', 'q'], answer: [p, q], answerHTML: `${pL(R)}`,
+        hint: `The remainder has the same jet as ${LAM}<sup>${N}</sup>: the same value and derivative at ${neg(e)}${withL ? ', and the same value at 0' : ''}.`,
+        diagnose: ans => { const g = withL ? [0, ans[1], ans[0]] : [ans[1], ans[0]], w = jetAt(g, e, 2); return w[0] !== j[0] ? `At ${neg(e)} that remainder is ${neg(w[0])}, but ${LAM}<sup>${N}</sup> is ${neg(j[0])}.` : `At ${neg(e)} that remainder has the derivative ${neg(w[1])}, but ${LAM}<sup>${N}</sup> has ${neg(j[1])}.`; },
+        walk: () => [
+          { html: `The divisor and its derivative are 0 at ${neg(e)}, so the remainder has the value and derivative of ${LAM}<sup>${N}</sup> there: ${neg(j[0])} and ${N}·${par(N % 2 ? 1 : e)} = ${neg(j[1])}.` },
+          { html: withL ? `At 0 both are 0, so there is no constant. Then <i>p</i> ${e > 0 ? '+' : '−'} <i>q</i> = ${neg(j[0])} and ${e > 0 ? '' : '−'}2<i>p</i> + <i>q</i> = ${neg(j[1])}.` : `So <i>p</i> = ${neg(p)}, and ${e > 0 ? '<i>p</i>' : '−<i>p</i>'} + <i>q</i> = ${neg(j[0])} gives <i>q</i> = ${neg(q)}.` },
+          { html: `The remainder is ${pL(R)}.` }
+        ]
+      });
+    }
+  });
+  kind({
+    id: 'b67-symmetric', sec: '6.7', type: 'boss', name: 'A real cubic from one complex point', levels: 1,
+    make(level, seed) {
+      const t = tools(seed), f = [t.int(-5, 5), t.int(-5, 5), t.int(-4, 4), t.nz(-4, 4)], v = g => [[g[0] - g[2], g[1] - g[3]], [g[1] - 3 * g[3], 2 * g[2]]].map(z => z.map(x => x + 0)), [z, w] = v(f);
+      return keypad({
+        data: { z, w }, prompt: `<i>P</i>(${LAM}) = <i>a</i>${LAM}<sup>3</sup> + <i>b</i>${LAM}<sup>2</sup> + <i>c</i>${LAM} + <i>d</i> is real, with <i>P</i>(${II}) = ${cxH(...z)} and <i>P</i>′(${II}) = ${cxH(...w)}. Find it.`,
+        fields: ['a', 'b', 'c', 'd'], answer: f.slice().reverse(), answerHTML: pL(f),
+        hint: `${II}<sup>2</sup> = −1 and ${II}<sup>3</sup> = −${II}, so <i>P</i>(${II}) = (<i>d</i> − <i>b</i>) + ${II}(<i>c</i> − <i>a</i>). Do the same for <i>P</i>′(${II}).`,
+        diagnose: ans => { const [z2, w2] = v(ans.slice().reverse()); return z2[0] !== z[0] || z2[1] !== z[1] ? `That one has <i>P</i>(${II}) = ${cxH(...z2)}.` : `That one has <i>P</i>′(${II}) = ${cxH(...w2)}.`; },
+        walk: () => [
+          { html: `<i>P</i>(${II}) = (<i>d</i> − <i>b</i>) + ${II}(<i>c</i> − <i>a</i>), so <i>d</i> − <i>b</i> = ${neg(z[0])} and <i>c</i> − <i>a</i> = ${neg(z[1])}.` },
+          { html: `<i>P</i>′(${II}) = (<i>c</i> − 3<i>a</i>) + 2<i>b</i>${II}, so <i>c</i> − 3<i>a</i> = ${neg(w[0])} and <i>b</i> = ${neg(f[2])}.` },
+          { html: `Subtract: 2<i>a</i> = ${neg(z[1])} − ${par(w[0])}, so <i>a</i> = ${neg(f[3])}. Then <i>c</i> = ${neg(f[1])} and <i>d</i> = ${neg(f[0])}.` },
+          { html: `The values at −${II} are the conjugates of these, so nothing more is needed: ${pL(f)}.` }
+        ]
+      });
+    }
+  });
+  kind({
+    id: 'b67-divide', sec: '6.7', type: 'boss', name: 'Dividing two jets', levels: 1,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        const a = t.nz(-3, 3), u = [t.pick([1, -1]), t.nz(-3, 3), t.nz(-3, 3)], x = [t.nz(-4, 4), t.int(-4, 4), t.int(-5, 5)], v = jetMul(u, x);
+        if (big([v], 60)) continue;
+        return keypad({
+          data: { a, u, v }, prompt: `At ${neg(a)} counted three times, ${FJ} has the jet ${vecH(u)} and ${GJ} the jet ${vecH(v)}: value, first and second derivative. Find the jet ${JXYZ} of ${GJ}/${FJ}.`,
+          fields: ['x', 'y', 'z'], answer: x, answerHTML: vecH(x),
+          hint: `Let <i>h</i> = ${GJ}/${FJ}, so <i>fh</i> = <i>g</i>. Take the value of that, then its first and second derivatives, and solve line by line.`,
+          diagnose: ans => `${vecH(u)} times ${vecH(ans)} is ${vecH(jetMul(u, ans))}, not ${vecH(v)}.`,
+          walk: () => [
+            { html: `Value: ${neg(u[0])}·<i>x</i> = ${neg(v[0])}, so <i>x</i> = ${neg(x[0])}.` },
+            { html: `First derivative: ${neg(u[1])}·${par(x[0])} ${u[0] < 0 ? '−' : '+'} <i>y</i> = ${neg(v[1])}, so <i>y</i> = ${neg(x[1])}.` },
+            { html: `Second: ${neg(u[2])}·${par(x[0])} + 2·${par(u[1])}·${par(x[1])} ${u[0] < 0 ? '−' : '+'} <i>z</i> = ${neg(v[2])}, so <i>z</i> = ${neg(x[2])}.` }
+          ]
+        });
+      }
+    }
+  });
+
+  // =====================================================================
+  // §6.8 Functions of an operator
+  // =====================================================================
+  const upT = r => r.map((_, i) => r.map((__, j) => (j >= i ? r[j - i] : 0)));   // constant down each line above the diagonal
+  const fA = `${FJ}(${IA})`;
+  const commDim = bl => bl.reduce((s, [a, p]) => s + bl.reduce((q, [b, r]) => q + (a === b ? Math.min(p, r) : 0), 0), 0); // Problems 11–14
+  const blocksH = bl => [...new Set(bl.map(b => b[0]))].map(a => [neg(a), bl.filter(b => b[0] === a).map(b => b[1]).join(', ')]);
+
+  kind({
+    id: 'block-function', sec: '6.8', type: 'gen', name: 'A function of a block', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        const a = t.nz(-3, 3), n = level === 0 ? 2 : 3, J = jordanM([[a, n]]);
+        const c = level === 2 ? [t.pick([1, -1]), t.nz(-3, 3), t.int(-3, 3)] : null;
+        const f = c ? pTrim(fromTaylor(c, a)) : [t.int(-5, 5), t.int(-4, 4), t.int(-3, 3), t.nz(-2, 2)], s = taylorAt(f, a).concat([0, 0]).slice(0, n), names = ['x', 'y', 'z'].slice(0, n);
+        if (big([s, f], 60)) continue;
+        const shape = matx(upT(names.map(v => `<i>${v}</i>`))), f1 = dP1(f), f2 = dP1(f1);
+        const step = [`${fAt('f', a)} = ${neg(s[0])}`, `${FJ}\u200a′(${LAM}) = ${pL(f1)}, so ${fAt('f', a, 1)} = ${neg(s[1])}`];
+        if (level < 2) return keypad({
+          data: { f, a }, prompt: `${FJ}(${LAM}) = ${pL(f)}. Then ${fA} = ${shape}. Find ${names.map(v => `<i>${v}</i>`).join(', ')}.${named([[IA, J]])}`,
+          fields: names, answer: s, answerHTML: `${fA} = ${matx(upT(s))}`,
+          hint: `${fAt('f', a)} goes down the diagonal and ${fAt('f', a, 1)} just above it${n === 3 ? `, with ½${fAt('f', a, 2)} in the corner` : ''}.`,
+          diagnose: ans => (ans[0] !== s[0] ? `<i>x</i> = ${fAt('f', a)} = ${neg(s[0])}.` : ans[1] !== s[1] ? `<i>y</i> = ${fAt('f', a, 1)}, with ${FJ}\u200a′(${LAM}) = ${pL(f1)}.` : ans[2] === 2 * s[2] ? `That is ${fAt('f', a, 2)}. The corner takes half of it.` : `<i>z</i> = ½${fAt('f', a, 2)}, with ${FJ}\u200a″(${LAM}) = ${pL(f2)}.`),
+          walk: () => step.map(h => ({ html: h + '.' })).concat(n === 3 ? [{ html: `${FJ}\u200a″(${LAM}) = ${pL(f2)}, so ½${fAt('f', a, 2)} = ${neg(s[2])}.` }] : [], [{ html: `${fA} = ${matx(upT(s))}.` }])
+        });
+        const x0 = s[0], x1 = -s[1] * x0 * x0, x2 = -(s[2] * x0 + s[1] * x1) * x0, q = [x0, x1 + 0, x2 + 0]; // 1/s0 = s0 for ±1
+        const mul3 = (u, v) => [u[0] * v[0], u[0] * v[1] + u[1] * v[0], u[0] * v[2] + u[1] * v[1] + u[2] * v[0]].map(v2 => v2 + 0);
+        return keypad({
+          data: { f, a }, prompt: `${FJ}(${LAM}) = ${pL(f)}. The inverse of ${fA} is ${shape}. Find <i>x</i>, <i>y</i>, <i>z</i>.${named([[IA, J]])}`,
+          fields: names, answer: q, answerHTML: `${fA}<sup>−1</sup> = ${matx(upT(q))}`,
+          hint: `First find ${fA}: its top row is ${fAt('f', a)}, ${fAt('f', a, 1)}, ½${fAt('f', a, 2)}. Then multiply by the inverse and compare with ${IE}, entry by entry.`,
+          diagnose: ans => `${fA} has the top row ${vecH(s)}. Times that, the top row is ${vecH(mul3(s, ans))}, not (1, 0, 0).`,
+          walk: () => [
+            { html: `${fAt('f', a)} = ${neg(s[0])}, ${fAt('f', a, 1)} = ${neg(s[1])}, ½${fAt('f', a, 2)} = ${neg(s[2])}: ${fA} = ${matx(upT(s))}.` },
+            { html: `${neg(s[0])}·<i>x</i> = 1 gives <i>x</i> = ${neg(q[0])}. ${neg(s[0])}·<i>y</i> + ${par(s[1])}·${par(q[0])} = 0 gives <i>y</i> = ${neg(q[1])}.` },
+            { html: `${neg(s[0])}·<i>z</i> + ${par(s[1])}·${par(q[1])} + ${par(s[2])}·${par(q[0])} = 0 gives <i>z</i> = ${neg(q[2])}.` }
+          ]
+        });
+      }
+    }
+  });
+
+  kind({
+    id: 'matrix-function', sec: '6.8', type: 'gen', name: 'A function of a matrix', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      if (level === 0) {
+        const e = t.pick([1, -1]), N = t.int(10, 100), eN = N % 2 ? e : 1, { A } = hideJ(t, jordanM([[e, 2]]), 9), b = N * eN * e, c = eN - e * b;
+        return keypad({
+          data: { A, N, e }, prompt: `Find <i>b</i> and <i>c</i> with ${IA}<sup>${N}</sup> = <i>b</i>${IA} + <i>c</i>${IE}.${named([[IA, A]])}`,
+          fields: ['b', 'c'], answer: [b, c], answerHTML: `${IA}<sup>${N}</sup> = ${pLM([c, b])}`,
+          hint: `tr ${IA} = ${neg(2 * e)} and det ${IA} = 1, so ${neg(e)} is a double root. Only the jet at ${neg(e)} counts: match the value and the derivative of ${LAM}<sup>${N}</sup> with those of <i>b</i>${LAM} + <i>c</i>.`,
+          diagnose: ans => (ans[0] !== b ? `The derivative of ${LAM}<sup>${N}</sup> at ${neg(e)} is ${neg(b)}, and that of <i>b</i>${LAM} + <i>c</i> is <i>b</i>.` : `At ${neg(e)}: ${neg(b)}·${par(e)} + <i>c</i> = ${neg(eN)}.`),
+          walk: () => [
+            { html: `The roots of ${IA} are ${neg(e)} and ${neg(e)}, and (${AmE(e)})<sup>2</sup> = 0.` },
+            { html: `${LAM}<sup>${N}</sup> has the value ${neg(eN)} and the derivative ${neg(b)} at ${neg(e)}. So <i>b</i> = ${neg(b)} and ${neg(b)}·${par(e)} + <i>c</i> = ${neg(eN)}.` },
+            { html: `<i>c</i> = ${neg(c)}: ${IA}<sup>${N}</sup> = ${pLM([c, b])}.` }
+          ]
+        });
+      }
+      for (;;) {
+        if (level === 1) {
+          const n = t.int(2, 3), a = t.int(-3, 3), b = t.int(-3, 3);
+          if (a === b) continue;
+          const bl = n === 2 ? [[a, 1], [b, 1]] : [[a, 2], [b, 1]], f = [t.int(-4, 4), t.int(-3, 3), t.pick([1, -1])], { A } = hideJ(t, jordanM(bl), 9), va = pAt(f, a), vb = pAt(f, b), D = (n === 3 ? va * va : va) * vb;
+          if (!D || Math.abs(D) > 300) continue;
+          return keypad({
+            data: { A, f }, prompt: `${IA} has the roots ${n === 3 ? `${neg(a)} (twice)` : neg(a)} and ${neg(b)}. For ${FJ}(${LAM}) = ${pL(f)}, find <i>d</i> = det ${fA}.${named([[IA, A]])}`,
+            fields: ['d'], answer: [D], answerHTML: `det ${fA} = ${neg(D)}`,
+            hint: `In a Jordan basis ${fA} is triangular, with ${FJ} of each root down its diagonal.`,
+            diagnose: ans => (n === 3 && ans[0] === va * vb ? `${neg(a)} is a double root, so ${fAt('f', a)} counts twice.` : `${fAt('f', a)} = ${neg(va)} and ${fAt('f', b)} = ${neg(vb)}.`),
+            walk: () => [
+              { html: `${fAt('f', a)} = ${neg(va)} and ${fAt('f', b)} = ${neg(vb)}.` },
+              { html: `det ${fA} = ${n === 3 ? `${neg(va)}·${par(va)}` : neg(va)}·${par(vb)} = ${neg(D)}, with no need for ${fA} itself.` }
+            ]
+          });
+        }
+        const a = t.int(-4, 4), b = t.int(-4, 4), p = -a - b, k = a * b;
+        if (a === b || !k) continue;
+        const { A } = hideJ(t, jordanM([[a, 1], [b, 1]]), 9), ph = p ? ` ${p < 0 ? '−' : '+'} ${sE(Math.abs(p), IA)}` : '';
+        return keypad({
+          data: { A, p }, prompt: `For which <i>k</i> does <i>B</i> = ${IA}<sup>2</sup>${ph} + <i>k</i>${IE} have no inverse?${named([[IA, A]])}`,
+          fields: ['k'], answer: [k], answerHTML: `<i>k</i> = ${neg(k)}`,
+          hint: `<i>B</i> = ${fA} with ${FJ}(${LAM}) = ${LAM}<sup>2</sup>${ph.replace(IA, LAM)} + <i>k</i>. It has no inverse when ${FJ} is 0 at a root of ${IA}.`,
+          diagnose: ans => `With <i>k</i> = ${neg(ans[0])}, det <i>B</i> = ${neg(pAt([ans[0], p, 1], a) * pAt([ans[0], p, 1], b))}, not 0.`,
+          walk: () => [
+            { html: `tr ${IA} = ${neg(a + b)} and det ${IA} = ${neg(k)}: the roots are ${neg(a)} and ${neg(b)}.` },
+            { html: `${fAt('f', a)} = ${neg(a * a + p * a)} + <i>k</i> and ${fAt('f', b)} = ${neg(b * b + p * b)} + <i>k</i>.` },
+            { html: `Both are 0 for <i>k</i> = ${neg(k)}, and for no other <i>k</i> is either one.` }
+          ]
+        });
+      }
+    }
+  });
+
+  kind({
+    id: 'commute-with', sec: '6.8', type: 'gen', name: 'What commutes', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      if (level === 0) for (;;) { // X = cE + dA, from its first row
+        const a = t.int(-3, 3), { A } = hideJ(t, jordanM([[a, 2]]), 9), d = t.nz(-3, 3), c = t.int(-5, 5), X = fixZ(sumM(scaleM(c, idM(2)), scaleM(d, A)));
+        if (!A[0][1] || big([X], 30)) continue;
+        return keypad({
+          data: { A, row: X[0] }, prompt: `${IA} is one Jordan block in some basis, and <i>X</i> commutes with it: <i>X</i>${IA} = ${IA}<i>X</i>. The first row of <i>X</i> is ${vecH(X[0])}. Find its second row.${named([[IA, A]])}`,
+          fields: ['x21', 'x22'], answer: X[1], answerHTML: `<i>X</i> = ${matx(X)} = ${pLM([c, d])}`,
+          hint: `What commutes with one block is a polynomial in it, here <i>X</i> = <i>c</i>${IE} + <i>d</i>${IA}. The first row gives <i>c</i> and <i>d</i>.`,
+          diagnose: ans => { const Y = [X[0], ans]; return `With that row, <i>X</i>${IA} = ${matx(fixZ(mulMM(Y, A)))} but ${IA}<i>X</i> = ${matx(fixZ(mulMM(A, Y)))}.`; },
+          walk: () => [
+            { html: `<i>X</i> = <i>c</i>${IE} + <i>d</i>${IA}. The top right entry: ${neg(X[0][1])} = ${neg(A[0][1])}<i>d</i>, so <i>d</i> = ${neg(d)}.`.replace(/= 1<i>d/, '= <i>d').replace(/= −1<i>d/, '= −<i>d') },
+            { html: `The top left: ${neg(X[0][0])} = <i>c</i> + ${par(d)}·${par(A[0][0])}, so <i>c</i> = ${neg(c)}.` },
+            { html: `<i>X</i> = ${pLM([c, d])} = ${matx(X)}.` }
+          ]
+        });
+      }
+      const a = t.int(-4, 4), b = t.pick([-4, -3, -2, -1, 0, 1, 2, 3, 4].filter(v => v !== a));
+      const size = () => t.int(1, 4), desc = v => v.sort((x, y) => y - x);
+      const sa = desc(level === 1 ? [size(), size()] : t.pick([[size(), size()], [size(), size(), size()]])), sb = level === 1 ? [] : desc(t.pick([[size()], [t.int(1, 3), t.int(1, 3)]]));
+      const bl = sa.map(s => [a, s]).concat(sb.map(s => [b, s])), n = commDim(bl);
+      const sum = v => { const one = v.map(x => String(x)), two = []; v.forEach((x, i) => v.slice(i + 1).forEach(y => two.push(`2·${Math.min(x, y)}`))); return one.concat(two).join(' + '); };
+      const tot = v => commDim(v.map(x => [0, x]));
+      return keypad({
+        data: { bl }, prompt: level === 1 ? `A Jordan matrix <i>J</i> has two blocks for the same root ${neg(a)}, of sizes ${sa.join(' and ')}. What is the dimension <i>n</i> of the space of all <i>X</i> with <i>XJ</i> = <i>JX</i>?` : `A Jordan matrix <i>J</i> has ${blocksH(bl).map(([r, s]) => `${s.length > 1 ? 'blocks of sizes' : 'one block of size'} ${s} for the root ${r}`).join(', and ')}. What is the dimension <i>n</i> of the space of all <i>X</i> with <i>XJ</i> = <i>JX</i>?`,
+        fields: ['n'], answer: [n], answerHTML: `<i>n</i> = ${n}`,
+        hint: `Cut <i>X</i> into parts, one for each pair of blocks. The part joining blocks of sizes <i>p</i> and <i>q</i> of one root has min(<i>p</i>, <i>q</i>) free numbers${level === 2 ? '; between different roots it is 0' : ''}.`,
+        diagnose: ans => (ans[0] === bl.reduce((s, x) => s + x[1], 0) ? 'That counts each block with itself only. Two blocks of one root are joined both ways too.' : level === 2 && ans[0] === tot(sa.concat(sb)) ? 'Blocks of different roots aren’t joined: those parts of <i>X</i> are 0.' : 'Count each block with itself, and each pair of blocks of one root twice, once each way.'),
+        walk: () => [
+          { html: `Each block with itself gives its size, and each pair of blocks of one root gives the smaller size, twice.` },
+          { html: `${neg(a)}: ${sum(sa)} = ${tot(sa)}.${sb.length ? ` ${neg(b)}: ${sb.length > 1 ? `${sum(sb)} = ` : ''}${tot(sb)}.` : ''}` },
+          ...(sb.length ? [{ html: `Different roots add nothing between them: <i>n</i> = ${tot(sa)} + ${tot(sb)} = ${n}.` }] : [{ html: `So <i>n</i> = ${n}.` }])
+        ]
+      });
+    }
+  });
+
+  kind({
+    id: 'block-complex', sec: '6.8', type: 'gen', name: 'Real blocks as complex numbers', levels: 3,
+    make(level, seed) {
+      const t = tools(seed), IM = '<i>M</i>';
+      const atz = (f, s, u) => f.reduce((z, c, k) => { const [x, y] = cpow(s, u, k); return [z[0] + c * x + 0, z[1] + c * y + 0]; }, [0, 0]);
+      for (;;) {
+        const s = t.int(-3, 3), u = t.nz(-3, 3);
+        if (level === 0) {
+          const v = t.int(-3, 3), w = t.nz(-3, 3), X = s * v - u * w + 0, Y = s * w + u * v + 0;
+          if (!s && !v) continue;
+          return keypad({
+            data: { M: turnM(s, u), L: turnM(v, w) }, prompt: `${IM}<i>L</i> = ${matx([[SIG, TAU], ['−' + TAU, SIG]])}. Find ${SIG} and ${TAU}.${named([[IM, turnM(s, u)], ['<i>L</i>', turnM(v, w)]])}`,
+            fields: ['si', 'ta'], answer: [X, Y], answerHTML: `${IM}<i>L</i> = ${matx(turnM(X, Y))}`,
+            hint: `These multiply like complex numbers: ${IM} like ${cxH(s, u)}, <i>L</i> like ${cxH(v, w)}.`,
+            diagnose: () => `(${cxH(s, u)})(${cxH(v, w)}): multiply out, with ${II}<sup>2</sup> = −1.`,
+            walk: () => [
+              { html: `${IM} stands for ${cxH(s, u)} and <i>L</i> for ${cxH(v, w)}.` },
+              { html: `(${cxH(s, u)})(${cxH(v, w)}) = ${cxH(X, Y)}, so ${SIG} = ${neg(X)} and ${TAU} = ${neg(Y)}.` }
+            ]
+          });
+        }
+        if (level === 1) {
+          const f = [t.int(-5, 5), t.int(-4, 4), t.pick([1, -1, 2])], [X, Y] = atz(f, s, u);
+          return keypad({
+            data: { M: turnM(s, u), f }, prompt: `${FJ}(${LAM}) = ${pL(f)}, and ${FJ}(${IM}) = ${matx([[SIG, TAU], ['−' + TAU, SIG]])}. Find ${SIG} and ${TAU}.${named([[IM, turnM(s, u)]])}`,
+            fields: ['si', 'ta'], answer: [X, Y], answerHTML: `${FJ}(${IM}) = ${matx(turnM(X, Y))}`,
+            hint: `${IM} multiplies like ${cxH(s, u)}, so ${FJ}(${IM}) is the block of ${FJ}(${cxH(s, u)}).`,
+            diagnose: () => `(${cxH(s, u)})<sup>2</sup> = ${cxH(...cpow(s, u, 2))}. Put it into ${pL(f, '<i>z</i>')}.`,
+            walk: () => [
+              { html: `<i>z</i> = ${cxH(s, u)} has <i>z</i><sup>2</sup> = ${cxH(...cpow(s, u, 2))}.` },
+              { html: `${pL(f, '<i>z</i>')} = ${cxH(X, Y)}, so ${SIG} = ${neg(X)} and ${TAU} = ${neg(Y)}.` }
+            ]
+          });
+        }
+        const f = [t.int(-5, 5), t.int(-4, 4), t.nz(-3, 3), t.pick([1, -1])], g = dP1(f), [X, Y] = atz(g, s, u), R = [[s, u, 1, 0], [-u, s, 0, 1], [0, 0, s, u], [0, 0, -u, s]];
+        if (big([[X, Y]], 60) || !Y) continue;
+        return keypad({
+          data: { R, f }, prompt: `${FJ}(${LAM}) = ${pL(f)}. Find the top right 2 × 2 corner of ${FJ}(<i>R</i>): it is ${matx([[SIG, TAU], ['−' + TAU, SIG]])}.${named([['<i>R</i>', R]])}`,
+          fields: ['si', 'ta'], answer: [X, Y], answerHTML: `${matx(turnM(X, Y))} = ${FJ}\u200a′(${IM})`,
+          hint: `In 2 × 2 blocks <i>R</i> = ${matx([[IM, IE], [0, IM]])}, like a Jordan block of size 2. So the corner is ${FJ}\u200a′(${IM}), and ${IM} multiplies like ${cxH(s, u)}.`,
+          diagnose: () => `${FJ}\u200a′(${LAM}) = ${pL(g)}, and (${cxH(s, u)})<sup>2</sup> = ${cxH(...cpow(s, u, 2))}.`,
+          walk: () => [
+            { html: `${FJ}(${matx([[IM, IE], [0, IM]])}) = ${matx([[`${FJ}(${IM})`, `${FJ}\u200a′(${IM})`], [0, `${FJ}(${IM})`]])}.` },
+            { html: `${FJ}\u200a′(${LAM}) = ${pL(g)}, and <i>z</i> = ${cxH(s, u)} has <i>z</i><sup>2</sup> = ${cxH(...cpow(s, u, 2))}.` },
+            { html: `${FJ}\u200a′(<i>z</i>) = ${cxH(X, Y)}, so the corner is ${matx(turnM(X, Y))}.` }
+          ]
+        });
+      }
+    }
+  });
+
+  concept({
+    id: 'c68-jet', sec: '6.8', name: 'Why the derivative counts',
+    prompt: `${FJ}(2) = ${GJ}(2). Must ${fA} = ${GJ}(${IA}) for ${IA} = ${matx([[2, 1], [0, 2]])}?`,
+    options: [`No: ${FJ}\u200a′(2) = ${GJ}′(2) is needed too`, 'Yes: 2 is its only root', `No: ${FJ} = ${GJ} is needed`, `Yes, if det ${IA} ≠ 0`],
+    correct: 0, explain: `On a block of size 2, ${FJ}\u200a′(2) stands just above the diagonal of ${fA}. Two functions give the same matrix when both numbers agree.`
+  });
+  concept({
+    id: 'c68-commute', sec: '6.8', name: 'What commutes with a block',
+    prompt: `Which of these commutes with ${matx(jordanM([[2, 3]]))}?`,
+    options: [matx([[1, 4, 5], [0, 1, 4], [0, 0, 1]]), matx([[1, 0, 0], [0, 2, 0], [0, 0, 3]]), matx([[1, 4, 5], [0, 1, 6], [0, 0, 1]]), matx([[1, 0, 0], [4, 1, 0], [5, 4, 1]])],
+    correct: 0, explain: 'What commutes with one Jordan block is a polynomial in it: 0 below the diagonal, and constant along each line parallel to it.'
+  });
+  concept({
+    id: 'c68-exp', sec: '6.8', name: 'Why exponents add',
+    prompt: `Why is <i>e</i><sup>(<i>s</i>+<i>t</i>)${IA}</sup> = <i>e</i><sup><i>s</i>${IA}</sup><i>e</i><sup><i>t</i>${IA}</sup>?`,
+    options: [`The functions multiply so, for numbers ${LAM}, and products carry over to ${IA}`, `Because ${IA} is diagonal`, 'It holds only when <i>s</i> = <i>t</i>', `Because det ${IA} = 1`],
+    correct: 0, explain: `<i>e</i><sup>(<i>s</i>+<i>t</i>)${LAM}</sup> = <i>e</i><sup><i>s</i>${LAM}</sup><i>e</i><sup><i>t</i>${LAM}</sup> as functions, so their jets multiply, and so do the matrices.`
+  });
+  concept({
+    id: 'c68-inverse', sec: '6.8', name: 'The inverse as a polynomial',
+    prompt: `${fA} has an inverse. What kind of matrix is it?`,
+    options: [`Again a polynomial in ${IA}`, `Never a polynomial in ${IA}`, `A polynomial in ${IA} only if ${IA} is diagonal`, `Always ${IE}`],
+    correct: 0, explain: `No value of ${FJ} at a root of ${IA} is 0, so its jet has an inverse. Some polynomial has that inverse jet, and it gives the inverse matrix.`
+  });
+
+  proofOrder({
+    id: 'p68-block', sec: '6.8', name: 'A function of a Jordan block',
+    prompt: `${IA} is a Jordan block for λ<sub>0</sub>, and <i>c<sub>k</sub></i> = ${FJ}<sup>(<i>k</i>)</sup>(λ<sub>0</sub>)/<i>k</i>!. Put the lines in order to prove: ${fA} has <i>c<sub>k</sub></i> on the line <i>k</i> steps above its diagonal.`,
+    steps: [
+      [`${IA} = λ<sub>0</sub>${IE} + ${IB}, with ones just above ${IB}’s diagonal`, 'a Jordan block'],
+      [`${fA} is the sum of <i>c<sub>k</sub></i>(${IA} − λ<sub>0</sub>${IE})<sup><i>k</i></sup>`, 'Taylor’s formula at λ<sub>0</sub>'],
+      [`= the sum of <i>c<sub>k</sub></i>${IB}<sup><i>k</i></sup>`, `${IA} − λ<sub>0</sub>${IE} = ${IB}`],
+      [`In that sum, ${IB}<sup><i>k</i></sup> has its ones <i>k</i> steps above the diagonal`, `each ${IB} moves them one step`],
+      [`So <i>c<sub>k</sub></i> fills that line`, 'no two powers share a line']
+    ],
+    hint: `Split off ${IB}, then use Taylor’s formula.`,
+    explain: `${IB}<sup><i>p</i></sup> = 0 for a block of size <i>p</i>, so only the first <i>p</i> derivatives, from the value on, ever appear.`
+  });
+  proofOrder({
+    id: 'p68-commute', sec: '6.8', name: 'What commutes with one block',
+    prompt: `<i>J</i> is a Jordan block of size <i>p</i> for <i>a</i>. Put the lines in order to prove: if <i>X</i> commutes with <i>J</i>, it is a polynomial in <i>J</i>.`,
+    steps: [
+      [`<i>X</i> commutes with ${IB} = <i>J</i> − <i>a</i>${IE}`, `it commutes with <i>J</i> and with ${IE}`],
+      [`With ${bv('e')} the top of the chain of ${IB}, <i>X</i>${bv('e')} = <i>c</i><sub>0</sub>${bv('e')} + <i>c</i><sub>1</sub>${IB}${bv('e')} + …`, `${bv('e')}, ${IB}${bv('e')}, … is a basis`],
+      [`So <i>X</i> and <i>Y</i> = <i>c</i><sub>0</sub>${IE} + <i>c</i><sub>1</sub>${IB} + … agree on ${bv('e')}`, 'the line above'],
+      [`They then agree on every ${IB}<sup><i>k</i></sup>${bv('e')}`, `both commute with ${IB}`],
+      [`So <i>X</i> = <i>Y</i>, a polynomial in <i>J</i>`, `they agree on a basis`]
+    ],
+    hint: `See what <i>X</i> does to the top of the chain: that decides the rest.`,
+    explain: 'One vector, the top of the chain, fixes all of <i>X</i>. That takes <i>p</i> numbers, so the space of such <i>X</i> has dimension <i>p</i>.'
+  });
+  const P68 = [
+    [`In a Jordan basis ${IA} is triangular, with each root λ<sub><i>k</i></sub> on its diagonal <i>r<sub>k</sub></i> times`, '<i>r<sub>k</sub></i> is its multiplicity'],
+    [`So ${fA} is triangular, with ${FJ}(λ<sub><i>k</i></sub>) there instead`, 'block by block'],
+    [`det ${fA} is the product of that diagonal`, 'a triangular matrix'],
+    [`So it is the product of all ${FJ}(λ<sub><i>k</i></sub>)<sup><i>r<sub>k</sub></i></sup>`, 'each one appears <i>r<sub>k</sub></i> times'],
+    [`So ${fA} has an inverse exactly when no ${FJ}(λ<sub><i>k</i></sub>) is 0`, 'a product is 0 when a factor is']
+  ];
+  proofLine({
+    id: 'p68-det', sec: '6.8', name: 'The determinant of f(A)',
+    prompt: `This proof finds det ${fA} and says when ${fA} has an inverse. One line is wrong. Tap it.`,
+    lines: P68.map((s, i) => (i === 3 ? [`So it is the product of all ${FJ}(λ<sub><i>k</i></sub>)`, 'each one appears once'] : s)), wrong: 3,
+    hint: 'How often does a double root stand on the diagonal?',
+    explain: `A root of multiplicity <i>r<sub>k</sub></i> fills <i>r<sub>k</sub></i> places on the diagonal, so its factor is ${FJ}(λ<sub><i>k</i></sub>)<sup><i>r<sub>k</sub></i></sup>.`
+  });
+
+  kind({
+    id: 'b68-exp', sec: '6.8', type: 'boss', name: 'An exponential that stops', levels: 1,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        const { A: B } = nilOf(t, [3], 5), m = t.pick([2, -2, 4]), B2 = fixZ(mulMM(B, B)), X = fixZ(sumM(idM(3), scaleM(m, B), scaleM(m * m / 2, B2)));
+        if (big([X], 99) || zeroV(B2[0]) || zeroV(B[0])) continue;
+        return keypad({
+          data: { B, m }, prompt: `${IB}<sup>3</sup> = 0. Find the top row of <i>X</i> = <i>e</i><sup>${neg(m)}${IB}</sup>.${named([[IB, B]])}`,
+          fields: ['x11', 'x12', 'x13'], answer: X[0], answerHTML: `<i>X</i> = ${matx(X)}`,
+          hint: `The series stops: <i>e</i><sup><i>t</i>${IB}</sup> = ${IE} + <i>t</i>${IB} + ½<i>t</i><sup>2</sup>${IB}<sup>2</sup>, with <i>t</i> = ${neg(m)}.`,
+          diagnose: ans => (ans.every((v, i) => v === (i ? 0 : 1) + m * B[0][i]) ? `${IB}<sup>2</sup> is not 0: the term ½·${m * m}${IB}<sup>2</sup> is missing.` : ans.every((v, i) => v === (i ? 0 : 1) + m * B[0][i] + m * m * B2[0][i]) ? `The last term has a ½: ½·${m * m} = ${m * m / 2}.` : `The top row of ${IB}<sup>2</sup> is ${vecH(B2[0])}.`),
+          walk: () => [
+            { html: `${IB}<sup>2</sup> = ${matx(B2)}.` },
+            { html: `<i>X</i> = ${IE} ${m < 0 ? '−' : '+'} ${Math.abs(m)}${IB} + ${m * m / 2}${IB}<sup>2</sup>.` },
+            { html: `Its top row: ${vecH(X[0])}.` }
+          ]
+        });
+      }
+    }
+  });
+  kind({
+    id: 'b68-commutant', sec: '6.8', type: 'boss', name: 'How much commutes with it?', levels: 1,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        const [a, b] = t.shuffle([-2, -1, 0, 1, 2, 3]), bl = t.pick([[[a, 2], [a, 1], [b, 1]], [[a, 2], [a, 2]], [[a, 3], [a, 1]], [[a, 2], [a, 1], [a, 1]], [[a, 2], [b, 2]], [[a, 1], [a, 1], [b, 2]], [[a, 1], [a, 1], [b, 1], [b, 1]], [[a, 1], [a, 1], [a, 1], [b, 1]]]), n = commDim(bl);
+        const { A } = hideJ(t, jordanM(bl), 9), roots = [...new Set(bl.map(x => x[0]))], rk = r => rankM(sumM(A, scaleM(-r, idM(4))));
+        return keypad({
+          data: { A, roots }, prompt: `${IA} has ${roots.length === 1 ? `the single root ${neg(roots[0])}` : `the roots ${neg(roots[0])} and ${neg(roots[1])}`}. What is the dimension <i>n</i> of the space of all <i>X</i> with <i>X</i>${IA} = ${IA}<i>X</i>?${named([[IA, A]])}`,
+          fields: ['n'], answer: [n], answerHTML: `<i>n</i> = ${n}`,
+          hint: `Find the sizes of the blocks from ranks and the trace. Then add min(<i>p</i>, <i>q</i>) over all pairs of blocks of one root, each block with itself and each pair both ways.`,
+          diagnose: () => `${roots.map(r => `rank ${pAmE(r, 1)} = ${rk(r)}`).join(' and ')}, so there ${bl.length === 1 ? 'is 1 block' : `are ${bl.length} blocks`} in all.`,
+          walk: () => [
+            { html: `${roots.map(r => `rank ${pAmE(r, 1)} = ${rk(r)}: ${4 - rk(r)} block${4 - rk(r) === 1 ? '' : 's'} for ${neg(r)}`).join('. ')}.` },
+            { html: `${roots.length > 1 ? `tr ${IA} = ${neg(A.reduce((s, r, i) => s + r[i], 0))} gives the multiplicities. ` : bl.length === 2 ? `${pAmE(a, 2)} ${bl[0][1] === 3 ? 'is not 0, so one has size 3. ' : '= 0, so none is longer than 2. '}` : ''}The sizes are ${blocksH(bl).map(([r, s]) => `${s} for ${r}`).join(' and ')}.` },
+            { html: `${roots.map(r => { const v = bl.filter(x => x[0] === r); return roots.length > 1 ? `${neg(r)} gives ${commDim(v)}` : 'Add them up'; }).join(', ')}${roots.length > 1 ? `, and nothing joins different roots: <i>n</i> = ${n}` : `: <i>n</i> = ${n}`}.` }
+          ]
+        });
+      }
+    }
+  });
+  kind({
+    id: 'b68-sqrt', sec: '6.8', type: 'boss', name: 'A square root of a block', levels: 1,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        const r = t.int(1, 3), x = t.nz(-4, 4), y = t.int(-4, 4), a = [r * r, 2 * r * x, 2 * r * y + x * x];
+        if (big([a], 40)) continue;
+        const A = upT(a), sq = v => fixZ(mulMM(upT(v), upT(v)))[0];
+        return keypad({
+          data: { A }, prompt: `Find the top row of a matrix <i>X</i> with <i>X</i><sup>2</sup> = ${IA}. Two are right: give either.${named([[IA, A]])}`,
+          fields: ['x11', 'x12', 'x13'], answer: [r, x, y], answerHTML: `${vecH([r, x, y])}, or ${vecH([-r, -x, -y].map(v => v + 0))}`,
+          test: ans => { const w = sq(ans); return w.every((v, i) => v === a[i]) ? { ok: true, why: '' } : { ok: false, why: `With that row, constant along each line above the diagonal, <i>X</i><sup>2</sup> has the top row ${vecH(w)}, not ${vecH(a)}.` }; },
+          hint: `<i>X</i> commutes with ${IA}, so it is constant along each line above the diagonal: a top row (<i>x</i>, <i>y</i>, <i>z</i>) squares to (<i>x</i><sup>2</sup>, 2<i>xy</i>, 2<i>xz</i> + <i>y</i><sup>2</sup>).`,
+          walk: () => [
+            { html: `<i>X</i> commutes with <i>X</i><sup>2</sup> = ${IA}, so <i>X</i> = ${matx(upT(['<i>x</i>', '<i>y</i>', '<i>z</i>']))}.` },
+            { html: `<i>x</i><sup>2</sup> = ${a[0]}: take <i>x</i> = ${r}. Then 2<i>xy</i> = ${neg(a[1])} gives <i>y</i> = ${neg(x)}.` },
+            { html: `2<i>xz</i> + <i>y</i><sup>2</sup> = ${neg(a[2])} gives <i>z</i> = ${neg(y)}. Starting from <i>x</i> = ${neg(-r)} turns every sign round.` }
+          ]
+        });
+      }
+    }
+  });
+
   const LESSONS = [
     { sec: '1.1', title: 'Number fields', pages: '1–3', cards: [
       { title: 'What a field is', html: `A <b>number field</b> is a set <i>K</i> where +, −, × and ÷ always give an answer back in <i>K</i>. You never divide by 0.${rule('Nine rules, the <b>axioms</b>, make this exact. The next card lists them.')}` },
@@ -15302,8 +15963,26 @@
       { title: 'Powers of a turn', html: `${matx([['σ', 'τ'], ['−τ', 'σ']])}<sup><i>N</i></sup> is the block of (σ + ${II}τ)<sup><i>N</i></sup>.${show(`(1 + ${II})<sup>4</sup> = −4, &nbsp;so&nbsp; ${matx([[1, 1], [-1, 1]])}<sup>4</sup> = −4${IE}`)}` },
       { title: 'Pairs in the trace and determinant', html: `A real 2 × 2 with the roots σ ± ${II}τ:${cases([['trace', '2σ'], ['determinant', 'σ<sup>2</sup> + τ<sup>2</sup>']])}` }
     ] },
-    { sec: '6.7', title: 'Spectra, jets and polynomials', pages: '160–169', later: true, cards: [] },
-    { sec: '6.8', title: 'Operator functions and their matrices', pages: '169–176', later: true, cards: [] }
+    { sec: '6.7', title: 'Spectra, jets and polynomials', pages: '160–169', cards: [
+      { title: 'A derivative without limits', html: `Write ${FJ} in powers of (${LAM} − <i>a</i>):${show(`${FJ} = ${FJ}(<i>a</i>) + ${FJ}\u200a′(<i>a</i>)(${LAM} − <i>a</i>)`)}${show(`+ ½${FJ}\u200a″(<i>a</i>)(${LAM} − <i>a</i>)<sup>2</sup> + …`)}${rule('This is <b>Taylor’s formula</b>. For a polynomial it is only algebra.')}${LAM}<sup>3</sup> at 1: 1 + 3(${LAM} − 1) + 3(${LAM} − 1)<sup>2</sup> + (${LAM} − 1)<sup>3</sup>.` },
+      { title: 'A spectrum and a jet', html: `A <b>spectrum</b> is a set of points, each counted some number of times. A <b>jet</b> gives one number for each count: the value, then the derivatives.${cases([['2, counted twice', `${FJ}(2), ${FJ}\u200a′(2)`], ['5, counted once', `${FJ}(5)`]])}` },
+      { title: 'Adding and multiplying', html: `Jets add number by number. Products follow the product rule:${cases([['value', '<i>fg</i>'], ['first', '<i>f</i>\u200a′<i>g</i> + <i>fg</i>′'], ['second', '<i>f</i>\u200a″<i>g</i> + 2<i>f</i>\u200a′<i>g</i>′ + <i>fg</i>″']])}At one point counted twice, (1, 3)·(2, −1) = (2, 5).` },
+      { title: 'The same jet', html: `For 2 counted twice and 5 once:${rule(`${FJ} and ${GJ} have the same jet exactly when (${LAM} − 2)<sup>2</sup>(${LAM} − 5) divides ${FJ} − ${GJ}.`)}So dividing by it leaves a remainder with the same jet. Every jet comes from exactly one polynomial of degree less than 3.` },
+      { title: 'Building the polynomial', html: `Take ${FJ}(1) = 2, ${FJ}\u200a′(1) = 3 and ${FJ}(2) = 6. Start at 1, then add a term that changes nothing there:${show(`2 + 3(${LAM} − 1) + <i>k</i>(${LAM} − 1)<sup>2</sup>`)}At 2: 5 + <i>k</i> = 6, so <i>k</i> = 1.` },
+      { title: 'Values fix a polynomial', html: `${rule('A polynomial of degree ≤ <i>p</i> is fixed by its values at <i>p</i> + 1 points.')}At neighbouring points, look at the steps. For ${LAM}<sup>2</sup>:${cases([['values', '0, 1, 4, 9'], ['steps', '1, 3, 5'], ['steps of those', '2, 2']])}For degree 3, it is the third row that stays constant.` },
+      { title: 'Dividing jets', html: `To divide ${GJ} by ${FJ}, let <i>h</i> be the answer and solve <i>fh</i> = <i>g</i> line by line:${cases([['value', '<i>fh</i> = <i>g</i>'], ['first', '<i>f</i>\u200a′<i>h</i> + <i>fh</i>′ = <i>g</i>′'], ['second', '<i>f</i>\u200a″<i>h</i> + 2<i>f</i>\u200a′<i>h</i>′ + <i>fh</i>″ = <i>g</i>″']])}${rule(`It works exactly when no value of ${FJ} is 0. The derivatives may be anything.`)}` },
+      { title: 'Real polynomials, complex points', html: `A real <i>P</i> takes conjugate values at conjugate points:${show(`<i>P</i>(${II}) = 2 − ${II} &nbsp;⇒&nbsp; <i>P</i>(−${II}) = 2 + ${II}`)}${rule(`So <i>P</i>(${II}) and <i>P</i>′(${II}) are four real numbers, and fix a real cubic.`)}` }
+    ] },
+    { sec: '6.8', title: 'Operator functions and their matrices', pages: '169–176', cards: [
+      { title: 'Only the jet counts', html: `The <b>spectrum</b> of ${IA}: the roots of its minimal polynomial, counted as often as they appear in it.${rule(`If ${FJ} and ${GJ} have the same jet there, ${fA} = ${GJ}(${IA}).`)}Their difference is a multiple of the minimal polynomial, which ${IA} makes 0.` },
+      { title: 'A function of a block', html: `${matx([[`${FJ}(<i>a</i>)`, `${FJ}\u200a′(<i>a</i>)`, `½${FJ}\u200a″(<i>a</i>)`], [0, `${FJ}(<i>a</i>)`, `${FJ}\u200a′(<i>a</i>)`], [0, 0, `${FJ}(<i>a</i>)`]])}${rule(`${LAM}<sup>3</sup> at 2 has the value 8, the derivative 12 and half the second derivative 6:`)}${matx(jordanM([[2, 3]]))}<sup>3</sup> = ${matx([[8, 12, 6], [0, 8, 12], [0, 0, 8]])}` },
+      { title: 'Block by block', html: `Each block is done on its own.${show(`${matx([[2, 1, 0], [0, 2, 0], [0, 0, 5]])}<sup>2</sup> = ${matx([[4, 4, 0], [0, 4, 0], [0, 0, 25]])}`)}${rule(`So det ${fA} is the product of ${FJ}(λ) over the roots, a double root counted twice. ${fA} has an inverse when no ${FJ}(λ) is 0.`)}` },
+      { title: 'High powers', html: `${IA} = ${matx([[3, -2], [2, -1]])} has the double root 1. There ${LAM}<sup>100</sup> has the value 1 and the derivative 100, and so has 100${LAM} − 99.${show(`${IA}<sup>100</sup> = 100${IA} − 99${IE}`)}${show(`= ${matx([[201, -200], [200, -199]])}`)}` },
+      { title: 'Beyond polynomials', html: `1/${FJ}, √${LAM} or <i>e</i><sup><i>t</i>${LAM}</sup> work the same way: only the jet counts.${show(`<i>e</i><sup><i>t</i>${IB}</sup> = ${IE} + <i>t</i>${IB} + ½<i>t</i><sup>2</sup>${IB}<sup>2</sup> &nbsp;if&nbsp; ${IB}<sup>3</sup> = 0`)}${rule(`<i>e</i><sup>(<i>s</i>+<i>t</i>)${IA}</sup> = <i>e</i><sup><i>s</i>${IA}</sup><i>e</i><sup><i>t</i>${IA}</sup>`)}` },
+      { title: 'What commutes with a block', html: `${rule('<i>X</i> commutes with one Jordan block exactly when it is a polynomial in it: constant along each line above the diagonal, 0 below.')}${matx([['<i>x</i>', '<i>y</i>', '<i>z</i>'], [0, '<i>x</i>', '<i>y</i>'], [0, 0, '<i>x</i>']])} has 3 free numbers for a block of size 3.` },
+      { title: 'What commutes with several', html: `Cut <i>X</i> into parts, one for each pair of blocks.${cases([['one root, sizes <i>p</i> and <i>q</i>', 'min(<i>p</i>, <i>q</i>) free numbers'], ['different roots', '0']])}For one root with blocks 2 and 1: 2 + 1 for each with itself, and 1 + 1 for joining them both ways. In all, 5.` },
+      { title: 'Real blocks are complex numbers', html: `${cases([[`3 + 2${II}`, matx([[3, 2], [-2, 3]])], [II, matx([[0, 1], [-1, 0]])]])}They add and multiply alike.${rule(`So ${FJ} of the block of σ + ${II}τ is the block of ${FJ}(σ + ${II}τ).`)}` }
+    ] }
 
   ];
 
@@ -16740,7 +17419,67 @@
       about: 'The real and imaginary parts of a complex eigenvector span a plane the operator keeps.' },
     'p66-conjugate': { claim: `if a real ${IA} has ${IA}${bv('f')} = λ${bv('f')}, then ${LBAR} is a root too`,
       slip: [2, [`And that conjugate is also ${IA}${bv('f')}`, 'conjugating changes nothing'], `${bv('f')} may be complex: its conjugate is ${FBAR}. Only ${IA}, being real, stays as it is.`] },
-    'p66-independent': { claim: `${bv('g')} and ${bv('h')} are independent when ${TAU} ≠ 0`, fix: P66[3] }
+    'p66-independent': { claim: `${bv('g')} and ${bv('h')} are independent when ${TAU} ≠ 0`, fix: P66[3] },
+    // ---------- §6.7 ----------
+    'c67-same': { more: [
+      { prompt: `${FJ}(1) = ${GJ}(1) and ${FJ}(3) = ${GJ}(3). Which polynomial must divide ${FJ} − ${GJ}?`, options: [`(${LAM} − 1)(${LAM} − 3)`, `(${LAM} − 1)<sup>2</sup>`, `(${LAM} − 1)<sup>2</sup>(${LAM} − 3)`, `${LAM} − 4`], correct: 0,
+        explain: 'Equal values at 1 and 3 make both roots of the difference. Nothing is said about derivatives, so neither need be double.' },
+      { prompt: `${FJ} − ${GJ} = (${LAM} − 4)<sup>2</sup>(${LAM} + 1). Which of these can differ?`, options: [`${FJ}\u200a″(4) and ${GJ}″(4)`, `${FJ}(4) and ${GJ}(4)`, `${FJ}\u200a′(4) and ${GJ}′(4)`, `${FJ}(−1) and ${GJ}(−1)`], correct: 0,
+        explain: 'The factor (λ − 4)<sup>2</sup> makes the value and the first derivative agree at 4. The second derivative of the difference there is 2·5 = 10.' }
+    ] },
+    'c67-root': { more: [
+      { prompt: `How can you tell that 1 is a double root of ${FJ}, and not just a root?`, options: [`${FJ}(1) = 0 and ${FJ}\u200a′(1) = 0`, `${FJ}(1) = 0 and ${FJ}(−1) = 0`, `${FJ}(1) = 2`, `${FJ}\u200a′(1) = 2`], correct: 0,
+        explain: `In powers of (${LAM} − 1), both the constant and the first coefficient must vanish.` },
+      { prompt: `Is 1 a double root of ${LAM}<sup>3</sup> − 3${LAM} + 2?`, options: ['Yes: its value and its derivative are 0 at 1', 'No: its derivative at 1 is not 0', 'No: 1 is not a root', 'Yes: every root of a cubic is double'], correct: 0,
+        explain: `1 − 3 + 2 = 0, and the derivative 3${LAM}<sup>2</sup> − 3 is 0 at 1. In fact it is (${LAM} − 1)<sup>2</sup>(${LAM} + 2).` }
+    ] },
+    'c67-inverse': { more: [
+      { prompt: 'A jet is <i>f</i>(1), <i>f</i>\u200a′(1), <i>f</i>\u200a″(1). Which has no inverse?', options: ['(0, 5, 2)', '(5, 0, 0)', '(1, 0, 3)', '(−1, 2, 0)'], correct: 0,
+        explain: 'The inverse would need 0·<i>x</i> = 1 for its value. The derivatives don’t matter.' },
+      { prompt: 'A jet is <i>f</i>(1), <i>f</i>\u200a′(1). What is the inverse of (1, 4)?', options: ['(1, −4)', '(1, ¼)', '(1, 4)', 'It has none'], correct: 0,
+        explain: 'The product (1, 4)(1, −4) has the value 1 and the derivative 4·1 + 1·(−4) = 0: the jet of the constant 1.' }
+    ] },
+    'c67-unique': { more: [
+      { prompt: 'How many polynomials of degree at most 2 take the values 1, 5 and 7 at 0, 1 and 2?', options: ['Exactly one', 'None', 'Two', 'Infinitely many'], correct: 0,
+        explain: 'Three conditions on three coefficients, with a Vandermonde determinant that isn’t 0.' },
+      { prompt: `Over the field of just 0 and 1, where 1 + 1 = 0, ${LAM}<sup>2</sup> + ${LAM} is 0 at both points. Is it the polynomial 0?`, options: ['No: two points can’t fix a polynomial of degree 2', 'Yes: all its values are 0', `Yes: ${LAM}<sup>2</sup> = ${LAM}`, 'No: it is 1 at 1'], correct: 0,
+        explain: 'Degree 2 needs 3 different points, and this field has only 2. Over the real numbers there are always enough.' }
+    ] },
+    'p67-double': { claim: `${FJ} = (${LAM} − <i>a</i>)<sup>2</sup>${GJ} has ${FJ}(<i>a</i>) = ${FJ}\u200a′(<i>a</i>) = 0`, fix: P67[2] },
+    'p67-leibniz': { claim: '(<i>fg</i>)′ = <i>f</i>\u200a′<i>g</i> + <i>fg</i>′ for polynomials',
+      slip: [1, [`Multiply them: the coefficient of (${LAM} − <i>a</i>) is ${FJ}\u200a′(<i>a</i>)${GJ}′(<i>a</i>)`, 'collect the powers'], `${FJ}\u200a′(<i>a</i>)${GJ}′(<i>a</i>) goes with (${LAM} − <i>a</i>)<sup>2</sup>. The first power comes from a constant times a first-power term, in two ways.`] },
+    'p67-inverse': { claim: 'a jet with no value 0 has an inverse',
+      slip: [3, ['The jet of <i>TS</i> is that of 1', '<i>T</i> divides it'], '<i>T</i> has every λ<sub><i>k</i></sub> as a root, as often as it is counted, so the jet of any multiple of <i>T</i> is 0.'] },
+    // ---------- §6.8 ----------
+    'c68-jet': { more: [
+      { prompt: `${IA} is diagonal, with 2 and 5 on its diagonal. When is ${fA} = ${GJ}(${IA})?`, options: [`When ${FJ}(2) = ${GJ}(2) and ${FJ}(5) = ${GJ}(5)`, `Only when ${FJ} = ${GJ}`, `When ${FJ}\u200a′(2) = ${GJ}′(2) and ${FJ}\u200a′(5) = ${GJ}′(5)`, `When ${FJ}(7) = ${GJ}(7)`], correct: 0,
+        explain: 'Every block has size 1, so only values count.' },
+      { prompt: `${IA} has one Jordan block of size 3 for 1. Which numbers of ${FJ} fix ${fA}?`, options: [`${FJ}(1), ${FJ}\u200a′(1), ${FJ}\u200a″(1)`, `${FJ}(1) alone`, `${FJ}(1) and ${FJ}\u200a′(1)`, `${FJ}(1), ${FJ}(2), ${FJ}(3)`], correct: 0,
+        explain: `The value goes on the diagonal, and the two lines above it take ${FJ}\u200a′(1) and ½${FJ}\u200a″(1).` }
+    ] },
+    'c68-commute': { more: [
+      { prompt: `When is every matrix that commutes with ${IA} a polynomial in ${IA}?`, options: [`When each root of ${IA} has just one Jordan block`, `Always`, `When ${IA} is diagonal`, `Only when ${IA} = ${IE}`], correct: 0,
+        explain: `Two blocks of one root are joined by extra free numbers, which no polynomial in ${IA} reaches. With one block for each root there are none.` },
+      { prompt: `Which matrices commute with 2${IE}?`, options: ['All of them', `Only the multiples of ${IE}`, 'Only the diagonal ones', 'Only the invertible ones'], correct: 0,
+        explain: `<i>X</i>·2${IE} = 2<i>X</i> = 2${IE}·<i>X</i>. Yet the polynomials in 2${IE} are only the multiples of ${IE}: it has several blocks for one root.` }
+    ] },
+    'c68-exp': { more: [
+      { prompt: `What is the inverse of <i>e</i><sup>${IA}</sup>?`, options: [`<i>e</i><sup>−${IA}</sup>`, `−<i>e</i><sup>${IA}</sup>`, `<i>e</i><sup>${IA}<sup>−1</sup></sup>`, `It may have none`], correct: 0,
+        explain: `<i>e</i><sup>${IA}</sup><i>e</i><sup>−${IA}</sup> = <i>e</i><sup>0</sup> = ${IE}. It always has an inverse, whatever ${IA} is.` },
+      { prompt: `${IB}<sup>2</sup> = 0. What is <i>e</i><sup><i>t</i>${IB}</sup>?`, options: [`${IE} + <i>t</i>${IB}`, IE, `<i>t</i>${IB}`, `${IE} + <i>t</i>${IB} + ½<i>t</i>${IB}`], correct: 0,
+        explain: `Every later term of the series has ${IB}<sup>2</sup> in it, so it is 0.` }
+    ] },
+    'c68-inverse': { more: [
+      { prompt: `${IA} has the roots 1 and 3. Which of these has no inverse?`, options: [`${IA}<sup>2</sup> − 3${IA}`, `${IA}<sup>2</sup> + ${IE}`, `${IA} − 2${IE}`, `${IA}<sup>2</sup> + ${IA}`], correct: 0,
+        explain: `${LAM}<sup>2</sup> − 3${LAM} is 0 at the root 3. The others are 0 neither at 1 nor at 3.` },
+      { prompt: `${IA} − 2${IE} has an inverse. What does that say?`, options: [`2 is not a root of ${IA}`, `2 is a root of ${IA}`, `${IA} = 2${IE}`, `${IA} has an inverse`], correct: 0,
+        explain: `${IA} − 2${IE} = ${fA} for ${FJ}(${LAM}) = ${LAM} − 2, and that is 0 only at 2.` }
+    ] },
+    'p68-block': { claim: `for a Jordan block ${IA} for λ<sub>0</sub>, ${fA} has <i>c<sub>k</sub></i> = ${FJ}<sup>(<i>k</i>)</sup>(λ<sub>0</sub>)/<i>k</i>! on the line <i>k</i> steps above its diagonal`,
+      slip: [3, [`In that sum, ${IB}<sup><i>k</i></sup> has its ones just above the diagonal`, `as ${IB} has`], `Only ${IB} itself has them there. Each further ${IB} moves the ones one step up, so ${IB}<sup><i>k</i></sup> has them <i>k</i> steps above.`] },
+    'p68-commute': { claim: 'what commutes with a Jordan block <i>J</i> is a polynomial in <i>J</i>',
+      slip: [3, [`They then agree on every ${IB}<sup><i>k</i></sup>${bv('e')}`, 'any two matrices that agree on one vector do'], `Agreeing on ${bv('e')} isn’t enough by itself. It is because both commute with ${IB} that <i>X</i>${IB}<sup><i>k</i></sup>${bv('e')} = ${IB}<sup><i>k</i></sup><i>X</i>${bv('e')} carries it along the chain.`] },
+    'p68-det': { claim: `${fA} has an inverse exactly when ${FJ} is 0 at no root of ${IA}`, fix: P68[3] }
   });
 
   /* Unit and Chapter reviews on the path. A chapter is cut into units; each ends with a Unit review, which opens
@@ -16769,11 +17508,13 @@
     { id: 'R5.2', ch: 5, type: 'unit', unit: 2, name: 'What changes, and what stays', after: '5.6', title: 'Unit review: §5.4–§5.6', covers: ['5.4', '5.5', '5.6'] },
     { id: 'R6.1', ch: 6, type: 'unit', unit: 1, name: 'Into blocks', after: '6.3', title: 'Unit review: §6.1–§6.3', covers: ['6.1', '6.2', '6.3'] },
     { id: 'R6.2', ch: 6, type: 'unit', unit: 2, name: 'Reading the blocks', after: '6.6', title: 'Unit review: §6.4–§6.6', covers: ['6.4', '6.5', '6.6'] },
+    { id: 'R6.3', ch: 6, type: 'unit', unit: 3, name: 'Functions of an operator', after: '6.8', title: 'Unit review: §6.7–§6.8', covers: ['6.7', '6.8'] },
     { id: 'R4', ch: 1, type: 'chapter', after: '1.9', needs: 'R9', title: 'Chapter review', covers: ['1.1', '1.2', '1.3', '1.4', '1.5', '1.6', '1.7', '1.8', '1.9'] },
     { id: 'R2.C', ch: 2, type: 'chapter', after: '2.7', needs: 'R2.3', title: 'Chapter review', covers: ['2.1', '2.2', '2.3', '2.4', '2.5', '2.6', '2.7'] },
     { id: 'R3.C', ch: 3, type: 'chapter', after: '3.6', needs: 'R3.2', title: 'Chapter review', covers: ['3.1', '3.2', '3.3', '3.4', '3.5', '3.6'] },
     { id: 'R4.C', ch: 4, type: 'chapter', after: '4.9', needs: 'R4.3', title: 'Chapter review', covers: ['4.1', '4.2', '4.3', '4.4', '4.5', '4.6', '4.7', '4.8', '4.9'] },
-    { id: 'R5.C', ch: 5, type: 'chapter', after: '5.6', needs: 'R5.2', title: 'Chapter review', covers: ['5.1', '5.2', '5.3', '5.4', '5.5', '5.6'] }
+    { id: 'R5.C', ch: 5, type: 'chapter', after: '5.6', needs: 'R5.2', title: 'Chapter review', covers: ['5.1', '5.2', '5.3', '5.4', '5.5', '5.6'] },
+    { id: 'R6.C', ch: 6, type: 'chapter', after: '6.8', needs: 'R6.3', title: 'Chapter review', covers: ['6.1', '6.2', '6.3', '6.4', '6.5', '6.6', '6.7', '6.8'] }
   ];
 
   /* The book's chapters, in order, as the Book home lists them. A chapter opens when it has a Lesson that is not

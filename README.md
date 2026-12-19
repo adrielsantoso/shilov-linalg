@@ -15,7 +15,7 @@ The home screen lists all eleven chapters. Each one opens once its Path is built
 | 3 | Systems of linear equations | Playable: Lessons §3.1–§3.6, two Unit reviews and a Chapter review | [plan](docs/plans/chapter-3.md) |
 | 4 | Linear functions of a vector argument | Playable: Lessons §4.1–§4.9, three Unit reviews and a Chapter review | [plan](docs/plans/chapter-4.md) |
 | 5 | Coordinate transformations | Playable: Lessons §5.1–§5.6, two Unit reviews and the Chapter review | [plan](docs/plans/chapter-5.md) |
-| 6 | The canonical form of the matrix of a linear operator | Partly playable: Lessons §6.1–§6.6 and two Unit reviews; §6.7–§6.8 planned | [plan](docs/plans/chapter-6.md) |
+| 6 | The canonical form of the matrix of a linear operator | Playable: Lessons §6.1–§6.8, three Unit reviews and a Chapter review | [plan](docs/plans/chapter-6.md) |
 | 7 | Bilinear and quadratic forms | Not built yet | — |
 | 8 | Euclidean spaces | Not built yet | — |
 | 9 | Unitary spaces | Not built yet | — |

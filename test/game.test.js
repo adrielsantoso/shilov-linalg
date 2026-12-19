@@ -2395,7 +2395,7 @@ test('Chapter 5’s Units 1 and 2 hold 66 stars each, and its Chapter review fol
   assert.equal(stars(['5.4', '5.5', '5.6']), 66);
   const built = S.KINDS.filter(k => S.LESSONS.some(l => l.sec === k.sec && !l.later));
   assert.equal(built.length, S.KINDS.length, 'no kind waits for a Lesson');
-  assert.equal(built.reduce((n, k) => n + k.levels, 0), 948, 'the total in the comment above LADDER in js/ui.js');
+  assert.equal(built.reduce((n, k) => n + k.levels, 0), 992, 'the total in the comment above LADDER in js/ui.js');
   assert.equal(S.byId['basis-change'].sec, '5.5', '§4.7’s old change of basis is §5.5’s, under its old id');
   assert.equal(S.byId['c47-similar'].sec, '5.5');
   for (const [id, u, covers] of [['R5.1', 1, ['5.1', '5.2', '5.3']], ['R5.2', 2, ['5.4', '5.5', '5.6']]]) {
@@ -3038,4 +3038,112 @@ test('§6.6: real blocks, invariant planes, powers and conjugate pairs match an 
   }
   for (let l = 0; l < 3; l++) for (const id of ['real-power', 'invariant-plane']) spread(id, l, p => p.solution, 0.3);
   spread('b66-real', 0, p => p.solution);
+});
+
+test('every puzzle kind has its own id: a shared one would share its stars', () => {
+  const ids = S.KINDS.map(k => k.id);
+  assert.deepEqual(ids.filter((id, i) => ids.indexOf(id) !== i), []);
+});
+
+// §6.7–§6.8, a second way: derivatives by differencing coefficients here, commuting matrices by solving XA = AX.
+const val7 = (f, x) => f.reduceRight((s, c) => s * x + c, 0) + 0;
+const der7 = f => f.slice(1).map((c, i) => c * (i + 1));
+const jet7 = (f, x, n) => [...Array(n)].map(() => { const v = val7(f, x); f = der7(f); return v; });
+const commutant7 = A => { // n² less the rank of the system XA − AX = 0
+  const n = A.length, rows = [];
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const r = Array(n * n).fill(0); for (let k = 0; k < n; k++) { r[i * n + k] += A[k][j]; r[k * n + j] -= A[i][k]; } rows.push(r); }
+  return n * n - rk6(rows);
+};
+const toep7 = r => r.map((_, i) => r.map((__, j) => (j >= i ? r[j - i] : 0)));
+
+test('Chapter 6 is complete: 176 stars, three Unit reviews and a Chapter review', () => {
+  const stars = secs => S.KINDS.filter(k => secs.includes(k.sec)).reduce((n, k) => n + k.levels, 0);
+  const secs = ['6.1', '6.2', '6.3', '6.4', '6.5', '6.6', '6.7', '6.8'];
+  secs.forEach(sec => assert.equal(stars([sec]), 22, sec));
+  assert.deepEqual(S.chapterSecs(6), secs);
+  assert.ok(!S.LESSONS.some(l => l.later && S.chapterOf(l.sec) === 6), 'every Lesson of Chapter 6 is built');
+  const r = S.REVIEWS.find(x => x.id === 'R6.3'), c = S.REVIEWS.find(x => x.id === 'R6.C');
+  assert.deepEqual([r.type, r.unit, r.after, r.covers, r.name], ['unit', 3, '6.8', ['6.7', '6.8'], 'Functions of an operator']);
+  assert.deepEqual([c.type, c.needs, c.after, c.covers], ['chapter', 'R6.3', '6.8', secs]);
+});
+
+test('§6.7: jets, Taylor’s formula and interpolation match an independent calculation', () => {
+  // a jet as a polynomial in (λ − a), multiplied out
+  const asPoly = j => [2 * j[0], 2 * j[1], j[2]], prod = (u, v) => { const p = pmul6(asPoly(u), asPoly(v)); return [p[0] / 4, p[1] / 4, p[2] / 2].map(x => x + 0); };
+  each2('jet-of', (p, l) => {
+    if (l === 0) return assert.deepEqual(p.solution, jet7(p.data.f, p.data.a, 2));
+    if (l === 1) return assert.deepEqual(p.solution, prod(p.data.u, p.data.v));
+    assert.deepEqual(prod(p.data.u, p.solution), [1, 0, 0]);
+  });
+  each2('jet-poly', (p, l) => {
+    const f = p.solution.slice().reverse(), { a, b } = p.data;
+    if (l === 0) return assert.deepEqual(jet7(f, a, 2), p.data.j);
+    assert.deepEqual(jet7(f, a, 2), p.data.ja); assert.deepEqual(jet7(f, b, l), p.data.jb);
+  });
+  each2('taylor-shift', (p, l) => {
+    const { a } = p.data;
+    if (l === 1) return assert.equal(2 * p.solution[0], jet7(p.data.f, a, 3)[2]);
+    // compare both ways of writing it at 8 points: more than its degree
+    const lead = l === 0 ? p.data.f[3] : p.data.s[3], tail = p.solution.slice().reverse().concat(lead);
+    const [inA, plain] = l === 0 ? [tail, p.data.f] : [p.data.s, tail];
+    for (let x = -4; x < 4; x++) assert.equal(val7(inA, x - a), val7(plain, x));
+  });
+  each2('interpolate', (p, l) => {
+    const { a, y } = p.data;
+    if (l < 2) return y.forEach((v, k) => assert.equal(val7(p.solution.slice().reverse(), a + k), v));
+    assert.equal(p.solution[0], 4 * y[3] - 6 * y[2] + 4 * y[1] - y[0], 'the fourth differences of a cubic are 0');
+  });
+  for (let s = 1; s <= 300; s++) {
+    const r = S.make('b67-remainder', 0, s), { N, D, withL } = r.data, [P, Q] = r.solution;
+    let rem = [1]; for (let k = 0; k < N; k++) rem = pmod6([0, ...rem], D);
+    const want = withL ? [0, Q, P] : [Q, P];
+    for (let x = -3; x <= 3; x++) assert.equal(val7(rem, x), val7(want, x));
+    const c = S.make('b67-symmetric', 0, s), f = c.solution.slice().reverse(), at = g => g.reduce((z, v, k) => { const w = [[1, 0], [0, 1], [-1, 0], [0, -1]][k % 4]; return [z[0] + v * w[0] + 0, z[1] + v * w[1] + 0]; }, [0, 0]);
+    assert.deepEqual([at(f), at(der7(f))], [c.data.z, c.data.w]);
+    const d = S.make('b67-divide', 0, s);
+    assert.deepEqual(prod(d.data.u, d.solution), d.data.v);
+  }
+  for (const id of ['jet-of', 'jet-poly', 'taylor-shift', 'interpolate']) for (let l = 0; l < 3; l++) spread(id, l, p => p.solution);
+  for (const id of ['b67-remainder', 'b67-symmetric', 'b67-divide']) spread(id, 0, p => p.solution);
+});
+
+test('§6.8: functions of matrices and what commutes with them match an independent calculation', () => {
+  each2('block-function', (p, l) => {
+    const { f, a } = p.data, F = matP6(f, jordan6([[a, l === 0 ? 2 : 3]]));
+    if (l < 2) return assert.deepEqual(toep7(p.solution), F);
+    assert.deepEqual(mm6(F, toep7(p.solution)), E_(3));
+  });
+  each2('matrix-function', (p, l) => {
+    const { A } = p.data;
+    if (l === 0) return assert.deepEqual(mpow6(A, p.data.N), matP6([p.solution[1], p.solution[0]], A));
+    if (l === 1) return assert.equal(p.solution[0], O.bareissDet(matP6(p.data.f, A)));
+    for (let k = -30; k <= 30; k++) assert.equal(O.bareissDet(matP6([k, p.data.p, 1], A)) === 0, k === p.solution[0], `k = ${k}`);
+  });
+  each2('commute-with', (p, l, s) => {
+    if (l === 0) {
+      const X = [p.data.row, p.solution], { A } = p.data;
+      assert.deepEqual(mm6(X, A), mm6(A, X));
+      return assert.equal(commutant7(A), 2, 'two free numbers, so the first row decides the second');
+    }
+    if (s <= 60) assert.equal(p.solution[0], commutant7(jordan6(p.data.bl)));
+  });
+  each2('block-complex', (p, l) => {
+    const [x, y] = p.solution, T = [[x, y], [-y + 0, x]];
+    if (l === 0) return assert.deepEqual(mm6(p.data.M, p.data.L), T);
+    if (l === 1) return assert.deepEqual(matP6(p.data.f, p.data.M), T);
+    assert.deepEqual(matP6(p.data.f, p.data.R).slice(0, 2).map(r => r.slice(2)), T);
+  });
+  for (let s = 1; s <= 300; s++) {
+    const e = S.make('b68-exp', 0, s), { B, m } = e.data, B2 = mm6(B, B);
+    assert.ok(zero6(mm6(B2, B).flat()));
+    assert.deepEqual(e.solution, B[0].map((v, j) => (j ? 0 : 1) + m * v + (m * m * B2[0][j]) / 2));
+    const c = S.make('b68-commutant', 0, s);
+    assert.equal(c.solution[0], commutant7(c.data.A));
+    const q = S.make('b68-sqrt', 0, s), X = toep7(q.solution);
+    assert.deepEqual(mm6(X, X), q.data.A);
+    assert.ok(q.check(q.solution.map(v => -v + 0)).ok, '−X is right too');
+    assert.ok(!q.check([q.solution[0], q.solution[1], q.solution[2] + 1]).ok);
+  }
+  for (const id of ['block-function', 'matrix-function', 'commute-with', 'block-complex']) for (let l = 0; l < 3; l++) spread(id, l, p => p.solution, 0.3);
+  spread('b68-exp', 0, p => p.solution); spread('b68-commutant', 0, p => p.solution, 0.45); spread('b68-sqrt', 0, p => p.solution);
 });

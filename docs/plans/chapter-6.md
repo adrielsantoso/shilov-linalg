@@ -1,6 +1,6 @@
 # Chapter 6, The canonical form of the matrix of a linear operator: the plan
 
-Drafted on 2026-12-15 and enlarged to Chapter 1's size on 2026-12-18 (see *Filling out Chapter 6*). Units 1 and 2 (§6.1–§6.6) are built; Unit 3 is not yet. Written from the book itself (the scan in `library/math/Shilov_Linear_Algebra.pdf`, pp. 133–178, and its answers on pp. 367–368).
+Drafted on 2026-12-15 and enlarged to Chapter 1's size on 2026-12-18 (see *Filling out Chapter 6*). All three Units (§6.1–§6.8), their reviews `R6.1`–`R6.3` and the Chapter review `R6.C` are built. Written from the book itself (the scan in `library/math/Shilov_Linear_Algebra.pdf`, pp. 133–178, and its answers on pp. 367–368).
 
 ## The chapter, from the book
 
@@ -482,3 +482,14 @@ Three steps, one a Unit, each with its tests, `make check`, a browser check at 3
 - **`minimal-poly`**, level 3, asks for the one *k* for which the matrix *can't* be made diagonal. Asking for the one *k* that allows it was the same question as `minor-gcd`'s level 3.
 - **`b66-real`** asks for *a*, σ and τ only. With the eigenvector as well it needed six answer boxes, two more than a phone takes.
 - **`p66-conjugate`** words its third line "And that conjugate is also *A***f̄**", so the proof has one order and can also be asked as "which line comes next".
+
+### Changes made while building Unit 3
+
+- **`block-complex`** is the planned `complex-matrix`: §4.7 already has a kind with that id, and a shared id would have shared its stars.
+- **`commute-with`**, level 1, hides the block in another basis. With the block itself given, the second row of *X* was always (0, *x*<sub>11</sub>).
+- **`matrix-function`**, level 3, takes any polynomial *A*² + *pA* + *kE* and any two roots with sum −*p*. The planned *A*² + *A* + *kE* had only a handful of answers.
+- **`interpolate`**, level 3, asks for the value at a fifth point: four values are what fix the cubic.
+- **`b67-remainder`** also uses the root −1, where the signs depend on whether *N* is even.
+- **`b68-sqrt`** varies the matrix: the top row (*r*, *x*, *y*) of the root is picked first and squared.
+- **§6.7** gains two more cards than planned, "Building the polynomial" and "Real polynomials, complex points", since `jet-poly` and `b67-symmetric` rest on them. §6.8 gains "What commutes with several", split from the card before it. Both Lessons have 8.
+- **The Chapter review's Concepts:** Problem 1 is §6.1's, Problem 8 is §6.3's Boss, and Problem 15 is a version of `c68-commute`.
