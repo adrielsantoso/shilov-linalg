@@ -16353,6 +16353,1057 @@
     }
   });
 
+  // =====================================================================
+  // §7.4 The canonical basis of a bilinear form
+  // Throughout Unit 2 the given basis is e and the canonical one f, as in §7.3. (The book swaps the letters in §7.5.)
+  // =====================================================================
+  const KP7 = '<b>K</b>′', KQ7 = '<b>K</b>″', LX = '<i>L</i>';
+  const symU = (t, n, lim = 9) => { // a nonsingular symmetric matrix UᵀDU
+    for (;;) {
+      const d = [...Array(n)].map(() => t.pick([1, -1, 1, 2, -2, 3])), U = upperU(t, n), A = formOf(d, U);
+      if (!big(A, lim) && A.flat().filter(v => !v).length <= n - 1 && U[0][1]) return { d, U, A };
+    }
+  };
+  const symH = M => named([[IA, M]]), eq0 = (w, name = xi) => `${linX(w, name)} = 0`;
+  const anyMult = (want, bad) => ans => (isZero(ans) ? { ok: false, why: `It must not be ${ZV}.` } : multipleOf(ans, want) ? { ok: true, why: '' } : { ok: false, why: bad(ans) });
+
+  kind({
+    id: 'conjugate-k', sec: '7.4', type: 'gen', name: 'Make them conjugate', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        if (level === 0) {
+          const { A } = symU(t, 2), x = [t.nz(-3, 4), t.nz(-3, 4)], w = mulMV(A, x), b = t.nz(-5, 5), k = -w[1] * b / w[0];
+          if (!w[0] || !w[1] || !Number.isInteger(k) || Math.abs(k) > 12 || Math.abs(w[0]) === 1 && Math.abs(w[1]) === 1) continue;
+          return keypad({
+            data: { A, x, b }, prompt: `For which ${KK} are ${BX} = ${vecH(x)} and ${BY} = (${KK}, ${neg(b)}) conjugate in this form?${symH(A)}`,
+            fields: ['k'], answer: [k], answerHTML: `${KK} = ${neg(k)}`,
+            hint: `Conjugate means ${AXY} = 0. The matrix is symmetric, so work out ${IA}${BX} and multiply it by ${BY}.`,
+            diagnose: ans => `With ${KK} = ${neg(ans[0])}, ${AXY} = ${neg(w[0] * ans[0] + w[1] * b)}, not 0.`,
+            walk: () => [
+              { html: `${IA}${BX} = ${vecH(w)}.` },
+              { html: `${AXY} = ${neg(w[0])}·${KK} + ${par(w[1])}·${par(b)} = ${linK(w[1] * b, w[0])}, which is 0 for ${KK} = ${neg(k)}.` }
+            ]
+          });
+        }
+        if (level === 1) {
+          const { A } = symU(t, 3), x = nzRow(t, 3, -2, 3), y = nzRow(t, 3, -2, 3), i = t.int(0, 2), j = t.int(i, 2);
+          const c = i === j ? x[i] * y[i] : x[i] * y[j] + x[j] * y[i], rest = bAt(A, x, y) - c * A[i][j], k = -rest / c;
+          if (!c || !rest || !Number.isInteger(k) || Math.abs(k) > 12 || x.filter(v => v).length < 2 || y.filter(v => v).length < 2 || prop(x, y)) continue;
+          const Ak = withAt(withAt(A, i, j, KK), j, i, KK), At = v => withAt(withAt(A, i, j, v), j, i, v);
+          return keypad({
+            data: { A, x, y, i, j }, prompt: `For which ${KK} are ${BX} = ${vecH(x)} and ${BY} = ${vecH(y)} conjugate in this form?${symH(Ak)}`,
+            fields: ['k'], answer: [k], answerHTML: `${KK} = ${neg(k)}`,
+            hint: `${AXY} is linear in ${KK}. Work out ${IA}${BY} with ${KK} in it, multiply by ${BX}, and set the result to 0.`,
+            diagnose: ans => `With ${KK} = ${neg(ans[0])}, ${AXY} = ${neg(rest + c * ans[0])}, not 0.`,
+            walk: () => [
+              { html: `The entries with ${KK} give ${i === j ? `${par(x[i])}·${par(y[i])}` : `${par(x[i])}·${par(y[j])} + ${par(x[j])}·${par(y[i])}`} = ${neg(c)} times ${KK}.` },
+              { html: `The other entries give ${neg(bAt(At(0), x, y))}.` },
+              { html: `${linK(rest, c)} = 0 for ${KK} = ${neg(k)}.` }
+            ]
+          });
+        }
+        const { A } = symU(t, 3), u = nzRow(t, 3, -2, 2), v = nzRow(t, 3, -2, 2);
+        if (prop(u, v)) continue;
+        const a = mulMV(A, u), b = mulMV(A, v), y = prim(crossR(a, b));
+        if (big([y], 9) || y.filter(c => c).length < 2) continue;
+        return keypad({
+          data: { A, u, v }, prompt: `Find a vector ${BY} ≠ ${ZV} conjugate to both ${BU} = ${vecH(u)} and ${BV} = ${vecH(v)}.${symH(A)}`,
+          fields: ['h1', 'h2', 'h3'], answer: y, answerHTML: `${BY} = ${vecH(y)}, or any multiple of it`,
+          test: anyMult(y, ans => { const p = bAt(A, u, ans), q = bAt(A, v, ans); return p ? `${formAt(BU, BY)} = ${neg(p)}, not 0.` : `${formAt(BV, BY)} = ${neg(q)}, not 0.`; }),
+          hint: `Two equations: ${formAt(BU, BY)} = 0 and ${formAt(BV, BY)} = 0. Their coefficients are ${IA}${BU} and ${IA}${BV}.`,
+          walk: () => [
+            { html: `${IA}${BU} = ${vecH(a)} and ${IA}${BV} = ${vecH(b)}.` },
+            { html: `So ${BY} must solve<div class="sys"><div>${eq0(a, eta)}</div><div>${eq0(b, eta)}</div></div>` },
+            { html: `The solutions are the multiples of ${vecH(y)}.` }
+          ]
+        });
+      }
+    }
+  });
+
+  kind({
+    id: 'conjugate-space', sec: '7.4', type: 'gen', name: 'Everything conjugate', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        if (level === 0) {
+          const n = t.pick([4, 5, 6]), r = t.pick([1, 2, 2, 3]), B = [...Array(r)].map(() => nzRow(t, n, -2, 3)), m = 3;
+          const C = [...Array(m)].map((_, i) => (i < r ? idM(r)[i] : [...Array(r)].map(() => t.int(-2, 2)))), vs = t.shuffle(C.map(c => lcV(c, B)));
+          if (S.rank(B) !== r || big(vs, 9) || vs.some(isZero)) continue;
+          return keypad({
+            data: { n, vs }, prompt: `The form ${FA} is nonsingular on <i>K</i><sub>${n}</sub>, and ${KP7} is the subspace spanned by these vectors. What is the dimension of its conjugate subspace ${KQ7}?${vecList(vs, j => `${BX}<sub>${j + 1}</sub>`)}`,
+            fields: ['dim'], answer: [n - r], answerHTML: `${n} − ${r} = ${n - r}`,
+            hint: `For a nonsingular form dim ${KQ7} = ${n} − dim ${KP7}. Are the three vectors independent?`,
+            diagnose: ans => (ans[0] === n - 3 && r < 3 ? `The three vectors are dependent, so dim ${KP7} isn’t 3.` : ans[0] === r ? `That is dim ${KP7}.` : `dim ${KP7} is the rank of the three vectors: ${r}.`),
+            walk: () => [
+              { html: `The three vectors have rank ${r}, so dim ${KP7} = ${r}.` },
+              { html: `Being conjugate to ${KP7} is ${r === 1 ? 'one equation' : `${r} independent equations`}: dim ${KQ7} = ${n} − ${r} = ${n - r}.` }
+            ]
+          });
+        }
+        const { A } = symU(t, 3), u = nzRow(t, 3, -2, 3), w = mulMV(A, u);
+        if (u.filter(v => v).length < 2 || isZero(w)) continue;
+        if (level === 1) {
+          const q = prim(w);
+          if (q.filter(v => v).length < 2 || big([q], 15)) continue;
+          return keypad({
+            data: { A, u }, prompt: `${KP7} is the line of ${BU} = ${vecH(u)}. Its conjugate subspace ${KQ7} is a plane. Find its equation <i>a</i>η<sub>1</sub> + <i>b</i>η<sub>2</sub> + <i>c</i>η<sub>3</sub> = 0.${symH(A)}`,
+            fields: ['a', 'b', 'c'], answer: q, answerHTML: `${eq0(q, eta)}, or any multiple of it`,
+            test: anyMult(q, ans => (multipleOf(ans, u) ? `Those are the components of ${BU} itself. The equation is ${formAt(BU, BY)} = 0, with the matrix in it.` : `${formAt(BU, BY)} = ${linX(w, eta)}. Your numbers must be a multiple of these.`)),
+            hint: `${KQ7} holds every ${BY} with ${formAt(BU, BY)} = 0. The coefficients of that equation are ${IA}${BU}.`,
+            walk: () => [
+              { html: `${IA}${BU} = ${vecH(w)}, so ${formAt(BU, BY)} = ${linX(w, eta)}.` },
+              { html: `The plane is ${eq0(q, eta)}${JSON.stringify(q) === JSON.stringify(w) ? '' : ', after dividing by a common number'}.` }
+            ]
+          });
+        }
+        const p = nzRow(t, 3, -2, 2), q = nzRow(t, 3, -2, 2);
+        if (S.rank([p, q, u]) < 3) continue;
+        const a = dotV(w, p), b = dotV(w, q);
+        if (!a || !b) continue;
+        const [m, n] = prim([b, -a]), y = fzV(lcV([m, n], [p, q]));
+        if (big([y], 12) || Math.abs(m) > 6 || Math.abs(n) > 6) continue;
+        const y0 = prim(y);
+        return keypad({
+          data: { A, u, p, q }, prompt: `Find a vector ${BY} ≠ ${ZV} in the plane of ${bv('p')} = ${vecH(p)} and ${bv('q')} = ${vecH(q)} that is conjugate to ${BU} = ${vecH(u)}.${symH(A)}`,
+          fields: ['h1', 'h2', 'h3'], answer: y0, answerHTML: `${BY} = ${vecH(y0)}, or any multiple of it`,
+          test: anyMult(y0, ans => (dotV(w, ans) ? `${formAt(BU, BY)} = ${neg(dotV(w, ans))}, not 0.` : `That vector is conjugate to ${BU}, but it isn’t in the plane of ${bv('p')} and ${bv('q')}.`)),
+          hint: `Write ${BY} = α${bv('p')} + β${bv('q')}. Then α${formAt(BU, bv('p'))} + β${formAt(BU, bv('q'))} = 0.`,
+          walk: () => [
+            { html: `${IA}${BU} = ${vecH(w)}, so ${formAt(BU, bv('p'))} = ${neg(a)} and ${formAt(BU, bv('q'))} = ${neg(b)}.` },
+            { html: `${lcH([a, b], ['α', 'β'])} = 0: take α = ${neg(m)}, β = ${neg(n)}.` },
+            { html: `${BY} = ${lcH([m, n], [bv('p'), bv('q')])} = ${vecH(y)}.` }
+          ]
+        });
+      }
+    }
+  });
+
+  const CO3 = ['c1', 'c2', 'c3'], SIGj = j => `σ<sub>${j + 1}</sub>`;
+  const biDiag = (d, a = xi, b = eta) => lcH(d, d.map((_, j) => a(j) + b(j)));                               // 2ξ₁η₁ − 3ξ₂η₂
+  kind({
+    id: 'read-components', sec: '7.4', type: 'gen', name: 'Components without a system', levels: 3,
+    make(level, seed) {
+      const t = tools(seed), d = t.shuffle([t.pick([2, 3, -2, -3, 4, 5]), t.pick([2, 3, -2, -3, 4, 5, -1, 1]), t.pick([2, 3, -2, -3, -1, 1])]);
+      const valsH = (v, x) => v.map((c, j) => `<div>${formAt(x, fv(j))} = ${neg(c)}</div>`).join('');
+      if (level === 0) {
+        const x = [0, 0, 0].map(() => t.nz(-6, 6)), v = x.map((c, j) => c * d[j]);
+        return keypad({
+          data: { d, v }, prompt: `In the canonical basis ${fNames(3).join(', ')} a form is ${AXY} = ${biDiag(d)}. Find the components of ${BX} in this basis.<div class="sys">${valsH(v, BX)}</div>`,
+          fields: CO3, answer: x, answerHTML: `${BX} = ${vecH(x)}`,
+          hint: `${formAt(BX, `${bv('f')}<sub><i>i</i></sub>`)} = λ<sub><i>i</i></sub>ξ<sub><i>i</i></sub>: every other term is 0.`,
+          diagnose: ans => vecWrong(ans, x, i => `${formAt(BX, fv(i))} = ${lcH([d[i]], [xi(i)])} = ${neg(v[i])}`),
+          walk: () => [
+            { html: `At ${BY} = ${fv(0)} only η<sub>1</sub> = 1 is left, so ${formAt(BX, fv(0))} = ${lcH([d[0]], [xi(0)])}. The others work the same way.` },
+            { html: `${x.map((c, i) => `${xi(i)} = ${neg(v[i])}/${par(d[i])} = ${neg(c)}`).join(', ')}.` }
+          ]
+        });
+      }
+      if (level === 1) {
+        for (;;) {
+          const x = [0, 0, 0].map(() => t.nz(-4, 4)), y = [0, 0, 0].map(() => t.nz(-4, 4)), v = x.map((c, j) => c * d[j]), w = y.map((c, j) => c * d[j]), val = d.reduce((s, c, j) => s + c * x[j] * y[j], 0);
+          if (!val || prop(x, y)) continue;
+          return keypad({
+            data: { d, v, w }, prompt: `In the canonical basis ${fNames(3).join(', ')} a form has λ<sub>1</sub> = ${neg(d[0])}, λ<sub>2</sub> = ${neg(d[1])}, λ<sub>3</sub> = ${neg(d[2])}. Find <i>v</i> = ${AXY}.<div class="sys">${[0, 1, 2].map(j => `<div>${formAt(BX, fv(j))} = ${neg(v[j])}, &nbsp;${formAt(BY, fv(j))} = ${neg(w[j])}</div>`).join('')}</div>`,
+            fields: ['v'], answer: [val], answerHTML: `<i>v</i> = ${neg(val)}`,
+            hint: `Read off ξ<sub><i>i</i></sub> = ${formAt(BX, `${bv('f')}<sub><i>i</i></sub>`)}/λ<sub><i>i</i></sub>, and η the same way. Then ${AXY} = Σ λ<sub><i>i</i></sub>ξ<sub><i>i</i></sub>η<sub><i>i</i></sub>.`,
+            diagnose: ans => (ans[0] === dotV(v, w) ? `Those products hold each λ twice. Divide by it once.` : `${BX} = ${vecH(x)} and ${BY} = ${vecH(y)} in this basis.`),
+            walk: () => [
+              { html: `${BX} = ${vecH(x)} and ${BY} = ${vecH(y)} in this basis.` },
+              { html: `${AXY} = ${d.map((c, j) => `${par(c)}·${par(x[j])}·${par(y[j])}`).join(' + ')} = ${neg(val)}.` }
+            ]
+          });
+        }
+      }
+      for (;;) {
+        const h = hidden3(t), o = t.perm(3), A = subM(h.A, o, o), Pc = columns(fixZ(invU(h.U).map(r => r.map(Math.round)))).map(f => o.map(i => f[i])), c = [0, 0, 0].map(() => t.nz(-3, 3)), x = fzV(lcV(c, Pc));
+        if (big(Pc, 6) || big([x], 9) || big(A, 15) || x.filter(v => v).length < 2) continue;
+        const Ax = mulMV(A, x);
+        return keypad({
+          data: { A, F: Pc, x, d: h.d }, prompt: `This basis is canonical for the form, with λ<sub>1</sub> = ${neg(h.d[0])}, λ<sub>2</sub> = ${neg(h.d[1])}, λ<sub>3</sub> = ${neg(h.d[2])}. Find the components of ${BX} = ${vecH(x)} in it.${symH(A)}${vecList(Pc, fv)}`,
+          fields: ['t1', 't2', 't3'], answer: c, answerHTML: `${BX} = ${lcH(c, fNames(3))}`,
+          hint: `No system is needed: τ<sub><i>i</i></sub> = ${formAt(BX, `${bv('f')}<sub><i>i</i></sub>`)}/λ<sub><i>i</i></sub>. Work out ${IA}${BX} once.`,
+          diagnose: ans => `Those components give ${vecH(fzV(lcV(ans, Pc)))}, not ${vecH(x)}.`,
+          walk: () => [
+            { html: `${IA}${BX} = ${vecH(Ax)}.` },
+            { html: `${Pc.map((f, j) => `${formAt(BX, fv(j))} = ${neg(dotV(Ax, f))}`).join(', ')}.` },
+            { html: `Divide by the λ’s: ${c.map((v, j) => `${tauH(j)} = ${neg(v)}`).join(', ')}.` }
+          ]
+        });
+      }
+    }
+  });
+
+  const curveH = (b, l, d) => `<div class="big">${quadH(b, 2)}${l[0] ? ` ${plusK(l[0], xi(0))}` : ''}${l[1] ? ` ${plusK(l[1], xi(1))}` : ''} = ${neg(d)}</div>`;
+  kind({
+    id: 'chord-line', sec: '7.4', type: 'gen', name: 'Midpoints of chords', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        const { A } = symU(t, 2), e = t.pick([[1, 0], [0, 1], [1, 1], [1, -1], [2, 1], [1, 2]]), w = mulMV(A, e), l = level === 0 ? [0, 0] : [t.int(-3, 3) * 2, t.int(-3, 3) * 2], b = coefsOf(A), q = bAt(A, e, e), le = dotV(l, e);
+        if (!q || w.some(v => !v) || (level === 1 && !le)) continue;
+        const at = p => bAt(A, p, p) + dotV(l, p);
+        if (level < 2) {
+          const full = [2 * w[0], 2 * w[1], -le], s = prim(level === 0 ? w : full), P0 = [t.int(-3, 4), t.int(-3, 4)], d = at(P0);
+          if (!d || (level === 0 && d * q < 0) || Math.abs(d) > 60 || 4 * q * d + le * le <= 0) continue;
+          const H = `${linX(s.slice(0, 2))} = ${neg(level === 0 ? 0 : s[2])}`;
+          return keypad({
+            data: { A, l, e, d }, prompt: `The midpoints of this curve’s chords along ${bv('e')} = ${vecH(e)} lie on one line. Find ${level === 0 ? '<i>a</i> and <i>b</i> in its equation <i>a</i>ξ<sub>1</sub> + <i>b</i>ξ<sub>2</sub> = 0' : 'its equation <i>a</i>ξ<sub>1</sub> + <i>b</i>ξ<sub>2</sub> = <i>c</i>'}.${curveH(b, l, d)}`,
+            fields: level === 0 ? ['a', 'b'] : ['a', 'b', 'c'], answer: s, answerHTML: `${H}, or any multiple of it`,
+            test: anyMult(s, ans => (multipleOf(ans.slice(0, 2), w) ? `The left side is right. The number on the right is −${LX}(${bv('e')}), next to 2${formAt(BX, bv('e'))} on the left.` : `The line is 2${formAt(BX, bv('e'))}${level === 0 ? '' : ` + ${LX}(${bv('e')})`} = 0, and ${IA}${bv('e')} = ${vecH(w)}.`)),
+            hint: `The line is 2${formAt(BX, bv('e'))} + ${LX}(${bv('e')}) = 0, with ${IA} the matrix of the squared terms${level === 0 ? ` and no ${LX} here` : ` and ${LX} = ${linX(l)}`}.`,
+            walk: () => [
+              { html: `${IA} = ${matx(A)} and ${IA}${bv('e')} = ${vecH(w)}, so ${formAt(BX, bv('e'))} = ${linX(w)}.` },
+              { html: level === 0 ? `There are no terms of degree 1, so ${formAt(BX, bv('e'))} = 0: ${H}.` : `${LX}(${bv('e')}) = ${neg(le)}, so 2(${linX(w)}) ${le < 0 ? '−' : '+'} ${Math.abs(le)} = 0: ${H}.` }
+            ]
+          });
+        }
+        const P0 = [t.int(-4, 4), t.int(-4, 4)], num = 2 * dotV(w, P0) + le, s = -num / q, mid = P0.map((p, i) => p + s * e[i] / 2), d = at(P0);
+        if (!s || mid.some(v => !Number.isInteger(v)) || big([mid], 12) || Math.abs(d) > 80 || !d) continue;
+        const Q0 = P0.map((p, i) => p + s * e[i]);
+        return keypad({
+          data: { A, l, e, d, P0 }, prompt: `${bv('p')} = ${vecH(P0)} is on this curve. Find the midpoint of the chord that starts there and runs along ${bv('e')} = ${vecH(e)}.${curveH(b, l, d)}`,
+          fields: ['c1', 'c2'], answer: mid.map(v => v + 0), answerHTML: vecH(mid),
+          hint: `The midpoint is ${bv('p')} + <i>t</i>${bv('e')}, and it lies on the line 2${formAt(BX, bv('e'))}${le ? ` + ${LX}(${bv('e')})` : ''} = 0.`,
+          diagnose: ans => (ans.every((v, i) => v === Q0[i]) ? 'That is the other end of the chord.' : 2 * dotV(w, ans) + le ? `At ${vecH(ans)} the midpoint equation gives ${neg(2 * dotV(w, ans) + le)}, not 0.` : `That point is on the midpoint line, but not on the line through ${bv('p')} along ${bv('e')}.`),
+          walk: () => [
+            { html: `${IA}${bv('e')} = ${vecH(w)}${le ? ` and ${LX}(${bv('e')}) = ${neg(le)}` : ''}, so the midpoints lie on ${linX(w.map(v => 2 * v))}${le ? ` ${le < 0 ? '−' : '+'} ${Math.abs(le)}` : ''} = 0.` },
+            { html: `Put in ${bv('p')} + <i>t</i>${bv('e')}: ${polyH([num, 2 * q], '<i>t</i>')} = 0, so <i>t</i> = ${neg(s / 2)}.` },
+            { html: `The midpoint is ${vecH(mid)}. The other end is ${vecH(Q0)}.` }
+          ]
+        });
+      }
+    }
+  });
+
+  concept({
+    id: 'c74-symmetric', sec: '7.4', name: 'Which forms have one',
+    prompt: 'Which of these bilinear forms has <b>no</b> canonical basis?',
+    options: [`The one with matrix ${matx([[1, 2], [3, 4]])}`, `The one with matrix ${matx([[1, 2], [2, 4]])}`, `The one with matrix ${matx([[0, 1], [1, 0]])}`, `The one with matrix ${matx([[0, 0], [0, 5]])}`],
+    correct: 0, explain: 'In a canonical basis the matrix is diagonal, so symmetric, and a form symmetric in one basis is symmetric in all. The first matrix isn’t. Every symmetric form does have a canonical basis.'
+  });
+  concept({
+    id: 'c74-self', sec: '7.4', name: 'Conjugate to itself',
+    prompt: 'In the form ξ<sub>1</sub>η<sub>1</sub> − ξ<sub>2</sub>η<sub>2</sub>, which vector is conjugate to itself?',
+    options: ['(1, 1)', '(1, 0)', '(2, 1)', `Only ${ZV}`],
+    correct: 0, explain: '1·1 − 1·1 = 0. A nonzero vector can be conjugate to itself, so “conjugate” is more than “at a right angle”.'
+  });
+  concept({
+    id: 'c74-basis', sec: '7.4', name: 'Check a basis',
+    prompt: `${BY} is conjugate to ${ev(0)} and to ${ev(1)}. What else is ${BY} conjugate to?`,
+    options: [`Every combination of ${ev(0)} and ${ev(1)}`, 'Nothing else is sure', `Only ${ev(0)} + ${ev(1)}`, 'Every vector of the space'],
+    correct: 0, explain: `${formAt(`α${ev(0)} + β${ev(1)}`, BY)} = α·0 + β·0 = 0. So for a whole subspace it is enough to check a basis.`
+  });
+  concept({
+    id: 'c74-singular', sec: '7.4', name: 'When the form is singular',
+    prompt: `The form ξ<sub>1</sub>η<sub>1</sub> on <i>K</i><sub>3</sub> is singular. ${KP7} is the line of ${ev(1)}. What is the dimension of ${KQ7}?`,
+    options: ['3', '2', '1', '0'],
+    correct: 0, explain: `${formAt(ev(1), BY)} = 0·η<sub>1</sub> = 0 for every ${BY}. The rule dim ${KQ7} = <i>n</i> − dim ${KP7} would give 2, but it needs a nonsingular form.`
+  });
+
+  const Y1 = `${BY}<sub>1</sub>`, Y2 = `${BY}<sub>2</sub>`, XIN = `${BX} in ${KP7}`;
+  proofOrder({
+    id: 'p74-space', sec: '7.4', name: 'The conjugate subspace',
+    prompt: `${KQ7} is the set of all vectors conjugate to a subspace ${KP7}. Put the lines in order to prove that ${KQ7} is a subspace.`,
+    steps: [
+      [`Take ${Y1}, ${Y2} in ${KQ7} and any ${XIN}`, 'combinations must stay inside'],
+      [`Then ${formAt(BX, Y1)} = 0 and ${formAt(BX, Y2)} = 0`, `that is what ${KQ7} means`],
+      [`So ${formAt(BX, `α${Y1} + β${Y2}`)} = α${formAt(BX, Y1)} + β${formAt(BX, Y2)} = 0`, 'linear in the second place'],
+      [`So α${Y1} + β${Y2} is in ${KQ7}`, `${BX} was any vector of ${KP7}`]
+    ],
+    hint: `Start with two vectors of ${KQ7}. End with their combination.`,
+    explain: `${KQ7} is never empty: ${ZV} is conjugate to everything.`
+  });
+  const Xr = `${BX}<sub>1</sub>, …, ${BX}<sub><i>r</i></sub>`, MX7 = '<i>X</i>';
+  proofOrder({
+    id: 'p74-dimension', sec: '7.4', name: 'Its size',
+    prompt: `The form is nonsingular and dim ${KP7} = <i>r</i>. Put the lines in order to prove that dim ${KQ7} = <i>n</i> − <i>r</i>.`,
+    steps: [
+      [`Take a basis ${Xr} of ${KP7}`, `dim ${KP7} = <i>r</i>`],
+      [`${BY} is in ${KQ7} exactly when it is conjugate to these <i>r</i> vectors`, 'it is enough to check a basis'],
+      [`That is the system ${MX7}ᵀ${IA}η = 0`, `the columns of ${MX7} are the basis just taken`],
+      [`Its matrix ${MX7}ᵀ${IA} has rank <i>r</i>`, `${MX7}ᵀ has rank <i>r</i>, and ${IA} is nonsingular`],
+      [`So its solutions have dimension <i>n</i> − <i>r</i>`, 'unknowns minus rank']
+    ],
+    hint: `Turn “conjugate to ${KP7}” into a system of equations.`,
+    explain: `If ${IA} were singular, the rank could drop and ${KQ7} could be larger.`
+  });
+  const TE = `<i>t</i>${bv('e')}`, AXE = formAt(BX, bv('e')), AEE = formAt(bv('e'), bv('e')), LXX = `${LX}(${BX})`, LEE = `${LX}(${bv('e')})`, P74C = [
+    [`${BX} + ${TE} and ${BX} − ${TE} are on the curve, <i>t</i> ≠ 0`, `${BX} is the midpoint of a chord along ${bv('e')}`],
+    [`${formAt(`${BX} + ${TE}`, `${BX} + ${TE}`)} + ${LX}(${BX} + ${TE}) + <i>c</i> = 0`, `the first end; the second has −<i>t</i>`],
+    [`${AXX} + 2<i>t</i>${AXE} + <i>t</i>²${AEE} + ${LXX} + <i>t</i>${LEE} + <i>c</i> = 0`, `open it, with ${FA} symmetric`],
+    [`4<i>t</i>${AXE} + 2<i>t</i>${LEE} = 0`, 'take away the same line with −<i>t</i>'],
+    [`2${AXE} + ${LEE} = 0`, 'divide by 2<i>t</i>']
+  ];
+  proofLine({
+    id: 'p74-chord', sec: '7.4', name: 'Midpoints on a line',
+    prompt: `The curve is ${AXX} + ${LXX} + <i>c</i> = 0. This proof that the midpoints of its chords along ${bv('e')} lie on a line has one wrong line. Tap it.`,
+    lines: P74C.map((s, i) => (i === 4 ? [`${AXE} + ${LEE} = 0`, 'divide by 2<i>t</i>'] : s)), wrong: 4,
+    hint: 'Check each step of the algebra with its factor.',
+    explain: `4<i>t</i> divided by 2<i>t</i> is 2, so ${AXE} keeps a 2. The equation is linear in ${BX}, so it is a line.`
+  });
+
+  kind({
+    id: 'b74-reduce', sec: '7.4', type: 'boss', name: 'Squares for a bilinear form', levels: 1,
+    make(level, seed) {
+      const t = tools(seed); let h; do h = hidden3(t); while (big(h.A, 20));
+      const { d, U, A } = h, ans3 = [U[0][1], U[0][2], U[1][2]], S1 = `${SIGj(0)} = ξ<sub>1</sub> + <i>p</i>ξ<sub>2</sub> + <i>q</i>ξ<sub>3</sub>`, S2 = `${SIGj(1)} = ξ<sub>2</sub> + <i>r</i>ξ<sub>3</sub>`;
+      return keypad({
+        data: { A, d }, prompt: `This bilinear form equals ${biDiag(d, SIGj, tauH)}, where τ is made from η as σ is from ξ. Find <i>p</i>, <i>q</i>, <i>r</i>.${symH(A)}<div class="sys"><div>${S1}</div><div>${S2}</div><div>${SIGj(2)} = ξ<sub>3</sub></div></div>`,
+        fields: ['p', 'q', 'r'], answer: ans3, answerHTML: `<i>p</i> = ${neg(ans3[0])}, <i>q</i> = ${neg(ans3[1])}, <i>r</i> = ${neg(ans3[2])}`,
+        hint: `Put ${BY} = ${BX}: it is the quadratic form with this matrix. Complete its squares as in §7.3.`,
+        diagnose: ans => { const V = [[1, ans[0], ans[1]], [0, 1, ans[2]], [0, 0, 1]], M = formOf(d, V), [i, j] = [[0, 1], [0, 2], [1, 2], [1, 1], [2, 2]].find(([i, j]) => M[i][j] !== A[i][j]) || [0, 0]; return `With those numbers <i>a</i><sub>${i + 1}${j + 1}</sub> would be ${neg(M[i][j])}, not ${neg(A[i][j])}.`; },
+        walk: () => [
+          { html: `The quadratic form is ${quadH(h.b, 3)}.` }
+        ].concat(walk3(h).slice(0, 2), [{ html: `The same change in ${BX} and in ${BY} gives ${biDiag(d, SIGj, tauH)}, with <i>p</i> = ${neg(ans3[0])}, <i>q</i> = ${neg(ans3[1])}, <i>r</i> = ${neg(ans3[2])}.` }])
+      });
+    }
+  });
+  kind({
+    id: 'b74-centre', sec: '7.4', type: 'boss', name: 'The centre of a curve', levels: 1,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        const { A } = symU(t, 2), z = [t.nz(-5, 5), t.nz(-5, 5)], l = fzV(mulMV(A, z).map(v => -2 * v)), P0 = [z[0] + t.int(1, 2), z[1] + t.int(-1, 1)], d = bAt(A, P0, P0) + dotV(l, P0);
+        if (big([l], 40) || isZero(l) || bAt(A, P0.map((v, i) => v - z[i]), P0.map((v, i) => v - z[i])) === 0) continue;
+        return keypad({
+          data: { A, l, d }, prompt: `For every direction, the midpoints of this curve’s chords lie on a line, and all these lines meet in one point: the centre of the curve. Find it.${curveH(coefsOf(A), l, d)}`,
+          fields: ['c1', 'c2'], answer: z, answerHTML: `the centre is ${vecH(z)}`,
+          hint: `Two directions are enough. Take the chords along ${ev(0)} and along ${ev(1)}, with the line 2${AXE} + ${LEE} = 0 for each.`,
+          diagnose: ans => { const r = mulMV(A, ans).map((v, i) => 2 * v + l[i]), i = r.findIndex(v => v); return `That point isn’t on the line for ${ev(i)}: ${linX(A[i].map(v => 2 * v))} ${l[i] < 0 ? '−' : '+'} ${Math.abs(l[i])} is ${neg(r[i])} there, not 0.`; },
+          walk: () => [
+            { html: `Along ${ev(0)}: ${linX(A[0].map(v => 2 * v))} = ${neg(-l[0] + 0)}. Along ${ev(1)}: ${linX(A[1].map(v => 2 * v))} = ${neg(-l[1] + 0)}.` },
+            { html: `The two lines meet at ${vecH(z)}.` },
+            { html: `Every other direction is a combination of these two, so its line goes through the same point.` }
+          ]
+        });
+      }
+    }
+  });
+  kind({
+    id: 'b74-both', sec: '7.4', type: 'boss', name: 'In the plane and conjugate to it', levels: 1,
+    make(level, seed) {
+      const t = tools(seed), V2 = [-2, -1, 0, 1, 2], all = V2.flatMap(a => V2.flatMap(b => V2.map(c => [a, b, c]))).filter(v => !isZero(v));
+      for (;;) {
+        const { A } = symU(t, 3, 6), iso = all.filter(z => bAt(A, z, z) === 0 && z.filter(c => c).length > 1);
+        if (!iso.length) continue;
+        const z = prim(t.pick(iso)), ws = all.filter(w => bAt(A, z, w) === 0 && bAt(A, w, w) !== 0);
+        if (!ws.length) continue;
+        const w = t.pick(ws), M = unimod(t, 2, 3), [u, v] = M.map(c => fzV(lcV(c, [z, w])));
+        if (big([u, v], 6) || M.some(r => !r[1])) continue;
+        const G = [[bAt(A, u, u), bAt(A, u, v)], [bAt(A, v, u), bAt(A, v, v)]], [a, b] = prim([G[0][1], -G[0][0]]);
+        return keypad({
+          data: { A, u, v }, prompt: `On the plane of ${BU} = ${vecH(u)} and ${BV} = ${vecH(v)} this form is singular. Find a vector ${BZ} ≠ ${ZV} <b>in</b> the plane that is conjugate to the whole plane.${symH(A)}`,
+          fields: CO3, answer: z, answerHTML: `${BZ} = ${vecH(z)}, or any multiple of it`,
+          test: anyMult(z, ans => (S.rank([u, v, ans]) > 2 ? `That vector isn’t in the plane of ${BU} and ${BV}.` : `${formAt(BU, BZ)} = ${neg(bAt(A, u, ans))} and ${formAt(BV, BZ)} = ${neg(bAt(A, v, ans))}. Both must be 0.`)),
+          hint: `Write ${BZ} = α${BU} + β${BV}. You need the values ${formAt(BU, BU)}, ${formAt(BU, BV)} and ${formAt(BV, BV)}.`,
+          walk: () => [
+            { html: `In the basis ${BU}, ${BV} the form has the matrix ${matx(G)} on the plane. Its determinant is 0.` },
+            { html: `${formAt(BU, BZ)} = ${lcN(G[0], ['α', 'β'])} and ${formAt(BV, BZ)} = ${lcN(G[1], ['α', 'β'])}. Both are 0 for α = ${neg(a)}, β = ${neg(b)}.` },
+            { html: `${BZ} = ${lcH([a, b], [BU, BV])} = ${vecH(fzV(lcV([a, b], [u, v])))}${multipleOf(lcV([a, b], [u, v]), z) && JSON.stringify(fzV(lcV([a, b], [u, v]))) !== JSON.stringify(z) ? `, a multiple of ${vecH(z)}` : ''}. It lies in ${KP7} and in ${KQ7} at once.` }
+          ]
+        });
+      }
+    }
+  });
+
+  // =====================================================================
+  // §7.5 Construction of a canonical basis by Jacobi’s method
+  // =====================================================================
+  const JAC = [[1, 2, -1], [2, 5, 1], [-1, 1, 3]];                                                             // the cards’ example
+  const delH = j => `δ<sub>${j}</sub>`, lamH = j => `λ<sub>${j}</sub>`, DE3 = ['de1', 'de2', 'de3'];
+  const cornersOf = A => A.map((_, m) => det(A.slice(0, m + 1).map(r => r.slice(0, m + 1))) + 0);
+  const jacobiF = h => columns(fixZ(invU(h.U).map(r => r.map(Math.round))));                                 // its canonical basis
+  const lamList = d => d.map((v, j) => `${lamH(j + 1)} = ${neg(v)}`).join(', ');
+  const hidJ = t => { for (;;) { const h = hidden3(t); if (!big(h.A, 15)) return h; } };
+  const cornersWalk = (A, D) => ({ html: `${delH(1)} = ${neg(D[0])}, &nbsp;${delH(2)} = ${twoByTwoH(A[0][0], A[0][1], A[1][0], A[1][1])} = ${neg(D[1])}, &nbsp;${delH(3)} = det ${IA} = ${neg(D[2])}.` });
+
+  kind({
+    id: 'jacobi-coeffs', sec: '7.5', type: 'gen', name: 'Coefficients from corners', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        const h = hidJ(t), { A, d } = h, D = cornersOf(A);
+        if (level === 0) return keypad({
+          data: { A }, prompt: `Find the corner minors ${delH(1)}, ${delH(2)}, ${delH(3)} of this matrix.${symH(A)}`,
+          fields: DE3, answer: D, answerHTML: [1, 2, 3].map(j => `${delH(j)} = ${neg(D[j - 1])}`).join(', '),
+          hint: `${delH('<i>m</i>')} is the determinant of the first <i>m</i> rows and columns.`,
+          diagnose: ans => (ans[0] !== D[0] ? `${delH(1)} is just <i>a</i><sub>11</sub> = ${neg(D[0])}.` : ans[1] !== D[1] ? `${delH(2)} = ${twoByTwoH(A[0][0], A[0][1], A[1][0], A[1][1])}.` : ans[2] === A[2][2] * D[1] ? `${delH(3)} is the whole determinant, not only <i>a</i><sub>33</sub>${delH(2)}.` : `${delH(3)} is the determinant of the whole matrix. Expand it along a row.`),
+          walk: () => [{ html: `The corners grow from the top left: one entry, then 2 × 2, then the whole matrix.` }, cornersWalk(A, D)]
+        });
+        if (level === 1) return keypad({
+          data: { A }, prompt: `Find the canonical coefficients that Jacobi’s method gives, without finding the basis.${symH(A)}`,
+          fields: ['l1', 'l2', 'l3'], answer: d, answerHTML: lamList(d),
+          hint: `Find the corner minors, then divide: ${lamH(1)} = ${delH(1)}, ${lamH(2)} = ${delH(2)}/${delH(1)}, ${lamH(3)} = ${delH(3)}/${delH(2)}.`,
+          diagnose: ans => (ans.every((v, i) => v === D[i]) ? `Those are the corner minors. Divide each by the one before.` : `${delH(1)} = ${neg(D[0])}, ${delH(2)} = ${neg(D[1])}, ${delH(3)} = ${neg(D[2])}.`),
+          walk: () => [cornersWalk(A, D), { html: `${lamH(1)} = ${neg(D[0])}, ${lamH(2)} = ${neg(D[1])}/${par(D[0])} = ${neg(d[1])}, ${lamH(3)} = ${neg(D[2])}/${par(D[1])} = ${neg(d[2])}.` }]
+        });
+        // level 2: k in a₂₂ or a₃₃; δ₃ = λ₃δ₂ is linear in k either way
+        const i = t.pick([1, 2]), at = v => withAt(A, i, i, v), k = A[i][i], d2 = v => det(at(v).slice(0, 2).map(r => r.slice(0, 2))), d3 = v => det(at(v));
+        const a2 = d2(1) - d2(0), a3 = d3(1) - d3(0);
+        if (a3 - d[2] * a2 === 0 || !k) continue;
+        return keypad({
+          data: { A, i, want: d[2] }, prompt: `For which ${KK} does Jacobi’s method give ${lamH(3)} = ${neg(d[2])}?${symH(at(KK))}`,
+          fields: ['k'], answer: [k], answerHTML: `${KK} = ${neg(k)}`,
+          hint: `${lamH(3)} = ${delH(3)}/${delH(2)}, so you need ${delH(3)} = ${neg(d[2])}·${delH(2)}. Find both corners with ${KK} in them.`,
+          diagnose: ans => { const p = d2(ans[0]), q = d3(ans[0]); return `With ${KK} = ${neg(ans[0])}, ${delH(2)} = ${neg(p)} and ${delH(3)} = ${neg(q)}${p && Number.isInteger(q / p) ? `, so ${lamH(3)} = ${neg(q / p)}` : ''}.`; },
+          walk: () => [
+            { html: `${delH(2)} = ${a2 ? linK(d2(0), a2) : neg(D[1])} and ${delH(3)} = ${linK(d3(0), a3)}.` },
+            { html: `${linK(d3(0), a3)} = ${neg(d[2])}·${a2 ? `(${linK(d2(0), a2)})` : par(D[1])} gives ${KK} = ${neg(k)}.` },
+            { html: `Check: ${delH(2)} = ${neg(D[1])} and ${delH(3)} = ${neg(D[2])}.` }
+          ]
+        });
+      }
+    }
+  });
+
+  const A1 = 'α<sub>1</sub>', A2 = 'α<sub>2</sub>';
+  kind({
+    id: 'jacobi-vector', sec: '7.5', type: 'gen', name: 'The next vector', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        if (level === 0) {
+          const a = t.pick([1, 2, 3, -1, -2, -3]), al = t.nz(-6, 6), c = t.int(-9, 9), A = [[a, -a * al], [-a * al, c]];
+          if (big(A, 18) || a * c === a * a * al * al) continue;
+          return keypad({
+            data: { A }, prompt: `${fv(0)} = ${ev(0)} and ${fv(1)} = α${ev(0)} + ${ev(1)}. For which α are ${fv(0)} and ${fv(1)} conjugate?${symH(A)}`,
+            fields: ['al'], answer: [al], answerHTML: `α = ${neg(al)}`,
+            hint: `${formAt(fv(1), ev(0))} = α<i>a</i><sub>11</sub> + <i>a</i><sub>21</sub> must be 0.`,
+            diagnose: ans => `With α = ${neg(ans[0])}, ${formAt(fv(1), fv(0))} = ${neg(a * ans[0] + A[0][1])}, not 0.`,
+            walk: () => [
+              { html: `${formAt(fv(1), ev(0))} = α${formAt(ev(0), ev(0))} + ${formAt(ev(1), ev(0))} = ${polyH([A[0][1], a], 'α')}.` },
+              { html: `It is 0 for α = ${neg(al)}, so ${fv(1)} = ${lcH([al, 1], [ev(0), ev(1)])}.` }
+            ]
+          });
+        }
+        const h = hidJ(t), { A, d } = h, f = jacobiF(h)[2], a1 = f[0], a2 = f[1];
+        if (!a1 || !a2 || Math.abs(a1) > 9) continue;
+        const sys = (x, y) => `<div class="sys">${[0, 1].map(i => `<div>${lcH([A[i][0], A[i][1]].some(v => v) ? [A[i][0], A[i][1]] : [0, 0], [x, y])}${A[i][2] ? ` ${A[i][2] < 0 ? '−' : '+'} ${Math.abs(A[i][2])}` : ''} = 0</div>`).join('')}</div>`;
+        if (A.slice(0, 2).some(r => !r[0] && !r[1])) continue;
+        const bad = (x, y) => [0, 1].map(i => A[i][0] * x + A[i][1] * y + A[i][2]);
+        if (level === 1) return keypad({
+          data: { A }, prompt: `${fv(2)} = ${A1}${ev(0)} + ${A2}${ev(1)} + ${ev(2)} must be conjugate to ${ev(0)} and to ${ev(1)}. Find ${A1} and ${A2}.${symH(A)}`,
+          fields: ['al1', 'al2'], answer: [a1, a2], answerHTML: `${fv(2)} = ${lcH([a1, a2, 1], eNames(3))}`,
+          hint: `Two equations: ${formAt(fv(2), ev(0))} = 0 and ${formAt(fv(2), ev(1))} = 0. Their coefficients are the first two rows of ${IA}.`,
+          diagnose: ans => { const r = bad(...ans), i = r.findIndex(v => v); return `With those numbers ${formAt(fv(2), ev(i))} = ${neg(r[i])}, not 0.`; },
+          walk: () => [
+            { html: `Rows 1 and 2 of ${IA} give${sys(A1, A2)}` },
+            { html: `The solution is ${A1} = ${neg(a1)}, ${A2} = ${neg(a2)}.` },
+            { html: `${fv(2)} = ${lcH([a1, a2, 1], eNames(3))} is conjugate to the plane of ${ev(0)} and ${ev(1)}, so to ${fv(0)} and ${fv(1)} too.` }
+          ]
+        });
+        return keypad({
+          data: { A }, prompt: `${IA} is a form’s matrix in the basis 1, <i>x</i>, <i>x</i>² of the polynomials. Jacobi’s method gives the third polynomial <i>x</i>² + <i>px</i> + <i>q</i>. Find <i>p</i>, <i>q</i> and its coefficient ${lamH(3)}.${symH(A)}`,
+          fields: ['p', 'q', 'l3'], answer: [a2, a1, d[2]], answerHTML: `${polyH([a1, a2, 1])}, with ${lamH(3)} = ${neg(d[2])}`,
+          hint: `It must be conjugate to 1 and to <i>x</i>. In the basis 1, <i>x</i>, <i>x</i>² its components are (<i>q</i>, <i>p</i>, 1).`,
+          diagnose: ans => { const r = bad(ans[1], ans[0]), i = r.findIndex(v => v); return ans[0] === a1 && ans[1] === a2 && a1 !== a2 ? 'The other way round: <i>p</i> goes with <i>x</i>, and <i>q</i> is the number.' : i < 0 ? `${lamH(3)} = ${delH(3)}/${delH(2)}, or row 3 of ${IA} times (<i>q</i>, <i>p</i>, 1).` : `That polynomial isn’t conjugate to ${['1', '<i>x</i>'][i]}: the form gives ${neg(r[i])}.`; },
+          walk: () => [
+            { html: `Conjugate to 1 and to <i>x</i>:${sys('<i>q</i>', '<i>p</i>')}` },
+            { html: `So <i>p</i> = ${neg(a2)}, <i>q</i> = ${neg(a1)}: the polynomial is ${polyH([a1, a2, 1])}.` },
+            { html: `${lamH(3)} is row 3 of ${IA} times (${neg(a1)}, ${neg(a2)}, 1): ${sumH(A[2], [a1, a2, 1])} = ${neg(d[2])}.` }
+          ]
+        });
+      }
+    }
+  });
+
+  const BG = bv('g'), BHv = bv('h');
+  kind({
+    id: 'split-vector', sec: '7.5', type: 'gen', name: 'Split a vector', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        const n = level === 0 ? 2 : 3, { A } = symU(t, n, 7);
+        if (level < 2) {
+          const u = nzRow(t, n, -2, 2), w = mulMV(A, u), q = dotV(w, u), x = [...Array(n)].map(() => t.int(-6, 6)), p = dotV(w, x), c = p / q;
+          if (u.filter(v => v).length < 2 || !q || !p || !Number.isInteger(c) || Math.abs(c) > 6 || (Math.abs(q) === 1 && t.r() < 0.7)) continue;
+          const g = u.map(v => c * v), h = fzV(x.map((v, i) => v - g[i]));
+          if (isZero(h) || big([h], 15) || prop(u, x)) continue;
+          const head = `Split ${BX} = ${vecH(x)} as ${BG} + ${BHv}, with ${BG} = <i>c</i>${BU} on the line of ${BU} = ${vecH(u)} and ${BHv} conjugate to ${BU}.`;
+          const walk = () => [
+            { html: `${IA}${BU} = ${vecH(w)}, so ${formAt(BX, BU)} = ${neg(p)} and ${formAt(BU, BU)} = ${neg(q)}.` },
+            { html: `<i>c</i> = ${neg(p)}/${par(q)} = ${neg(c)}, so ${BG} = ${vecH(fzV(g))}.` },
+            { html: `${BHv} = ${BX} − ${BG} = ${vecH(h)}. Check: ${formAt(BHv, BU)} = ${neg(dotV(w, h))}.` }
+          ];
+          const hint = `${formAt(BX, BU)} = <i>c</i>${formAt(BU, BU)}, because ${formAt(BHv, BU)} = 0.`;
+          if (level === 0) return keypad({
+            data: { A, u, x }, prompt: `${head} Find <i>c</i>.${symH(A)}`, fields: ['c'], answer: [c], answerHTML: `<i>c</i> = ${neg(c)}`, hint,
+            diagnose: ans => `With <i>c</i> = ${neg(ans[0])}, ${formAt(`${BX} − <i>c</i>${BU}`, BU)} = ${neg(p - ans[0] * q)}, not 0.`, walk
+          });
+          return keypad({
+            data: { A, u, x }, prompt: `${head} Find ${BHv}.${symH(A)}`, fields: CO3, answer: h, answerHTML: `${BHv} = ${vecH(h)}`, hint: `${hint} Then ${BHv} = ${BX} − <i>c</i>${BU}.`,
+            diagnose: ans => (ans.every((v, i) => v === g[i]) ? `That is ${BG}. ${BHv} is the rest, ${BX} − ${BG}.` : dotV(w, ans) ? `${formAt(BHv, BU)} would be ${neg(dotV(w, ans))}, not 0.` : `That vector is conjugate to ${BU}, but ${BX} − ${BHv} isn’t a multiple of ${BU}.`), walk
+          });
+        }
+        const u = nzRow(t, 3, -2, 2), v = nzRow(t, 3, -2, 2);
+        if (prop(u, v)) continue;
+        const wu = mulMV(A, u), wv = mulMV(A, v), k = prim(crossR(wu, wv)), G = [[dotV(wu, u), dotV(wu, v)], [dotV(wv, u), dotV(wv, v)]];
+        if (!det(G) || big([k], 4) || big(G, 20)) continue;
+        const a = t.nz(-3, 3), b = t.nz(-3, 3), m = t.nz(-2, 2), h = k.map(c => c * m), x = fzV(h.map((c, i) => c + a * u[i] + b * v[i])), p = dotV(wu, x), q = dotV(wv, x);
+        if (big([x], 12)) continue;
+        const AB = ['<i>a</i>', '<i>b</i>'];
+        return keypad({
+          data: { A, u, v, x }, prompt: `Split ${BX} = ${vecH(x)} as ${BG} + ${BHv}, with ${BG} = <i>a</i>${BU} + <i>b</i>${BV} and ${BHv} conjugate to ${BU} = ${vecH(u)} and ${BV} = ${vecH(v)}. Find <i>a</i> and <i>b</i>.${symH(A)}`,
+          fields: ['a', 'b'], answer: [a, b], answerHTML: `${BG} = ${lcH([a, b], [BU, BV])}, ${BHv} = ${vecH(h.map(c => c + 0))}`,
+          hint: `${BHv} drops out of ${formAt(BX, BU)} and ${formAt(BX, BV)}. That leaves two equations for <i>a</i> and <i>b</i>.`,
+          diagnose: ans => { const r = x.map((c, i) => c - ans[0] * u[i] - ans[1] * v[i]), y = dotV(wu, r); return y ? `${formAt(BHv, BU)} would be ${neg(y)}, not 0.` : `${formAt(BHv, BV)} would be ${neg(dotV(wv, r))}, not 0.`; },
+          walk: () => [
+            { html: `${IA}${BU} = ${vecH(wu)} and ${IA}${BV} = ${vecH(wv)}.` },
+            { html: `${formAt(BX, BU)} = ${neg(p)} and ${formAt(BX, BV)} = ${neg(q)}, so<div class="sys"><div>${lcH(G[0], AB)} = ${neg(p)}</div><div>${lcH(G[1], AB)} = ${neg(q)}</div></div>` },
+            { html: `<i>a</i> = ${neg(a)}, <i>b</i> = ${neg(b)}, and ${BHv} = ${BX} − ${BG} = ${vecH(h.map(c => c + 0))}.` }
+          ]
+        });
+      }
+    }
+  });
+
+  kind({
+    id: 'jacobi-back', sec: '7.5', type: 'gen', name: 'Back to the matrix', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      if (level === 0) {
+        let d; do d = [t.nz(-4, 4), t.nz(-4, 4), t.nz(-4, 4)]; while (Math.abs(d[0]) === 1 && Math.abs(d[1]) === 1);
+        const D = [d[0], d[0] * d[1], d[0] * d[1] * d[2]];
+        return keypad({
+          data: { d }, prompt: `Jacobi’s method gave ${lamList(d)}. What were the corner minors of the matrix?`,
+          fields: DE3, answer: D, answerHTML: [1, 2, 3].map(j => `${delH(j)} = ${neg(D[j - 1])}`).join(', '),
+          hint: `${lamH('<i>m</i>')} = ${delH('<i>m</i>')}/${delH('<i>m</i>−1')}, so ${delH('<i>m</i>')} = ${lamH(1)}${lamH(2)}⋯${lamH('<i>m</i>')}.`,
+          diagnose: ans => vecWrong(ans, D, i => (i ? `${delH(i + 1)} = ${d.slice(0, i + 1).map(par).join('·')} = ${neg(D[i])}` : `${delH(1)} = ${lamH(1)} = ${neg(D[0])}`)),
+          walk: () => [{ html: `${delH(1)} = ${neg(D[0])}.` }, { html: `${delH(2)} = ${par(d[0])}·${par(d[1])} = ${neg(D[1])}.` }, { html: `${delH(3)} = ${par(D[1])}·${par(d[2])} = ${neg(D[2])}.` }]
+        });
+      }
+      if (level === 1) {
+        const h = hidJ(t), { A, d } = h, M = withAt(withAt(A, 1, 1, '<i>p</i>'), 2, 2, '<i>q</i>'), D = cornersOf(A), q0 = det(withAt(A, 2, 2, 0));
+        return keypad({
+          data: { A, d }, prompt: `Jacobi’s method gave ${lamList(d)} for this matrix. Find <i>p</i> and <i>q</i>.${symH(M)}`,
+          fields: ['p', 'q'], answer: [A[1][1], A[2][2]], answerHTML: matx(A),
+          hint: `${delH(2)} = ${lamH(1)}${lamH(2)} gives <i>p</i>. Then ${delH(3)} = ${lamH(1)}${lamH(2)}${lamH(3)} gives <i>q</i>.`,
+          diagnose: ans => { const x = A[0][0] * ans[0] - A[0][1] ** 2; return ans[0] !== A[1][1] ? `With <i>p</i> = ${neg(ans[0])}, ${delH(2)} = ${neg(x)}, not ${lamH(1)}${lamH(2)} = ${neg(D[1])}.` : `With <i>q</i> = ${neg(ans[1])}, ${delH(3)} = ${neg(q0 + D[1] * ans[1])}, not ${neg(D[2])}.`; },
+          walk: () => [
+            { html: `${delH(2)} = ${neg(A[0][0])}<i>p</i> − ${par(A[0][1])}² = ${neg(D[1])}, so <i>p</i> = ${neg(A[1][1])}.`.replace('= 1<i>p', '= <i>p').replace('= −1<i>p', '= −<i>p') },
+            { html: `${delH(3)} is linear in <i>q</i>, with the coefficient ${delH(2)}: ${polyH([q0, D[1]], '<i>q</i>')} = ${neg(D[2])}, so <i>q</i> = ${neg(A[2][2])}.` }
+          ]
+        });
+      }
+      for (;;) { // swap e₁ and e₂: δ₁ becomes a₂₂, while δ₂ and δ₃ stay
+        const a = t.nz(-4, 4), m = t.nz(-4, 4), b = t.nz(-6, 6), D2 = a * m - b * b, l3 = t.nz(-5, 5);
+        if (a === m || !D2 || D2 % a || D2 % m) continue;
+        const d = [a, D2 / a, l3], want = [m, D2 / m, l3];
+        if (big([d, want], 25)) continue;
+        return keypad({
+          data: { a, m, b, l3 }, prompt: `In the order ${eNames(3).join(', ')} Jacobi’s method gives ${lamList(d)}. The matrix has <i>a</i><sub>22</sub> = ${neg(m)}. What does it give in the order ${ev(1)}, ${ev(0)}, ${ev(2)}?`,
+          fields: ['l1', 'l2', 'l3'], answer: want, answerHTML: lamList(want),
+          hint: `Swapping ${ev(0)} and ${ev(1)} swaps two rows and two columns, so ${delH(2)} and ${delH(3)} keep their values. ${delH(1)} becomes <i>a</i><sub>22</sub>.`,
+          diagnose: ans => (ans[0] !== m ? `The new ${delH(1)} is <i>a</i><sub>22</sub> = ${neg(m)}.` : ans[1] !== want[1] ? `${delH(2)} = ${par(d[0])}·${par(d[1])} = ${neg(D2)} stays. Divide it by the new ${delH(1)}.` : `${delH(2)} and ${delH(3)} both stay, so ${lamH(3)} does too.`),
+          walk: () => [
+            { html: `${delH(2)} = ${par(d[0])}·${par(d[1])} = ${neg(D2)}. Two rows and two columns are swapped, so its sign changes twice: it stays, and so does ${delH(3)}.` },
+            { html: `Now ${delH(1)} = ${neg(m)}: ${lamH(1)} = ${neg(m)} and ${lamH(2)} = ${neg(D2)}/${par(m)} = ${neg(want[1])}.` },
+            { html: `${lamH(3)} = ${delH(3)}/${delH(2)} = ${neg(l3)}, as before.` }
+          ]
+        });
+      }
+    }
+  });
+
+  concept({
+    id: 'c75-zero', sec: '7.5', name: 'When it can’t start',
+    prompt: `Jacobi’s method fails for ${matx([[0, 1], [1, 0]])}. What helps?`,
+    options: ['First put ξ<sub>1</sub> = τ<sub>1</sub> + τ<sub>2</sub>, ξ<sub>2</sub> = τ<sub>1</sub> − τ<sub>2</sub>', `Swap ${ev(0)} and ${ev(1)}`, 'Nothing: this form has no canonical basis', 'Use 1 in place of the corner 0'],
+    correct: 0, explain: `${delH(1)} = 0, and after a swap it is 0 again. The form is symmetric, so it does have a canonical basis. After the substitution it is 2τ<sub>1</sub>² − 2τ<sub>2</sub>².`
+  });
+  concept({
+    id: 'c75-product', sec: '7.5', name: 'The product of the λ’s',
+    prompt: `Jacobi’s method starts from a form with det ${IA} = 12. What is ${lamH(1)}${lamH(2)}⋯${lamH('<i>n</i>')}?`,
+    options: ['12', 'Any number but 0', '1', '144'],
+    correct: 0, explain: `The change of basis has ones on its diagonal and zeros below, so its determinant is 1 and det ${IA} stays. In another canonical basis the product is 12·(det ${IP})².`
+  });
+  concept({
+    id: 'c75-order', sec: '7.5', name: 'Another order',
+    prompt: 'You use Jacobi’s method twice, with the basis vectors in two different orders. What is sure to agree?',
+    options: ['How many λ’s are nonzero', 'The λ’s, in the same order', 'The λ’s, perhaps in another order', 'The canonical basis'],
+    correct: 0, explain: `That number is the rank. The λ’s can change: ${matx([[1, 2], [2, 5]])} gives 1, 1, and in the other order 5, 1/5.`
+  });
+  concept({
+    id: 'c75-split', sec: '7.5', name: 'A line that can’t be split off',
+    prompt: `For ξ<sub>1</sub>η<sub>1</sub> − ξ<sub>2</sub>η<sub>2</sub> on the plane, ${KP7} is the line of (1, 1). Why isn’t the plane ${KP7} ⊕ ${KQ7}?`,
+    options: [`${KQ7} is the same line`, `${KQ7} is only ${ZV}`, `${KQ7} is the whole plane`, 'The form is singular on the plane'],
+    correct: 0, explain: `Conjugate to (1, 1) means η<sub>1</sub> − η<sub>2</sub> = 0: the multiples of (1, 1). The form is nonsingular on the plane, but singular on ${KP7}, and that is what splitting needs.`
+  });
+
+  const LAMm = '<i>m</i>';
+  proofOrder({
+    id: 'p75-coeffs', sec: '7.5', name: 'Why corners divide',
+    prompt: `Put the lines in order to prove ${lamH(LAMm)} = ${delH(LAMm)}/${delH(LAMm + '−1')} for Jacobi’s method.`,
+    steps: [
+      [`Look at the form only on the span of ${ev(0)}, …, ${bv('e')}<sub>${LAMm}</sub>`, `${fv(0)}, …, ${bv('f')}<sub>${LAMm}</sub> is a basis of it too`],
+      [`On it the change of basis has determinant 1`, 'ones on its diagonal, zeros below'],
+      [`So the form’s determinant there is the same in both bases`, 'it is multiplied by 1²'],
+      [`That says ${delH(LAMm)} = ${lamH(1)}${lamH(2)}⋯${lamH(LAMm)}`, 'a corner on one side, a diagonal matrix on the other'],
+      [`Divide by the same line for ${LAMm} − 1: ${lamH(LAMm)} = ${delH(LAMm)}/${delH(LAMm + '−1')}`, `${delH(LAMm + '−1')} ≠ 0`]
+    ],
+    hint: `Compare the form’s determinant in two bases of one subspace.`,
+    explain: 'So the coefficients come from determinants alone, before any vector is found.'
+  });
+  const EK = `${ev(0)}, …, ${bv('e')}<sub><i>k</i></sub>`, FKs = `${fv(0)}, …, ${bv('f')}<sub><i>k</i></sub>`, FK1 = `${bv('f')}<sub><i>k</i>+1</sub>`;
+  proofOrder({
+    id: 'p75-conjugate', sec: '7.5', name: 'Checking the old vectors is enough',
+    prompt: `Jacobi’s method makes ${FK1} conjugate to the given ${EK}. Put the lines in order to prove that it is then conjugate to ${FKs}.`,
+    steps: [
+      [`Each of ${FKs} is a combination of ${EK}`, 'that is how the method builds them'],
+      [`So take ${bv('f')}<sub><i>i</i></sub> = β<sub>1</sub>${ev(0)} + ⋯ + β<sub><i>k</i></sub>${bv('e')}<sub><i>k</i></sub>`, 'any one of them, written out'],
+      [`${formAt(FK1, `${bv('f')}<sub><i>i</i></sub>`)} = β<sub>1</sub>${formAt(FK1, ev(0))} + ⋯ + β<sub><i>k</i></sub>${formAt(FK1, `${bv('e')}<sub><i>k</i></sub>`)}`, 'linear in the second place'],
+      [`= 0`, `${FK1} is conjugate to ${EK}`]
+    ],
+    hint: `Write an ${bv('f')} through the ${bv('e')}’s, then open the form.`,
+    explain: `So each step needs only the given matrix: its first <i>k</i> rows are the equations.`
+  });
+  const G1 = `${BG} − ${BG}₁`, P75S = [
+    [`Suppose ${BX} = ${BG} + ${BHv} = ${BG}₁ + ${BHv}₁`, 'two ways to split it'],
+    [`Then ${G1} = ${BHv}₁ − ${BHv}`, 'move two terms over'],
+    [`The left side is in ${KP7}, the right side in ${KQ7}`, 'both are subspaces'],
+    [`So ${G1} is in ${KP7} and conjugate to all of ${KP7}`, 'it equals both sides'],
+    [`So ${G1} = ${ZV}, and then ${BHv}₁ = ${BHv}`, `the form is nonsingular on ${KP7}`]
+  ];
+  proofLine({
+    id: 'p75-split', sec: '7.5', name: 'Only one way to split',
+    prompt: `The form is nonsingular on ${KP7}. This proof that ${BX} = ${BG} + ${BHv}, with ${BG} in ${KP7} and ${BHv} in ${KQ7}, is possible in only one way has one wrong line. Tap it.`,
+    lines: P75S.map((s, i) => (i === 4 ? [`So ${G1} = ${ZV}, and then ${BHv}₁ = ${BHv}`, `only ${ZV} is ever conjugate to itself`] : s)), wrong: 4,
+    hint: `Each reason must be true. Think of ξ<sub>1</sub>η<sub>1</sub> − ξ<sub>2</sub>η<sub>2</sub>.`,
+    explain: `(1, 1) is conjugate to itself in ξ<sub>1</sub>η<sub>1</sub> − ξ<sub>2</sub>η<sub>2</sub>. The right reason is that the form is nonsingular on ${KP7}: there, only ${ZV} is conjugate to the whole of ${KP7}.`
+  });
+
+  kind({
+    id: 'b75-order', sec: '7.5', type: 'boss', name: 'A better order', levels: 1,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        const h = hidJ(t), o = t.pick([[1, 2, 0], [2, 0, 1], [2, 1, 0], [0, 2, 1], [1, 0, 2]]), A = subM(h.A, o, o), D = cornersOf(A); // A’s basis vector j is the hidden one’s o[j]
+        if (D[0] && D[1]) continue;
+        const ord = [0, 1, 2].map(i => o.indexOf(i)), H = cornersOf(h.A), zero = D[0] ? 2 : 1;
+        return keypad({
+          data: { A, ord }, prompt: `Here ${delH(zero)} = 0, so Jacobi’s method fails in the order ${eNames(3).join(', ')}. Use the order ${ord.map(ev).join(', ')} and find the canonical coefficients.${symH(A)}`,
+          fields: ['l1', 'l2', 'l3'], answer: h.d, answerHTML: lamList(h.d),
+          hint: `Write the matrix again with its rows <b>and</b> columns in the order ${ord.map(i => i + 1).join(', ')}. Then take its corner minors.`,
+          diagnose: ans => (ans.every((v, i) => v === H[i]) ? 'Those are the corner minors. Divide each by the one before.' : `In the new order the corner minors are ${H.map(neg).join(', ')}.`),
+          walk: () => [
+            { html: `Rows and columns in the order ${ord.map(i => i + 1).join(', ')}: ${matx(h.A)}.` },
+            cornersWalk(h.A, H),
+            { html: `${lamH(1)} = ${neg(H[0])}, ${lamH(2)} = ${neg(H[1])}/${par(H[0])} = ${neg(h.d[1])}, ${lamH(3)} = ${neg(H[2])}/${par(H[1])} = ${neg(h.d[2])}.` }
+          ]
+        });
+      }
+    }
+  });
+  kind({
+    id: 'b75-polynomial', sec: '7.5', type: 'boss', name: 'Polynomials at a few points', levels: 1,
+    make(level, seed) { // points c ± a, c ± b and c, chosen so that the mean of the squares is whole
+      const t = tools(seed), [off, q0] = t.pick([[[-2, -1, 0, 1, 2], 2], [[-3, -1, 0, 1, 3], 4], [[-3, 0, 3], 6], [[-3, -1, 1, 3], 5]]), c = t.nz(-4, 4), xs = off.map(v => v + c);
+      const p = -2 * c, q = c * c - q0, vals = off.map(v => v * v - q0), l3 = vals.reduce((s, v) => s + v * v, 0), T = '<i>t</i>', sumsq = off.reduce((s, v) => s + v * v, 0);
+      const pm = (x, pv, qv) => x * x + pv * x + qv;
+      return keypad({
+        data: { xs }, prompt: `On polynomials of degree at most 2, ${formAt('<i>p</i>', '<i>q</i>')} is the sum of <i>p</i>(<i>x</i>)<i>q</i>(<i>x</i>) over <i>x</i> = ${xs.map(neg).join(', ')}. From 1, <i>x</i>, <i>x</i>² Jacobi’s method gives a third polynomial <i>x</i>² + <i>ax</i> + <i>b</i>. Find <i>a</i>, <i>b</i> and ${lamH(3)}.`,
+        fields: ['a', 'b', 'l3'], answer: [p, q, l3], answerHTML: `${polyH([q, p, 1])}, with ${lamH(3)} = ${l3}`,
+        hint: `Its products with 1 and with <i>x</i> must add up to 0 over the points. Use ${T} = ${minusH('<i>x</i>', c)}: the points are then ${off.map(neg).join(', ')}.`,
+        diagnose: ans => { const s0 = xs.reduce((s, x) => s + pm(x, ans[0], ans[1]), 0), s1 = xs.reduce((s, x) => s + x * pm(x, ans[0], ans[1]), 0); return s0 ? `Its values at the points add up to ${neg(s0)}, so it isn’t conjugate to 1.` : s1 ? `Its values times <i>x</i> add up to ${neg(s1)}, so it isn’t conjugate to <i>x</i>.` : `${lamH(3)} is the form at this polynomial twice: the sum of the squares of its values.`; },
+        walk: () => [
+          { html: `With ${T} = ${minusH('<i>x</i>', c)} the points are ${off.map(neg).join(', ')}. By symmetry the sums of ${T} and of ${T}³ are 0.` },
+          { html: `So ${T}² − <i>s</i> is conjugate to ${T} for every <i>s</i>, and to 1 when ${off.length}<i>s</i> = ${sumsq}: <i>s</i> = ${q0}.` },
+          { html: `The polynomial is (${minusH('<i>x</i>', c)})² − ${q0} = ${polyH([q, p, 1])}.` },
+          { html: `Its values at the points are ${vals.map(neg).join(', ')}. The sum of their squares is ${lamH(3)} = ${l3}.` }
+        ]
+      });
+    }
+  });
+  kind({
+    id: 'b75-last', sec: '7.5', type: 'boss', name: 'The last coefficient', levels: 1,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        const d = [t.pick([1, 1, -1, 2]), t.pick([1, 2, -1, -2, 3]), t.pick([1, 2, -1, -2, 3]), t.nz(-6, 7)], U = idM(4);
+        [0, 1, 2].forEach(i => { U[i][i + 1] = t.pick([1, -1, 2, -2]); });
+        const A = formOf(d, U), D = cornersOf(A);
+        if (big(A, 12) || Math.abs(D[2]) < 2 || big([D], 60)) continue;
+        return keypad({
+          data: { A }, prompt: `Find the fourth canonical coefficient ${lamH(4)} that Jacobi’s method gives.${symH(A)}`,
+          fields: ['l4'], answer: [d[3]], answerHTML: `${lamH(4)} = ${neg(d[3])}`,
+          hint: `${lamH(4)} = ${delH(4)}/${delH(3)}. Many entries are 0, so expand along the last row: both determinants appear again.`,
+          diagnose: ans => (ans[0] === D[3] ? `That is ${delH(4)}. Divide it by ${delH(3)}.` : `${delH(3)} = ${neg(D[2])} and ${delH(4)} = det ${IA} = ${neg(D[3])}.`),
+          walk: () => [
+            { html: `${delH(2)} = ${twoByTwoH(A[0][0], A[0][1], A[1][0], A[1][1])} = ${neg(D[1])}.` },
+            { html: `Along row 3: ${delH(3)} = ${par(A[2][2])}·${par(D[1])} − ${par(A[2][1])}²·${par(D[0])} = ${neg(D[2])}.` },
+            { html: `Along row 4: ${delH(4)} = ${par(A[3][3])}·${par(D[2])} − ${par(A[3][2])}²·${par(D[1])} = ${neg(D[3])}.` },
+            { html: `${lamH(4)} = ${neg(D[3])}/${par(D[2])} = ${neg(d[3])}.` }
+          ]
+        });
+      }
+    }
+  });
+
+  // =====================================================================
+  // §7.6 Adjoint linear operators
+  // Images stay in the columns, as in §4.2, so the form (Ax, y) has the matrix AᵀG and A′ has G⁻¹AᵀG.
+  // =====================================================================
+  const IGm = '<i>G</i>', IGI = INV(IGm), OPA = '<b>A</b>', OPB = '<b>B</b>', ADJ = `${OPA}′`, ADB = `${OPB}′`, sp = (x, y) => `(${x}, ${y})`, EPS = j => `ε<sub>${j + 1}</sub>`;
+  const roundM = M => fixZ(M.map(r => r.map(Math.round))), isWhole = M => M.flat().every(Number.isInteger);
+  const adjE = (A, e) => fixZ(A[0].map((_, j) => A.map((r, m) => r[j] * e[m] / e[j])));                      // G⁻¹AᵀG for a diagonal G
+  const epsH = e => `${sp(BX, BY)} = ${biDiag(e)}`;
+  const opIs = M => named([[`matrix of ${OPA}`, M]]);
+  const symG = t => { for (;;) { const b = t.nz(-3, 3), a = t.int(-3, 3), c = t.int(-3, 3); if (Math.abs(a * c - b * b) === 1) return [[a, b], [b, c]]; } };
+  const AA4 = ['a11', 'a12', 'a21', 'a22'], BB4 = ['b11', 'b12', 'b21', 'b22'], asM = v => [[v[0], v[1]], [v[2], v[3]]];
+  const same = (a, b) => a.every((v, i) => v === b[i]);
+
+  kind({
+    id: 'operator-form', sec: '7.6', type: 'gen', name: 'Operators and forms', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        const A = randMat(t, 2, 2, -4, 5), e = [t.pick([1, -1, 2, 3]), t.pick([1, -1, -2, 2, -3])];
+        if (A.flat().filter(v => v).length < 3 || A[0][1] === A[1][0] || !det(A)) continue;
+        if (level === 0) {
+          if (e[0] === e[1]) continue;
+          const F = fixZ(mulMM(tr(A), diagM(e)));
+          return keypad({
+            data: { A, e }, prompt: `Let ${epsH(e)}. Find the matrix <i>B</i> of the bilinear form (${OPA}${BX}, ${BY}).${opIs(A)}`,
+            fields: BB4, answer: F.flat(), answerHTML: matx(F),
+            hint: `<i>b</i><sub>12</sub> = (${OPA}${ev(0)}, ${ev(1)}). ${OPA}${ev(0)} is column 1 of the matrix. In short, <i>B</i> = ${IA}ᵀ${IGm}.`,
+            diagnose: ans => (same(ans, fixZ(mulMM(A, diagM(e))).flat()) ? `The images ${OPA}${ev(0)}, ${OPA}${ev(1)} are columns of ${IA}, and they give <b>rows</b> of <i>B</i>. Transpose ${IA} first.` : same(ans, tr(A).flat()) ? `The ε’s are missing: ${sp(BX, BY)} has ${EPS(0)} = ${neg(e[0])}, ${EPS(1)} = ${neg(e[1])}.` : vecWrong(ans, F.flat(), i => `(${OPA}${ev(i >> 1)}, ${ev(i % 2)}) = ${par(A[i % 2][i >> 1])}·${par(e[i % 2])} = ${neg(F.flat()[i])}`)),
+            walk: () => [
+              { html: `${OPA}${ev(0)} = ${vecH([A[0][0], A[1][0]])} and ${OPA}${ev(1)} = ${vecH([A[0][1], A[1][1]])}: the columns.` },
+              { html: `(${OPA}${ev(0)}, ${ev(0)}) = ${par(A[0][0])}·${par(e[0])} = ${neg(F[0][0])} and (${OPA}${ev(0)}, ${ev(1)}) = ${par(A[1][0])}·${par(e[1])} = ${neg(F[0][1])}. That is row 1.` },
+              { html: `In the same way for ${ev(1)}: <i>B</i> = ${IA}ᵀ${IGm} = ${matx(F)}.` }
+            ]
+          });
+        }
+        if (level === 1) {
+          const G = symG(t), F = fixZ(mulMM(G, A));
+          if (big(F, 25)) continue;
+          return keypad({
+            data: { A, G }, prompt: `${IGm} is the matrix of ${sp(BX, BY)}, and ${IA} that of an operator ${OPA}. Find the matrix <i>B</i> of the form (${BX}, ${OPA}${BY}).${named([[IGm, G], [IA, A]])}`,
+            fields: BB4, answer: F.flat(), answerHTML: `${IGm}${IA} = ${matx(F)}`,
+            hint: `${sp(BX, BY)} = ξᵀ${IGm}η. Here the second vector is ${OPA}${BY}, with the components ${IA}η.`,
+            diagnose: ans => (same(ans, fixZ(mulMM(tr(A), G)).flat()) ? `That is ${IA}ᵀ${IGm}, for (${OPA}${BX}, ${BY}). Here the operator stands in the second place.` : same(ans, fixZ(mulMM(A, G)).flat()) ? `The order: ξᵀ${IGm}(${IA}η) gives ${IGm}${IA}.` : vecWrong(ans, F.flat(), i => `row ${(i >> 1) + 1} of ${IGm} times column ${i % 2 + 1} of ${IA} is ${neg(F.flat()[i])}`)),
+            walk: () => [
+              { html: `(${BX}, ${OPA}${BY}) = ξᵀ${IGm}(${IA}η) = ξᵀ(${IGm}${IA})η.` },
+              { html: `<i>B</i> = ${IGm}${IA} = ${matx(G)}${matx(A)} = ${matx(F)}.` },
+              { html: `With ${OPA} in the first place it would be ${IA}ᵀ${IGm} = ${matx(fixZ(mulMM(tr(A), G)))}.` }
+            ]
+          });
+        }
+        if (e.every(v => Math.abs(v) === 1) || e[0] === e[1]) continue;
+        const F = fixZ(mulMM(tr(A), diagM(e)));
+        return keypad({
+          data: { F, e }, prompt: `Let ${epsH(e)}. Find the matrix ${IA} of the operator ${OPA} for which (${OPA}${BX}, ${BY}) is the form with the matrix <i>B</i>.${named([['<i>B</i>', F]])}`,
+          fields: AA4, answer: A.flat(), answerHTML: matx(A),
+          hint: `<i>B</i> = ${IA}ᵀ${IGm}. So divide each column of <i>B</i> by its ε, then transpose.`,
+          diagnose: ans => (same(ans, tr(A).flat()) ? `That is ${IA}ᵀ. Transpose it: the images ${OPA}${ev(0)}, ${OPA}${ev(1)} are columns.` : `With that ${IA}, the form (${OPA}${BX}, ${BY}) has the matrix ${matx(fixZ(mulMM(tr(asM(ans)), diagM(e))))}.`),
+          walk: () => [
+            { html: `<i>B</i> = ${IA}ᵀ${IGm}, and ${IGm} = ${matx(diagM(e))} multiplies the columns of ${IA}ᵀ by ${neg(e[0])} and ${neg(e[1])}.` },
+            { html: `Divide them out: ${IA}ᵀ = ${matx(tr(A))}.` },
+            { html: `Transpose: ${IA} = ${matx(A)}.` }
+          ]
+        });
+      }
+    }
+  });
+
+  kind({
+    id: 'adjoint-matrix', sec: '7.6', type: 'gen', name: 'Find the adjoint', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        if (level === 0) {
+          const A = randMat(t, 2, 2, -6, 7), e = t.pick([[1, -1], [1, -2], [1, 2], [-1, 1], [1, 3]]), B = adjE(A, e);
+          if (!A[0][1] || !A[1][0] || A[0][1] === A[1][0] || !isWhole(B) || big(B, 20)) continue;
+          return keypad({
+            data: { A, e }, prompt: `Let ${epsH(e)}. Find the matrix <i>B</i> of the adjoint operator ${ADJ}.${opIs(A)}`,
+            fields: BB4, answer: B.flat(), answerHTML: matx(B),
+            hint: `Transpose. Then multiply column 2 by ${EPS(1)} = ${neg(e[1])} and divide row 2 by it, and the same for ${EPS(0)} = ${neg(e[0])}.`,
+            diagnose: ans => (same(ans, tr(A).flat()) ? `That is the transpose. It would be right if every ε were 1.` : vecWrong(ans, B.flat(), i => `${par(A[i % 2][i >> 1])}·${par(e[i % 2])}/${par(e[i >> 1])} = ${neg(B.flat()[i])}`)),
+            walk: () => [
+              { html: `Transpose: ${matx(tr(A))}.` },
+              { html: `Multiply the columns by ${neg(e[0])} and ${neg(e[1])}: ${matx(fixZ(mulMM(tr(A), diagM(e))))}.` },
+              { html: `Divide the rows by ${neg(e[0])} and ${neg(e[1])}: ${matx(B)}.` }
+            ]
+          });
+        }
+        if (level === 1) {
+          const A = randMat(t, 3, 3, -4, 6), e = [t.pick([1, -1, 2]), t.pick([1, -1, 2, -2]), t.pick([1, -1, 3, -2])], B = adjE(A, e), j = t.int(0, 2);
+          if (!B[j].every(Number.isInteger) || B[j].filter(v => v).length < 2 || new Set(e).size < 2 || big([B[j]], 20) || same(B[j], tr(A)[j]) || same(B[j], A[j])) continue;
+          return keypad({
+            data: { A, e, j }, prompt: `Let ${epsH(e)}. Find row ${j + 1} of the matrix <i>B</i> of the adjoint ${ADJ}.${opIs(A)}`,
+            fields: [1, 2, 3].map(m => `b${j + 1}${m}`), answer: B[j], answerHTML: `row ${j + 1}: ${vecH(B[j])}`,
+            hint: `It comes from <b>column</b> ${j + 1} of ${IA}. Multiply its numbers by ${EPS(0)}, ${EPS(1)}, ${EPS(2)}, then divide them all by ${EPS(j)}.`,
+            diagnose: ans => (same(ans, tr(A)[j]) ? `That is column ${j + 1} as it stands. The ε’s are missing.` : vecWrong(ans, B[j], m => `${par(A[m][j])}·${par(e[m])}/${par(e[j])} = ${neg(B[j][m])}`)),
+            walk: () => [
+              { html: `Column ${j + 1} of ${IA} is ${vecH(A.map(r => r[j]))}.` },
+              { html: `Times ε = ${vecH(e)}, entry by entry: ${vecH(fzV(A.map((r, m) => r[j] * e[m])))}.` },
+              { html: `Divided by ${EPS(j)} = ${neg(e[j])}: ${vecH(B[j])}.` }
+            ]
+          });
+        }
+        const A = randMat(t, 2, 2, -3, 4), G = symG(t), Gi = roundM(invU(G)), B = fixZ(mulMM(mulMM(Gi, tr(A)), G));
+        if (A.flat().filter(v => v).length < 3 || big(B, 25) || same(B.flat(), A.flat()) || same(B.flat(), tr(A).flat())) continue;
+        return keypad({
+          data: { A, G }, prompt: `This basis isn’t canonical for ${sp(BX, BY)}: its matrix there is ${IGm}. Find the matrix <i>B</i> of ${ADJ}.${named([[IGm, G], [IA, A]])}`,
+          fields: BB4, answer: B.flat(), answerHTML: `${IGI}${IA}ᵀ${IGm} = ${matx(B)}`,
+          hint: `(${OPA}${BX}, ${BY}) has the matrix ${IA}ᵀ${IGm}, and (${BX}, ${ADJ}${BY}) has ${IGm}<i>B</i>. They are equal.`,
+          diagnose: ans => (same(ans, tr(A).flat()) ? `The transpose alone is right only when every ε is 1.` : `The two forms must agree. With that <i>B</i>, ${IGm}<i>B</i> = ${matx(fixZ(mulMM(G, asM(ans))))}, but ${IA}ᵀ${IGm} = ${matx(fixZ(mulMM(tr(A), G)))}.`),
+          walk: () => [
+            { html: `${IGm}<i>B</i> = ${IA}ᵀ${IGm} = ${matx(fixZ(mulMM(tr(A), G)))}.` },
+            { html: `det ${IGm} = ${neg(det(G))}, so ${IGI} = ${matx(Gi)}.` },
+            { html: `<i>B</i> = ${IGI}·${matx(fixZ(mulMM(tr(A), G)))} = ${matx(B)}.` }
+          ]
+        });
+      }
+    }
+  });
+
+  const spE = (e, x, y) => e.reduce((s, c, i) => s + c * x[i] * y[i], 0), spSum = (e, x, y) => e.map((c, i) => `${par(c)}·${par(x[i])}·${par(y[i])}`).join(' + ');
+  kind({
+    id: 'adjoint-move', sec: '7.6', type: 'gen', name: 'Move it across', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        const e = [t.pick([1, -1, 2]), t.pick([1, -1, -2, 3])], A = randMat(t, 2, 2, -4, 5), y = [t.nz(-4, 4), t.nz(-4, 4)];
+        if (level < 2 && (A.flat().filter(v => v).length < 3 || A[0][1] === A[1][0] || e.every(v => v === 1))) continue;
+        if (level === 0) {
+          const x = [t.nz(-3, 3), t.nz(-3, 3)], Ax = fzV(mulMV(A, x)), v = spE(e, Ax, y);
+          if (!v || isZero(Ax)) continue;
+          return keypad({
+            data: { A, e, x, y }, prompt: `Let ${epsH(e)}. Find <i>v</i> = (${BX}, ${ADJ}${BY}) for ${BX} = ${vecH(x)} and ${BY} = ${vecH(y)}. You don’t need to find ${ADJ}.${opIs(A)}`,
+            fields: ['v'], answer: [v], answerHTML: `<i>v</i> = ${neg(v)}`,
+            hint: `Move the operator back to the first place: (${BX}, ${ADJ}${BY}) = (${OPA}${BX}, ${BY}).`,
+            diagnose: ans => (ans[0] === spE(e, x, mulMV(A, y)) ? `That is (${BX}, ${OPA}${BY}). The adjoint moves to the other side as ${OPA} on ${BX}.` : ans[0] === dotV(Ax, y) ? `The ε’s are missing in ${sp(BX, BY)}.` : `${OPA}${BX} = ${vecH(Ax)}.`),
+            walk: () => [
+              { html: `(${BX}, ${ADJ}${BY}) = (${OPA}${BX}, ${BY}), and ${OPA}${BX} = ${vecH(Ax)}.` },
+              { html: `(${OPA}${BX}, ${BY}) = ${spSum(e, Ax, y)} = ${neg(v)}.` }
+            ]
+          });
+        }
+        if (level === 1) {
+          const ey = fzV(y.map((c, i) => c * e[i])), w = fzV(mulMV(tr(A), ey)), z = w.map((c, i) => c / e[i]).map(c => c + 0);
+          if (!z.every(Number.isInteger) || isZero(z) || big([z], 40)) continue;
+          return keypad({
+            data: { A, e, y }, prompt: `Let ${epsH(e)}. Find ${ADJ}${BY} for ${BY} = ${vecH(y)}.${opIs(A)}`,
+            fields: ['h1', 'h2'], answer: z, answerHTML: `${ADJ}${BY} = ${vecH(z)}`,
+            hint: `${EPS(0)} times its first component is (${ev(0)}, ${ADJ}${BY}) = (${OPA}${ev(0)}, ${BY}), and ${OPA}${ev(0)} is column 1.`,
+            diagnose: ans => (same(ans, fzV(mulMV(A, y))) ? `That is ${OPA}${BY}, not ${ADJ}${BY}.` : same(ans, fzV(mulMV(tr(A), y))) ? `That uses the plain transpose. The ε’s aren’t all 1.` : vecWrong(ans, z, i => `${spSum(e, [A[0][i], A[1][i]], y)} = ${neg(w[i])}, divided by ${neg(e[i])}`)),
+            walk: () => [
+              { html: `(${OPA}${ev(0)}, ${BY}) = ${spSum(e, [A[0][0], A[1][0]], y)} = ${neg(w[0])}, and (${OPA}${ev(1)}, ${BY}) = ${spSum(e, [A[0][1], A[1][1]], y)} = ${neg(w[1])}.` },
+              { html: `These are ${EPS(0)} and ${EPS(1)} times the components of ${ADJ}${BY}. Divide: ${vecH(z)}.` }
+            ]
+          });
+        }
+        const e3 = [t.pick([1, -1, 2]), t.pick([1, -1, 2, -2, 3]), t.pick([1, -1, 3, -2])], Sm = [0, 1, 2].map(() => [0, 0, 0]);
+        [[0, 0], [0, 1], [0, 2], [1, 1], [1, 2], [2, 2]].forEach(([i, k]) => { Sm[i][k] = Sm[k][i] = i === k ? t.int(-4, 5) * e3[i] : t.pick([2, 3, 4, 6, 6, 8, 10, 12]) * t.pick([1, -1]); });
+        const A3 = fixZ(Sm.map((r, i) => r.map(v => v / e3[i]))), [i, k] = t.pick([[0, 1], [1, 0], [0, 2], [2, 0], [1, 2], [2, 1]]);
+        if (!isWhole(A3) || big(A3, 12) || e3[i] === e3[k]) continue;
+        const kk = A3[i][k];
+        return keypad({
+          data: { A: A3, e: e3, i, k }, prompt: `Let ${epsH(e3)}. For which ${KK} is ${OPA} its own adjoint, ${ADJ} = ${OPA}?${opIs(withAt(A3, i, k, KK))}`,
+          fields: ['k'], answer: [kk], answerHTML: `${KK} = ${neg(kk)}`,
+          hint: `(${OPA}${ev(i)}, ${ev(k)}) must equal (${ev(i)}, ${OPA}${ev(k)}). Only two entries of the matrix appear in that.`,
+          diagnose: ans => (ans[0] === A3[k][i] ? `Symmetric isn’t enough: ${EPS(i)} = ${neg(e3[i])} and ${EPS(k)} = ${neg(e3[k])} differ.` : `Then (${ev(i)}, ${OPA}${ev(k)}) = ${neg(e3[i])}·${par(ans[0])}, but (${OPA}${ev(i)}, ${ev(k)}) = ${par(A3[k][i])}·${par(e3[k])} = ${neg(A3[k][i] * e3[k])}.`),
+          walk: () => [
+            { html: `(${OPA}${ev(i)}, ${ev(k)}) = ${par(A3[k][i])}·${par(e3[k])} = ${neg(A3[k][i] * e3[k])}, from column ${i + 1}.` },
+            { html: `(${ev(i)}, ${OPA}${ev(k)}) = ${lcH([e3[i]], [KK])}, from column ${k + 1}.` },
+            { html: `They agree for ${KK} = ${neg(kk)}. The other pairs already do.` }
+          ]
+        });
+      }
+    }
+  });
+
+  const MA7 = `<i>A</i><sub>1</sub>`, MB7 = `<i>B</i><sub>1</sub>`;
+  kind({
+    id: 'adjoint-rules', sec: '7.6', type: 'gen', name: 'Sums and products', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        if (level === 0) {
+          const A = randMat(t, 2, 2, -4, 5), B = randMat(t, 2, 2, -4, 5), e = t.pick([[1, -1], [1, -2], [1, 2], [-1, 2]]), [p, q] = [t.pick([2, 3, -2, 1]), t.pick([2, -1, -3, 3])], i = t.int(0, 1), k = 1 - i;
+          const c = p * A[k][i] + q * B[k][i], v = c * e[k] / e[i];
+          if (!c || !Number.isInteger(v) || !A[k][i] || !B[k][i]) continue;
+          const OP = lcH([p, q], [OPA, OPB]);
+          return keypad({
+            data: { A, B, e, p, q, i, k }, prompt: `Let ${epsH(e)}. Find the entry <i>c</i> in row ${i + 1}, column ${k + 1} of the matrix of (${OP})′.${named([[`matrix of ${OPA}`, A]])}${named([[`matrix of ${OPB}`, B]])}`,
+            fields: ['c'], answer: [v + 0], answerHTML: `<i>c</i> = ${neg(v)}`,
+            hint: `(${OP})′ = ${lcH([p, q], [ADJ, ADB])}. Or find the entry of ${OP} in row ${k + 1}, column ${i + 1} and take one adjoint.`,
+            diagnose: ans => (ans[0] === c ? 'The ε’s are missing.' : `In ${OP}, row ${k + 1}, column ${i + 1} holds ${neg(c)}. That is the entry that moves here.`),
+            walk: () => [
+              { html: `Row ${k + 1}, column ${i + 1} of ${OP} is ${par(p)}·${par(A[k][i])} + ${par(q)}·${par(B[k][i])} = ${neg(c)}.` },
+              { html: `In the adjoint it moves to row ${i + 1}, column ${k + 1}, times ${EPS(k)}/${EPS(i)}: ${par(c)}·${par(e[k])}/${par(e[i])} = ${neg(v)}.` }
+            ]
+          });
+        }
+        const A1m = level === 1 ? randMat(t, 2, 2, -3, 4) : unimod(t, 2, 4), B1m = randMat(t, 2, 2, -3, 4), C = fixZ(mulMM(B1m, A1m)), W = fixZ(mulMM(A1m, B1m));
+        if (A1m.flat().filter(v => v).length < 3 || B1m.flat().filter(v => v).length < 3 || same(C.flat(), W.flat()) || big(C, 30)) continue;
+        if (level === 1) return keypad({
+          data: { A1: A1m, B1: B1m }, prompt: `${MA7} is the matrix of ${ADJ}, and ${MB7} that of ${ADB}. Find the matrix <i>B</i> of (${OPA}${OPB})′.${named([[MA7, A1m], [MB7, B1m]])}`,
+          fields: BB4, answer: C.flat(), answerHTML: `${MB7}${MA7} = ${matx(C)}`,
+          hint: `(${OPA}${OPB})′ = ${ADB}${ADJ}: the order turns round.`,
+          diagnose: ans => (same(ans, W.flat()) ? `That is ${MA7}${MB7}. The adjoint of a product turns the order round.` : vecWrong(ans, C.flat(), i => `row ${(i >> 1) + 1} of ${MB7} times column ${i % 2 + 1} of ${MA7} is ${neg(C.flat()[i])}`)),
+          walk: () => [{ html: `(${OPA}${OPB})′ = ${ADB}${ADJ}, with the matrix ${MB7}${MA7}.` }, { html: `${matx(B1m)}${matx(A1m)} = ${matx(C)}.` }]
+        });
+        const Ai = roundM(invU(A1m)), P0 = fixZ(mulMM(Ai, C));
+        if (same(P0.flat(), B1m.flat())) continue;
+        return keypad({
+          data: { A1: A1m, C }, prompt: `${MA7} is the matrix of ${ADJ}, and <i>C</i> that of (${OPA}${OPB})′. Find the matrix <i>B</i> of ${ADB}.${named([[MA7, A1m], ['<i>C</i>', C]])}`,
+          fields: BB4, answer: B1m.flat(), answerHTML: matx(B1m),
+          hint: `(${OPA}${OPB})′ = ${ADB}${ADJ}, so <i>C</i> = <i>B</i>${MA7}. Take ${MA7} away on the right side.`,
+          diagnose: ans => (same(ans, P0.flat()) ? `You multiplied by ${INV(MA7)} on the left. ${MA7} stands on the right of <i>B</i>.` : `With that <i>B</i>, <i>B</i>${MA7} = ${matx(fixZ(mulMM(asM(ans), A1m)))}, not <i>C</i>.`),
+          walk: () => [
+            { html: `<i>C</i> = <i>B</i>${MA7}, so <i>B</i> = <i>C</i>·${INV(MA7)}.` },
+            { html: `det ${MA7} = ${neg(det(A1m))} and ${INV(MA7)} = ${matx(Ai)}.` },
+            { html: `<i>B</i> = ${matx(C)}${matx(Ai)} = ${matx(B1m)}.` }
+          ]
+        });
+      }
+    }
+  });
+
+  const TURN7 = matx([['<i>a</i>', '<i>b</i>'], ['−<i>b</i>', '<i>a</i>']]), TURNT = matx([['<i>a</i>', '−<i>b</i>'], ['<i>b</i>', '<i>a</i>']]);
+  concept({
+    id: 'c76-order', sec: '7.6', name: 'The adjoint of a product',
+    prompt: `What is (${OPA}${OPB})′?`,
+    options: [`${ADB}${ADJ}`, `${ADJ}${ADB}`, `${OPB}${OPA}`, `${ADJ} + ${ADB}`],
+    correct: 0, explain: `(${OPA}${OPB}${BX}, ${BY}) = (${OPB}${BX}, ${ADJ}${BY}) = (${BX}, ${ADB}${ADJ}${BY}). The outer operator moves across first, so it ends up next to ${BY}.`
+  });
+  concept({
+    id: 'c76-turn', sec: '7.6', name: 'It depends on the form',
+    prompt: `${OPA} has the matrix ${TURN7}, with <i>b</i> ≠ 0. For which form ${sp(BX, BY)} is ${ADJ} = ${OPA}?`,
+    options: ['ξ<sub>1</sub>η<sub>1</sub> − ξ<sub>2</sub>η<sub>2</sub>', 'ξ<sub>1</sub>η<sub>1</sub> + ξ<sub>2</sub>η<sub>2</sub>', 'Both of these', 'Neither of these'],
+    correct: 0, explain: `With ε = (1, 1) the adjoint is the transpose ${TURNT}, another operator. With ε = (1, −1) both entries off the diagonal change sign again, and ${OPA} comes back.`
+  });
+  concept({
+    id: 'c76-roots', sec: '7.6', name: 'What the adjoint shares',
+    prompt: `${OPA} has the characteristic roots 1 and 4. What are those of ${ADJ}?`,
+    options: ['1 and 4', '−1 and −4', '1 and 1/4', `It depends on the form ${sp(BX, BY)}`],
+    correct: 0, explain: `${ADJ} has the matrix ${IGI}${IA}ᵀ${IGm}. That is ${IA}ᵀ in another basis, and a transpose has the same determinant, also of ${IA}ᵀ − λ${IE}.`
+  });
+  concept({
+    id: 'c76-kept', sec: '7.6', name: 'What the adjoint keeps',
+    prompt: `In <i>K</i><sub>3</sub>, ${OPA} maps the line of ${BU} into itself. What does ${ADJ} surely map into itself?`,
+    options: [`The plane of all vectors conjugate to ${BU}`, `The line of ${BU}`, 'Every line', `Only ${ZV}`],
+    correct: 0, explain: `If ${OPA} keeps ${KP7}, then ${ADJ} keeps ${KQ7}. The line has dimension 1, so ${KQ7} has dimension 3 − 1 = 2.`
+  });
+
+  proofOrder({
+    id: 'p76-product', sec: '7.6', name: 'The order turns round',
+    prompt: `Put the lines in order to prove (${OPA}${OPB})′ = ${ADB}${ADJ}.`,
+    steps: [
+      [`(${BX}, (${OPA}${OPB})′${BY}) = (${OPA}${OPB}${BX}, ${BY})`, 'what the adjoint means'],
+      [`= (${OPB}${BX}, ${ADJ}${BY})`, `move ${OPA} across`],
+      [`= (${BX}, ${ADB}${ADJ}${BY})`, `move ${OPB} across`],
+      [`So (${OPA}${OPB})′ = ${ADB}${ADJ}`, 'a form comes from only one operator']
+    ],
+    hint: `Start from (${OPA}${OPB})′ and move one operator at a time.`,
+    explain: `${OPA} acts last, so it is the first that can be moved.`
+  });
+  const P76U = [
+    [`Suppose (${OPA}${BX}, ${BY}) = 0 for all ${BX} and ${BY}`, `to show: ${OPA} = 0`],
+    [`Suppose ${OPA}${X07} ≠ ${ZV} for some ${X07}`, 'this will fail'],
+    [`Then some ${Y07} has (${OPA}${X07}, ${Y07}) ≠ 0`, `${sp(BX, BY)} is nonsingular`],
+    [`That can’t be, so ${OPA}${BX} = ${ZV} for every ${BX}`, 'it was 0 for all pairs'],
+    [`So ${OPA} = 0`, 'it sends every vector to 0']
+  ];
+  proofLine({
+    id: 'p76-unique', sec: '7.6', name: 'Only one operator',
+    prompt: `${sp(BX, BY)} is nonsingular. This proof that only ${OPA} = 0 gives the form (${OPA}${BX}, ${BY}) = 0 has one wrong line. Tap it.`,
+    lines: P76U.map((s, i) => (i === 2 ? [`Then every ${Y07} ≠ ${ZV} has (${OPA}${X07}, ${Y07}) ≠ 0`, `${sp(BX, BY)} is nonsingular`] : s)), wrong: 2,
+    hint: 'What does “nonsingular” promise: some vector, or every vector?',
+    explain: `${OPA}${X07} has many conjugate vectors, also when the form is nonsingular. Only one ${Y07} with a nonzero value is promised, and one is enough.`
+  });
+  proofOrder({
+    id: 'p76-kept', sec: '7.6', name: 'Subspaces that are kept',
+    prompt: `${OPA} maps ${KP7} into itself, and ${KQ7} is its conjugate subspace. Put the lines in order to prove that ${ADJ} maps ${KQ7} into itself.`,
+    steps: [
+      [`Take any ${BY} in ${KQ7} and any ${XIN}`, `to show: ${ADJ}${BY} is in ${KQ7}`],
+      [`Then ${OPA}${BX} is in ${KP7}`, `${OPA} maps ${KP7} into itself`],
+      [`So (${BX}, ${ADJ}${BY}) = (${OPA}${BX}, ${BY}) = 0`, `${BY} is conjugate to everything in ${KP7}`],
+      [`So ${ADJ}${BY} is in ${KQ7}`, `${BX} was any vector of ${KP7}`]
+    ],
+    hint: `Show that ${ADJ}${BY} is conjugate to each ${BX} of ${KP7}.`,
+    explain: `So a line kept by ${OPA} in <i>K</i><sub>3</sub> gives a plane kept by ${ADJ}.`
+  });
+
+  kind({
+    id: 'b76-itself', sec: '7.6', type: 'boss', name: 'The form that makes it its own adjoint', levels: 1,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        const e = [t.pick([1, 2, 3, -1, -2]), t.nz(-4, 4), t.nz(-4, 4)], Sm = [0, 1, 2].map(() => [0, 0, 0]);
+        [[0, 1], [0, 2], [1, 2]].forEach(([i, k]) => { Sm[i][k] = Sm[k][i] = t.pick([2, 3, 4, 6, 12]) * t.pick([1, -1]); });
+        const A = fixZ(Sm.map((r, i) => r.map((v, k) => (i === k ? t.int(-3, 5) : v / e[i]))));
+        if (!isWhole(A) || big(A, 9) || new Set(e).size < 3 || (Math.abs(e[1]) === 1 && Math.abs(e[2]) === 1)) continue;
+        return keypad({
+          data: { A, e }, prompt: `${sp(BX, BY)} = ${EPS(0)}ξ<sub>1</sub>η<sub>1</sub> + ${EPS(1)}ξ<sub>2</sub>η<sub>2</sub> + ${EPS(2)}ξ<sub>3</sub>η<sub>3</sub> with ${EPS(0)} = ${neg(e[0])}. Find ${EPS(1)} and ${EPS(2)} so that ${ADJ} = ${OPA}.${opIs(A)}`,
+          fields: ['ep2', 'ep3'], answer: [e[1], e[2]], answerHTML: `${EPS(1)} = ${neg(e[1])}, ${EPS(2)} = ${neg(e[2])}`,
+          hint: `(${OPA}${ev(0)}, ${ev(1)}) = (${ev(0)}, ${OPA}${ev(1)}) says <i>a</i><sub>21</sub>${EPS(1)} = ${EPS(0)}<i>a</i><sub>12</sub>.`,
+          diagnose: ans => (ans[0] !== e[1] ? `<i>a</i><sub>21</sub>${EPS(1)} = ${neg(A[1][0] * ans[0])}, but ${EPS(0)}<i>a</i><sub>12</sub> = ${neg(e[0] * A[0][1])}.` : `<i>a</i><sub>31</sub>${EPS(2)} = ${neg(A[2][0] * ans[1])}, but ${EPS(0)}<i>a</i><sub>13</sub> = ${neg(e[0] * A[0][2])}.`),
+          walk: () => [
+            { html: `Rows 1 and 2: <i>a</i><sub>21</sub>${EPS(1)} = ${EPS(0)}<i>a</i><sub>12</sub> is ${lcH([A[1][0]], [EPS(1)])} = ${neg(e[0] * A[0][1])}, so ${EPS(1)} = ${neg(e[1])}.` },
+            { html: `Rows 1 and 3: <i>a</i><sub>31</sub>${EPS(2)} = ${EPS(0)}<i>a</i><sub>13</sub> is ${lcH([A[2][0]], [EPS(2)])} = ${neg(e[0] * A[0][2])}, so ${EPS(2)} = ${neg(e[2])}.` },
+            { html: `Rows 2 and 3 must agree too: ${par(A[2][1])}·${par(e[2])} = ${par(e[1])}·${par(A[1][2])}. They do.` }
+          ]
+        });
+      }
+    }
+  });
+  kind({
+    id: 'b76-fredholm', sec: '7.6', type: 'boss', name: 'When can it be solved?', levels: 1,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        const r = [nzRow(t, 3, -2, 4), nzRow(t, 3, -2, 4)], A = t.shuffle([r[0], r[1], lcV([t.nz(-2, 2), t.nz(-2, 2)], r)]), e = t.pick([[1, 1, 1], [1, 1, -1], [1, -1, 1], [-1, 1, 1]]);
+        if (S.rank(A) < 2 || big(A, 10)) continue;
+        const n0 = killedBy(tr(A)), y = prim(n0.map((v, i) => v * e[i])), m = t.pick([0, 1, 2].filter(i => n0[i])), b = [0, 0, 0].map(() => t.nz(-6, 6));
+        const k = -[0, 1, 2].filter(i => i !== m).reduce((s, i) => s + n0[i] * b[i], 0) / n0[m];
+        if (!Number.isInteger(k) || !k || Math.abs(k) > 20 || n0.filter(v => v).length < 3 || big([n0], 5)) continue;
+        b[m] = k;
+        const Bk = b.map((v, i) => (i === m ? KK : neg(v))).join(', '), BB = bv('b');
+        return keypad({
+          data: { A, e, b, m }, prompt: `Let ${epsH(e)}. Find ${BY} ≠ ${ZV} with ${ADJ}${BY} = ${ZV}. Then find the ${KK} for which ${OPA}${BX} = ${BB} = (${Bk}) has a solution.${opIs(A)}`,
+          fields: ['h1', 'h2', 'h3', 'k'], answer: [...y, k + 0], answerHTML: `${BY} = ${vecH(y)} or any multiple of it, ${KK} = ${neg(k)}`,
+          test: ans => { const v = ans.slice(0, 3); return isZero(v) ? { ok: false, why: `${BY} must not be ${ZV}.` } : !multipleOf(v, y) ? { ok: false, why: multipleOf(v, n0) ? `That solves ${IA}ᵀ${BY} = ${ZV}. The ε’s aren’t all 1, so ${ADJ} isn’t the transpose.` : `(${OPA}${ev(0)}, ${BY}), (${OPA}${ev(1)}, ${BY}) and (${OPA}${ev(2)}, ${BY}) must be 0. They are ${[0, 1, 2].map(j => neg(spE(e, A.map(q => q[j]), v))).join(', ')}.` } : ans[3] !== k ? { ok: false, why: `${BY} is right. ${BB} must be conjugate to it, and with ${KK} = ${neg(ans[3])}, (${BB}, ${BY}) = ${neg(spE(e, b.map((c, i) => (i === m ? ans[3] : c)), v))}.` } : { ok: true, why: '' }; },
+          hint: `${ADJ}${BY} = ${ZV} means (${OPA}${BX}, ${BY}) = 0 for every ${BX}: ${BY} is conjugate to each column of ${IA}. ${BB} must be a combination of those columns.`,
+          walk: () => [
+            { html: `${BY} must be conjugate to the three columns of ${IA}:<div class="sys">${[0, 1, 2].map(j => `<div>${eq0(fzV(A.map((q, i) => q[j] * e[i])), eta)}</div>`).join('')}</div>` },
+            { html: `A solution is ${BY} = ${vecH(y)}.` },
+            { html: `${OPA}${BX} is always conjugate to ${BY}, so ${BB} must be too: (${BB}, ${BY}) = ${lcH([e[m] * y[m]], [KK])} ${spE(e, b, y) - e[m] * y[m] * k < 0 ? '−' : '+'} ${Math.abs(spE(e, b, y) - e[m] * y[m] * k)} = 0, so ${KK} = ${neg(k)}.` },
+            { html: `That is also enough: the images fill a plane, and the vectors conjugate to ${BY} are a plane too.` }
+          ]
+        });
+      }
+    }
+  });
+  kind({
+    id: 'b76-third', sec: '7.6', type: 'boss', name: 'The third eigenvector', levels: 1,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        const P = unimod(t, 3, 3), l = t.perm(7).slice(0, 3).map(v => v - 3), e = t.pick([[1, 1, -1], [1, -1, 1], [-1, 1, 1], [1, 1, 2], [1, 2, 1]]), A = fixZ(mulMM(mulMM(P, diagM(l)), roundM(invU(P))));
+        if (big(A, 12)) continue;
+        const [u, v] = columns(P), n0 = crossR(u, v), y = prim(n0.map((c, i) => c * 2 / e[i]));
+        if (y.filter(c => c).length < 2 || big([y], 9)) continue;
+        const gu = fzV(u.map((c, i) => c * e[i])), gv = fzV(v.map((c, i) => c * e[i]));
+        return keypad({
+          data: { A, e, u, v, l }, prompt: `Let ${epsH(e)}. ${OPA} has three different characteristic roots, and ${BU} = ${vecH(u)}, ${BV} = ${vecH(v)} are eigenvectors for two of them. Find an eigenvector ${BY} of ${ADJ} for the third.${opIs(A)}`,
+          fields: ['h1', 'h2', 'h3'], answer: y, answerHTML: `${BY} = ${vecH(y)}, or any multiple of it`,
+          test: anyMult(y, ans => { const p = spE(e, u, ans), q = spE(e, v, ans); return multipleOf(ans, n0) ? `The ε’s are missing: conjugate means ${sp(BU, BY)} = 0 with ${epsH(e)}.` : `${BY} must be conjugate to both. But ${p ? `${sp(BU, BY)} = ${neg(p)}` : `${sp(BV, BY)} = ${neg(q)}`}.`; }),
+          hint: `If ${OPA}${BU} = λ${BU} and ${ADJ}${BY} = μ${BY}, then λ${sp(BU, BY)} = (${OPA}${BU}, ${BY}) = (${BU}, ${ADJ}${BY}) = μ${sp(BU, BY)}. With λ ≠ μ, ${sp(BU, BY)} = 0.`,
+          walk: () => [
+            { html: `λ${sp(BU, BY)} = μ${sp(BU, BY)} with different roots, so ${BY} is conjugate to ${BU}, and to ${BV} for the same reason.` },
+            { html: `That gives<div class="sys"><div>${eq0(gu, eta)}</div><div>${eq0(gv, eta)}</div></div>` },
+            { html: `So ${BY} = ${vecH(y)}. No root was needed. (The third one is ${neg(l[2])}.)` }
+          ]
+        });
+      }
+    }
+  });
+
   const LESSONS = [
     { sec: '1.1', title: 'Number fields', pages: '1–3', cards: [
       { title: 'What a field is', html: `A <b>number field</b> is a set <i>K</i> where +, −, × and ÷ always give an answer back in <i>K</i>. You never divide by 0.${rule('Nine rules, the <b>axioms</b>, make this exact. The next card lists them.')}` },
@@ -17015,9 +18066,36 @@
       { title: 'Not the only one', html: `Put η = ατ with α ≠ 0: λη² becomes λα²τ².${show('3η² = 12τ², &nbsp; η = 2τ')}So the coefficients can change by squares.` },
       { title: 'But the count is fixed', html: `${rule('The number of nonzero coefficients is the rank of the form.')}The rank doesn’t depend on the basis, so neither does the count.${show('ξ<sub>1</sub>² + 6ξ<sub>1</sub>ξ<sub>2</sub> + 9ξ<sub>2</sub>²')}${show('= (ξ<sub>1</sub> + 3ξ<sub>2</sub>)²')}One square, so its rank is 1.` }
     ] },
-    { sec: '7.4', title: 'The canonical basis of a bilinear form', pages: '190–192', later: true, cards: [] },
-    { sec: '7.5', title: 'Construction of a canonical basis by Jacobi’s method', pages: '192–196', later: true, cards: [] },
-    { sec: '7.6', title: 'Adjoint linear operators', pages: '196–199', later: true, cards: [] },
+    { sec: '7.4', title: 'The canonical basis of a bilinear form', pages: '190–192', cards: [
+      { title: 'Conjugate', html: `${BX} and ${BY} are <b>conjugate</b> in a form ${FA} if ${rule(`${AXY} = 0`)}For ξ<sub>1</sub>η<sub>1</sub> + ξ<sub>2</sub>η<sub>2</sub> in the plane that means a right angle:${show('(1, 2) and (2, −1): &nbsp;2 − 2 = 0')}` },
+      { title: 'Conjugate to a whole subspace', html: `If ${BY} is conjugate to ${BU} and to ${BV}, it is conjugate to every combination:${show(`${formAt(`α${BU} + β${BV}`, BY)} = 0 + 0`)}So for a subspace it is enough to check a basis.` },
+      { title: 'The conjugate subspace', html: `Let ${KP7} be a subspace. All vectors conjugate to ${KP7} form its <b>conjugate subspace</b> ${KQ7}.${show(`${formAt(BU, BY)} = 0`)}That is one equation for each basis vector ${BU} of ${KP7}. The coefficients of η are ${IA}${BU}, if the form is symmetric.` },
+      { title: 'Its size', html: `${rule(`If the form is nonsingular, dim ${KQ7} = <i>n</i> − dim ${KP7}.`)}In <i>K</i><sub>3</sub> a line has a conjugate plane, and a plane has a conjugate line.` },
+      { title: 'A canonical basis', html: `If the basis vectors are conjugate in pairs, the matrix is diagonal:${show(`${AXY} = λ<sub>1</sub>ξ<sub>1</sub>η<sub>1</sub> + ⋯ + λ<sub><i>n</i></sub>ξ<sub><i>n</i></sub>η<sub><i>n</i></sub>`)}That is a <b>canonical basis</b> of the form. The basis behind the squares of §7.3 is one.` },
+      { title: 'Only symmetric forms have one', html: `A diagonal matrix is symmetric, and a form symmetric in one basis is symmetric in all.${rule('A form has a canonical basis exactly when it is symmetric.')}` },
+      { title: 'Components without a system', html: `In a canonical basis ${fv(0)}, …, ${bv('f')}<sub><i>n</i></sub> only one term is left:${rule(`${formAt(BX, `${bv('f')}<sub><i>i</i></sub>`)} = λ<sub><i>i</i></sub>ξ<sub><i>i</i></sub>`)}If λ<sub>2</sub> = 3 and ${formAt(BX, fv(1))} = 12, then ξ<sub>2</sub> = 4.` },
+      { title: 'Midpoints of chords', html: `A <b>chord</b> joins two points of a curve. On ${AXX} + ${LXX} + <i>c</i> = 0, the midpoints of all chords along ${bv('e')} lie on one line:${rule(`2${AXE} + ${LEE} = 0`)}${show('ξ<sub>1</sub>² + 2ξ<sub>1</sub>ξ<sub>2</sub> + 3ξ<sub>2</sub>² = 6')}Along ${bv('e')} = (1, 0): ξ<sub>1</sub> + ξ<sub>2</sub> = 0.` }
+    ] },
+    { sec: '7.5', title: 'Construction of a canonical basis by Jacobi’s method', pages: '192–196', cards: [
+      { title: 'Corner minors', html: `The <b>corner minors</b> ${delH(1)}, ${delH(2)}, … are the determinants in the top left corner.${named([[IA, JAC]])}${show(`${delH(1)} = 1, &nbsp;${delH(2)} = 1·5 − 2·2 = 1`)}${show(`${delH(3)} = det ${IA} = −7`)}` },
+      { title: 'The coefficients at once', html: `For a symmetric form whose corners aren’t 0:${rule(`${lamH(1)} = ${delH(1)}, ${lamH(2)} = ${delH(2)}/${delH(1)}, ${lamH(3)} = ${delH(3)}/${delH(2)}, …`)}With corners 1, 1, −7 the canonical coefficients are 1, 1, −7. Only the last corner may be 0.` },
+      { title: 'Why', html: `The new basis is made so that its matrix ${IP} has ones on the diagonal and zeros below.${show(`det ${IP} = 1`)}So each corner keeps its determinant: ${delH(2)} = ${lamH(1)}${lamH(2)}, ${delH(3)} = ${lamH(1)}${lamH(2)}${lamH(3)}.` },
+      { title: 'The second vector', html: `Keep ${fv(0)} = ${ev(0)}. Take ${fv(1)} = α${ev(0)} + ${ev(1)} and make it conjugate to ${ev(0)}.${named([[IA, JAC]])}${show('α·1 + 2 = 0, &nbsp;α = −2')}So ${fv(1)} = −2${ev(0)} + ${ev(1)}.` },
+      { title: 'The third vector', html: `${fv(2)} = ${A1}${ev(0)} + ${A2}${ev(1)} + ${ev(2)} must be conjugate to ${ev(0)} and ${ev(1)}. Rows 1 and 2 of ${IA} say so:<div class="sys"><div>${A1} + 2${A2} − 1 = 0</div><div>2${A1} + 5${A2} + 1 = 0</div></div>${show(`${fv(2)} = 7${ev(0)} − 3${ev(1)} + ${ev(2)}`)}This is <b>Jacobi’s method</b>.` },
+      { title: 'When a corner is 0', html: `Then the method stops too early. Take the basis vectors in another order: rows <b>and</b> columns move together.${show(`${matx([[0, 1], [1, 2]])} → ${matx([[2, 1], [1, 0]])}`)}Now ${delH(1)} = 2. If no order helps, make squares first, as in §7.3.` },
+      { title: 'Splitting a vector', html: `Split ${BX} = ${BG} + ${BHv}, with ${BG} on the line of ${BU} and ${BHv} conjugate to ${BU}.${rule(`${BG} = <i>c</i>${BU}, &nbsp;<i>c</i> = ${formAt(BX, BU)}/${formAt(BU, BU)}`)}For ξ<sub>1</sub>η<sub>1</sub> + ξ<sub>2</sub>η<sub>2</sub>, ${BX} = (3, 1), ${BU} = (1, 1): <i>c</i> = 4/2 = 2, so ${BG} = (2, 2) and ${BHv} = (1, −1).` },
+      { title: 'Splitting the space', html: `${rule(`If the form is nonsingular on ${KP7}, the whole space is ${KP7} ⊕ ${KQ7}.`)}Every vector then splits in exactly one way, also when ${KP7} is a plane or larger: one equation for each basis vector of ${KP7}.` }
+    ] },
+    { sec: '7.6', title: 'Adjoint linear operators', pages: '196–199', cards: [
+      { title: 'One form for the whole section', html: `Fix a symmetric nonsingular form and write it ${sp(BX, BY)}. Its matrix is ${IGm}. In a canonical basis:${show('ε<sub>1</sub>ξ<sub>1</sub>η<sub>1</sub> + ⋯ + ε<sub><i>n</i></sub>ξ<sub><i>n</i></sub>η<sub><i>n</i></sub>')}Every ε is nonzero.` },
+      { title: 'An operator makes a form', html: `(${OPA}${BX}, ${BY}) is linear in each place, so it is a bilinear form.${cases([[`(${OPA}${BX}, ${BY})`, `${IA}ᵀ${IGm}`], [`(${BX}, ${OPA}${BY})`, `${IGm}${IA}`]])}The images ${OPA}${ev(0)}, ${OPA}${ev(1)}, … are the columns of ${IA}, so in the first place ${IA} is transposed.` },
+      { title: 'Every form comes from one operator', html: `Given a form’s matrix <i>B</i>, solve ${IA}ᵀ${IGm} = <i>B</i>. ${IGm} has an inverse, so there is exactly one ${IA}.${show(`ε = (1, 2): &nbsp;${matx([[3, 4], [5, 6]])} → ${matx([[3, 5], [2, 3]])}`)}Divide column 2 by 2, then transpose.` },
+      { title: 'The adjoint', html: `So one operator ${ADJ} does this for all ${BX} and ${BY}:${rule(`(${OPA}${BX}, ${BY}) = (${BX}, ${ADJ}${BY})`)}${ADJ} is the <b>adjoint</b> of ${OPA}. It lets an operator move to the other side.` },
+      { title: 'Its matrix', html: `${IA}ᵀ${IGm} = ${IGm}<i>B</i>, where <i>B</i> is the matrix of ${ADJ}. So:${rule(`<i>B</i> = ${IGI}${IA}ᵀ${IGm}`)}When every ε is 1, it is simply ${IA}ᵀ.` },
+      { title: 'By hand', html: `In a canonical basis, with ε = (1, −2):${cases([['start', matx([[1, 2], [3, 4]])], ['transpose', matx([[1, 3], [2, 4]])], ['columns times ε', matx([[1, -6], [2, -8]])], ['rows divided by ε', matx([[1, -6], [-1, 4]])]])}` },
+      { title: 'Rules', html: `${cases([[`(${ADJ})′`, OPA], [`(${OPA} + ${OPB})′`, `${ADJ} + ${ADB}`], [`(λ${OPA})′`, `λ${ADJ}`], [`(${OPA}${OPB})′`, `${ADB}${ADJ}`]])}In a product the order turns round.` },
+      { title: 'Subspaces', html: `${rule(`If ${OPA} maps ${KP7} into itself, then ${ADJ} maps ${KQ7} into itself.`)}For ${BY} in ${KQ7} and ${XIN}:${show(`(${BX}, ${ADJ}${BY}) = (${OPA}${BX}, ${BY}) = 0`)}` }
+    ] },
     { sec: '7.7', title: 'Isomorphism of spaces equipped with a bilinear form', pages: '199–202', later: true, cards: [] },
     { sec: '7.8', title: 'Multilinear forms', pages: '202–204', later: true, cards: [] },
     { sec: '7.9', title: 'Bilinear and quadratic forms in a real space', pages: '204–210', later: true, cards: [] }
@@ -18582,7 +19660,71 @@
       slip: [1, [`<i>b</i>(ξ<sub>1</sub> + ${LB})² = <i>b</i>ξ<sub>1</sub>² + 2ξ<sub>1</sub><i>L</i> + <i>L</i>²`, 'multiply out, with this <i>L</i>'], `The last term is <i>b</i>·(${LB})² = <i>L</i>²/<i>b</i>.`] },
     'p73-reduce': { claim: 'every quadratic form has a canonical form',
       slip: [3, ['Then it is a square and a form in <i>m</i> variables', 'complete that square'], 'The square takes every term with its variable, so the rest has one variable fewer. Without that, the induction would not move.'] },
-    'p73-rank': { claim: 'the number of nonzero canonical coefficients doesn’t depend on the basis', fix: P73R[2] }
+    'p73-rank': { claim: 'the number of nonzero canonical coefficients doesn’t depend on the basis', fix: P73R[2] },
+    // Chapter 7, Unit 2 (§7.4–§7.6)
+    'c74-symmetric': { more: [
+      { prompt: 'A form has the matrix of a canonical basis. What does that matrix look like?', options: ['Only its diagonal can be nonzero', 'All its entries are nonzero', 'It is antisymmetric', 'It is the unit matrix'], correct: 0, explain: `The entries off the diagonal are the form at two different basis vectors, and those are conjugate. The diagonal holds the λ’s, which needn’t be 1.` },
+      { prompt: `${FA} isn’t symmetric. Which form still has a canonical basis?`, options: [`${AXY} + ${AYX}`, `${AXY} − ${AYX}`, AXY, AYX], correct: 0, explain: `${AXY} + ${AYX} is symmetric, whatever ${FA} is. The difference is antisymmetric, and here not 0, so it has none.` }
+    ] },
+    'c74-self': { more: [
+      { prompt: `${bv('f')}<sub>1</sub>, ${bv('f')}<sub>2</sub> is a canonical basis of a nonsingular form on a plane. Can ${bv('f')}<sub>1</sub> be conjugate to itself?`, options: ['No', 'Yes, always', 'Yes, for some forms', `Only if ${bv('f')}<sub>2</sub> is too`], correct: 0, explain: `${formAt(fv(0), fv(0))} = λ<sub>1</sub>. If it were 0, the diagonal matrix would have a row of zeros and the form would be singular.` },
+      { prompt: 'In the form ξ<sub>1</sub>η<sub>1</sub> + ξ<sub>2</sub>η<sub>2</sub> over the <b>real</b> numbers, which vectors are conjugate to themselves?', options: [`Only ${ZV}`, '(1, −1) and its multiples', 'Every vector', '(1, 0) and (0, 1)'], correct: 0, explain: 'ξ<sub>1</sub>² + ξ<sub>2</sub>² = 0 needs both components to be 0, for real numbers.' }
+    ] },
+    'c74-basis': { more: [
+      { prompt: `The form is nonsingular, and ${BY} is conjugate to every vector of the space. What is ${BY}?`, options: [ZV, 'Any vector', 'A basis vector', 'There is no such vector'], correct: 0, explain: `${KP7} is the whole space, so dim ${KQ7} = <i>n</i> − <i>n</i> = 0.` },
+      { prompt: `${BY} is conjugate to ${BU} + ${BV} and to ${BU} − ${BV}. Is it conjugate to ${BU}?`, options: [`Yes: ${BU} is half their sum`, 'No', `Only if it is conjugate to ${BV}`, `Only if ${BU} = ${BV}`], correct: 0, explain: `${BU} = ½(${BU} + ${BV}) + ½(${BU} − ${BV}), a combination of two vectors it is conjugate to.` }
+    ] },
+    'c74-singular': { more: [
+      { prompt: `For the singular form ξ<sub>1</sub>η<sub>1</sub> on a plane, which vector is conjugate to every vector?`, options: ['(0, 1)', '(1, 0)', '(1, 1)', `Only ${ZV}`], correct: 0, explain: 'At η = (0, 1) the form is ξ<sub>1</sub>·0 = 0 for every ξ. A nonsingular form has no such vector except 0.' },
+      { prompt: `A form on <i>K</i><sub>4</sub> is nonsingular, and dim ${KP7} = 2. What is dim ${KQ7}?`, options: ['2', '4', '0', 'It can’t be known'], correct: 0, explain: `4 − 2 = 2. If the form were singular, ${KQ7} could be larger.` }
+    ] },
+    'p74-space': { claim: `${KQ7}, all vectors conjugate to ${KP7}, is a subspace`,
+      slip: [2, [`So ${formAt(BX, `α${Y1} + β${Y2}`)} = αβ${formAt(BX, Y1)}${formAt(BX, Y2)} = 0`, 'linear in the second place'], `Linear means a sum opens into a sum: α${formAt(BX, Y1)} + β${formAt(BX, Y2)}, not a product.`] },
+    'p74-dimension': { claim: `for a nonsingular form, dim ${KQ7} = <i>n</i> − <i>r</i> when dim ${KP7} = <i>r</i>`,
+      slip: [3, [`Its matrix ${MX7}ᵀ${IA} has rank <i>n</i>`, `${IA} is nonsingular, of rank <i>n</i>`], `${MX7}ᵀ${IA} has only <i>r</i> rows, so its rank is at most <i>r</i>. A nonsingular ${IA} keeps the rank <i>r</i> of ${MX7}ᵀ.`] },
+    'p74-chord': { claim: `the midpoints of the chords along ${bv('e')} of ${AXX} + ${LXX} + <i>c</i> = 0 lie on a line`, fix: P74C[4] },
+    'c75-zero': { more: [
+      { prompt: `${matx([[0, 2], [2, 3]])}: ${delH(1)} = 0. What is the easiest way to use Jacobi’s method?`, options: [`Take ${ev(1)} before ${ev(0)}`, 'Change the 0 to 1', 'Multiply row 1 by 2', 'It can’t be used here'], correct: 0, explain: `In the other order the matrix is ${matx([[3, 2], [2, 0]])}, with ${delH(1)} = 3.` },
+      { prompt: `In a 3 × 3 form ${delH(1)} = 2, ${delH(2)} = 3 and ${delH(3)} = 0. Does Jacobi’s method work?`, options: [`Yes, with ${lamH(3)} = 0`, 'No, a corner is 0', 'Only in another order', 'Only if the form is nonsingular'], correct: 0, explain: `The method divides by ${delH(1)} and ${delH(2)} only. ${lamH(3)} = 0/3 = 0, so the form has rank 2.` }
+    ] },
+    'c75-product': { more: [
+      { prompt: `Jacobi’s method takes ${fv(1)} = α${ev(0)} + ${ev(1)}. Why does ${ev(1)} always get the coefficient 1?`, options: ['So that the change of basis has determinant 1', 'Because α is 1', 'So that the vectors have length 1', `Because ${delH(1)} = 1`], correct: 0, explain: `With ones on the diagonal and zeros below, det ${IP} = 1. So the corners keep their determinants, and ${lamH(2)} = ${delH(2)}/${delH(1)}.` },
+      { prompt: `Jacobi’s method gives λ’s 2, −1 and 5. What is det ${IA}?`, options: ['−10', '6', '5', 'It can’t be known'], correct: 0, explain: `2·(−1)·5 = −10, because the change of basis has determinant 1.` }
+    ] },
+    'c75-order': { more: [
+      { prompt: `You swap ${ev(0)} and ${ev(1)} in a 3 × 3 form. Which corner minor can change?`, options: [delH(1), delH(2), delH(3), 'None'], correct: 0, explain: `${delH(1)} becomes <i>a</i><sub>22</sub>. In ${delH(2)} and ${delH(3)} two rows and two columns are swapped, so the sign changes twice.` },
+      { prompt: `Jacobi’s method gives 3, 2, 0 for one order. In another order that works, how many λ’s are 0?`, options: ['One', 'None', 'Two', 'It can’t be known'], correct: 0, explain: 'The rank is 2 in every basis, so two λ’s are nonzero and one is 0.' }
+    ] },
+    'c75-split': { more: [
+      { prompt: `When does ${BX} split as <i>c</i>${BU} + ${BHv}, with ${BHv} conjugate to ${BU}, for every ${BX}?`, options: [`When ${formAt(BU, BU)} ≠ 0`, `For every ${BU} ≠ ${ZV}`, 'When the form is nonsingular', `When ${BU} is a basis vector`], correct: 0, explain: `<i>c</i> = ${formAt(BX, BU)}/${formAt(BU, BU)} needs ${formAt(BU, BU)} ≠ 0: the form must be nonsingular on the line of ${BU}.` },
+      { prompt: `${BX} = ${BG} + ${BHv}, with ${BG} in ${KP7} and ${BHv} in ${KQ7}. If ${BX} is itself in ${KP7} and the form is nonsingular there, what is ${BHv}?`, options: [ZV, BX, 'Any vector', `It depends on ${BX}`], correct: 0, explain: `${BX} = ${BX} + ${ZV} is one way to split it, and there is only one way.` }
+    ] },
+    'p75-coeffs': { claim: `${lamH(LAMm)} = ${delH(LAMm)}/${delH(LAMm + '−1')} for Jacobi’s method`,
+      slip: [3, [`That says ${delH(LAMm)} = ${lamH(1)} + ${lamH(2)} + ⋯ + ${lamH(LAMm)}`, 'a corner on one side, a diagonal matrix on the other'], 'The determinant of a diagonal matrix is the product of its diagonal, not the sum.'] },
+    'p75-conjugate': { claim: `if ${FK1} is conjugate to ${EK}, it is conjugate to ${FKs} too`,
+      slip: [0, [`Each of ${FKs} is one of ${EK}`, 'that is how the method builds them'], `The method changes the vectors: ${fv(1)} = α${ev(0)} + ${ev(1)}. They are combinations of the given ones.`] },
+    'p75-split': { claim: `if the form is nonsingular on ${KP7}, a vector splits into ${BG} + ${BHv} in only one way`, fix: P75S[4] },
+    'c76-order': { more: [
+      { prompt: `What is (${OPA}²)′?`, options: [`(${ADJ})²`, `${OPA}²`, `2${ADJ}`, `${ADJ}${OPA}`], correct: 0, explain: `(${OPA}${OPA})′ = ${ADJ}${ADJ}. With two equal operators the order doesn’t matter.` },
+      { prompt: `${ADJ} = ${OPA} and ${ADB} = ${OPB}. When is (${OPA}${OPB})′ = ${OPA}${OPB}?`, options: [`When ${OPA}${OPB} = ${OPB}${OPA}`, 'Always', 'Never', `Only when ${OPA} = ${OPB}`], correct: 0, explain: `(${OPA}${OPB})′ = ${ADB}${ADJ} = ${OPB}${OPA}. That is ${OPA}${OPB} exactly when the two commute.` }
+    ] },
+    'c76-turn': { more: [
+      { prompt: `${sp(BX, BY)} = ξ<sub>1</sub>η<sub>1</sub> + ξ<sub>2</sub>η<sub>2</sub>, and ${OPA} has the matrix ${TURN7}. What is the matrix of ${ADJ}?`, options: [TURNT, TURN7, matx([['−<i>a</i>', '<i>b</i>'], ['−<i>b</i>', '−<i>a</i>']]), matx([['<i>b</i>', '<i>a</i>'], ['<i>a</i>', '−<i>b</i>']])], correct: 0, explain: 'Both ε’s are 1, so the adjoint is the transpose. It turns the plane the other way.' },
+      { prompt: `${OPA} has the matrix ${matx([[1, 2], [2, 5]])} in a canonical basis. For which ε is ${ADJ} = ${OPA}?`, options: ['ε = (1, 1)', 'ε = (1, 2)', 'ε = (1, −1)', 'For every ε'], correct: 0, explain: `${ADJ} = ${OPA} needs 2ε<sub>2</sub> = 2ε<sub>1</sub>, so the ε’s must be equal. A symmetric matrix alone isn’t enough.` }
+    ] },
+    'c76-roots': { more: [
+      { prompt: `tr ${OPA} = 7 and det ${OPA} = 10. What are the trace and determinant of ${ADJ}?`, options: ['7 and 10', '7 and 1/10', '−7 and 10', '10 and 7'], correct: 0, explain: `${IGI}${IA}ᵀ${IGm} has the trace and determinant of ${IA}ᵀ, and those are the ones of ${IA}.` },
+      { prompt: `${OPA} is nonsingular. What about ${ADJ}?`, options: ['It is nonsingular too', 'It is singular', 'It can be either', `Only if ${ADJ} = ${OPA}`], correct: 0, explain: `det ${ADJ} = det ${OPA} ≠ 0.` }
+    ] },
+    'c76-kept': { more: [
+      { prompt: `${OPA} maps ${KP7} into itself. What does ${ADJ} surely map into itself?`, options: [KQ7, KP7, `${KP7} and ${KQ7}`, 'Every subspace'], correct: 0, explain: `For ${BY} in ${KQ7} and ${XIN}: (${BX}, ${ADJ}${BY}) = (${OPA}${BX}, ${BY}) = 0.` },
+      { prompt: `${ADJ} = ${OPA}, and ${OPA} maps the line of ${BU} into itself. Which plane of <i>K</i><sub>3</sub> does ${OPA} also keep?`, options: [`The plane conjugate to ${BU}`, `Every plane through ${BU}`, 'No plane for sure', 'Every plane'], correct: 0, explain: `${ADJ} keeps the conjugate plane of the line, and here ${ADJ} is ${OPA}.` }
+    ] },
+    'p76-product': { claim: `(${OPA}${OPB})′ = ${ADB}${ADJ}`,
+      slip: [2, [`= (${BX}, ${ADJ}${ADB}${BY})`, `move ${OPB} across`], `${OPB} acts on ${BX} and moves onto ${ADJ}${BY}, so ${ADB} stands in front of ${ADJ}.`] },
+    'p76-unique': { claim: `if (${OPA}${BX}, ${BY}) = 0 for all ${BX} and ${BY}, then ${OPA} = 0`, fix: P76U[2] },
+    'p76-kept': { claim: `if ${OPA} maps ${KP7} into itself, ${ADJ} maps ${KQ7} into itself`,
+      slip: [1, [`Then ${OPA}${BX} is in ${KQ7}`, `${OPA} maps ${KP7} into itself`], `${BX} is in ${KP7}, and ${OPA} keeps it in ${KP7}. That is what makes (${OPA}${BX}, ${BY}) = 0.`] }
   });
 
   /* Unit and Chapter reviews on the path. A chapter is cut into units; each ends with a Unit review, which opens
@@ -18618,7 +19760,8 @@
     { id: 'R4.C', ch: 4, type: 'chapter', after: '4.9', needs: 'R4.3', title: 'Chapter review', covers: ['4.1', '4.2', '4.3', '4.4', '4.5', '4.6', '4.7', '4.8', '4.9'] },
     { id: 'R5.C', ch: 5, type: 'chapter', after: '5.6', needs: 'R5.2', title: 'Chapter review', covers: ['5.1', '5.2', '5.3', '5.4', '5.5', '5.6'] },
     { id: 'R6.C', ch: 6, type: 'chapter', after: '6.8', needs: 'R6.3', title: 'Chapter review', covers: ['6.1', '6.2', '6.3', '6.4', '6.5', '6.6', '6.7', '6.8'] },
-    { id: 'R7.1', ch: 7, type: 'unit', unit: 1, name: 'From two vectors to squares', after: '7.3', title: 'Unit review: §7.1–§7.3', covers: ['7.1', '7.2', '7.3'] }
+    { id: 'R7.1', ch: 7, type: 'unit', unit: 1, name: 'From two vectors to squares', after: '7.3', title: 'Unit review: §7.1–§7.3', covers: ['7.1', '7.2', '7.3'] },
+    { id: 'R7.2', ch: 7, type: 'unit', unit: 2, name: 'Conjugate vectors', after: '7.6', title: 'Unit review: §7.4–§7.6', covers: ['7.4', '7.5', '7.6'] }
   ];
 
   /* The book's chapters, in order, as the Book home lists them. A chapter opens when it has a Lesson that is not

@@ -2395,7 +2395,7 @@ test('Chapter 5’s Units 1 and 2 hold 66 stars each, and its Chapter review fol
   assert.equal(stars(['5.4', '5.5', '5.6']), 66);
   const built = S.KINDS.filter(k => S.LESSONS.some(l => l.sec === k.sec && !l.later));
   assert.equal(built.length, S.KINDS.length, 'no kind waits for a Lesson');
-  assert.equal(built.reduce((n, k) => n + k.levels, 0), 1058, 'the total in the comment above LADDER in js/ui.js');
+  assert.equal(built.reduce((n, k) => n + k.levels, 0), 1124, 'the total in the comment above LADDER in js/ui.js');
   assert.equal(S.byId['basis-change'].sec, '5.5', '§4.7’s old change of basis is §5.5’s, under its old id');
   assert.equal(S.byId['c47-similar'].sec, '5.5');
   for (const [id, u, covers] of [['R5.1', 1, ['5.1', '5.2', '5.3']], ['R5.2', 2, ['5.4', '5.5', '5.6']]]) {
@@ -3294,4 +3294,154 @@ test('§7.3: squares, canonical coefficients and canonical bases match an indepe
   }
   for (const id of ['square-one', 'square-all', 'no-squares', 'canonical-vector']) for (let l = 0; l < 3; l++) spread(id, l, p => p.solution);
   for (const id of ['b73-products', 'b73-four']) spread(id, 0, p => p.solution);
+});
+
+// Unit 2 (§7.4–§7.6)
+const diag7 = e => e.map((v, i) => e.map((_, j) => (i === j ? v : 0))), sym7 = A => eq7(A, tr7(A), 'the form is symmetric');
+const onePar7 = (p, want, zero, why) => { // any multiple passes, 0 and another vector don't
+  eq7(p.check(want.map(v => -3 * v)).ok, true, 'any multiple'); eq7(p.check(want.map(() => 0)).ok, false, 'not 0');
+  const bad = want.map((v, i) => v + (i === want.findIndex(x => x) ? 1 : 0)); eq7(p.check(bad).ok, rk6([bad, want]) < 2, why);
+  zero(want).forEach(v => eq7(v, 0));
+};
+
+test('Chapter 7’s Unit 2 holds 66 stars, and its Unit review follows §7.6', () => {
+  const stars = sec => S.KINDS.filter(k => k.sec === sec).reduce((n, k) => n + k.levels, 0);
+  ['7.4', '7.5', '7.6'].forEach(sec => eq7(stars(sec), 22, sec));
+  const r = S.REVIEWS.find(x => x.id === 'R7.2');
+  eq7([r.ch, r.after, r.covers, r.name], [7, '7.6', ['7.4', '7.5', '7.6'], 'Conjugate vectors']);
+  eq7(S.chapterSecs(7).slice(0, 6), ['7.1', '7.2', '7.3', '7.4', '7.5', '7.6']);
+});
+
+test('§7.4: conjugate vectors, canonical bases and chords match an independent calculation', () => {
+  each2('conjugate-k', (p, l) => {
+    const { A, x, y, i, j, b, u, v } = p.data; sym7(A);
+    if (l === 0) return onlyThese(p, p.solution, k => fm7(A, x, [k, b]) === 0);
+    if (l === 1) return onlyThese(p, p.solution, k => fm7(A.map((r, a) => r.map((e, c) => ((a === i && c === j) || (a === j && c === i) ? k : e))), x, y) === 0);
+    onePar7(p, p.solution, w => [fm7(A, u, w), fm7(A, v, w)]);
+  });
+  each2('conjugate-space', (p, l) => {
+    const { A, u, p: a, q: b, vs, n } = p.data;
+    if (l === 0) return eq7(p.solution[0], n - rk6(vs));
+    if (l === 1) { // the plane with this equation is exactly the set of conjugate vectors
+      const q = p.solution; onePar7(p, q, () => []);
+      for (const y of pts7(3)) eq7(q[0] * y[0] + q[1] * y[1] + q[2] * y[2] === 0, fm7(A, u, y) === 0);
+      return;
+    }
+    onePar7(p, p.solution, y => [fm7(A, u, y), O.bareissDet([a, b, y])]);
+  });
+  each2('read-components', (p, l) => {
+    const { d, v, w, A, F, x } = p.data;
+    if (l === 0) return eq7(p.solution.map((c, i) => c * d[i]), v);
+    if (l === 1) return eq7(p.solution[0], fm7(diag7(d), v.map((c, i) => c / d[i]), w.map((c, i) => c / d[i])));
+    sym7(A);
+    F.forEach((f, i) => F.forEach((g, k) => eq7(fm7(A, f, g), i === k ? d[i] : 0, 'a canonical basis')));
+    eq7(lc(p.solution, F), x);
+  });
+  each2('chord-line', (p, l) => {
+    const { A, l: L, e, d, P0 } = p.data, q = x => fm7(A, x, x) + L[0] * x[0] + L[1] * x[1], s = p.solution;
+    if (l === 2) { eq7(q(P0), d, 'p is on the curve'); const other = s.map((v, i) => 2 * v - P0[i]); eq7(q(other), d, 'so is the other end'); eq7(O.bareissDet([s.map((v, i) => v - P0[i]), e]), 0); assert.notDeepEqual(s, P0); return; }
+    for (const m of pts7(2)) { // m is a midpoint exactly when q(m + e) = q(m − e)
+      const up = q(m.map((v, i) => v + e[i])) === q(m.map((v, i) => v - e[i]));
+      eq7(s[0] * m[0] + s[1] * m[1] === (l ? s[2] : 0), up);
+    }
+    onePar7(p, s, () => []);
+  });
+  for (let s = 1; s <= 300; s++) {
+    const a = S.make('b74-reduce', 0, s), [p, q, r] = a.solution, U = [[1, p, q], [0, 1, r], [0, 0, 1]];
+    eq7(mm6(mm6(tr7(U), diag7(a.data.d)), U), a.data.A);
+    const c = S.make('b74-centre', 0, s), { A, l } = c.data, z = c.solution, f = x => fm7(A, x, x) + l[0] * x[0] + l[1] * x[1];
+    assert.notEqual(O.bareissDet(A), 0);
+    for (const v of pts7(2)) eq7(f(z.map((t, i) => t + v[i])), f(z.map((t, i) => t - v[i])), 'the curve is symmetric about its centre');
+    const b = S.make('b74-both', 0, s), { A: B, u, v } = b.data; sym7(B);
+    eq7(rk6([[fm7(B, u, u), fm7(B, u, v)], [fm7(B, v, u), fm7(B, v, v)]]), 1);
+    onePar7(b, b.solution, x => [fm7(B, u, x), fm7(B, v, x), O.bareissDet([u, v, x])]);
+  }
+  for (const id of ['conjugate-k', 'read-components', 'chord-line']) for (let l = 0; l < 3; l++) spread(id, l, p => p.solution);
+  spread('conjugate-space', 0, p => p.solution, 0.45); spread('conjugate-space', 1, p => p.solution); spread('conjugate-space', 2, p => p.solution);
+  for (const id of ['b74-reduce', 'b74-centre', 'b74-both']) spread(id, 0, p => p.solution);
+});
+
+test('§7.5: Jacobi’s method matches an independent calculation', () => {
+  const corner = (A, m) => O.bareissDet(A.slice(0, m).map(r => r.slice(0, m))), corners = A => A.map((_, i) => corner(A, i + 1));
+  const lam = A => { const D = corners(A); return D.map((d, i) => d / (i ? D[i - 1] : 1)); };
+  const put = (A, i, k) => A.map((r, a) => r.map((v, b) => (a === i && b === i ? k : v)));
+  each2('jacobi-coeffs', (p, l) => {
+    const { A, i, want } = p.data; sym7(A);
+    if (l < 2) return eq7(p.solution, l ? lam(A) : corners(A));
+    onlyThese(p, p.solution, k => { const D = corners(put(A, i, k)); return D[1] !== 0 && D[2] === want * D[1]; });
+  });
+  each2('jacobi-vector', (p, l) => {
+    const { A } = p.data, s = p.solution, f = l === 0 ? [s[0], 1] : l === 1 ? [s[0], s[1], 1] : [s[1], s[0], 1]; sym7(A);
+    mv(A, f).slice(0, -1).forEach(v => eq7(v, 0));
+    if (l === 2) eq7(s[2], fm7(A, f, f));
+  });
+  each2('split-vector', (p, l) => {
+    const { A, u, v, x } = p.data, s = p.solution; sym7(A);
+    const g = l === 0 ? u.map(c => c * s[0]) : l === 1 ? x.map((c, i) => c - s[i]) : lc(s, [u, v]), h = x.map((c, i) => c - g[i]);
+    eq7(fm7(A, u, h), 0);
+    if (l === 2) { eq7(fm7(A, v, h), 0); assert.notEqual(O.bareissDet([[fm7(A, u, u), fm7(A, u, v)], [fm7(A, v, u), fm7(A, v, v)]]), 0); }
+    else { eq7(rk6([g, u]), 1); assert.notEqual(fm7(A, u, u), 0); }
+  });
+  each2('jacobi-back', (p, l) => {
+    const s = p.solution, { A, d, a, m, b, l3 } = p.data;
+    if (l === 0) return eq7(s, corners(diag7(d)));
+    if (l === 1) return eq7(lam(put(put(A, 1, s[0]), 2, s[1])), d);
+    const M = [[a, b, 0], [b, m, 0], [0, 0, l3]], W = [[m, b, 0], [b, a, 0], [0, 0, l3]];
+    eq7(s, lam(W)); lam(M).forEach(v => assert.ok(p.prompt.includes(`= ${String(v).replace('-', '−')}`)));
+  });
+  for (let s = 1; s <= 300; s++) {
+    const a = S.make('b75-order', 0, s), { A, ord } = a.data; sym7(A);
+    assert.ok(corner(A, 1) * corner(A, 2) === 0, 'the given order fails');
+    eq7(lam(ord.map(i => ord.map(k => A[i][k]))), a.solution);
+    const b = S.make('b75-polynomial', 0, s), { xs } = b.data, [p, q, l3] = b.solution, f = x => x * x + p * x + q, sum = g => xs.reduce((t, x) => t + g(x), 0);
+    eq7([sum(f), sum(x => x * f(x)), sum(x => f(x) ** 2)], [0, 0, l3]);
+    const c = S.make('b75-last', 0, s); eq7(c.solution[0] * corner(c.data.A, 3), corner(c.data.A, 4)); sym7(c.data.A);
+  }
+  for (const id of ['jacobi-coeffs', 'jacobi-vector', 'split-vector', 'jacobi-back']) for (let l = 0; l < 3; l++) spread(id, l, p => p.solution);
+  for (const id of ['b75-order', 'b75-polynomial', 'b75-last']) spread(id, 0, p => p.solution);
+});
+
+test('§7.6: operators, forms and adjoints match an independent calculation', () => {
+  const m2 = s => [s.slice(0, 2), s.slice(2)], ip = (G, x, y) => fm7(G, x, y);
+  const adj = (G, A, B) => E_(A.length).forEach(x => E_(A.length).forEach(y => eq7(ip(G, mv(A, x), y), ip(G, x, mv(B, y)), '(Ax, y) = (x, A′y)')));
+  each2('operator-form', (p, l) => {
+    const { A, e, G, F } = p.data, M = m2(p.solution), g = G || diag7(e);
+    E_(2).forEach((x, i) => E_(2).forEach((y, k) => {
+      if (l === 0) eq7(M[i][k], ip(g, mv(A, x), y));
+      if (l === 1) eq7(M[i][k], ip(g, x, mv(A, y)));
+      if (l === 2) eq7(F[i][k], ip(g, mv(M, x), y));
+    }));
+  });
+  each2('adjoint-matrix', (p, l) => {
+    const { A, e, G, j } = p.data;
+    if (l !== 1) return adj(G || diag7(e), A, m2(p.solution));
+    const g = diag7(e); E_(3).forEach((y, m) => eq7(e[j] * p.solution[m], ip(g, mv(A, E_(3)[j]), y)));
+  });
+  each2('adjoint-move', (p, l) => {
+    const { A, e, x, y, i, k } = p.data, g = diag7(e);
+    if (l === 0) return eq7(p.solution[0], ip(g, mv(A, x), y));
+    if (l === 1) return E_(2).forEach(v => eq7(ip(g, v, p.solution), ip(g, mv(A, v), y)));
+    onlyThese(p, p.solution, q => { const M = mm6(tr7(A.map((r, a) => r.map((v, b) => (a === i && b === k ? q : v)))), g); return JSON.stringify(no0(M)) === JSON.stringify(no0(tr7(M))); });
+  });
+  each2('adjoint-rules', (p, l) => {
+    const { A, B, e, p: a, q: b, i, k, A1, B1, C } = p.data;
+    if (l === 0) { const M = A.map((r, x) => r.map((v, y) => a * v + b * B[x][y])); return eq7(p.solution[0] * e[i], M[k][i] * e[k]); }
+    if (l === 1) return eq7(m2(p.solution), mm6(B1, A1));
+    eq7(mm6(m2(p.solution), A1), C);
+  });
+  for (let s = 1; s <= 300; s++) {
+    const a = S.make('b76-itself', 0, s), g = diag7([a.data.e[0], ...a.solution]);
+    adj(g, a.data.A, a.data.A); assert.ok(a.data.A[1][0] && a.data.A[2][0], 'so ε₂ and ε₃ are settled');
+    const f = S.make('b76-fredholm', 0, s), { A, e, b } = f.data, y = f.solution.slice(0, 3);
+    E_(3).forEach(x => eq7(ip(diag7(e), mv(A, x), y), 0)); eq7(rk6(A), 2);
+    const at = k => A.map((r, i) => [...r, i === f.data.m ? k : b[i]]);
+    for (let k = -25; k <= 25; k++) eq7(rk6(at(k)) === 2, k === f.solution[3]);
+    eq7(f.check([...y.map(v => 2 * v), f.solution[3]]).ok, true); eq7(f.check([0, 0, 0, f.solution[3]]).ok, false); eq7(f.check([...y, f.solution[3] + 1]).ok, false);
+    const c = S.make('b76-third', 0, s), { A: M, e: h, u, v, l: roots } = c.data, G = diag7(h);
+    eq7(mv(M, u), u.map(t => t * roots[0])); eq7(mv(M, v), v.map(t => t * roots[1])); eq7(new Set(roots).size, 3);
+    E_(3).forEach(x => eq7(ip(G, mv(M, x), c.solution), roots[2] * ip(G, x, c.solution), 'A′y = λ₃y'));
+    onePar7(c, c.solution, w => [ip(G, u, w), ip(G, v, w)]);
+  }
+  for (const id of ['operator-form', 'adjoint-matrix', 'adjoint-move', 'adjoint-rules']) for (let l = 0; l < 3; l++) spread(id, l, p => p.solution);
+  for (const id of ['b76-itself', 'b76-fredholm', 'b76-third']) spread(id, 0, p => p.solution);
 });

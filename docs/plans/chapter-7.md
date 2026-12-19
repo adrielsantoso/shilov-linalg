@@ -1,6 +1,6 @@
 # Chapter 7, Bilinear and quadratic forms: the plan
 
-Drafted on 2026-12-19, at Chapter 1's size from the start. Unit 1 (§7.1–§7.3) is built; the rest isn't yet. Written from the book itself (the scan in `library/math/Shilov_Linear_Algebra.pdf`, pp. 179–213, and its answers on pp. 369–370).
+Drafted on 2026-12-19, at Chapter 1's size from the start. Units 1 and 2 (§7.1–§7.6) are built; the rest isn't yet. Written from the book itself (the scan in `library/math/Shilov_Linear_Algebra.pdf`, pp. 179–213, and its answers on pp. 369–370).
 
 ## The chapter, from the book
 
@@ -185,6 +185,13 @@ The book: every quadratic form has a basis where it is λ<sub>1</sub>η<sub>1</s
 ---
 
 ## Unit 2: Conjugate vectors
+
+Where the build differs from the plan below:
+
+- The given basis is *e* and the canonical one *f* in all three Lessons, as in §7.3. The book swaps the letters in §7.5, and so does the plan below.
+- `jacobi-coeffs` level 3 may put the *k* in *a*<sub>22</sub> or *a*<sub>33</sub>. `jacobi-vector` level 3 also asks λ<sub>3</sub>.
+- `jacobi-back` level 3 gives *a*<sub>22</sub> and asks all three λ's after swapping the first two basis vectors.
+- `b75-polynomial` uses several sets of points, symmetric about *c*. Five neighbouring numbers always give λ<sub>3</sub> = 14.
 
 ### §7.4 The Canonical Basis of a Bilinear Form (pp. 190–192)
 
