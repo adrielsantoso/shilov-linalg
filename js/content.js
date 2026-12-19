@@ -39,7 +39,7 @@
   const rule = t => `<div class="rule">${t}</div>`;
   const show = t => `<div class="pair"><span>${t}</span></div>`;
   // Rows of a name and what it means. A third item 'sub' indents the name, as one kind of the row above.
-  const cases = rows => `<div class="cases">${rows.map(([k, v, sub]) => `<div class="ck${sub ? ' sub' : ''}">${k}</div><div class="cv">${v}</div>`).join('')}</div>`;
+  const cases = rows => `<div class="cases">${rows.map(([k, v, sub]) => `<div class="ck${sub ? ' sub' : ''}">${sub ? `<span>${k}</span>` : k}</div><div class="cv">${v}</div>`).join('')}</div>`;
   /* Testing a set, side by side: for each rule, rows of the set and rows made from them, each with the value
      the rule looks at (headed col) and whether it lands inside. sets: [{ rule, col, rows: [[how, vector, value, inside]], verdict, ok }] */
   const setTest = sets => `<div class="sets">${sets.map(x => `<div class="stp ${x.ok ? 'ok' : 'bad'}"><b class="sth">Rule: ${x.rule}</b><span class="sthow"></span><span class="stcap">row</span><span class="stcap r">${x.col}</span>${x.rows.map(([how, v, val, inside]) => `<span class="sthow">${how}</span><span class="stv">${v}</span><span class="stval ${inside ? 'in' : 'out'}">${val} ${inside ? '✓' : '✗'}</span>`).join('')}<span class="stend">${x.verdict}</span></div>`).join('')}</div>`;
@@ -19442,13 +19442,14 @@
         ['<i>D</i>', 'the determinant of the coefficients'],
         [Dj('<i>j</i>'), `<i>D</i> with column <i>j</i> replaced by the right-hand sides`]])}` },
       { title: 'The rule', html: `${rule(`If <i>D</i> ≠ 0, there is exactly one solution: <i>x<sub>j</sub></i> = ${Dj('<i>j</i>')}/<i>D</i>.`)}${sys([[1, 1], [1, -1]], [5, 1])}${show(`<i>D</i> = −2, ${Dj(1)} = −6, ${Dj(2)} = −4`)}${show(`${X(0)} = 3, ${X(1)} = 2`)}` },
-      { title: 'Why it works', html: `Multiply the equations by column 1’s cofactors and add.${sys([[1, 1], [1, -1]], [5, 1])}${cases([
-        [`× ${Aij(1, 1)} = −1`, `−${X(0)} − ${X(1)} = −5`],
-        [`× ${Aij(2, 1)} = −1`, `−${X(0)} + ${X(1)} = −1`],
-        ['Add', `−2${X(0)} = −6`],
-        [X(0), 'its own cofactors: <i>D</i> = −2', true],
-        [X(1), 'another column’s: 0', true],
-        ['Right side', `${Dj(1)} = −6, expanded down column 1`, true]])}${rule(`So <i>D</i>${X(0)} = ${Dj(1)}. Column <i>j</i>’s cofactors give <i>D</i><i>x<sub>j</sub></i> = ${Dj('<i>j</i>')}.`)}` },
+      { title: 'Why it works: clear the others', html: `To find ${X(0)}, make ${X(1)} disappear.${sys([[2, 5], [1, 4]], [11, 7])}Multiply the first equation by 4 and the second by −5. Then add:${cases([
+        ['First × 4', `8${X(0)} + 20${X(1)} = 44`],
+        ['Second × (−5)', `−5${X(0)} − 20${X(1)} = −35`],
+        ['Add', `3${X(0)} = 9`]])}So ${X(0)} = 3.` },
+      { title: 'Why it works: three determinants', html: `The 4 and the −5 are column 1’s cofactors, ${Aij(1, 1)} and ${Aij(2, 1)}, in${sys([[2, 5], [1, 4]], [11, 7])}The sum was 3${X(0)} + 0${X(1)} = 9. Each number has a meaning:${cases([
+        [`Before ${X(0)}`, `2 · 4 + 1 · (−5) = 3. Column 1 with its own cofactors: <i>D</i>`],
+        [`Before ${X(1)}`, `5 · 4 + 4 · (−5) = 0. Column 2 with column 1’s cofactors: always 0`],
+        ['Right side', `11 · 4 + 7 · (−5) = 9. The right-hand sides in column 1’s place: ${Dj(1)}`]])}${rule(`So <i>D</i>${X(0)} = ${Dj(1)}. In the same way, column <i>j</i>’s cofactors give <i>Dx<sub>j</sub></i> = ${Dj('<i>j</i>')}.`)}` },
       { title: 'When D = 0', html: `${rule('If <i>D</i> = 0, the rule says nothing: the system has no solution or infinitely many.')}A later chapter shows how to tell which.` }
     ] },
     { sec: '1.8', title: 'Minors of arbitrary order. Laplace’s theorem', pages: '20–23', cards: [
