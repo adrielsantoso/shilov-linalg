@@ -2395,7 +2395,7 @@ test('Chapter 5’s Units 1 and 2 hold 66 stars each, and its Chapter review fol
   assert.equal(stars(['5.4', '5.5', '5.6']), 66);
   const built = S.KINDS.filter(k => S.LESSONS.some(l => l.sec === k.sec && !l.later));
   assert.equal(built.length, S.KINDS.length, 'no kind waits for a Lesson');
-  assert.equal(built.reduce((n, k) => n + k.levels, 0), 1190, 'the total in the comment above LADDER in js/ui.js');
+  assert.equal(built.reduce((n, k) => n + k.levels, 0), 1256, 'the total in the comment above LADDER in js/ui.js');
   assert.equal(S.byId['basis-change'].sec, '5.5', '§4.7’s old change of basis is §5.5’s, under its old id');
   assert.equal(S.byId['c47-similar'].sec, '5.5');
   for (const [id, u, covers] of [['R5.1', 1, ['5.1', '5.2', '5.3']], ['R5.2', 2, ['5.4', '5.5', '5.6']]]) {
@@ -3585,4 +3585,131 @@ test('§7.9: indices and definite forms match the signs of the characteristic po
   for (const [id, l] of [['definite-test', 0], ['definite-test', 2], ['never-negative', 0], ['never-negative', 1], ['on-subspace', 0], ['on-subspace', 1], ['on-subspace', 2]]) spread(id, l, p => p.solution);
   spread('never-negative', 2, p => p.data.A);
   spread('b79-products', 0, p => p.solution, 0.35); spread('b79-range', 0, p => p.solution); spread('b79-border', 0, p => p.solution, 0.35);
+});
+
+// Chapter 8's oracle: an integral from −1 to 1 by Gauss’s three points (exact to degree 5), a sum over points, and plain dot products.
+const num8 = v => { const [n, d = 1] = String(v).replace(/−/g, '-').split('/').map(Number); return n / d; };
+const near8 = (a, b, why) => assert.ok(Math.abs(a - b) < 1e-9, `${why || ''} ${a} is not ${b}`);
+const val8 = (p, x) => p.reduce((s, c, k) => s + c * x ** k, 0);
+const int8 = (p, q) => [[-Math.sqrt(0.6), 5 / 9], [0, 8 / 9], [Math.sqrt(0.6), 5 / 9]].reduce((s, [x, w]) => s + w * val8(p, x) * val8(q, x), 0);
+const sum8 = (p, q, pts) => pts.reduce((s, x) => s + val8(p, x) * val8(q, x), 0);
+const dot8 = (x, y) => x.reduce((s, v, i) => s + v * y[i], 0);
+const comb8 = (c, F) => F[0].map((_, j) => c.reduce((s, v, i) => s + v * F[i][j], 0));
+const deg8 = (xy, xx, yy) => Math.round(Math.acos(xy / Math.sqrt(xx * yy)) * 180 / Math.PI * 1e6) / 1e6;
+const picked8 = p => p.input.options.map((_, i) => [].concat(p.solution).includes(i));
+const typed8 = p => p.solution.forEach(v => assert.match(v, /^−?\d+(\/\d+)?$/, 'as the keypad types it'));
+
+test('§8.2: scalar products match sums, integrals and the four laws tried on small vectors', () => {
+  each2('dot-value', (p, l) => {
+    const { x, y, G, k, g } = p.data;
+    if (l === 0) return eq7(p.solution[0], dot8(x, y));
+    if (l === 1) { sym7(G); eq7(pos7(G), true); return eq7(p.solution[0], fm7(G, x, y)); }
+    eq7(p.solution[0], fm7([[g[0], g[1]], [g[1], g[2]]], k.slice(0, 2), k.slice(2)));
+  });
+  each2('scalar-or-not', (p, l) => {
+    const V = pts7(2), right = picked8(p);
+    if (l === 0) return eq7(right, p.data.list.map(({ A }) => A[0][1] === A[1][0] && V.every(x => x.every(v => !v) || fm7(A, x, x) > 0) && O.bareissDet(A) > 0));
+    if (l === 1) {
+      const f = p.data.f, eq = (a, b) => Math.abs(a - b) < 1e-6, add = (a, b) => a.map((v, i) => v + b[i]);
+      return eq7(right, [V.every(x => V.every(y => eq(f(x, y), f(y, x)))), V.every(x => V.every(y => V.every(z => eq(f(x, add(y, z)), f(x, y) + f(x, z))))),
+        V.every(x => V.every(y => [-2, -1, 2, 3].every(c => eq(f(x.map(v => c * v), y), c * f(x, y))))), V.every(x => x.every(v => !v) || f(x, x) > 1e-9)]);
+    }
+    eq7(right, p.data.list.map(({ d, pts }) => O.bareissDet([...Array(d + 1)].map((_, i) => [...Array(d + 1)].map((_, k) => sum8([...Array(i).fill(0), 1], [...Array(k).fill(0), 1], pts)))) > 0));
+  });
+  each2('scalar-matrix', (p, l) => {
+    const { f, x, y, P } = p.data;
+    if (l === 0) return eq7(p.solution, [dot8(f[0], f[0]), dot8(f[0], f[1]), dot8(f[1], f[1])]);
+    if (l === 1) return eq7(p.solution[0], dot8(comb8(x, f), comb8(y, f)));
+    const [a, b, c] = p.solution, G = [[a, b], [b, c]], [u, v] = tr7(P); eq7([fm7(G, u, u), fm7(G, u, v), fm7(G, v, v)], [1, 0, 1]);
+  });
+  each2('function-product', (p, l) => {
+    const { p: a, q } = p.data;
+    if (l === 0) return eq7(p.solution[0], sum8(a, q, [-1, 0, 1]));
+    assert.ok(p.input.fraction); typed8(p);
+    if (l === 1) return near8(num8(p.solution[0]), int8(a, q));
+    near8(int8([a[0] + num8(p.solution[0]), ...a.slice(1)], q), 0);
+  });
+  for (let s = 1; s <= 300; s++) {
+    const a = S.make('b82-moments', 0, s), shown = [...a.prompt.matchAll(/\) = (−?\d+(?:\/\d+)?)<\/div>/g)].map(m => num8(m[1]));
+    eq7(shown.length, 3); shown.forEach((v, k) => near8(int8(a.solution, [...Array(k).fill(0), 1]), v));
+    const b = S.make('b82-vanish', 0, s), [x, y, z] = b.solution; b.data.r.forEach(r => eq7(r ** 3 + x * r * r + y * r + z, 0)); eq7(new Set(b.data.r).size, 3);
+    const c = S.make('b82-frame', 0, s), [g, h, k] = c.solution, G = [[g, h], [h, k]], F = tr7(c.data.P); eq7(F.map(u => F.map(v => fm7(G, u, v))), c.data.H); eq7(pos7(G), true);
+  }
+  for (const id of ['dot-value', 'scalar-matrix', 'function-product']) for (let l = 0; l < 3; l++) spread(id, l, p => p.solution);
+  for (const l of [0, 2]) spread('scalar-or-not', l, p => p.input.options); spread('scalar-or-not', 1, p => p.solution, 0.45);
+  for (const id of ['b82-moments', 'b82-vanish', 'b82-frame']) spread(id, 0, p => p.solution);
+});
+
+test('§8.3: lengths, angles and right triangles match vectors measured directly', () => {
+  each2('vector-length', (p, l) => {
+    const { x, a, b, g, p: f } = p.data;
+    if (l === 0) return eq7(p.solution[0] ** 2, dot8(x, x));
+    if (l === 1) { eq7(pos7([[g[0], g[1]], [g[1], g[2]]]), true); return eq7(p.solution[0], fm7([[g[0], g[1]], [g[1], g[2]]], [a, b], [a, b])); }
+    typed8(p); near8(num8(p.solution[0]), int8(f, f));
+  });
+  each2('angle', (p, l) => {
+    const { x, y, xx, yy, N, plus } = p.data;
+    if (l === 0) return eq7(p.solution[0], deg8(dot8(x, y), dot8(x, x), dot8(y, y)));
+    if (l === 1) { typed8(p); return near8(num8(p.solution[0]), dot8(x, y) / Math.sqrt(dot8(x, x) * dot8(y, y))); }
+    eq7(p.solution[0], deg8((plus ? 1 : -1) * (N - xx - yy) / 2, xx, yy));
+  });
+  each2('make-orthogonal', (p, l) => {
+    const { xs, ys, u, v, w } = p.data, put = (r, k) => r.map(c => (typeof c === 'string' ? k : c));
+    if (l === 0) return onlyThese(p, p.solution, k => dot8(put(xs, k), put(ys, k)) === 0);
+    const good = l === 1 ? q => !dot8(q, u) && !dot8(q, v) : q => !dot8(comb8(q, [u, v]), w);
+    eq7(good(p.solution), true); for (const q of pts7(p.solution.length)) eq7(p.check(q).ok, q.some(c => c) && good(q));
+    eq7(p.check(p.solution.map(c => -3 * c)).ok, true);
+  });
+  each2('pythagoras', (p, l) => {
+    const { a, b, h, leg, co, ls, p: m, r, s } = p.data;
+    if (l === 0) { eq7(a * a + b * b, h * h); return eq7(p.solution[0], leg ? b : h); }
+    if (l === 1) return eq7(p.solution[0] ** 2, co.reduce((t, c, i) => t + (c * ls[i]) ** 2, 0));
+    const [xy, N] = p.solution; eq7([m * m + 2 * xy + r * r, m * m - 2 * xy + r * r], [s * s, N]); assert.ok(Math.abs(xy) < m * r, 'Schwarz');
+  });
+  for (let s = 1; s <= 300; s++) {
+    // Edges of a regular tetrahedron, from the corner (0, 0, 0) of a cube: a/√2 times (1, 1, 0), (1, 0, 1), (0, 1, 1).
+    const a = S.make('b83-tetrahedron', 0, s), E = [[1, 1, 0], [1, 0, 1], [0, 1, 1]], { a: e, co, i, j, k } = a.data, v = comb8(co, E);
+    eq7(a.solution, [deg8(dot8(E[i], E[k].map((c, h) => c - E[j][h])), 2, 2), dot8(v, v) * e * e / 2]);
+    const b = S.make('b83-functions', 0, s), C = [[0, 0], b.data.p, b.data.q], sub = (x, y) => x.map((c, h) => c - y[h]);
+    eq7(b.solution, [0, 1, 2].map(h => { const [x, y] = [0, 1, 2].filter(g => g !== h).map(g => sub(C[g], C[h])); return deg8(int8(x, y), int8(x, x), int8(y, y)); }));
+    const c = S.make('b83-diagonal', 0, s), [ones, n] = c.solution, N = c.data.n, u = Array(N).fill(1), x = u.map((_, h) => +(h < ones));
+    eq7([deg8(dot8(x, u), dot8(x, x), N), deg8(1, 1, n)], [c.data.c, c.data.d]);
+  }
+  for (const id of ['vector-length', 'make-orthogonal', 'pythagoras']) for (let l = 0; l < 3; l++) spread(id, l, p => p.solution, 0.35);
+  for (const l of [0, 2]) spread('angle', l, p => p.solution, 0.35); spread('angle', 1, p => p.solution);
+  for (const id of ['b83-tetrahedron', 'b83-functions', 'b83-diagonal']) spread(id, 0, p => p.solution);
+});
+
+test('§8.4: components and products in orthogonal bases match the vectors put back together', () => {
+  const orthogonal = F => F.forEach((f, i) => F.forEach((g, j) => (i < j ? eq7(dot8(f, g), 0) : 0))), P5 = [-2, -1, 0, 1, 2];
+  each2('ortho-components', (p, l) => {
+    const { F, L, x, j, vals } = p.data;
+    if (l === 2) { const [a, b, c] = p.solution; return eq7(P5.map(t => a + b * t + c * (t * t - 2)), vals); }
+    orthogonal(F);
+    if (l === 1) return eq7(comb8(p.solution, F), x);
+    F.forEach(f => eq7(dot8(f, f), L * L)); const c = F.map(f => dot8(f, x) / L); eq7(comb8(c, F), x.map(v => v * L)); eq7(p.solution[0], c[j]);
+  });
+  each2('ortho-product', (p, l) => {
+    const { x, y, L, N } = p.data, at = v => v.map((c, i) => c * L[i]);   // along three axes
+    if (l < 2) return eq7(p.solution, [dot8(at(x), at(y)), dot8(at(x), at(x))]);
+    const k = p.solution[0], v = at(x.map(c => (c === null ? k : c))); assert.ok(k > 0); eq7(dot8(v, v), N);
+  });
+  each2('ortho-complete', (p, l) => {
+    const { F, L } = p.data;
+    if (l === 0) { const [k, m] = p.solution; return orthogonal(F.map((f, i) => f.map(c => (typeof c === 'string' ? (i === 1 ? k : m) : c)))); }
+    orthogonal([...F, p.solution]); eq7(rk6([...F, p.solution]), l + 2); eq7(p.check(p.solution.map(c => -c)).ok, true); eq7(p.check(p.solution.map(() => 0)).ok, false);
+    eq7(p.check(p.solution.map(c => 2 * c)).ok, l === 2); if (l === 1) eq7(dot8(p.solution, p.solution), L * L);
+  });
+  each2('which-basis', (p, l) => {
+    const right = picked8(p), list = p.data.list;
+    if (l === 2) return eq7(right, list.map(({ p: a, q, pts }) => sum8(a, q, pts) === 0));
+    eq7(right, list.map(({ F }) => { const G = O.matMul(F, tr7(F)), d = diag7(G.map((r, i) => r[i])); return JSON.stringify(G) === JSON.stringify(d) && (l === 0 || G[0][0] === G[1][1] && G[1][1] === G[2][2]); }));
+  });
+  for (let s = 1; s <= 300; s++) {
+    const a = S.make('b84-rebuild', 0, s); orthogonal(a.data.F); eq7(a.data.F.map(f => dot8(f, a.solution)), a.data.m);
+    const b = S.make('b84-missing', 0, s), { n, N, rest } = b.data; assert.ok(b.solution[0] > 0); eq7([...rest, b.solution[0]].reduce((t, v) => t + v * v, 0), N * n);
+    const c = S.make('b84-polynomial', 0, s), f = c.solution.slice(0, 3); [[1], [0, 1], [-1, 0, 3]].forEach((q, i) => near8(int8(f, q), c.data.m[i])); near8(int8(f, f), c.solution[3]);
+  }
+  for (let l = 0; l < 3; l++) { spread('ortho-components', l, p => p.solution); spread('ortho-product', l, p => p.solution, 0.35); spread('ortho-complete', l, p => p.solution); spread('which-basis', l, p => p.input.options); }
+  for (const id of ['b84-rebuild', 'b84-polynomial']) spread(id, 0, p => p.solution); spread('b84-missing', 0, p => p.solution, 0.35);
 });

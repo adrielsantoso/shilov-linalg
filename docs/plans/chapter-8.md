@@ -1,6 +1,6 @@
 # Chapter 8, Euclidean spaces: the plan
 
-Drafted on 2026-12-19, with Lessons of Chapter 1's size from the start. Nothing is built yet. Written from the book itself (the scan in `library/math/Shilov_Linear_Algebra.pdf`, pp. 214–246, and its answers on pp. 370–373).
+Drafted on 2026-12-19, with Lessons of Chapter 1's size from the start. Unit 1 (§8.2–§8.4) is built; Units 2 and 3 and the Chapter review are still to come. Written from the book itself (the scan in `library/math/Shilov_Linear_Algebra.pdf`, pp. 214–246, and its answers on pp. 370–373).
 
 ## The chapter, from the book
 
@@ -169,7 +169,7 @@ The book: there is always a basis of orthogonal vectors, since the form (*x*, *y
 |---|---|---|---|
 | `ortho-components`: Components for free | one, in an orthonormal basis with thirds | all three, in an orthogonal basis of *R*<sub>3</sub> | a polynomial in 1, *t*, *t*² − 2 over five points |
 | `ortho-product`: Measure by components | (*x*, *y*) and \|*x*\|², orthonormal | the same, orthogonal, with the lengths given | the positive component missing from a known \|*x*\| |
-| `ortho-complete`: The last vector | the *k* and *m* that make three vectors orthogonal | the third vector in *R*<sub>3</sub> (any multiple) | the fourth in *R*<sub>4</sub> (any multiple) |
+| `ortho-complete`: The last vector | the *k* and *m* that make three vectors orthogonal | the third vector in *R*<sub>3</sub>, with the same length as the other two | the fourth in *R*<sub>4</sub> (any multiple) |
 | `which-basis`: Orthogonal or not? | which lists are orthogonal bases of *R*<sub>3</sub> | which become orthonormal when divided by one number | which lists of polynomials are orthogonal over given points |
 
 - **Concept** `c84-free`: why ξ<sub>1</sub> = (*x*, *e*<sub>1</sub>) fails in the basis (1, 0), (1, 1).
@@ -180,7 +180,7 @@ The book: there is always a basis of orthogonal vectors, since the form (*x*, *y
 - **Proof** `p84-product` (`proofOrder`, 4 lines): card 5.
 - **Proof** `p84-zero` (`proofNext`): a vector orthogonal to every basis vector is 0.
 - **Boss** `b84-rebuild`: *x* from its products 9, −9, 18 with (1, 2, 2), (2, 1, −2), (2, −2, 1): (3, −3, 6).
-- **Boss** `b84-missing`: |*x*|² = 54, and its products with the first two of those are 9 and 9. The third is positive: 18.
+- **Boss** `b84-missing`: |*x*|² = 54, and its products with the first two of those are 9 and 9. The third is positive: 18. Sometimes four vectors of *R*<sub>4</sub>.
 - **Boss** `b84-polynomial`: *p* from its products 2, 2, 8 with 1, *t*, 3*t*² − 1 over [−1, 1], whose |·|² are 2, 2/3, 8/5 (given). *p* = 15*t*² + 3*t* − 4 and |*p*|² = 48.
 
 ---

@@ -51,7 +51,7 @@
   // ---------- instance builders ----------
   function keypad(o) {
     return Object.assign({
-      // fraction: true adds a / key; the answers then arrive as typed and match any equal fraction.
+      // fraction: true adds a / key; the answers then arrive as typed, such as −3/4, and match any equal fraction.
       input: { type: 'keypad', fields: o.fields, fraction: !!o.fraction },
       check(ans) {
         if (o.test) return o.test(ans);
@@ -60,7 +60,7 @@
         return { ok, why: ok ? '' : (o.diagnose && o.diagnose(ans)) || '' };
       },
       answerHTML: o.answerHTML || o.fields.map((f, i) => `${f} = ${neg(o.answer[i])}`).join(', '),
-      solution: o.answer
+      solution: o.fraction ? o.answer.map(frH) : o.answer   // as the keypad would give it
     }, o);
   }
   function choice(o, seed) {
@@ -18418,6 +18418,964 @@
     }
   });
 
+  // =====================================================================
+  // §8.2 Definition of a Euclidean space
+  // =====================================================================
+  const IPp = '<i>p</i>', IQq = '<i>q</i>', XY = sp(BX, BY), XX = sp(BX, BX), YY = sp(BY, BY), lenH = x => `|${x}|`, SEG = '[−1, 1]';
+  const frH = v => { const f = typeof v === 'number' ? S.fr(v) : v; return f.d === 1 ? neg(f.n) : `${neg(f.n)}/${f.d}`; };                  // 2, −2/3
+  const frP = v => { const f = typeof v === 'number' ? S.fr(v) : v; return f.d === 1 ? par(f.n) : `(${frH(f)})`; };
+  const pT = c => polyH(c, TT), ptsSum = (c, pts) => pts.reduce((s, x) => s + pAt(c, x), 0);                                                 // a polynomial in t, its sum over points
+  const integ = c => c.reduce((s, v, k) => (k % 2 ? s : S.F.add(s, S.fr(2 * v, k + 1))), S.fr(0));                                            // its integral from −1 to 1
+  const integH = c => { const ks = c.map((v, k) => k).filter(k => k % 2 === 0 && c[k]); return ks.length ? ks.map(k => `${frP(S.fr(2, k + 1))}·${par(c[k])}`).join(' + ') : '0'; };
+  const ptsH = pts => pts.map(neg).join(', '), valsH = (c, pts) => vecH(pts.map(x => pAt(c, x) + 0));
+  const overSeg = `${sp(IPp, IQq)} is the integral of ${IPp}${IQq} from −1 to 1`, overPts = pts => `${sp(IPp, IQq)} adds up ${IPp}(${TT})${IQq}(${TT}) over ${TT} = ${ptsH(pts)}`;
+  const integWalk = (p, q, a = IPp, b = IQq) => { const m = pTrim(pMul(p, q)); return [{ html: `${a === b ? `${a}²` : a + b} = ${pT(m)}.` }, { html: `Odd powers give 0${m.map((v, k) => (k && k % 2 === 0 && v ? `, ${tPow(k)} gives 2/${k + 1}` : '')).join('')}. So ${sp(a, b)} = ${integH(m)} = ${frH(integ(m))}.` }]; };
+  const gramP = t => { for (;;) { const a = t.int(1, 5), b = t.nz(-3, 3), c = t.int(1, 6); if (a * c - b * b > 0) return [[a, b], [b, c]]; } }; // a positive definite 2 × 2
+
+  kind({
+    id: 'dot-value', sec: '8.2', type: 'gen', name: 'Scalar products', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      if (level === 0) {
+        const n = t.int(3, 4); let x, y; do { x = nzRow(t, n, -5, 6); y = nzRow(t, n, -5, 6); } while (x.concat(y).filter(v => !v).length > 1 || prop(x, y));
+        const v = dotV(x, y) + 0;
+        return keypad({
+          data: { x, y }, prompt: `Find <i>v</i> = ${XY}, with the usual scalar product of ${RNh(n)}, for ${BX} = ${vecH(x)} and ${BY} = ${vecH(y)}.`,
+          fields: ['v'], answer: [v], answerHTML: `${XY} = ${neg(v)}`,
+          hint: 'Multiply matching entries and add.',
+          diagnose: () => `The products are ${x.map((a, i) => neg(a * y[i])).join(', ')}.`,
+          walk: () => [{ html: `${XY} = ${sumH(x, y)}.` }, { html: `= ${neg(v)}.` }]
+        });
+      }
+      if (level === 1) {
+        for (;;) {
+          const G = gramP(t), x = [t.nz(-4, 4), t.nz(-4, 4)], y = [t.nz(-4, 4), t.nz(-4, 4)], v = bAt(G, x, y), usual = dotV(x, y);
+          if (prop(x, y) || v === usual) continue;
+          return keypad({
+            data: { G, x, y }, prompt: `In this Euclidean plane the scalar product isn’t the usual one. Find <i>v</i> = ${XY} for ${BX} = ${vecH(x)}, ${BY} = ${vecH(y)}.<div class="big">${XY} = ${biH(G)}</div>`,
+            fields: ['v'], answer: [v], answerHTML: `${XY} = ${neg(v)}`,
+            hint: `Its matrix is ${matx(G)}. ${BX} gives the ξ’s, ${BY} the η’s.`,
+            diagnose: ans => (ans[0] === usual ? `That is the usual scalar product. Here ${XY} has its own formula.` : `Here ξ<sub>1</sub>η<sub>1</sub> = ${neg(x[0] * y[0])}, ξ<sub>1</sub>η<sub>2</sub> = ${neg(x[0] * y[1])}, ξ<sub>2</sub>η<sub>1</sub> = ${neg(x[1] * y[0])}, ξ<sub>2</sub>η<sub>2</sub> = ${neg(x[1] * y[1])}.`),
+            walk: () => valWalk(G, x, y).map(s => ({ html: s.html.split(IA).join(IGm) }))
+          });
+        }
+      }
+      for (;;) {
+        const a = t.pick([1, 2, 3, -1, -2]), b = t.nz(-3, 3), c = t.pick([1, 2, -1, 3]), d = t.nz(-3, 3), p = t.int(1, 9), r = t.int(1, 9), m = t.nz(-8, 8);
+        if (m * m >= p * r || a * d === b * c) continue;
+        const L = lcH([a, b], [BX, BY]), R = lcH([c, d], [BX, BY]), co = [a * c, a * d + b * c, b * d], v = co[0] * p + co[1] * m + co[2] * r;
+        return keypad({
+          data: { k: [a, b, c, d], g: [p, m, r] }, prompt: `${XX} = ${p}, ${XY} = ${neg(m)} and ${YY} = ${r}. Find <i>v</i> = ${sp(L, R)}.`,
+          fields: ['v'], answer: [v], answerHTML: `<i>v</i> = ${neg(v)}`,
+          hint: `Open both places. ${XY} and ${sp(BY, BX)} are equal, so there are three kinds of terms.`,
+          diagnose: ans => (ans[0] === co[0] * p + co[2] * r ? 'The mixed terms count too.' : ans[0] === co[0] * p + a * d * m + co[2] * r ? `There are two mixed terms: one with ${XY} and one with ${sp(BY, BX)}.` : `The three coefficients are ${co.map(neg).join(', ')}.`),
+          walk: () => [
+            { html: `${sp(L, R)} = ${lcN(co, [XX, XY, YY])}. The middle one is ${par(a)}·${par(d)} + ${par(b)}·${par(c)} = ${neg(co[1])}.` },
+            { html: `= ${sumH(co, [p, m, r])} = ${neg(v)}.` }
+          ]
+        });
+      }
+    }
+  });
+
+  const LAWS = ['Commutative', 'Distributive', 'Numbers come out', `Positive`], LAW_EQ = [`${XY} = ${sp(BY, BX)}`, `${sp(BX, `${BY} + ${BZ}`)} = ${XY} + ${sp(BX, BZ)}`, `${sp(`λ${BX}`, BY)} = λ${XY}`, `${XX} > 0 unless ${BX} = ${ZV}`];
+  const RULES82 = [ // a rule for (x, y) in R₂, which of the four laws hold, and why the others don’t
+    t => { const [p, m, r] = t.pick([[1, 1, 2], [2, 1, 1], [2, -1, 3], [3, 2, 2], [1, -1, 3]]); return { f: (x, y) => p * x[0] * y[0] + m * x[0] * y[1] + m * x[1] * y[0] + r * x[1] * y[1], s: biH([[p, m], [m, r]]), ok: [1, 1, 1, 1], why: 'its matrix is symmetric and positive definite' }; },
+    t => { const p = t.int(1, 3), m = t.pick([1, -1, 2]), r = t.int(2, 4); return { f: (x, y) => p * x[0] * y[0] + m * x[0] * y[1] + r * x[1] * y[1], s: biH([[p, m], [0, r]]), ok: [0, 1, 1, 1], why: 'its matrix isn’t symmetric' }; },
+    t => { const p = t.int(1, 4), r = t.int(1, 4); return { f: (x, y) => p * x[0] * y[0] - r * x[1] * y[1], s: biH([[p, 0], [0, -r]]), ok: [1, 1, 1, 0], why: `${XX} = ${-r === -1 ? '−1' : neg(-r)} at (0, 1)` }; },
+    t => { const q = t.nz(-3, 3); return { f: (x, y) => (x[0] + q * x[1]) * (y[0] + q * y[1]), s: `(${linX([1, q])})(${linX([1, q], eta)})`, ok: [1, 1, 1, 0], why: `${XX} = 0 at ${vecH([-q, 1])}, which isn’t ${ZV}` }; },
+    t => { const p = t.int(1, 4), r = t.int(1, 4); return { f: (x, y) => p * Math.abs(x[0] * y[0]) + r * Math.abs(x[1] * y[1]), s: `${kc(p)}|ξ<sub>1</sub>η<sub>1</sub>| + ${kc(r)}|ξ<sub>2</sub>η<sub>2</sub>|`, ok: [1, 0, 0, 1], why: `with −${BX} for ${BX} nothing changes, but the sign should. So sums go wrong too` }; },
+    t => { const r = t.pick([1, 8, 27]), k = Math.cbrt(r); return { f: (x, y) => Math.cbrt(x[0] ** 3 * y[0] ** 3 + r * x[1] ** 3 * y[1] ** 3), s: `∛(ξ<sub>1</sub>³η<sub>1</sub>³ + ${kc(r)}ξ<sub>2</sub>³η<sub>2</sub>³)`, ok: [1, 0, 1, 1], why: `for ${BX} = (1, 1) it gives 1 with (1, 0) and ${Math.round(k)} with (0, 1), but not ${Math.round(k) + 1} with (1, 1)` }; },
+    t => { const p = t.int(1, 4), r = t.int(1, 4); return { f: (x, y) => p * x[0] ** 2 * y[0] ** 2 + r * x[1] ** 2 * y[1] ** 2, s: `${kc(p)}ξ<sub>1</sub>²η<sub>1</sub>² + ${kc(r)}ξ<sub>2</sub>²η<sub>2</sub>²`, ok: [1, 0, 0, 1], why: `2${BX} gives 4 times as much, not 2. The squares spoil sums too` }; },
+    t => { const q = t.int(2, 4); return { f: (x, y) => q * (x[0] * y[1] + x[1] * y[0]), s: biH([[0, q], [q, 0]]), ok: [1, 1, 1, 0], why: `${XX} = 0 at (1, 0)` }; }
+  ];
+  const DEG = d => `degree ≤ ${d}`;
+  kind({
+    id: 'scalar-or-not', sec: '8.2', type: 'gen', name: 'Is it a scalar product?', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      if (level === 0) {
+        for (;;) {
+          const G = [0, 1, 2, 3].map(i => (i === 3 ? [[t.int(1, 4), t.nz(-3, 3)], [t.int(-3, 3), t.int(1, 5)]] : (() => { const b = t.int(-3, 3); return [[t.int(i ? 0 : 1, 5), b], [b, t.int(-1, 6)]]; })()));
+          const list = t.shuffle(G).map(A => { const sy = A[0][1] === A[1][0], d = det(A); return { A, f: sy && A[0][0] > 0 && d > 0, why: !sy ? 'its matrix isn’t symmetric' : A[0][0] <= 0 ? `${XX} = ${neg(A[0][0])} at (1, 0)` : d > 0 ? `its matrix is symmetric, with the corner minors ${A[0][0]} and ${d}` : `its matrix has determinant ${neg(d)}, so it isn’t positive definite` }; });
+          const n = list.filter(x => x.f).length; if (n < 1 || n > 3 || new Set(list.map(x => biH(x.A))).size < 4 || list.some(x => zeroV(x.A.flat()))) continue;
+          return choice({
+            data: { list }, prompt: `Which of these are scalar products on ${RNh(2)}? Pick every one.`, multi: true, fixed: true,
+            options: list.map(x => biH(x.A)), correct: list.map((x, i) => (x.f ? i : -1)).filter(i => i >= 0),
+            hint: 'Write the matrix of each. It must be symmetric and positive definite: both corner minors positive.',
+            diagnose: p => { const i = list.findIndex((x, j) => x.f !== p.includes(j)), x = list[i]; return i < 0 ? '' : `${biH(x.A)}: ${x.f ? 'this is one, since' : 'not one, since'} ${x.why}.`; },
+            walk: () => list.map(x => ({ html: `<b>${biH(x.A)}</b>: ${x.f ? 'yes' : 'no'}, ${x.why}.` }))
+          }, seed);
+        }
+      }
+      if (level === 1) {
+        const x = t.pick(RULES82)(t), bad = LAWS.filter((_, i) => !x.ok[i]);
+        return choice({
+          data: { f: x.f, ok: x.ok }, prompt: `Someone proposes this rule on ${RNh(2)}. Which of the four laws hold? Pick every one.<div class="pair"><span>${XY} = ${x.s}</span></div>`, multi: true, fixed: true,
+          options: LAWS.map((l, i) => `${l}: ${LAW_EQ[i]}`), correct: [0, 1, 2, 3].filter(i => x.ok[i]),
+          hint: 'Swap the two vectors. Double one of them, or change its sign. Put the same vector in both places.',
+          diagnose: p => { const i = [0, 1, 2, 3].find(j => !!x.ok[j] !== p.includes(j)); return i === undefined ? '' : `${LAWS[i]}: this law ${x.ok[i] ? 'holds' : 'fails'}${x.ok[i] ? '' : `, since ${x.why}`}.`; },
+          walk: () => [{ html: bad.length ? `${bad.length > 1 ? 'These laws fail' : 'One law fails'}: ${bad.map(b => b.toLowerCase()).join(', ')}. The reason: ${x.why}.` : `All four hold: ${x.why}.` }, { html: bad.length ? 'So it isn’t a scalar product.' : 'So it is a scalar product.' }]
+        }, seed);
+      }
+      for (;;) {
+        const list = [0, 1, 2, 3].map(() => { const d = t.int(1, 3), m = t.int(1, 4), pts = sortN(t.shuffle([-2, -1, 0, 1, 2, 3]).slice(0, m)); return { d, pts, f: m > d }; }), n = list.filter(x => x.f).length;
+        if (n < 1 || n > 3 || new Set(list.map(x => `${x.d}:${x.pts.length}`)).size < 4) continue;
+        const said = x => `${DEG(x.d)}, over ${TT} = ${ptsH(x.pts)}`, root = x => `${x.pts.map(p => (p === 0 ? TT : `(${TT} ${p < 0 ? '+' : '−'} ${Math.abs(p)})`)).join('')}`;
+        return choice({
+          data: { list }, prompt: `${sp(IPp, IQq)} adds up ${IPp}(${TT})${IQq}(${TT}) over a few points. For which polynomials and points is it a scalar product? Pick every one.`, multi: true, fixed: true,
+          options: list.map(x => upper(said(x))), correct: list.map((x, i) => (x.f ? i : -1)).filter(i => i >= 0),
+          hint: 'The only danger is a polynomial, not 0, that is 0 at every point. How many zeros can it have?',
+          diagnose: p => { const x = list.find((y, j) => y.f !== p.includes(j)); return !x ? '' : `${upper(said(x))}: ${x.f ? `a polynomial of ${DEG(x.d)} can’t be 0 at ${x.pts.length} points unless it is 0` : `${root(x)} isn’t 0, but it is 0 at every point`}.`; },
+          walk: () => [{ html: `A polynomial of degree <i>d</i> has at most <i>d</i> zeros. So there must be more than <i>d</i> points.` }, ...list.map(x => ({ html: `<b>${upper(said(x))}</b>: ${x.f ? 'yes' : `no, since ${root(x)} gives ${sp(IPp, IPp)} = 0`}.` }))]
+        }, seed);
+      }
+    }
+  });
+
+  kind({
+    id: 'scalar-matrix', sec: '8.2', type: 'gen', name: 'Choose the product', levels: 3,
+    make(level, seed) {
+      const t = tools(seed), G3 = ['g11', 'g12', 'g22'];
+      for (;;) {
+        if (level === 0) {
+          const n = t.int(2, 3), f = [nzRow(t, n, -4, 4), nzRow(t, n, -4, 4)], g = [dotV(f[0], f[0]), dotV(f[0], f[1]) + 0, dotV(f[1], f[1])];
+          if (prop(...f) || f.some(v => v.filter(x => x).length < 2) || !g[1]) continue;
+          return keypad({
+            data: { f }, prompt: `${IGm} holds the scalar products of ${fv(0)} and ${fv(1)}, with the usual product of ${RNh(n)}. Find <i>g</i><sub>11</sub>, <i>g</i><sub>12</sub> and <i>g</i><sub>22</sub>.${vecList(f, fv)}`,
+            fields: G3, answer: g, answerHTML: `${IGm} = ${matx([[g[0], g[1]], [g[1], g[2]]])}`,
+            hint: `<i>g<sub>ik</sub></i> = ${sp(`${bv('f')}<sub><i>i</i></sub>`, `${bv('f')}<sub><i>k</i></sub>`)}.`,
+            diagnose: ans => vecWrong(ans, g, i => [`${sp(fv(0), fv(0))} = ${sumH(f[0], f[0])} = ${g[0]}`, `${sp(fv(0), fv(1))} = ${sumH(f[0], f[1])} = ${neg(g[1])}`, `${sp(fv(1), fv(1))} = ${sumH(f[1], f[1])} = ${g[2]}`][i]),
+            walk: () => [
+              { html: `<i>g</i><sub>11</sub> = ${sumH(f[0], f[0])} = ${g[0]}.` }, { html: `<i>g</i><sub>12</sub> = <i>g</i><sub>21</sub> = ${sumH(f[0], f[1])} = ${neg(g[1])}.` }, { html: `<i>g</i><sub>22</sub> = ${sumH(f[1], f[1])} = ${g[2]}.` }
+            ]
+          });
+        }
+        if (level === 1) {
+          const n = 3, f = [nzRow(t, n, -3, 3), nzRow(t, n, -3, 3)], G = [[nsq(f[0]), dotV(f[0], f[1]) + 0], [dotV(f[0], f[1]) + 0, nsq(f[1])]], x = [t.nz(-3, 3), t.nz(-3, 3)], y = [t.nz(-3, 3), t.nz(-3, 3)], v = bAt(G, x, y);
+          if (prop(...f) || prop(x, y) || !G[0][1] || f.some(w => w.filter(c => c).length < 2) || Math.abs(v) > 99 || v === dotV(x, y)) continue;
+          const F = [fv(0), fv(1)];
+          return keypad({
+            data: { f, x, y }, prompt: `${fv(0)} and ${fv(1)} are a basis of a plane in ${RNh(n)}. Find <i>v</i> = ${XY} for ${BX} = ${lcH(x, F)} and ${BY} = ${lcH(y, F)}, with the usual product.${vecList(f, fv)}`,
+            fields: ['v'], answer: [v], answerHTML: `${XY} = ${neg(v)}`,
+            hint: `First find ${IGm}, the products of ${fv(0)} and ${fv(1)} with each other. Then use only the components ${vecH(x)} and ${vecH(y)}.`,
+            diagnose: ans => (ans[0] === dotV(x, y) ? `Multiplying the components works only if ${fv(0)} and ${fv(1)} have length 1 and make a right angle.` : `Here ${IGm} = ${matx(G)}.`),
+            walk: () => [{ html: `${sp(fv(0), fv(0))} = ${G[0][0]}, ${sp(fv(0), fv(1))} = ${neg(G[0][1])} and ${sp(fv(1), fv(1))} = ${G[1][1]}, so ${IGm} = ${matx(G)}.` }, ...valWalk(G, x, y).map(z => ({ html: z.html.split(IA).join(IGm).replace(BY, vecH(y)).replace(BX, vecH(x)) }))]
+          });
+        }
+        const P = unimod(t, 2, 3), f = columns(P), Q = roundM(invU(P)), G = fixZ(mulMM(tr(Q), Q)), g = [G[0][0], G[0][1], G[1][1]];
+        if (P.flat().some(v => !v) || !g[1] || big(G, 30)) continue;
+        return keypad({
+          data: { P }, prompt: `Choose a scalar product on ${RNh(2)} for which ${fv(0)} and ${fv(1)} have length 1 and make a right angle. Find its matrix ${IGm}.${vecList(f, fv)}`,
+          fields: G3, answer: g, answerHTML: `${IGm} = ${matx(G)}`,
+          hint: `Write ${ev(0)} and ${ev(1)} through ${fv(0)} and ${fv(1)}. Then <i>g</i><sub>11</sub> = ${sp(ev(0), ev(0))} follows from ${sp(fv(0), fv(0))} = ${sp(fv(1), fv(1))} = 1 and ${sp(fv(0), fv(1))} = 0.`,
+          diagnose: ans => { const H = [[ans[0], ans[1]], [ans[1], ans[2]]]; return `With that ${IGm}, ${sp(fv(0), fv(0))} = ${neg(bAt(H, f[0], f[0]))}, ${sp(fv(0), fv(1))} = ${neg(bAt(H, f[0], f[1]))} and ${sp(fv(1), fv(1))} = ${neg(bAt(H, f[1], f[1]))}.`; },
+          walk: () => [
+            { html: `${ev(0)} = ${lcH(columns(Q)[0], [fv(0), fv(1)])} and ${ev(1)} = ${lcH(columns(Q)[1], [fv(0), fv(1)])}.` },
+            { html: `<i>g</i><sub>11</sub> = ${sumH(columns(Q)[0], columns(Q)[0])} = ${g[0]}, since ${sp(fv(0), fv(1))} = 0.` },
+            { html: `<i>g</i><sub>12</sub> = ${sumH(columns(Q)[0], columns(Q)[1])} = ${neg(g[1])} and <i>g</i><sub>22</sub> = ${sumH(columns(Q)[1], columns(Q)[1])} = ${g[2]}.` }
+          ]
+        });
+      }
+    }
+  });
+
+  kind({
+    id: 'function-product', sec: '8.2', type: 'gen', name: 'Multiply two functions', levels: 3,
+    make(level, seed) {
+      const t = tools(seed), P1 = [-1, 0, 1];
+      const poly = (d, lim) => { let c; do c = [...Array(d + 1)].map(() => t.int(-lim, lim)); while (!c[d] || c.filter(v => v).length < 2); return c; };
+      for (;;) {
+        if (level === 0) {
+          const p = poly(t.int(1, 2), 3), q = poly(2, 3), v = ptsSum(pMul(p, q), P1) + 0;
+          if (prop(p.concat(0).slice(0, 3), q) || Math.abs(v) > 60) continue;
+          return keypad({
+            data: { p, q }, prompt: `${overPts(P1)}. Find <i>v</i> = ${sp(IPp, IQq)} for ${IPp} = ${pT(p)} and ${IQq} = ${pT(q)}.`,
+            fields: ['v'], answer: [v], answerHTML: `${sp(IPp, IQq)} = ${neg(v)}`,
+            hint: `Work out ${IPp} and ${IQq} at −1, 0 and 1. Then it is the usual scalar product of two rows.`,
+            diagnose: () => `At −1, 0, 1 the values are ${valsH(p, P1)} for ${IPp} and ${valsH(q, P1)} for ${IQq}.`,
+            walk: () => [{ html: `${IPp} has the values ${valsH(p, P1)}, and ${IQq} has ${valsH(q, P1)}.` }, { html: `${sumH(P1.map(x => pAt(p, x)), P1.map(x => pAt(q, x)))} = ${neg(v)}.` }]
+          });
+        }
+        const p = poly(t.int(1, 2), 4), q = poly(t.int(1, 2), 4), m = pTrim(pMul(p, q)), v = integ(m);
+        if (level === 1) {
+          if (v.n === 0 || (v.d === 1 && t.int(0, 2)) || Math.abs(v.n) > 99) continue;
+          return keypad({
+            fraction: true, data: { p, q }, prompt: `${overSeg}. Find <i>v</i> = ${sp(IPp, IQq)} for ${IPp} = ${pT(p)} and ${IQq} = ${pT(q)}.`,
+            fields: ['v'], answer: [v], answerHTML: `${sp(IPp, IQq)} = ${frH(v)}`,
+            hint: `Multiply out. From −1 to 1, ${TT}<sup><i>k</i></sup> gives 2/(<i>k</i> + 1) for even <i>k</i> and 0 for odd <i>k</i>.`,
+            diagnose: () => `${IPp}${IQq} = ${pT(m)}. Only the even powers count, and the constant gives 2 times itself.`,
+            walk: () => integWalk(p, q)
+          });
+        }
+        const one = integ(q), k = one.n ? S.F.div(S.fr(-v.n, v.d), one) : null;
+        if (!k || !k.n || k.d > 15 || Math.abs(k.n) > 40 || p[0]) continue;
+        return keypad({
+          fraction: true, data: { p, q }, prompt: `${overSeg}. Find the number ${KK} with (${IPp} + ${KK}, ${IQq}) = 0, for ${IPp} = ${pT(p)} and ${IQq} = ${pT(q)}.`,
+          fields: ['k'], answer: [k], answerHTML: `${KK} = ${frH(k)}`,
+          hint: `(${IPp} + ${KK}, ${IQq}) = ${sp(IPp, IQq)} + ${KK}·(1, ${IQq}). Work out both products.`,
+          diagnose: () => `${sp(IPp, IQq)} = ${frH(v)} and (1, ${IQq}) = ${frH(one)}.`,
+          walk: () => [...integWalk(p, q), { html: `(1, ${IQq}) = ${integH(q)} = ${frH(one)}.` }, { html: `${frH(v)} ${one.n < 0 ? '−' : '+'} ${one.d === 1 ? kc(Math.abs(one.n)) : `(${frH(S.fr(Math.abs(one.n), one.d))})`}${KK} = 0 gives ${KK} = ${frH(k)}.` }]
+        });
+      }
+    }
+  });
+
+  concept({
+    id: 'c82-laws', sec: '8.2', name: 'Just the lengths',
+    prompt: `For ordinary vectors in space, let ${XY} be the product of the two lengths, whatever the angle. Is this a scalar product?`,
+    options: ['No: the distributive law fails', 'Yes: it is positive and commutative', 'No: the commutative law fails', `No: ${XX} can be negative`],
+    correct: 0, explain: `Take ${BZ} = −${BY}. Then ${BY} + ${BZ} = ${ZV} gives 0, but ${XY} + ${sp(BX, BZ)} is twice a positive number. The law λ${XY} fails too, for λ = −1.`
+  });
+  concept({
+    id: 'c82-twice', sec: '8.2', name: 'Another unit',
+    prompt: `${XY} is a scalar product. Which of these is one too?`,
+    options: [`2${XY}`, `−${XY}`, `${XY} + 2`, `${XY}²`],
+    correct: 0, explain: `All four laws survive a positive factor. It only changes the unit of length. With −${XY} the fourth law fails, and the last two aren’t linear.`
+  });
+  concept({
+    id: 'c82-all', sec: '8.2', name: 'Zero with everything',
+    prompt: `In a Euclidean space ${XY} = 0 for <b>every</b> ${BY}. What can you say about ${BX}?`,
+    options: [`${BX} = ${ZV}`, `${BX} has length 1`, 'Nothing', `${BX} is in a smaller subspace, but can be anything there`],
+    correct: 0, explain: `Every ${BY} includes ${BY} = ${BX}. So ${XX} = 0, and the fourth law allows that only for ${BX} = ${ZV}.`
+  });
+  concept({
+    id: 'c82-points', sec: '8.2', name: 'How many points?',
+    prompt: `On the polynomials of ${DEG(3)}, ${sp(IPp, IQq)} adds up ${IPp}(${TT})${IQq}(${TT}) over some points. How many points are needed at least to make it a scalar product?`,
+    options: ['4', '3', '2', '1 is enough'],
+    correct: 0, explain: `Over three points <i>r</i>, <i>s</i>, <i>u</i> the cubic (${TT} − <i>r</i>)(${TT} − <i>s</i>)(${TT} − <i>u</i>) isn’t 0, yet its product with itself is 0. At four points a cubic can’t be 0 everywhere.`
+  });
+
+  const BETZ = `α${BY} + β${BZ}`, LAWC = 'commutative law', LAWD = 'distributive law', LAWN = 'numbers come out of the first place';
+  proofOrder({
+    id: 'p82-second', sec: '8.2', name: 'Linear in the second place',
+    prompt: `The laws let numbers out of the <b>first</b> place only. Put the lines in order to prove that ${sp(BX, BETZ)} = α${XY} + β${sp(BX, BZ)}.`,
+    steps: [
+      [`${sp(BX, BETZ)} = ${sp(BX, `α${BY}`)} + ${sp(BX, `β${BZ}`)}`, LAWD],
+      [`= ${sp(`α${BY}`, BX)} + ${sp(`β${BZ}`, BX)}`, `${LAWC}, in both terms`],
+      [`= α${sp(BY, BX)} + β${sp(BZ, BX)}`, LAWN],
+      [`= α${XY} + β${sp(BX, BZ)}`, `${LAWC} again`]
+    ],
+    hint: 'Split the sum first. Then bring each number to the first place.',
+    explain: 'With the commutative law, whatever holds in one place holds in the other.'
+  });
+  const DXY = `${BX} − ${BY}`;
+  proofOrder({
+    id: 'p82-equal', sec: '8.2', name: 'Told apart by products',
+    prompt: `${sp(BX, BZ)} = ${sp(BY, BZ)} for every ${BZ}. Put the lines in order to prove that ${BX} = ${BY}.`,
+    steps: [
+      [`${sp(BX, BZ)} − ${sp(BY, BZ)} = 0 for every ${BZ}`, 'given'],
+      [`So ${sp(DXY, BZ)} = 0 for every ${BZ}`, 'the product is linear in the first place'],
+      [`In particular ${sp(DXY, DXY)} = 0`, `take ${BZ} = ${DXY}`],
+      [`So ${DXY} = ${ZV}`, 'the fourth law: only the zero vector gives 0']
+    ],
+    hint: `Bring everything to one side. Then choose the best ${BZ}.`,
+    explain: 'A vector is known completely once its products with all vectors are known.'
+  });
+  const SPN = (x, y, n) => `${sp(x, y)}<sub>${n}</sub>`, P82S = [
+    [`Let ${XY} = ${SPN(BX, BY, 1)} + ${SPN(BX, BY, 2)}`, 'the sum of two scalar products'],
+    ['It is commutative and linear in each place', 'both parts are'],
+    [`${XX} = ${SPN(BX, BX, 1)} + ${SPN(BX, BX, 2)}`, `take ${BY} = ${BX}`],
+    [`So ${XX} > 0 unless ${BX} = ${ZV}`, 'a sum of two positive numbers'],
+    [`So the sum is a scalar product`, 'all four laws hold']
+  ], A82S = [[0, 1, 2, 3, 4], [0, 2, 1, 3, 4], [0, 2, 3, 1, 4]];
+  proofLine({
+    id: 'p82-sum', sec: '8.2', name: 'Adding two products',
+    prompt: `${SPN(BX, BY, 1)} and ${SPN(BX, BY, 2)} are scalar products on the same space. One line of this proof is wrong. Tap it.`,
+    lines: [...P82S.slice(0, 4), ['So the sum is a scalar product, and so is the difference', 'all four laws hold']], wrong: 4,
+    hint: 'Which of the four laws survives a plus sign, but not a minus sign?',
+    explain: `The proof works for the sum only. A difference of two positive numbers can be negative or 0, so the fourth law can fail.`
+  });
+
+  kind({
+    id: 'b82-moments', sec: '8.2', type: 'boss', name: 'A polynomial from its products', levels: 1,
+    make(level, seed) {
+      const t = tools(seed);
+      const a = t.int(-5, 5), b = 3 * t.nz(-2, 2), c = t.pick([3, 6, 15, -3, -6, -15]), p = [a, b, c], m = [integ(p), integ([0, ...p]), integ([0, 0, ...p])], PW = k => tPow(k);
+      return keypad({
+        data: { p }, prompt: `${overSeg}. Find ${IPp} = <i>a</i> + <i>b</i>${TT} + <i>c</i>${tPow(2)} from its three products.<div class="sys">${m.map((v, k) => `<div>${sp(IPp, PW(k))} = ${frH(v)}</div>`).join('')}</div>`,
+        fields: ['a', 'b', 'c'], answer: p, answerHTML: `${IPp} = ${pT(p)}`,
+        hint: `${sp(IPp, '1')} = 2<i>a</i> + (2/3)<i>c</i>, and ${sp(IPp, TT)} contains only <i>b</i>.`,
+        diagnose: ans => { const i = [0, 1, 2].find(k => { const w = integ([...Array(k).fill(0), ...ans]); return w.n !== m[k].n || w.d !== m[k].d; }); return `For your polynomial ${sp(IPp, PW(i))} = ${frH(integ([...Array(i).fill(0), ...ans]))}, not ${frH(m[i])}.`; },
+        walk: () => [
+          { html: `${sp(IPp, TT)} = (2/3)<i>b</i> = ${frH(m[1])}, so <i>b</i> = ${neg(b)}.` },
+          { html: `${sp(IPp, '1')} = 2<i>a</i> + (2/3)<i>c</i> = ${frH(m[0])} and ${sp(IPp, tPow(2))} = (2/3)<i>a</i> + (2/5)<i>c</i> = ${frH(m[2])}.` },
+          { html: `A third of the first is (2/3)<i>a</i> + (2/9)<i>c</i>. Taken from the second it leaves (8/45)<i>c</i> = ${frH(S.fr(8 * c, 45))}.` },
+          { html: `So <i>c</i> = ${neg(c)} and <i>a</i> = ${neg(a)}.` }
+        ]
+      });
+    }
+  });
+  kind({
+    id: 'b82-vanish', sec: '8.2', type: 'boss', name: 'Where the fourth law fails', levels: 1,
+    make(level, seed) {
+      const t = tools(seed); let r; do r = sortN(t.shuffle([-4, -3, -2, -1, 1, 2, 3, 4]).slice(0, 3)); while (r[0] + r[2] === 0 && r[1] === 0 || Math.abs(r[0] * r[1] * r[2]) > 30);
+      const c = r.reduce((q, x) => pMul(q, [-x, 1]), [1]).map(v => v + 0), w = [c[2], c[1], c[0]], fac = r.map(x => `(${TT} ${x < 0 ? '+' : '−'} ${Math.abs(x)})`).join('');
+      return keypad({
+        data: { r }, prompt: `${overPts(r)}. For ${DEG(3)} this isn’t a scalar product: some ${IPp} = ${tPow(3)} + <i>a</i>${tPow(2)} + <i>b</i>${TT} + <i>c</i> has ${sp(IPp, IPp)} = 0. Find it.`,
+        fields: ['a', 'b', 'c'], answer: w, answerHTML: `${IPp} = ${pL(c, TT)}`,
+        hint: `${sp(IPp, IPp)} is a sum of three squares. When is it 0?`,
+        diagnose: ans => { const q = [ans[2], ans[1], ans[0], 1]; return `At ${ptsH(r)} your polynomial is ${valsH(q, r)}, so ${sp(IPp, IPp)} = ${r.reduce((s, x) => s + pAt(q, x) ** 2, 0)}.`; },
+        walk: () => [
+          { html: `${sp(IPp, IPp)} = ${r.map(x => `${IPp}(${neg(x)})²`).join(' + ')} is 0 only if all three values are 0.` },
+          { html: `So ${IPp} = ${fac}.` },
+          { html: `Multiplied out: ${pL(c, TT)}.` }
+        ]
+      });
+    }
+  });
+  kind({
+    id: 'b82-frame', sec: '8.2', type: 'boss', name: 'Measured in another basis', levels: 1,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        const P = unimod(t, 2, 3), f = columns(P), Q = roundM(invU(P)), q = columns(Q), G = gramP(t), H = inBasis(G, P), g = [G[0][0], G[0][1], G[1][1]], F = [fv(0), fv(1)];
+        if (P.flat().filter(v => v).length < 3 || big(H, 60) || !H[0][1] || f.some(v => v.every(c => c <= 0))) continue;
+        const open = (a, b) => `${par(a[0] * b[0])}·${H[0][0]} + ${par(a[0] * b[1] + a[1] * b[0])}·${par(H[0][1])} + ${par(a[1] * b[1])}·${H[1][1]}`;
+        return keypad({
+          data: { P, H }, prompt: `On ${RNh(2)} a scalar product is known only through ${fv(0)} = ${vecH(f[0])} and ${fv(1)} = ${vecH(f[1])}. Find its matrix ${IGm} in the basis ${ev(0)} = (1, 0), ${ev(1)} = (0, 1).<div class="sys"><div>${sp(fv(0), fv(0))} = ${H[0][0]}</div><div>${sp(fv(0), fv(1))} = ${neg(H[0][1])}</div><div>${sp(fv(1), fv(1))} = ${H[1][1]}</div></div>`,
+          fields: ['g11', 'g12', 'g22'], answer: g, answerHTML: `${IGm} = ${matx(G)}`,
+          hint: `Write ${ev(0)} and ${ev(1)} through ${fv(0)} and ${fv(1)}. Then open ${sp(ev(0), ev(0))}, ${sp(ev(0), ev(1))} and ${sp(ev(1), ev(1))}.`,
+          diagnose: ans => { const K = [[ans[0], ans[1]], [ans[1], ans[2]]]; return `With that ${IGm}, ${sp(fv(0), fv(0))} = ${neg(bAt(K, f[0], f[0]))}, ${sp(fv(0), fv(1))} = ${neg(bAt(K, f[0], f[1]))} and ${sp(fv(1), fv(1))} = ${neg(bAt(K, f[1], f[1]))}.`; },
+          walk: () => [
+            { html: `${ev(0)} = ${lcH(q[0], F)} and ${ev(1)} = ${lcH(q[1], F)}.` },
+            { html: `<i>g</i><sub>11</sub> = ${open(q[0], q[0])} = ${g[0]}.` },
+            { html: `<i>g</i><sub>12</sub> = ${open(q[0], q[1])} = ${neg(g[1])}.` },
+            { html: `<i>g</i><sub>22</sub> = ${open(q[1], q[1])} = ${g[2]}.` }
+          ]
+        });
+      }
+    }
+  });
+
+  // =====================================================================
+  // §8.3 Basic metric concepts
+  // =====================================================================
+  const PHI = 'φ', LXn = lenH(BX), LYn = lenH(BY), nsq = v => dotV(v, v), isSq = n => Number.isInteger(Math.sqrt(n));
+  const COS4 = { 0: 4, 30: 3, 45: 2, 60: 1, 90: 0, 120: -1, 135: -2, 150: -3, 180: -4 }, COSH = { 0: '1', 30: '√3/2', 45: '√2/2', 60: '1/2', 90: '0', 120: '−1/2', 135: '−√2/2', 150: '−√3/2', 180: '−1' }; // 4cos², with the sign of cos
+  const angleOf = (xy, xx, yy) => Object.keys(COS4).map(Number).find(d => Math.sign(COS4[d]) === Math.sign(xy) && 4 * xy * xy === Math.abs(COS4[d]) * xx * yy); // in degrees, if it is in the table
+  const rootH = n => (isSq(n) ? String(Math.sqrt(n)) : `√${n}`), surd = (m, r) => (r === 1 ? String(m) : `${m === 1 ? '' : m}√${r}`);
+  const wholeLen = (t, n, lim = 9) => { for (;;) { const v = nzRow(t, n, -lim, lim), N = nsq(v); if (isSq(N) && v.filter(x => x).length >= n - 1 && N <= 169) return v; } };
+  const orthTo = (want, why) => ans => (isZero(ans) ? { ok: false, why: `It must not be ${ZV}.` } : multipleOf(ans, want) ? { ok: true, why: '' } : { ok: false, why: why(ans) });
+
+  kind({
+    id: 'vector-length', sec: '8.3', type: 'gen', name: 'How long?', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      if (level === 0) {
+        const n = t.int(3, 4), x = wholeLen(t, n), N = nsq(x), L = Math.sqrt(N);
+        return keypad({
+          data: { x }, prompt: `Find the length <i>L</i> of ${BX} = ${vecH(x)} in ${RNh(n)}, with the usual scalar product.`,
+          fields: ['L'], answer: [L], answerHTML: `${LXn} = ${L}`,
+          hint: `${LXn} is the square root of ${XX}.`,
+          diagnose: ans => (ans[0] === N ? `That is ${XX}. The length is its square root.` : `The squares are ${x.map(v => v * v).join(', ')}.`),
+          walk: () => [{ html: `${XX} = ${x.map(v => v * v).join(' + ')} = ${N}.` }, { html: `${LXn} = √${N} = ${L}.` }]
+        });
+      }
+      for (;;) {
+        if (level === 1) {
+          const a = t.pick([1, 2, 3, -1, -2]), b = t.nz(-3, 3), p = t.int(1, 5), r = t.int(1, 5), m = t.nz(-p * r, p * r), v = a * a * p * p + 2 * a * b * m + b * b * r * r;
+          if (Math.abs(m) === p * r) continue;
+          return keypad({
+            data: { a, b, g: [p * p, m, r * r] }, prompt: `${LXn} = ${p}, ${LYn} = ${r} and ${XY} = ${neg(m)}. Find <i>N</i> = ${lenH(lcH([a, b], [BX, BY]))}².`,
+            fields: ['N'], answer: [v], answerHTML: `<i>N</i> = ${v}`,
+            hint: 'The square of a length is the product of the vector with itself. Open it up.',
+            diagnose: ans => (ans[0] === a * a * p * p + b * b * r * r ? `The mixed term 2·${par(a)}·${par(b)}·${XY} is missing.` : ans[0] === (Math.abs(a) * p + Math.abs(b) * r) ** 2 ? 'Lengths don’t just add up. That works only for vectors in the same direction.' : `${XX} = ${p * p} and ${YY} = ${r * r}.`),
+            walk: () => [
+              { html: `<i>N</i> = ${lcH([a * a, 2 * a * b, b * b], [XX, XY, YY])}.` },
+              { html: `= ${sumH([a * a, 2 * a * b, b * b], [p * p, m, r * r])} = ${v}.` }
+            ]
+          });
+        }
+        const d = t.int(1, 2), p = [...Array(d + 1)].map(() => t.int(-5, 5)), m = pMul(p, p).map(v => v + 0), v = integ(m);
+        if (!p[d] || p.filter(x => x).length < 2) continue;
+        return keypad({
+          fraction: true, data: { p }, prompt: `${overSeg}. Find <i>N</i> = ${lenH(IPp)}² for ${IPp} = ${pT(p)}.`,
+          fields: ['N'], answer: [v], answerHTML: `<i>N</i> = ${frH(v)}`,
+          hint: `${lenH(IPp)}² = ${sp(IPp, IPp)}. Square ${IPp} first. Then each even power ${TT}<sup><i>k</i></sup> gives 2/(<i>k</i> + 1).`,
+          diagnose: () => `${IPp}² = ${pT(m)}.`,
+          walk: () => integWalk(p, p, IPp, IPp)
+        });
+      }
+    }
+  });
+
+  const DEGS = [45, 60, 90, 120, 135, 30, 150, 60, 120];
+  kind({
+    id: 'angle', sec: '8.3', type: 'gen', name: 'What angle?', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      if (level === 0) {
+        const want = t.pick(DEGS), n = t.int(3, 4);
+        for (;;) {
+          const x = nzRow(t, n, -3, 3), y = nzRow(t, n, -3, 3), xy = dotV(x, y) + 0, xx = nsq(x), yy = nsq(y);
+          if (angleOf(xy, xx, yy) !== want || x.filter(v => v).length < 2) continue;
+          return keypad({
+            data: { x, y }, prompt: `Find the angle ${PHI} between ${BX} = ${vecH(x)} and ${BY} = ${vecH(y)} in ${RNh(n)}, in degrees.`,
+            fields: ['ph'], answer: [want], answerHTML: `${PHI} = ${want}°`,
+            hint: `cos ${PHI} = ${XY}/(${LXn}${LYn}). The sign of ${XY} tells you whether ${PHI} is below or above 90°.`,
+            diagnose: ans => (ans[0] === 180 - want && want !== 90 ? `Look at the sign: ${XY} = ${neg(xy)}.` : `${XY} = ${neg(xy)}, ${LXn} = ${rootH(xx)} and ${LYn} = ${rootH(yy)}.`),
+            walk: () => [
+              { html: `${XY} = ${neg(xy)}, ${XX} = ${xx} and ${YY} = ${yy}.` },
+              { html: `cos ${PHI} = ${neg(xy)}/${isSq(xx * yy) ? Math.sqrt(xx * yy) : `√${xx * yy}`} = ${COSH[want]}.` },
+              { html: `So ${PHI} = ${want}°.` }
+            ]
+          });
+        }
+      }
+      if (level === 1) {
+        for (;;) {
+          const n = t.int(3, 4), x = wholeLen(t, n, 6), y = wholeLen(t, n, 6), p = Math.sqrt(nsq(x)), r = Math.sqrt(nsq(y)), m = dotV(x, y) + 0, c = S.fr(m, p * r);
+          if (!m || prop(x, y) || p * r > 99) continue;
+          return keypad({
+            fraction: true, data: { x, y }, prompt: `Find <i>c</i> = cos ${PHI} for the angle ${PHI} between ${BX} = ${vecH(x)} and ${BY} = ${vecH(y)} in ${RNh(n)}.`,
+            fields: ['c'], answer: [c], answerHTML: `cos ${PHI} = ${frH(c)}`,
+            hint: `cos ${PHI} = ${XY}/(${LXn}${LYn}). Both lengths are whole here.`,
+            diagnose: () => `${XY} = ${neg(m)}, ${LXn} = ${p} and ${LYn} = ${r}.`,
+            walk: () => [{ html: `${XY} = ${sumH(x, y)} = ${neg(m)}.` }, { html: `${LXn} = √${p * p} = ${p} and ${LYn} = √${r * r} = ${r}.` }, { html: `cos ${PHI} = ${neg(m)}/${p * r}${c.d === p * r ? '' : ` = ${frH(c)}`}.` }]
+          });
+        }
+      }
+      const want = t.pick(DEGS), r0 = [45, 135].includes(want) ? 2 : [30, 150].includes(want) ? 3 : 1, plus = t.int(0, 1), k = Math.abs(COS4[want]);
+      for (;;) { // |x| = m√r₀, |y| = n, (x, y) = ±mn·√(r₀k)/2
+        const m = t.int(1, 6), n = t.int(1, 8), xy = Math.sign(COS4[want]) * m * n * Math.sqrt(r0 * k) / 2, N = m * m * r0 + n * n + (plus ? 2 : -2) * xy;
+        if (!Number.isInteger(xy) || N <= 0 || m * m * r0 === n * n && r0 === 1 && t.int(0, 2)) continue;
+        const Sx = lenH(`${BX} ${plus ? '+' : '−'} ${BY}`), xx = m * m * r0, yy = n * n;
+        return keypad({
+          data: { xx, yy, N, plus }, prompt: `${LXn} = ${surd(m, r0)}, ${LYn} = ${n} and ${Sx} = ${rootH(N)}. Find the angle ${PHI} between ${BX} and ${BY}, in degrees.`,
+          fields: ['ph'], answer: [want], answerHTML: `${PHI} = ${want}°`,
+          hint: `${Sx}² = ${XX} ${plus ? '+' : '−'} 2${XY} + ${YY}. This gives ${XY}.`,
+          diagnose: ans => (ans[0] === 180 - want && want !== 90 ? `Check the sign of ${XY}. It is ${neg(xy)}.` : `${N} = ${xx} ${plus ? '+' : '−'} 2${XY} + ${yy}.`),
+          walk: () => [
+            { html: `${N} = ${xx} ${plus ? '+' : '−'} 2${XY} + ${yy}, so ${XY} = ${neg(xy)}.` },
+            { html: `cos ${PHI} = ${neg(xy)}/(${surd(m, r0)}·${n}) = ${COSH[want]}.` },
+            { html: `So ${PHI} = ${want}°.` }
+          ]
+        });
+      }
+    }
+  });
+
+  kind({
+    id: 'make-orthogonal', sec: '8.3', type: 'gen', name: 'A right angle', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        if (level === 0) {
+          const n = t.int(3, 4), x = nzRow(t, n, -5, 5), y = nzRow(t, n, -5, 5), i = t.int(0, n - 1), j = t.int(0, n - 1), both = i !== j, k = t.int(-9, 9);
+          const at = v => dotV(x.map((a, h) => (h === i ? v : a)), y.map((b, h) => (both && h === j ? v : b))), c0 = at(0), c1 = at(1) - c0; // linear in k
+          if (x.some((v, h) => !v && h !== i) || y.some((v, h) => !v && h !== j) || !c1 || Math.abs(c1) > 7 || c0 + c1 * k !== 0) continue;
+          const xs = x.map((a, h) => (h === i ? KK : a)), ys = y.map((b, h) => (both && h === j ? KK : b));
+          return keypad({
+            data: { xs, ys }, prompt: `Find the ${KK} for which ${BX} = ${vecH(xs)} and ${BY} = ${vecH(ys)} are orthogonal.`,
+            fields: ['k'], answer: [k], answerHTML: `${KK} = ${neg(k)}`,
+            hint: `Orthogonal means ${XY} = 0. Collect the terms with ${KK}.`,
+            diagnose: ans => `With ${KK} = ${neg(ans[0])}, ${XY} = ${neg(c0 + c1 * ans[0])}.`,
+            walk: () => [{ html: `${XY} = ${linK(c0, c1)}.` }, { html: `It is 0 for ${KK} = ${neg(k)}.` }]
+          });
+        }
+        if (level === 1) {
+          const u = nzRow(t, 3, -4, 4), v = nzRow(t, 3, -4, 4), w = prim(cross(u, v));
+          if (isZero(cross(u, v)) || [u, v].some(q => q.filter(x => x).length < 2) || big([w], 9) || w.filter(x => x).length < 2) continue;
+          return keypad({
+            data: { u, v }, prompt: `Find a vector ${BW} ≠ ${ZV} of ${RNh(3)} that is orthogonal to both ${BU} = ${vecH(u)} and ${BV} = ${vecH(v)}. Any one will do.`,
+            fields: ['c1', 'c2', 'c3'], answer: w, answerHTML: `${BW} = ${vecH(w)}, or any multiple`,
+            test: orthTo(w, ans => `${sp(BW, BU)} = ${neg(dotV(ans, u))} and ${sp(BW, BV)} = ${neg(dotV(ans, v))}. Both must be 0.`),
+            hint: 'Two equations in three unknowns. The three 2 × 2 minors of the two rows, with the signs +, −, +, solve them.',
+            walk: () => [
+              { html: `The equations: ${eq0(u)} and ${eq0(v)}.` },
+              { html: `The minors with the signs +, −, + give ${vecH(fzV(cross(u, v)))}.` },
+              { html: same(w, fzV(cross(u, v))) ? `So ${BW} = ${vecH(w)}.` : `A common factor can go: ${BW} = ${vecH(w)}.` }
+            ]
+          });
+        }
+        const n = t.int(3, 4), u = nzRow(t, n, -3, 3), v = nzRow(t, n, -3, 3), w = nzRow(t, n, -3, 3), p = dotV(u, w) + 0, q = dotV(v, w) + 0, s = prim([q, -p]);
+        if (prop(u, v) || !p || !q || big([s], 9) || [u, v, w].some(x => x.filter(y => y).length < n - 1)) continue;
+        const L = `<i>a</i>${BU} + <i>b</i>${BV}`;
+        return keypad({
+          data: { u, v, w }, prompt: `In the plane of ${BU} and ${BV}, find a vector ${L} ≠ ${ZV} that is orthogonal to ${BW}. Any one will do.${vecRows([u, v, w], [BU, BV, BW])}`,
+          fields: ['a', 'b'], answer: s, answerHTML: `<i>a</i> = ${neg(s[0])}, <i>b</i> = ${neg(s[1])}, or any multiple`,
+          test: orthTo(s, ans => `Its product with ${BW} is ${neg(ans[0] * p + ans[1] * q)}, not 0.`),
+          hint: `${sp(L, BW)} = <i>a</i>${sp(BU, BW)} + <i>b</i>${sp(BV, BW)}. Two numbers are all you need.`,
+          walk: () => [{ html: `${sp(BU, BW)} = ${neg(p)} and ${sp(BV, BW)} = ${neg(q)}.` }, { html: `${lcH([p, q], ['<i>a</i>', '<i>b</i>'])} = 0, for example <i>a</i> = ${neg(s[0])}, <i>b</i> = ${neg(s[1])}.` }, { html: `The vector is ${vecH(fzV(lcV(s, [u, v])))}.` }]
+        });
+      }
+    }
+  });
+
+  const TRIP = [[3, 4, 5], [5, 12, 13], [8, 15, 17], [7, 24, 25], [20, 21, 29], [6, 8, 10], [9, 12, 15], [12, 16, 20]], QUADR = [[1, 2, 2, 3], [2, 3, 6, 7], [1, 4, 8, 9], [4, 4, 7, 9], [2, 6, 9, 11], [6, 6, 7, 11], [3, 4, 12, 13], [2, 5, 14, 15], [2, 10, 11, 15], [2, 4, 4, 6]];
+  kind({
+    id: 'pythagoras', sec: '8.3', type: 'gen', name: 'Right triangles', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      if (level === 0) {
+        const [p, r, h] = t.pick(TRIP), [a, b] = t.shuffle([p, r]), leg = t.int(0, 1), Sx = lenH(XpY), w = leg ? b : h;
+        return keypad({
+          data: { a, b, h, leg }, prompt: `${BX} and ${BY} are orthogonal. ${LXn} = ${a} and ${leg ? Sx : LYn} = ${leg ? h : b}. Find <i>L</i> = ${leg ? LYn : Sx}.`,
+          fields: ['L'], answer: [w], answerHTML: `<i>L</i> = ${w}`,
+          hint: `For orthogonal vectors ${Sx}² = ${LXn}² + ${LYn}².`,
+          diagnose: ans => (ans[0] === w * w ? 'That is the square of the length.' : leg ? `${LYn}² = ${h * h} − ${a * a}.` : `${Sx}² = ${a * a} + ${b * b}.`),
+          walk: () => [{ html: leg ? `${LYn}² = ${h}² − ${a}² = ${h * h - a * a}.` : `${Sx}² = ${a}² + ${b}² = ${h * h}.` }, { html: `<i>L</i> = ${w}.` }]
+        });
+      }
+      if (level === 1) {
+        for (;;) {
+          const [q, h] = (() => { const x = t.pick(QUADR), m = t.int(1, 2); return [t.shuffle(x.slice(0, 3)).map(v => v * m), x[3] * m]; })(), co = q.map(v => t.pick([1, 2, 3].filter(d => v % d === 0)) * t.pick([1, -1])), ls = q.map((v, i) => v / Math.abs(co[i]));
+          if (co.every(c => c === 1)) continue;
+          return keypad({
+            data: { co, ls }, prompt: `${BX}, ${BY}, ${BZ} are orthogonal to each other, with lengths ${ls.join(', ')}. Find <i>L</i> = ${lenH(lcH(co, [BX, BY, BZ]))}.`,
+            fields: ['L'], answer: [h], answerHTML: `<i>L</i> = ${h}`,
+            hint: 'The three parts are orthogonal too. Find the length of each part, then use Pythagoras.',
+            diagnose: ans => (ans[0] === h * h ? 'That is the square of the length.' : `The parts have lengths ${q.join(', ')}.`),
+            walk: () => [{ html: `The parts have lengths ${q.join(', ')}. A sign doesn’t change a length.` }, { html: `<i>L</i>² = ${q.map(v => v * v).join(' + ')} = ${h * h}, so <i>L</i> = ${h}.` }]
+          });
+        }
+      }
+      for (;;) {
+        const p = t.int(2, 9), r = t.int(2, 9), s = t.int(Math.abs(p - r) + 1, p + r - 1), m = (s * s - p * p - r * r) / 2, N = 2 * p * p + 2 * r * r - s * s;
+        if (!Number.isInteger(m) || !m) continue;
+        return keypad({
+          data: { p, r, s }, prompt: `${LXn} = ${p}, ${LYn} = ${r} and ${lenH(XpY)} = ${s}. Find <i>m</i> = ${XY} and <i>N</i> = ${lenH(DXY)}².`,
+          fields: ['m', 'N'], answer: [m, N], answerHTML: `${XY} = ${neg(m)}, ${lenH(DXY)}² = ${N}`,
+          hint: `${lenH(XpY)}² = ${LXn}² + 2${XY} + ${LYn}². With a minus, only the middle term changes its sign.`,
+          diagnose: ans => (ans[0] === 2 * m ? `That is 2${XY}.` : ans[0] !== m ? `${s * s} = ${p * p} + 2${XY} + ${r * r}.` : `${lenH(DXY)}² = ${p * p} − 2·${par(m)} + ${r * r}.`),
+          walk: () => [
+            { html: `${s * s} = ${p * p} + 2${XY} + ${r * r}, so ${XY} = ${neg(m)}.` },
+            { html: `${lenH(DXY)}² = ${p * p} − 2·${par(m)} + ${r * r} = ${N}.` },
+            { html: `Check: the two squares add up to ${s * s} + ${N} = 2·${p * p} + 2·${r * r}. This holds in every parallelogram.` }
+          ]
+        });
+      }
+    }
+  });
+
+  concept({
+    id: 'c83-schwarz', sec: '8.3', name: 'An impossible product',
+    prompt: `${LXn} = 3 and ${LYn} = 5. Which value can ${XY} <b>not</b> have?`,
+    options: ['16', '15', '0', '−7'],
+    correct: 0, explain: `The Schwarz inequality: |${XY}| ≤ 3·5 = 15. At 15 the vectors point the same way, and at 0 they are orthogonal.`
+  });
+  concept({
+    id: 'c83-equal', sec: '8.3', name: 'As negative as possible',
+    prompt: `${XY} = −${LXn}${LYn}, and neither vector is ${ZV}. What do ${BX} and ${BY} look like?`,
+    options: ['One is a negative multiple of the other', 'They are orthogonal', 'They are equal', 'One is a positive multiple of the other'],
+    correct: 0, explain: `Equality in the Schwarz inequality means that one is a multiple of the other. The cosine is −1, so the angle is 180°: opposite directions.`
+  });
+  concept({
+    id: 'c83-room', sec: '8.3', name: 'Is there room?',
+    prompt: `Can ${RNh(4)} hold five vectors, none of them ${ZV}, with every two of them orthogonal?`,
+    options: ['No: they would be independent', 'Yes: there are infinitely many directions', 'Yes, if their lengths differ', 'Only for a special scalar product'],
+    correct: 0, explain: 'Orthogonal vectors that aren’t zero are independent, and a space of dimension 4 has at most four independent vectors.'
+  });
+  concept({
+    id: 'c83-measure', sec: '8.3', name: 'Another measure, another angle',
+    prompt: `${vecH([1, 0])} and ${vecH([0, 1])} are orthogonal in the usual ${RNh(2)}. Are they orthogonal for every scalar product on ${RNh(2)}?`,
+    options: [`No: for ξ<sub>1</sub>η<sub>1</sub> + ξ<sub>1</sub>η<sub>2</sub> + ξ<sub>2</sub>η<sub>1</sub> + 2ξ<sub>2</sub>η<sub>2</sub> their product is 1`, 'Yes: a right angle is a right angle', 'Yes: they are independent', 'No scalar product makes them orthogonal'],
+    correct: 0, explain: 'Angles and lengths belong to the chosen scalar product. The vectors alone don’t have them.'
+  });
+
+  const LXY = `λ${BX} − ${BY}`;
+  proofOrder({
+    id: 'p83-schwarz', sec: '8.3', name: 'The Schwarz inequality',
+    prompt: `Let ${BX} ≠ ${ZV}. Put the lines in order to prove that |${XY}| ≤ ${LXn}${LYn}.`,
+    steps: [
+      [`${sp(LXY, LXY)} ≥ 0 for every number λ`, 'the fourth law'],
+      [`λ²${XX} − 2λ${XY} + ${YY} ≥ 0 for every λ`, 'open both places'],
+      ['So this quadratic in λ has no two different roots', 'else it would be negative between them'],
+      [`So its discriminant isn’t positive: ${XY}² − ${XX}${YY} ≤ 0`, 'the discriminant divided by 4'],
+      [`So |${XY}| ≤ ${LXn}${LYn}`, 'take square roots']
+    ],
+    hint: 'Start with a length that can’t be negative, and treat λ as the unknown.',
+    explain: `For ${BX} = ${ZV} both sides are 0. Equality means a discriminant of 0: then ${LXY} = ${ZV} for one λ, so ${BY} is a multiple of ${BX}.`
+  });
+  const XK8 = k => `${BX}<sub>${k}</sub>`, AK8 = k => `α<sub>${k}</sub>`, XIi = XK8('<i>i</i>'), AIi = AK8('<i>i</i>');
+  proofOrder({
+    id: 'p83-independent', sec: '8.3', name: 'Orthogonal, so independent',
+    prompt: `${XK8(1)}, …, ${XK8('<i>k</i>')} are orthogonal to each other, and none is ${ZV}. Put the lines in order to prove that they are independent.`,
+    steps: [
+      [`Let ${AK8(1)}${XK8(1)} + ⋯ + ${AK8('<i>k</i>')}${XK8('<i>k</i>')} = ${ZV}`, 'any relation between them'],
+      [`Then ${AK8(1)}${sp(XK8(1), XIi)} + ⋯ + ${AK8('<i>k</i>')}${sp(XK8('<i>k</i>'), XIi)} = 0`, `multiply by ${XIi}`],
+      [`So ${AIi}${sp(XIi, XIi)} = 0`, 'all other products are 0'],
+      [`So ${AIi} = 0, for every <i>i</i>`, `${sp(XIi, XIi)} > 0`]
+    ],
+    hint: 'Take any relation and multiply it by one of the vectors.',
+    explain: 'One product removes all terms but one. This trick gives components for free in the next section.'
+  });
+  const P83T = [
+    [`${lenH(XpY)}² = ${LXn}² + 2${XY} + ${LYn}²`, 'open both places'],
+    [`≤ ${LXn}² + 2${LXn}${LYn} + ${LYn}²`, 'the Schwarz inequality'],
+    [`= (${LXn} + ${LYn})²`, 'a square of a sum'],
+    [`So ${lenH(XpY)} ≤ ${LXn} + ${LYn}`, 'both sides are ≥ 0']
+  ];
+  proofLine({
+    id: 'p83-triangle', sec: '8.3', name: 'The triangle inequality',
+    prompt: 'This proof of the triangle inequality has one wrong line. Tap it.',
+    lines: [[`${lenH(XpY)}² = ${LXn}² + ${XY} + ${LYn}²`, 'open both places'], ...P83T.slice(1)], wrong: 0,
+    hint: `Open ${sp(XpY, XpY)} yourself and count the terms.`,
+    explain: `There are two mixed terms, ${XY} and ${sp(BY, BX)}, so the middle is 2${XY}. For functions it is the same proof, with integrals as products.`
+  });
+
+  kind({
+    id: 'b83-tetrahedron', sec: '8.3', type: 'boss', name: 'Inside a tetrahedron', levels: 1,
+    make(level, seed) {
+      const t = tools(seed), a = 2 * t.int(1, 4), i = t.int(0, 2), [j, k] = [0, 1, 2].filter(x => x !== i); let co; do co = [0, 1, 2].map(() => t.pick([1, 1, 2, -1, 3])); while (new Set(co).size === 1 && co[0] !== 1 || co.every(c => c < 0));
+      const h = a * a / 2, sq8 = nsq(co) * a * a, mix = (co[0] * co[1] + co[0] * co[2] + co[1] * co[2]) * 2 * h, N = sq8 + mix, O = `${ev(k)} − ${ev(j)}`;
+      return keypad({
+        data: { a, co, i, j, k }, prompt: `All edges of a regular tetrahedron have length ${a}. ${ev(0)}, ${ev(1)}, ${ev(2)} are the three edges from one corner, with 60° between any two. Find the angle ${PHI} between ${ev(i)} and the opposite edge ${O}, in degrees, and <i>N</i> = ${lenH(lcH(co, [0, 1, 2].map(ev)))}².`,
+        fields: ['ph', 'N'], answer: [90, N], answerHTML: `${PHI} = 90°, <i>N</i> = ${N}`,
+        hint: `First find ${sp(ev(0), ev(1))}: the two lengths times cos 60° = 1/2. The other two products are the same.`,
+        diagnose: ans => (ans[0] !== 90 ? `${sp(ev(i), O)} = ${sp(ev(i), ev(k))} − ${sp(ev(i), ev(j))}, and these two are equal.` : `Each vector with itself gives ${a * a}, and each two different ones give ${h}.`),
+        walk: () => [
+          { html: `${sp(ev(0), ev(1))} = ${a}·${a}·(1/2) = ${h}, and the same for the other pairs.` },
+          { html: `${sp(ev(i), O)} = ${h} − ${h} = 0, so ${PHI} = 90°. Opposite edges are orthogonal.` },
+          { html: `<i>N</i> = (${co.map(c => `${par(c)}²`).join(' + ')})·${a * a} + 2·(${par(co[0])}·${par(co[1])} + ${par(co[0])}·${par(co[2])} + ${par(co[1])}·${par(co[2])})·${h} = ${sq8} ${mix < 0 ? '−' : '+'} ${Math.abs(mix)} = ${N}.` }
+        ]
+      });
+    }
+  });
+  // Triangles 0, p, q of polynomials a + bt over [−1, 1] with all three angles in the table: (p, q) = 2(aa′ + bb′/3).
+  const ip1 = (p, q) => 3 * p[0] * q[0] + p[1] * q[1], TRI8 = (() => {
+    const V = [], out = []; for (let a = -3; a <= 3; a++) for (let b = -3; b <= 3; b++) if (a || b) V.push([a, b]);
+    V.forEach((p, i) => V.forEach((q, j) => {
+      const d = subV(q, p), m = p.map(v => -v + 0), n = q.map(v => -v + 0); if (i === j || prop(p, q)) return;
+      const w = [angleOf(ip1(p, q), ip1(p, p), ip1(q, q)), angleOf(ip1(m, d), ip1(p, p), ip1(d, d)), angleOf(ip1(n, p.map((v, h) => v - q[h])), ip1(q, q), ip1(d, d))];
+      if (w.every(v => v)) out.push({ p, q, w });
+    }));
+    return out;
+  })();
+  kind({
+    id: 'b83-functions', sec: '8.3', type: 'boss', name: 'A triangle of functions', levels: 1,
+    make(level, seed) {
+      const t = tools(seed), kinds8 = [...new Set(TRI8.map(x => x.w.join()))], key = t.pick(kinds8), { p, q, w } = t.pick(TRI8.filter(x => x.w.join() === key)), d = subV(q, p), I2 = (x, y) => integ(pMul(x, y)), DPQ = `${IQq} − ${IPp}`;
+      const [pp, qq, dd, pq] = [I2(p, p), I2(q, q), I2(d, d), I2(p, q)], PHs = i => `${PHI}<sub>${i}</sub>`;
+      return keypad({
+        data: { p, q }, prompt: `${overSeg}. A triangle has the corners 0, ${IPp} = ${pT(p)} and ${IQq} = ${pT(q)}. Find its angles in degrees: ${PHs(1)} at 0, ${PHs(2)} at ${IPp}, ${PHs(3)} at ${IQq}.`,
+        fields: ['ph1', 'ph2', 'ph3'], answer: w, answerHTML: `${w.join('°, ')}°`,
+        hint: `The sides are ${IPp}, ${IQq} and ${DPQ}. Find the three squared lengths first: 1 gives 2, and ${tPow(2)} gives 2/3.`,
+        diagnose: ans => (ans[0] + ans[1] + ans[2] !== 180 ? 'The three angles add up to 180°, here as in the plane.' : `${lenH(IPp)}² = ${frH(pp)}, ${lenH(IQq)}² = ${frH(qq)} and ${lenH(DPQ)}² = ${frH(dd)}.`),
+        walk: () => [
+          { html: `${lenH(IPp)}² = ${frH(pp)}, ${lenH(IQq)}² = ${frH(qq)}, and for ${DPQ} = ${pT(d)} it is ${frH(dd)}.` },
+          { html: `${sp(IPp, IQq)} = ${frH(pq)}. So cos ${PHs(1)} = ${COSH[w[0]]} and ${PHs(1)} = ${w[0]}°.` },
+          { html: `At ${IPp} the sides are −${IPp} and ${DPQ}, with the product ${lenH(IPp)}² − ${sp(IPp, IQq)} = ${frH(S.F.sub(pp, pq))}. So cos ${PHs(2)} = ${COSH[w[1]]} and ${PHs(2)} = ${w[1]}°.` },
+          { html: `${PHs(3)} = 180° − ${w[0]}° − ${w[1]}° = ${w[2]}°.` }
+        ]
+      });
+    }
+  });
+  kind({
+    id: 'b83-diagonal', sec: '8.3', type: 'boss', name: 'Ones and zeros', levels: 1,
+    make(level, seed) {
+      const t = tools(seed), part = { 30: [3, 4], 45: [1, 2], 60: [1, 4] }, c = t.pick([30, 45, 60]), d = t.pick([45, 60]), [u, v] = part[c], s = t.int(2, 9), k = u * s, n = v * s, m = part[d][1];
+      return keypad({
+        data: { c, d, n }, prompt: `Let ${BU} = (1, 1, …, 1), the diagonal of a cube. In ${RNh(n)} a vector ${BX} has ${KK} ones and the rest zeros, and it makes ${c}° with ${BU}. Find ${KK}. In another space, ${RNh('<i>n</i>')}, the axis ${ev(0)} = (1, 0, …, 0) makes ${d}° with ${BU}. Find <i>n</i>.`,
+        fields: ['k', 'n'], answer: [k, m], answerHTML: `${KK} = ${k}, <i>n</i> = ${m}`,
+        hint: `With ${KK} ones, ${sp(BX, BU)} = ${KK} and ${XX} = ${KK}. So cos²${PHI} = ${KK}²/(${KK}·${n}).`,
+        diagnose: ans => (ans[0] !== k ? `cos²${PHI} = ${KK}/${n}, and for ${c}° it must be ${u}/${v}.` : `Now there is only one 1: cos²${PHI} = 1/<i>n</i>.`),
+        walk: () => [
+          { html: `cos²${PHI} = ${KK}²/(${KK}·${n}) = ${KK}/${n}.` },
+          { html: `For ${c}° it is ${u}/${v}, so ${KK} = ${k}.` },
+          { html: `For ${ev(0)} it is 1/<i>n</i>, and for ${d}° that is 1/${m}. So <i>n</i> = ${m}.` }
+        ]
+      });
+    }
+  });
+
+  // =====================================================================
+  // §8.4 Orthogonal bases
+  // =====================================================================
+  const FR3 = { 3: [[1, 2, 2], [2, 1, -2], [2, -2, 1]], 7: [[2, 3, 6], [3, -6, 2], [6, 2, -3]], 9: [[1, 4, 8], [4, 7, -4], [8, -4, 1]] }; // orthogonal rows, all of one whole length
+  const turned8 = (t, M) => { const n = M.length, c = t.shuffle([...Array(n).keys()]), s = c.map(() => t.pick([1, -1])); return t.shuffle(M).map(r => { const g = t.pick([1, -1]); return c.map((j, h) => g * s[h] * r[j]); }); };
+  const frame3 = (t, L) => turned8(t, FR3[L]);                                                               // the same frame in another position
+  const orth3 = t => { for (;;) { const u = nzRow(t, 3, -3, 3), v = nzRow(t, 3, -3, 3), w = prim(cross(u, v)); if (!isZero(cross(u, v)) && dotV(u, v) === 0 && !big([w], 5) && [u, v, w].filter(x => x.includes(0)).length < 3 && gcdOf(u) === 1 && gcdOf(v) === 1) return t.shuffle([u, v, w]); } };
+  const orth4 = t => { const [a, b, c, d] = [t.int(1, 3), t.int(0, 3), t.int(0, 2), t.int(0, 2)]; return turned8(t, [[a, b, c, d], [-b, a, -d, c], [-c, d, a, -b], [-d, -c, b, a]].map(fzV)); };
+  const over8 = (v, L) => `${vecH(v)}/${L}`, listOver = (F, L, nm = ev) => `<div class="sys">${F.map((v, j) => `<div>${nm(j)} = ${over8(v, L)}</div>`).join('')}</div>`;
+  const P5 = [-2, -1, 0, 1, 2], Q5 = [[1], [0, 1], [-2, 0, 1]], N5 = [5, 10, 14], QN = ['1', TT, `${tPow(2)} − 2`];
+  const compH = (x, f) => `${sp(x, f)}/${sp(f, f)}`;
+
+  kind({
+    id: 'ortho-components', sec: '8.4', type: 'gen', name: 'Components for free', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        if (level === 0) {
+          const L = t.pick([3, 3, 7]), F = frame3(t, L), c = [0, 1, 2].map(() => t.int(-6, 6)), y = lcV(c, F), j = t.int(0, 2);
+          if (y.some(v => v % L) || !c[j] || c.filter(v => v).length < 2) continue;
+          const x = y.map(v => v / L + 0);
+          return keypad({
+            data: { F, L, x, j }, prompt: `${ev(0)}, ${ev(1)}, ${ev(2)} is an orthonormal basis. Find the component ${xi(j)} of ${BX} = ${vecH(x)}.${listOver(F, L)}`,
+            fields: [`c${j + 1}`], answer: [c[j]], answerHTML: `${xi(j)} = ${neg(c[j])}`,
+            hint: `${xi(j)} = ${sp(BX, ev(j))}. The other two vectors aren’t needed.`,
+            diagnose: ans => (ans[0] === c[j] * L ? `Don’t forget to divide by ${L}.` : `${vecH(x)} times ${vecH(F[j])} is ${neg(c[j] * L)}. Then divide by ${L}.`),
+            walk: () => [{ html: `${xi(j)} = ${sp(BX, ev(j))} = (${sumH(x, F[j])})/${L}.` }, { html: `= ${neg(c[j] * L)}/${L} = ${neg(c[j])}.` }]
+          });
+        }
+        if (level === 1) {
+          const F = orth3(t), c = [0, 1, 2].map(() => t.nz(-4, 4)), x = fzV(lcV(c, F)), N = F.map(nsq);
+          if (N.every(v => v === N[0]) || big([x], 20)) continue;
+          return keypad({
+            data: { F, x }, prompt: `${fv(0)}, ${fv(1)}, ${fv(2)} are orthogonal to each other. Find the components of ${BX} = ${vecH(x)} in this basis.${vecList(F, fv)}`,
+            fields: CO3, answer: c, answerHTML: `${BX} = ${lcH(c, [0, 1, 2].map(fv))}`,
+            hint: `${xi(0)} = ${compH(BX, fv(0))}, and the same for the others. No system to solve.`,
+            diagnose: ans => { const i = c.findIndex((v, k) => ans[k] !== v); return ans[i] === c[i] * N[i] ? `${sp(BX, fv(i))} = ${neg(c[i] * N[i])} still has to be divided by ${sp(fv(i), fv(i))} = ${N[i]}.` : `${sp(BX, fv(i))} = ${neg(c[i] * N[i])} and ${sp(fv(i), fv(i))} = ${N[i]}.`; },
+            walk: () => F.map((f, i) => ({ html: `${xi(i)} = ${compH(BX, fv(i))} = ${neg(c[i] * N[i])}/${N[i]} = ${neg(c[i])}.` }))
+          });
+        }
+        const c = [t.int(-4, 5), t.nz(-3, 3), t.nz(-3, 3)], p = [0, 1, 2].map(k => c.reduce((s, v, i) => s + v * (Q5[i][k] || 0), 0) + 0), vals = P5.map(x => pAt(p, x) + 0);
+        if (big([vals], 25)) continue;
+        return keypad({
+          data: { vals }, prompt: `Over ${TT} = ${ptsH(P5)} the polynomials 1, ${TT} and ${tPow(2)} − 2 are orthogonal. A polynomial ${IPp} of ${DEG(2)} has the values ${vecH(vals)} there. Find ${IPp} = <i>a</i> + <i>b</i>${TT} + <i>c</i>(${tPow(2)} − 2).`,
+          fields: ['a', 'b', 'c'], answer: c, answerHTML: `<i>a</i> = ${neg(c[0])}, <i>b</i> = ${neg(c[1])}, <i>c</i> = ${neg(c[2])}`,
+          hint: `The values of 1, ${TT}, ${tPow(2)} − 2 at the points are the rows (1, 1, 1, 1, 1), ${vecH(P5)} and (2, −1, −2, −1, 2).`,
+          diagnose: ans => { const i = c.findIndex((v, k) => ans[k] !== v), R = P5.map(x => pAt(Q5[i], x)); return `${vecH(vals)} times ${vecH(R)} is ${neg(c[i] * N5[i])}, and ${sp(QN[i], QN[i])} = ${N5[i]}.`; },
+          walk: () => [0, 1, 2].map(i => ({ html: `<i>${'abc'[i]}</i> = ${sp(IPp, QN[i])}/${sp(QN[i], QN[i])} = ${neg(c[i] * N5[i])}/${N5[i]} = ${neg(c[i])}.` }))
+        });
+      }
+    }
+  });
+
+  kind({
+    id: 'ortho-product', sec: '8.4', type: 'gen', name: 'Measure by components', levels: 3,
+    make(level, seed) {
+      const t = tools(seed), E = [0, 1, 2].map(ev), F = [0, 1, 2].map(fv);
+      for (;;) {
+        const x = nzRow(t, 3, -4, 4), y = nzRow(t, 3, -4, 4);
+        if (prop(x, y) || x.filter(v => v).length < 2 || y.filter(v => v).length < 2) continue;
+        if (level === 0) {
+          const v = dotV(x, y) + 0, N = nsq(x);
+          return keypad({
+            data: { x, y, L: [1, 1, 1] }, prompt: `${E.join(', ')} is an orthonormal basis. Find <i>v</i> = ${XY} and <i>N</i> = ${LXn}².<div class="sys"><div>${BX} = ${lcH(x, E)}</div><div>${BY} = ${lcH(y, E)}</div></div>`,
+            fields: ['v', 'N'], answer: [v, N], answerHTML: `${XY} = ${neg(v)}, ${LXn}² = ${N}`,
+            hint: `In an orthonormal basis ${XY} = ξ<sub>1</sub>η<sub>1</sub> + ξ<sub>2</sub>η<sub>2</sub> + ξ<sub>3</sub>η<sub>3</sub>. A vector that isn’t there has the component 0.`,
+            diagnose: ans => `The components are ${vecH(x)} and ${vecH(y)}${ans[0] !== v ? '. Multiply them entry by entry' : ''}.`,
+            walk: () => [{ html: `${XY} = ${sumH(x, y)} = ${neg(v)}.` }, { html: `${LXn}² = ${x.map(a => a * a).join(' + ')} = ${N}.` }]
+          });
+        }
+        const L = [t.int(1, 4), t.int(1, 4), t.int(1, 5)], sq8 = L.map(l => l * l);
+        if (L.every(l => l === L[0])) continue;
+        const given = `${F.join(', ')} are orthogonal to each other, with lengths ${L.join(', ')}.`;
+        if (level === 1) {
+          const v = sq8.reduce((s, l, i) => s + l * x[i] * y[i], 0) + 0, N = sq8.reduce((s, l, i) => s + l * x[i] * x[i], 0);
+          return keypad({
+            data: { x, y, L }, prompt: `${given} Find <i>v</i> = ${XY} and <i>N</i> = ${LXn}².<div class="sys"><div>${BX} = ${lcH(x, F)}</div><div>${BY} = ${lcH(y, F)}</div></div>`,
+            fields: ['v', 'N'], answer: [v, N], answerHTML: `${XY} = ${neg(v)}, ${LXn}² = ${N}`,
+            hint: `Only ${fv(0)} with ${fv(0)}, ${fv(1)} with ${fv(1)} and ${fv(2)} with ${fv(2)} count. Each gives the square of its length.`,
+            diagnose: ans => (ans[0] === dotV(x, y) ? 'That would be right for lengths 1.' : ans[0] === x.reduce((s, a, i) => s + a * y[i] * L[i], 0) && ans[0] !== v ? `${sp(fv(0), fv(0))} is the square of the length.` : `The squares of the lengths are ${sq8.join(', ')}.`),
+            walk: () => [{ html: `The squares of the lengths are ${sq8.join(', ')}.` }, { html: `${XY} = ${x.map((a, i) => `${par(a)}·${par(y[i])}·${sq8[i]}`).join(' + ')} = ${neg(v)}.` }, { html: `${LXn}² = ${x.map((a, i) => `${a * a}·${sq8[i]}`).join(' + ')} = ${N}.` }]
+          });
+        }
+        const j = t.int(0, 2), k = Math.abs(x[j]), N = sq8.reduce((s, l, i) => s + l * x[i] * x[i], 0), known = sq8.map((l, i) => l * x[i] * x[i]).filter((_, i) => i !== j);
+        if (!k || x.includes(0)) continue;
+        return keypad({
+          data: { x: x.map((v, i) => (i === j ? null : v)), L, N }, prompt: `${given} ${BX} = ${[0, 1, 2].map(i => { const c = i === j ? '' : x[i], s = i === j ? KK + fv(i) : lcH([Math.abs(c)], [fv(i)]); return (i ? (c < 0 ? ' − ' : ' + ') : c < 0 ? '−' : '') + s; }).join('')} has the length ${rootH(N)}, and ${KK} is positive. Find ${KK}.`,
+          fields: ['k'], answer: [k], answerHTML: `${KK} = ${k}`,
+          hint: `${LXn}² adds up each component squared, times the square of that vector’s length.`,
+          diagnose: ans => (ans[0] === -k ? `${KK} must be positive.` : ans[0] === k * L[j] ? `${KK}² is still multiplied by ${sq8[j]}.` : `The other two parts give ${known.join(' + ')} of the ${N}.`),
+          walk: () => [{ html: `${N} = ${known.join(' + ')} + ${sq8[j] === 1 ? '' : sq8[j]}${KK}².` }, { html: `So ${KK}² = ${k * k} and ${KK} = ${k}.` }]
+        });
+      }
+    }
+  });
+
+  kind({
+    id: 'ortho-complete', sec: '8.4', type: 'gen', name: 'The last vector', levels: 3,
+    make(level, seed) {
+      const t = tools(seed), km = [KK, '<i>m</i>'];
+      for (;;) {
+        if (level === 0) {
+          const F = orth3(t), [a, b, c] = F, i = t.int(0, 2), j = t.int(0, 2);
+          if (!a[i] || !a[j] || big(F, 5) || F.flat().filter(v => !v).length > 2) continue;
+          const bk = b.map((v, h) => (h === i ? KK : v)), cm = c.map((v, h) => (h === j ? '<i>m</i>' : v));
+          return keypad({
+            data: { F: [a, bk, cm] }, prompt: `Find ${KK} and <i>m</i> so that these three vectors are orthogonal to each other.${vecList([a, bk, cm], fv)}`,
+            fields: ['k', 'm'], answer: [b[i], c[j]], answerHTML: `${KK} = ${neg(b[i])}, <i>m</i> = ${neg(c[j])}`,
+            hint: `${sp(fv(0), fv(1))} = 0 contains only ${KK}, and ${sp(fv(0), fv(2))} = 0 contains only <i>m</i>.`,
+            diagnose: ans => { const b2 = b.map((v, h) => (h === i ? ans[0] : v)), c2 = c.map((v, h) => (h === j ? ans[1] : v)); return `With your numbers ${sp(fv(0), fv(1))} = ${neg(dotV(a, b2))} and ${sp(fv(0), fv(2))} = ${neg(dotV(a, c2))}.`; },
+            walk: () => [
+              { html: `${sp(fv(0), fv(1))} = ${a.map((v, h) => `${par(v)}·${h === i ? KK : par(b[h])}`).join(' + ')} = 0 gives ${KK} = ${neg(b[i])}.` },
+              { html: `${sp(fv(0), fv(2))} = ${a.map((v, h) => `${par(v)}·${h === j ? '<i>m</i>' : par(c[h])}`).join(' + ')} = 0 gives <i>m</i> = ${neg(c[j])}.` },
+              { html: `Then ${sp(fv(1), fv(2))} = ${sumH(b, c)} = 0 too.` }
+            ]
+          });
+        }
+        if (level === 1) {
+          const L = t.pick([3, 7, 9]), F = frame3(t, L), w = F[2], g = fzV(cross(F[0], F[1])), ok = upTo(w, ans => { const p = dotV(ans, F[0]), q = dotV(ans, F[1]); return p || q ? `${sp(fv(2), fv(0))} = ${neg(p)} and ${sp(fv(2), fv(1))} = ${neg(q)}. Both must be 0.` : isZero(ans) ? `${ZV} has length 0.` : `The direction is right, but ${lenH(fv(2))}² = ${nsq(ans)}, not ${L * L}.`; });
+          return keypad({
+            data: { F: F.slice(0, 2), L }, prompt: `${fv(0)} and ${fv(1)} are orthogonal and have length ${L}. Find a third vector ${fv(2)} of length ${L} that is orthogonal to both.${vecList(F.slice(0, 2), fv)}`,
+            fields: CO3, answer: w, answerHTML: `${fv(2)} = ${vecH(w)}, or ${vecH(fzV(w.map(v => -v)))}`, test: ok,
+            hint: 'The 2 × 2 minors of the two rows, with the signs +, −, +, give the direction. Then fix the length.',
+            walk: () => [{ html: `The minors with their signs: ${vecH(g)}.` }, { html: `Divide by ${L}: ${vecH(fzV(g.map(v => v / L)))}. Its length is ${L}.` }, { html: `The opposite vector works too. Divided by ${L}, the three vectors form an orthonormal basis.` }]
+          });
+        }
+        const F = orth4(t), w = F[3];
+        if (F[0].filter(v => v).length < 3) continue;
+        return keypad({
+          data: { F: F.slice(0, 3) }, prompt: `Find a vector ${fv(3)} ≠ ${ZV} that completes this to an orthogonal basis of ${RNh(4)}. Any one will do.${vecList(F.slice(0, 3), fv)}`,
+          fields: ['c1', 'c2', 'c3', 'c4'], answer: w, answerHTML: `${fv(3)} = ${vecH(w)}, or any multiple`,
+          test: orthTo(w, ans => `Its products with the three vectors are ${F.slice(0, 3).map(f => neg(dotV(ans, f))).join(', ')}. All must be 0.`),
+          hint: 'Three equations in four unknowns, one for each given vector. Solve them up to a factor.',
+          walk: () => [{ html: `The equations: ${F.slice(0, 3).map(f => eq0(f)).join(', ')}.` }, { html: `Their solutions are the multiples of ${vecH(w)}.` }, { html: `Check: ${F.slice(0, 3).map(f => sumH(f, w) + ' = 0').join('; ')}.` }]
+        });
+      }
+    }
+  });
+
+  const SMALLP = [[1], [0, 1], [1, 1], [-1, 1], [0, 0, 1], [-1, 0, 1], [-2, 0, 1], [-2, 0, 3], [0, 1, 1], [0, -1, 1], [1, -2], [0, 0, 0, 1], [1, 0, 1], [2, 1]];
+  kind({
+    id: 'which-basis', sec: '8.4', type: 'gen', name: 'Orthogonal or not?', levels: 3,
+    make(level, seed) {
+      const t = tools(seed), setH = F => F.map(vecH).join(', ');
+      for (;;) {
+        let list, prompt, hint;
+        if (level < 2) {
+          list = [0, 1, 2, 3].map(() => {
+            const way = t.int(0, 3), F = way === 0 ? frame3(t, 3) : way === 1 && level ? t.shuffle([[1, 1, 0], [1, -1, 0], [0, 0, 1]]) : orth3(t).map(f => f.slice());
+            if (way > 1) { const a = t.int(0, 2), b = t.int(0, 2); if (way === 3 || !level) F[a] = F[a].map((v, i) => (i === b ? (v ? -v : 1) : v)); }
+            const pr = [[0, 1], [0, 2], [1, 2]].find(([i, j]) => dotV(F[i], F[j]) !== 0), N = F.map(nsq), even = N.every(v => v === N[0]), f = !pr && (!level || even);
+            return { F, f, s: setH(F), why: pr ? `${vecH(F[pr[0]])} times ${vecH(F[pr[1]])} is ${neg(dotV(F[pr[0]], F[pr[1]]))}` : !level ? 'all three products are 0' : even ? `the products are 0, and every length is ${rootH(N[0])}` : `the squares of the lengths are ${N.join(', ')}` };
+          });
+          prompt = level ? `Which lists become an <b>orthonormal</b> basis of ${RNh(3)} when all three vectors are divided by the <b>same</b> number? Pick every one.` : `Which lists are orthogonal bases of ${RNh(3)}? Pick every one.`;
+          hint = level ? 'Two checks: the three products must be 0, and the three lengths must be equal.' : 'Each list has three products to check. All must be 0.';
+        } else {
+          const pts = t.pick([[-1, 0, 1], [-1, 1], [-2, -1, 0, 1, 2], [0, 1, 2], [-2, 0, 2]]);
+          list = [0, 1, 2, 3].map(() => { const [p, q] = t.shuffle(SMALLP).slice(0, 2), v = ptsSum(pMul(p, q), pts) + 0; return { p, q, pts, f: v === 0, s: `${pL(p, TT)} and ${pL(q, TT)}`, why: `the sum is ${pts.map(x => `${par(pAt(p, x) + 0)}·${par(pAt(q, x) + 0)}`).join(' + ')} = ${neg(v)}`, zero: [p, q].some(g => pts.every(x => pAt(g, x) === 0)) }; });
+          if (list.some(x => x.zero)) continue;
+          prompt = `${overPts(pts)}. Which pairs of polynomials are orthogonal? Pick every one.`;
+          hint = 'Write the values of both polynomials at the points. Then multiply and add.';
+        }
+        const n = list.filter(x => x.f).length;
+        if (n < 1 || n > 3 || new Set(list.map(x => x.s)).size < 4) continue;
+        return choice({
+          data: { list, level }, prompt, multi: true, fixed: true, options: list.map(x => x.s), correct: list.map((x, i) => (x.f ? i : -1)).filter(i => i >= 0), hint,
+          diagnose: p => { const x = list.find((y, j) => y.f !== p.includes(j)); return x ? `${x.s}: ${x.f ? 'yes' : 'no'}, ${x.why}.` : ''; },
+          walk: () => list.map(x => ({ html: `<b>${x.s}</b>: ${x.f ? 'yes' : 'no'}, ${x.why}.` }))
+        }, seed);
+      }
+    }
+  });
+
+  concept({
+    id: 'c84-free', sec: '8.4', name: 'When it isn’t free',
+    prompt: `In the basis ${ev(0)} = (1, 0), ${ev(1)} = (1, 1) both ${sp(BX, ev(0))} and the component ${xi(0)} are easy to find. For ${BX} = ${ev(1)} they are 1 and 0. Why aren’t they equal?`,
+    options: [`${ev(0)} and ${ev(1)} aren’t orthogonal`, `${ev(0)} doesn’t have length 1`, `${BX} is a basis vector`, 'The formula works only in three dimensions'],
+    correct: 0, explain: `${sp(BX, ev(0))} = ${xi(0)}${sp(ev(0), ev(0))} + ${xi(1)}${sp(ev(1), ev(0))}. The second term goes away only if ${ev(0)} and ${ev(1)} are orthogonal.`
+  });
+  concept({
+    id: 'c84-double', sec: '8.4', name: 'Longer basis vectors',
+    prompt: `Every vector of an orthogonal basis is made twice as long. What happens to the components of a fixed ${BX}?`,
+    options: ['They are halved', 'They are doubled', 'They stay the same', 'They are divided by 4'],
+    correct: 0, explain: `${compH(BX, `2${bv('f')}`)} has a 2 on top and a 4 below. And it must be so: half as many of the longer vectors make up ${BX}.`
+  });
+  concept({
+    id: 'c84-same', sec: '8.4', name: 'Two spaces, one geometry',
+    prompt: `One space is ${RNh(3)} with the usual product. The other holds the polynomials of ${DEG(2)}, with the integral from −1 to 1. Is there a one-to-one linear map between them that keeps all lengths and angles?`,
+    options: ['Yes, because both have dimension 3', 'No: one has vectors, the other functions', 'No: the integral gives fractions', 'Only if the polynomials have whole coefficients'],
+    correct: 0, explain: 'Each has an orthonormal basis of three vectors. Send one basis to the other. Products are the same sums of components on both sides.'
+  });
+  concept({
+    id: 'c84-flip', sec: '8.4', name: 'Still orthonormal?',
+    prompt: `${ev(0)}, ${ev(1)}, ${ev(2)} is an orthonormal basis. Which list is orthonormal too?`,
+    options: [`−${ev(0)}, ${ev(2)}, ${ev(1)}`, `${ev(0)} + ${ev(1)}, ${ev(1)}, ${ev(2)}`, `2${ev(0)}, ${ev(1)}, ${ev(2)}`, `${ev(0)} + ${ev(1)}, ${ev(0)} − ${ev(1)}, ${ev(2)}`],
+    correct: 0, explain: `Signs and order don’t change lengths or right angles. The last list is orthogonal, but ${ev(0)} + ${ev(1)} has length √2.`
+  });
+
+  const FJ8 = `${bv('f')}<sub><i>j</i></sub>`, XIJ = 'ξ<sub><i>j</i></sub>', SUMF = `ξ<sub>1</sub>${fv(0)} + ⋯ + ξ<sub><i>n</i></sub>${bv('f')}<sub><i>n</i></sub>`;
+  proofOrder({
+    id: 'p84-components', sec: '8.4', name: 'A component from a product',
+    prompt: `${fv(0)}, …, ${bv('f')}<sub><i>n</i></sub> is an orthogonal basis. Put the lines in order to prove that ${XIJ} = ${compH(BX, FJ8)}.`,
+    steps: [
+      [`${BX} = ${SUMF}`, 'components in the basis'],
+      [`${sp(BX, FJ8)} = ξ<sub>1</sub>${sp(fv(0), FJ8)} + ⋯ + ξ<sub><i>n</i></sub>${sp(`${bv('f')}<sub><i>n</i></sub>`, FJ8)}`, `multiply by ${FJ8}`],
+      [`= ${XIJ}${sp(FJ8, FJ8)}`, 'the basis is orthogonal'],
+      [`So ${XIJ} = ${compH(BX, FJ8)}`, `divide: ${sp(FJ8, FJ8)} > 0`]
+    ],
+    hint: 'Multiply the whole sum by one basis vector.',
+    explain: 'In an orthonormal basis the number below is 1, so the component is simply the product.'
+  });
+  const SX84 = 'Σ<sub><i>i</i></sub> ξ<sub><i>i</i></sub>', SY84 = 'Σ<sub><i>k</i></sub> η<sub><i>k</i></sub>';
+  proofOrder({
+    id: 'p84-product', sec: '8.4', name: 'Products by components',
+    prompt: `The basis ${ev(0)}, …, ${ein} is orthonormal. Put the lines in order to prove that ${XY} = ξ<sub>1</sub>η<sub>1</sub> + ⋯ + ξ<sub><i>n</i></sub>η<sub><i>n</i></sub>.`,
+    steps: [
+      [`${BX} = ${SX84}${eiH} and ${BY} = ${SY84}${ekH}`, 'components in the basis'],
+      [`${XY} = ${Sik} ξ<sub><i>i</i></sub>η<sub><i>k</i></sub>${sp(eiH, ekH)}`, 'linear in each place'],
+      [`${sp(eiH, ekH)} = 0 for <i>i</i> ≠ <i>k</i>`, 'the basis is orthogonal'],
+      [`So ${XY} = ${SX84}η<sub><i>i</i></sub>${sp(eiH, eiH)}`, 'only the terms with <i>i</i> = <i>k</i> are left'],
+      [`= ${SX84}η<sub><i>i</i></sub>`, 'each basis vector has length 1']
+    ],
+    alts: [[0, 1, 2, 3, 4], [0, 2, 1, 3, 4], [2, 0, 1, 3, 4]],
+    hint: 'Open both sums. Then see which products of basis vectors are left.',
+    explain: 'So in an orthonormal basis every Euclidean space looks like <i>R<sub>n</sub></i> with its usual product.'
+  });
+  proofNext({
+    id: 'p84-zero', sec: '8.4', name: 'Orthogonal to the whole basis',
+    prompt: `Claim: if ${BX} is orthogonal to every vector of a basis (any basis), then ${BX} = ${ZV}. So far:${sofar([[`${BX} = ξ<sub>1</sub>${ev(0)} + ⋯ + ξ<sub><i>n</i></sub>${ein}`, 'components in the basis'], [`${XX} = ξ<sub>1</sub>${sp(ev(0), BX)} + ⋯ + ξ<sub><i>n</i></sub>${sp(ein, BX)}`, `multiply by ${BX}`]])}Which line comes next?`,
+    options: [[`So ${XX} = 0, and ${BX} = ${ZV}`, 'every product is 0, and the fourth law'], [`So ${XX} = ξ<sub>1</sub>² + ⋯ + ξ<sub><i>n</i></sub>²`, 'products by components'], [`So every ξ<sub><i>i</i></sub> = 0`, `${BX} is orthogonal to ${eiH}`]],
+    correct: 0, explain: `Each ${sp(eiH, BX)} is 0, so the whole sum is. The second line needs an orthonormal basis. The third is true in the end, but nothing here shows it yet.`
+  });
+
+  kind({
+    id: 'b84-rebuild', sec: '8.4', type: 'boss', name: 'A vector from three shadows', levels: 1,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        const way = t.int(0, 2), F = way ? orth3(t) : frame3(t, 3), N = F.map(nsq), c = [0, 1, 2].map(() => t.nz(-4, 4)), x = fzV(lcV(c, F)), m = c.map((v, i) => v * N[i]);
+        if (big([x], 15) || F.flat().filter(v => !v).length > 2) continue;
+        return keypad({
+          data: { F, m }, prompt: `${fv(0)}, ${fv(1)}, ${fv(2)} are orthogonal to each other. Find the vector ${BX} = (ξ<sub>1</sub>, ξ<sub>2</sub>, ξ<sub>3</sub>) of ${RNh(3)} that has these products with them.<div class="sys">${F.map((f, i) => `<div>${fv(i)} = ${vecH(f)}, &nbsp;${sp(BX, fv(i))} = ${neg(m[i])}</div>`).join('')}</div>`,
+          fields: CO3, answer: x, answerHTML: `${BX} = ${vecH(x)}`,
+          hint: `First the components in this basis: ${compH(BX, fv(0))}, and so on. Then add up.`,
+          diagnose: ans => (same(ans, c) ? `Those are the components in the basis ${fv(0)}, ${fv(1)}, ${fv(2)}. Now work out the vector.` : `Your vector has the products ${F.map(f => neg(dotV(ans, f))).join(', ')}.`),
+          walk: () => [
+            { html: `The squares of the lengths: ${N.join(', ')}.` },
+            { html: `The components: ${m.map((v, i) => `${neg(v)}/${N[i]} = ${neg(c[i])}`).join(', ')}.` },
+            { html: `${BX} = ${lcH(c, [0, 1, 2].map(fv))} = ${vecH(x)}.` }
+          ]
+        });
+      }
+    }
+  });
+  kind({
+    id: 'b84-missing', sec: '8.4', type: 'boss', name: 'The missing product', levels: 1,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        const d = t.int(3, 4), n = d === 3 ? t.pick([9, 49]) : nsq(orth4(t)[0]), c = [...Array(d)].map(() => t.nz(-4, 4)), j = t.int(0, d - 1); c[j] = Math.abs(c[j]);
+        const m = c.map(v => v * n), N = n * nsq(c);
+        if (n < 5 || d === 4 && n > 12) continue;
+        const rest = m.filter((_, i) => i !== j);
+        return keypad({
+          data: { n, N, rest }, prompt: `${d === 3 ? 'Three' : 'Four'} vectors of ${RNh(d)} are orthogonal to each other, and each has the length ${rootH(n)}. ${LXn}² = ${N}. The products of ${BX} with ${d === 3 ? 'two' : 'three'} of them are ${rest.map(neg).join(', ')}. The last product <i>m</i> is positive. Find it.`,
+          fields: ['m'], answer: [m[j]], answerHTML: `<i>m</i> = ${m[j]}`,
+          hint: `Each component is a product divided by ${n}. ${LXn}² adds up each component squared, times ${n}.`,
+          diagnose: ans => (ans[0] === c[j] ? `That is the component. The product is ${n} times as much.` : `The known components are ${rest.map(v => neg(v / n)).join(', ')}.`),
+          walk: () => [
+            { html: `The known components are ${rest.map(v => neg(v / n)).join(', ')}.` },
+            { html: `${LXn}² = ${n}·(sum of the squares of the components) = ${N}, so the squares add up to ${N / n}.` },
+            { html: `The known squares give ${rest.reduce((s, v) => s + (v / n) ** 2, 0)}, so ${c[j] ** 2} is left and the component is ${c[j]}.` },
+            { html: `<i>m</i> = ${c[j]}·${n} = ${m[j]}.` }
+          ]
+        });
+      }
+    }
+  });
+  kind({
+    id: 'b84-polynomial', sec: '8.4', type: 'boss', name: 'A polynomial and its length', levels: 1,
+    make(level, seed) {
+      const t = tools(seed), c = [t.int(-4, 4), 3 * t.nz(-2, 2), 5 * t.pick([1, -1, 1, -1, 2, -2])], N3 = [S.fr(2), S.fr(2, 3), S.fr(8, 5)], m = c.map((v, i) => S.F.mul(S.fr(v), N3[i]).n), N = c.reduce((s, v, i) => s + v * m[i], 0), p = [c[0] - c[2], c[1], 3 * c[2]], Q3 = ['1', TT, `3${tPow(2)} − 1`];
+      return keypad({
+        data: { m }, prompt: `${overSeg}. There 1, ${TT} and 3${tPow(2)} − 1 are orthogonal, and the squares of their lengths are 2, 2/3 and 8/5. ${IPp} has the products ${m.map(neg).join(', ')} with them. Find ${IPp} = <i>a</i> + <i>b</i>${TT} + <i>c</i>${tPow(2)} and <i>N</i> = ${lenH(IPp)}².`,
+        fields: ['a', 'b', 'c', 'N'], answer: [...p, N], answerHTML: `${IPp} = ${pT(p)}, <i>N</i> = ${N}`,
+        hint: `Divide each product by the square of that length. Then multiply out ${Q3[2]}.`,
+        diagnose: ans => (same(ans.slice(0, 3), c) ? `Those are the components along 1, ${TT} and ${Q3[2]}. Multiply out to get the powers of ${TT}.` : same(ans.slice(0, 3), p) ? `<i>N</i> adds up component times product: ${sumH(c, m)}.` : `The components are ${c.map(neg).join(', ')}.`),
+        walk: () => [
+          { html: `The components: ${m.map((v, i) => `${neg(v)} ÷ ${frP(N3[i])} = ${neg(c[i])}`).join(', ')}.` },
+          { html: `${IPp} = ${lcH(c, ['1', TT, `(${Q3[2]})`])} = ${pT(p)}.` },
+          { html: `<i>N</i> = Σ component² · length² = Σ component · product = ${sumH(c, m)} = ${N}.` }
+        ]
+      });
+    }
+  });
+
   const LESSONS = [
     { sec: '1.1', title: 'Number fields', pages: '1–3', cards: [
       { title: 'What a field is', html: `A <b>number field</b> is a set <i>K</i> where +, −, × and ÷ always give an answer back in <i>K</i>. You never divide by 0.${rule('Nine rules, the <b>axioms</b>, make this exact. The next card lists them.')}` },
@@ -19141,8 +20099,43 @@
       { title: 'Never negative', html: `A <b>principal minor</b> uses the same numbers for its rows and its columns. For ${X2H} ≥ 0 <i>all</i> of them must be ≥ 0, not only the corners.${named([[IA, [[0, 0], [0, -1]]]])}The corners are 0 and 0, but the form is −ξ<sub>2</sub>².` },
       { title: 'On a subspace', html: `A positive definite form stays so on every subspace. Another form can become so on a smaller one. Put a basis ${BU}, ${BV} of the subspace in and test that matrix:${named([['', [[formAt(BU, BU), formAt(BU, BV)], [formAt(BV, BU), formAt(BV, BV)]]]]).replace('<span> =</span>', '')}` },
       { title: 'From the equation', html: `For the plane <i>b</i><sub>1</sub>ξ<sub>1</sub> + <i>b</i><sub>2</sub>ξ<sub>2</sub> + <i>b</i><sub>3</sub>ξ<sub>3</sub> = 0, <b>border</b> ${IA} with the numbers <i>b</i> and a 0:${show(matx([[0, 1, 1, 1], [1, 3, 0, 0], [1, 0, 3, 0], [1, 0, 0, 1]]))}If <i>b</i><sub>1</sub> ≠ 0: positive definite on the plane exactly when the corner minors of orders 3 and 4 are negative. Here −6 and −15: yes.` }
-    ] }
-
+    ] },
+    { sec: '8.2', title: 'Definition of a Euclidean space', pages: '214–216', cards: [
+      { title: 'One number measures both', html: `A linear space has no lengths and no angles yet. In the plane one form knows both: ξ<sub>1</sub>η<sub>1</sub> + ξ<sub>2</sub>η<sub>2</sub>.${cases([['(3, 4) with itself', '9 + 16 = 25, the square of its length 5'], ['(3, 4) with (4, −3)', '12 − 12 = 0: a right angle']])}` },
+      { title: 'Four laws', html: `A <b>scalar product</b> gives each pair of vectors a real number ${XY}, with four laws:${cases([0, 1, 2, 3].map(i => [LAWS[i], LAW_EQ[i]]))}` },
+      { title: 'A Euclidean space', html: `The first three laws say: a symmetric bilinear form. The fourth says: positive definite. A real linear space with one such form chosen is <b>Euclidean</b>.${show('real space + scalar product')}With none chosen it is called <b>affine</b>.` },
+      { title: 'The usual one', html: `In ${RNh('<i>n</i>')}, the rows of <i>n</i> real numbers, the usual scalar product is${rule('ξ<sub>1</sub>η<sub>1</sub> + ⋯ + ξ<sub><i>n</i></sub>η<sub><i>n</i></sub>')}${show('((1, 2, 3), (4, 0, −1)) = 4 + 0 − 3 = 1')}` },
+      { title: 'Not the only one', html: `Every symmetric positive definite matrix ${IGm} gives a scalar product:${named([[IGm, [[1, 1], [1, 2]]]])}${show(`${XY} = ${biH([[1, 1], [1, 2]])}`)}Here <i>g<sub>ik</sub></i> = ${sp(eiH, ekH)}. Another ${IGm} is another way to measure.` },
+      { title: 'Sums open up', html: `Both places are linear, and the mixed terms join:${show(`${sp(`2${BX} + ${BY}`, `${BX} − 3${BY}`)}`)}${show(`= 2${XX} − 5${XY} − 3${YY}`)}The −5 is 2·(−3) + 1·1.` },
+      { title: 'Polynomials over points', html: `Add up ${IPp}(${TT})${IQq}(${TT}) over a few points, such as −1, 0, 1:${show(`${sp(TT, tPow(2))} = −1 + 0 + 1 = 0`)}For ${DEG(2)} this is a scalar product. For degree 3 it isn’t: ${tPow(3)} − ${TT} is 0 at all three points.` },
+      { title: 'Over a whole interval', html: `Or add up over <i>all</i> ${TT} from −1 to 1, with an integral. One rule is enough:${cases([['an even power', `${TT}<sup><i>k</i></sup> gives 2/(<i>k</i> + 1): 1 gives 2, ${tPow(2)} gives 2/3, ${tPow(4)} gives 2/5`], ['an odd power', 'gives 0: the two halves cancel']])}${show(`${sp(`1 + ${TT}`, `3${TT}`)} = 3·0 + 3·(2/3) = 2`)}` }
+    ] },
+    { sec: '8.3', title: 'Basic metric concepts', pages: '216–222', cards: [
+      { title: 'Length', html: `The <b>length</b> of ${BX} comes from its product with itself:${rule(`${LXn} = √${XX}`)}${show('|(2, 3, 6)| = √(4 + 9 + 36) = 7')}These bars mean a length. For a function the same number is called its <b>norm</b>.` },
+      { title: 'Scaling', html: `${rule(`${lenH(`λ${BX}`)} = |λ|·${LXn}`)}So −2${BX} is twice as long as ${BX}. Divide ${BX} by its length and you have a <b>unit vector</b>, of length 1:${show('(2, 3, 6)/7')}` },
+      { title: 'Angle', html: `${rule(`cos ${PHI} = ${XY}/(${LXn}${LYn})`)}${PHI} lies between 0° and 180°. The cosines to know:${cases([['0°, 90°, 180°', '1, 0, −1'], ['60°, 45°, 30°', '1/2, √2/2, √3/2'], ['120°, 135°, 150°', '−1/2, −√2/2, −√3/2']])}` },
+      { title: 'The Schwarz inequality', html: `A cosine must lie between −1 and 1. It always does:${rule(`|${XY}| ≤ ${LXn}${LYn}`)}Equality holds only if one vector is a multiple of the other. Many books say Cauchy–Schwarz.` },
+      { title: 'Orthogonal', html: `${BX} and ${BY} are <b>orthogonal</b> if ${XY} = 0: a right angle.${show('(1, 2, 2) and (2, 1, −2): 2 + 2 − 4 = 0')}These are §7.4’s conjugate vectors, for this form. ${ZV} is orthogonal to everything.` },
+      { title: 'Orthogonal means independent', html: `${rule(`Vectors that are orthogonal to each other, none of them ${ZV}, are independent.`)}So ${RNh('<i>n</i>')} holds at most <i>n</i> of them.` },
+      { title: 'Orthogonal to a subspace', html: `If ${BZ} is orthogonal to ${BU} and ${BV}, it is orthogonal to every α${BU} + β${BV}. So checking a basis is enough.${show(`${sp(`α${BU} + β${BV}`, BZ)} = α·0 + β·0`)}All vectors orthogonal to a subspace form its <b>orthogonal complement</b>.` },
+      { title: 'Pythagoras', html: `If ${BX} and ${BY} are orthogonal, the mixed term 2${XY} is gone:${rule(`${lenH(XpY)}² = ${LXn}² + ${LYn}²`)}It works for any number of orthogonal vectors. Lengths 2, 3, 6:${show('√(4 + 9 + 36) = 7')}` },
+      { title: 'The triangle', html: `For any two vectors:${rule(`${lenH(XpY)} ≤ ${LXn} + ${LYn}`)}and ${lenH(XpY)} is at least the difference of the two lengths. With lengths 3 and 5 the sum has a length from 2 to 8.` }
+    ] },
+    { sec: '8.4', title: 'Orthogonal bases', pages: '222', cards: [
+      { title: 'There is always one', html: `A canonical basis of the form ${XY} is a basis of vectors orthogonal to each other. So every Euclidean space with a finite basis has an <b>orthogonal basis</b>.${vecList([[1, 2, 2], [2, 1, -2], [2, -2, 1]], fv)}` },
+      { title: 'Orthonormal', html: `Divide each vector by its length. An orthogonal basis of unit vectors is <b>orthonormal</b>:${listOver([[1, 2, 2], [2, 1, -2], [2, -2, 1]], 3)}${rule(`${sp(eiH, eiH)} = 1, &nbsp;${sp(eiH, ekH)} = 0 for <i>i</i> ≠ <i>k</i>`)}` },
+      { title: 'Components for free', html: `In an orthonormal basis each component is one product:${rule(`${XIJ} = ${sp(BX, `${bv('e')}<sub><i>j</i></sub>`)}`)}No system to solve. For ${BX} = (3, 3, 0) and ${ev(0)} = (1, 2, 2)/3:${show(`${xi(0)} = (3 + 6 + 0)/3 = 3`)}Shilov calls these numbers Fourier coefficients.` },
+      { title: 'Only orthogonal?', html: `Then divide once:${rule(`${XIJ} = ${compH(BX, FJ8)}`)}For ${BX} = (3, 3, 0) and ${fv(0)} = (1, 2, 2):${show('9/9 = 1')}` },
+      { title: 'Products from components', html: `In an orthonormal basis:${rule(`${XY} = ξ<sub>1</sub>η<sub>1</sub> + ⋯ + ξ<sub><i>n</i></sub>η<sub><i>n</i></sub>`)}${rule(`${LXn}² = ξ<sub>1</sub>² + ⋯ + ξ<sub><i>n</i></sub>²`)}So 2${ev(0)} − ${ev(1)} has the length √5.` },
+      { title: 'With other lengths', html: `In a basis that is only orthogonal, each term is multiplied by ${lenH(FJ8)}². With ${lenH(fv(0))} = 2 and ${lenH(fv(1))} = 3:${show(`${lenH(`${fv(0)} + ${fv(1)}`)}² = 4 + 9 = 13`)}${show(`${lenH(`2${fv(0)} − ${fv(1)}`)}² = 4·4 + 1·9 = 25`)}` },
+      { title: 'Polynomials too', html: `Over ${TT} = ${ptsH(P5)} three polynomials are orthogonal. Here are their values:${cases([['1', `${vecH([1, 1, 1, 1, 1])}, squared length 5`], [TT, `${vecH(P5)}, squared length 10`], [QN[2], `${vecH([2, -1, -2, -1, 2])}, squared length 14`]])}` },
+      { title: 'One geometry for each n', html: `Take two Euclidean spaces of the same dimension. Send an orthonormal basis of one to an orthonormal basis of the other.${rule('All lengths and angles are kept.')}The spaces are <b>Euclidean-isomorphic</b>. What is true in ordinary space is true in every three-dimensional Euclidean space.` }
+    ] },
+    { sec: '8.5', title: 'Perpendiculars', pages: '223–226', later: true, cards: [] },
+    { sec: '8.6', title: 'The orthogonalization theorem', pages: '226–230', later: true, cards: [] },
+    { sec: '8.7', title: 'The Gram determinant', pages: '230–234', later: true, cards: [] },
+    { sec: '8.8', title: 'Incompatible systems and the method of least squares', pages: '234–237', later: true, cards: [] },
+    { sec: '8.9', title: 'Adjoint operators and isometry', pages: '237–241', later: true, cards: [] }
   ];
 
   // =====================================================================
@@ -20831,7 +21824,76 @@
       slip: [1, [`Let ${bv('N')} be spanned by the ${PK} vectors with positive coefficients in the second basis`, `so ${X2H} ≤ 0 on ${bv('N')}`], `There the form is positive. ${bv('N')} needs the other <i>n</i> − ${PK} vectors, whose coefficients are negative or 0.`] },
     'p79-corners': { claim: 'a form is positive definite exactly when its corner minors are positive',
       slip: [4, [`Its coefficients ${DL('<i>m</i>')}·${DL('<i>m</i>−1')} are all positive, so <i>p</i> = <i>n</i>`, 'a product of positive numbers'], `Jacobi’s method gives the quotient ${DL('<i>m</i>')}/${DL('<i>m</i>−1')}, not the product.`] },
-    'p79-sum': { claim: 'a form of rank <i>r</i> that is never negative is a sum of <i>r</i> such forms of rank 1', fix: P79S[1] }
+    'p79-sum': { claim: 'a form of rank <i>r</i> that is never negative is a sum of <i>r</i> such forms of rank 1', fix: P79S[1] },
+    // ---------- Chapter 8 ----------
+    'c82-laws': { more: [
+      { prompt: `For ordinary vectors let ${XY} be |${BX}||${BY}| times the <b>cube</b> of the cosine of the angle. Which law fails?`, options: ['The distributive law', 'The commutative law', 'The fourth law, about positive numbers', 'None of the four'], correct: 0, explain: `Take a unit vector ${BX}, and ${BY}, ${BZ} of length 1 at 45° on either side of it. Each gives (√2/2)³, together about 0.71. But ${BY} + ${BZ} is √2·${BX} and gives √2.` },
+      { prompt: `${XX} = 0 for some ${BX} ≠ ${ZV}, and the other three laws hold. Is this a scalar product?`, options: ['No: the form isn’t positive definite', 'Yes: three laws are enough', `Yes, if ${XX} is never negative`, 'No: it isn’t symmetric'], correct: 0, explain: `A vector that isn’t ${ZV} must have a length greater than 0. Never negative isn’t enough.` }
+    ] },
+    'c82-twice': { more: [
+      { prompt: `Two scalar products are given on one space. Which of these is always a scalar product?`, options: ['Their sum', 'Their difference', 'The product of the two numbers', 'The first minus twice the second'], correct: 0, explain: 'A sum of two positive numbers is positive, and the other laws carry over. A difference can be 0 or negative. The product of the two isn’t linear.' },
+      { prompt: `${XY} is replaced by 4${XY}. What happens to the length √${XX} of every vector?`, options: ['It doubles', 'It becomes 4 times as long', 'It stays the same', 'It is halved'], correct: 0, explain: 'The length is a square root, and √4 = 2. Multiplying the product by a positive number only changes the unit of length.' }
+    ] },
+    'c82-all': { more: [
+      { prompt: `${sp(BX, BZ)} = ${sp(BY, BZ)} for one vector ${BZ} ≠ ${ZV}. Must ${BX} = ${BY}?`, options: [`No: ${BX} − ${BY} may be any vector whose product with ${BZ} is 0`, 'Yes, always', `Yes, because ${BZ} ≠ ${ZV}`, `No, unless ${BX} = ${ZV}`], correct: 0, explain: `In ${RNh(2)} take ${BZ} = (1, 0): then (0, 5) and (0, 7) both give 0. Only if it holds for <b>every</b> ${BZ} must they be equal.` },
+      { prompt: `What is ${sp(ZV, BY)}?`, options: ['0 for every ' + BY, `${BY}`, `It depends on the length of ${BY}`, `0 only for ${BY} = ${ZV}`], correct: 0, explain: `${ZV} = 0·${BY}, and the number 0 comes out: 0·${YY} = 0.` }
+    ] },
+    'c82-points': { more: [
+      { prompt: `${sp(IPp, IQq)} = ${IPp}(0)${IQq}(0) + ${IPp}(1)${IQq}(1). On which polynomials is it a scalar product?`, options: [DEG(1), DEG(2), DEG(3), 'On all polynomials'], correct: 0, explain: `${tPow(2)} − ${TT} isn’t 0, but it is 0 at 0 and at 1. A polynomial of degree ≤ 1 with two zeros must be 0.` },
+      { prompt: `Is ${sp(IPp, IQq)} = the integral of ${IPp}${IQq} from −1 to 1 a scalar product on <b>all</b> polynomials?`, options: [`Yes: ${IPp}² is 0 on the whole interval only for ${IPp} = 0`, 'No: the space isn’t finite-dimensional', 'No: odd powers give 0', 'Only up to degree 2'], correct: 0, explain: `No degree is too high here: a polynomial can’t have infinitely many zeros. A Euclidean space may have infinite dimension.` }
+    ] },
+    'p82-second': { claim: `${sp(BX, BETZ)} = α${XY} + β${sp(BX, BZ)}`,
+      slip: [2, [`= αβ(${sp(BY, BX)} + ${sp(BZ, BX)})`, LAWN], 'Each number comes out of its own term: α from the first and β from the second.'] },
+    'p82-equal': { claim: `if ${sp(BX, BZ)} = ${sp(BY, BZ)} for every ${BZ}, then ${BX} = ${BY}`,
+      slip: [2, [`In particular ${sp(DXY, DXY)} = 0`, `take ${BZ} = ${BX} + ${BY}`], `That choice gives ${sp(DXY, XpY)} = 0, which is true for any two vectors of equal length. The right choice is ${BZ} = ${DXY}.`] },
+    'p82-sum': { claim: 'the sum of two scalar products is a scalar product', fix: P82S[4], alts: A82S },
+    'c83-schwarz': { more: [
+      { prompt: `${LXn} = 3 and ${LYn} = 5. Which value can ${lenH(XpY)} <b>not</b> have?`, options: ['1', '2', '8', '√34'], correct: 0, explain: `It lies between 5 − 3 = 2 and 5 + 3 = 8. At √34 the two vectors are orthogonal.` },
+      { prompt: `Which numbers could belong to two vectors of a Euclidean space?`, options: [`${LXn} = 2, ${LYn} = 4, ${XY} = −8`, `${LXn} = 2, ${LYn} = 4, ${XY} = 9`, `${LXn} = 1, ${LYn} = 1, ${XY} = −2`, `${LXn} = 0, ${LYn} = 4, ${XY} = 1`], correct: 0, explain: `|${XY}| is at most ${LXn}${LYn}. The first reaches it exactly, with ${BY} = −2${BX}.` }
+    ] },
+    'c83-equal': { more: [
+      { prompt: `${BX} and ${BY} aren’t ${ZV}, and ${lenH(XpY)} = ${LXn} + ${LYn}. What do they look like?`, options: ['One is a positive multiple of the other', 'They are orthogonal', 'One is a negative multiple of the other', 'They have the same length'], correct: 0, explain: `Squared, this says ${XY} = ${LXn}${LYn}. So the cosine is 1 and the angle 0°.` },
+      { prompt: `${lenH(XpY)} = ${lenH(DXY)}, and neither vector is ${ZV}. What is the angle between ${BX} and ${BY}?`, options: ['90°', '0°', '180°', '60°'], correct: 0, explain: `The squares differ by 4${XY}. So ${XY} = 0. It is the parallelogram with equal diagonals: a rectangle.` }
+    ] },
+    'c83-room': { more: [
+      { prompt: `Three vectors are orthogonal to each other, and none is ${ZV}. What is true for sure?`, options: ['They are independent', 'They have the same length', 'They are a basis of the space', 'Their sum is ' + ZV], correct: 0, explain: 'Multiply a relation between them by one of them: only one term is left, so its coefficient is 0. The space may have more than three dimensions.' },
+      { prompt: 'Three vectors are independent. Must they be orthogonal to each other?', options: ['No: (1, 0) and (1, 1) are already independent but not orthogonal', 'Yes, always', 'Yes, if they have length 1', 'Only in three dimensions'], correct: 0, explain: 'It goes one way only: orthogonal vectors that aren’t zero are independent, but independent ones can make any angle.' }
+    ] },
+    'c83-measure': { more: [
+      { prompt: `Every product is multiplied by 9. What happens to the <b>angle</b> between two vectors?`, options: ['Nothing', 'It becomes 9 times as large', 'It becomes 3 times as large', 'Its cosine is divided by 9'], correct: 0, explain: `${XY} becomes 9 times as large, and so does ${LXn}${LYn}: each length is 3 times as long. The cosine stays.` },
+      { prompt: `On ${RNh(2)} let ${XY} = 4ξ<sub>1</sub>η<sub>1</sub> + ξ<sub>2</sub>η<sub>2</sub>. How long is (1, 0)?`, options: ['2', '1', '4', '√5'], correct: 0, explain: `${XX} = 4·1 + 0 = 4, so the length is √4 = 2. Here the first axis is measured in half units.` }
+    ] },
+    'p83-schwarz': { claim: `|${XY}| ≤ ${LXn}${LYn} for ${BX} ≠ ${ZV}`,
+      slip: [2, ['So this quadratic in λ has two different roots', 'it is never negative'], 'Between two different roots it would be negative. So there is at most one root.'] },
+    'p83-independent': { claim: `orthogonal vectors ${XK8(1)}, …, ${XK8('<i>k</i>')}, none of them ${ZV}, are independent`,
+      slip: [3, [`So ${AIi} = 1, for every <i>i</i>`, `${sp(XIi, XIi)} > 0`], `${AIi} times a positive number is 0. So ${AIi} itself is 0.`] },
+    'p83-triangle': { claim: `${lenH(XpY)} ≤ ${LXn} + ${LYn}`, fix: P83T[0] },
+    'c84-free': { more: [
+      { prompt: `${fv(0)}, ${fv(1)} is an orthogonal basis, and ${fv(0)} has length 2. ${sp(BX, fv(0))} = 12. What is the component ${xi(0)}?`, options: ['3', '12', '6', '24'], correct: 0, explain: `${compH(BX, fv(0))} = 12/4 = 3. Below stands the square of the length.` },
+      { prompt: `${ev(0)}, …, ${ein} is orthonormal. You need only the component ${xi(0)} of ${BX}. What must you know?`, options: [`${BX} and ${ev(0)}`, 'All the basis vectors', `${BX} and the length of every basis vector`, 'The inverse of the matrix of the basis'], correct: 0, explain: `${xi(0)} = ${sp(BX, ev(0))}. In a basis that isn’t orthogonal the other vectors would matter too.` }
+    ] },
+    'c84-double': { more: [
+      { prompt: `Every vector ${FJ8} of an orthogonal basis is made twice as long. What happens to the <b>products</b> ${sp(BX, FJ8)}?`, options: ['They double', 'They are halved', 'They stay the same', 'They become 4 times as large'], correct: 0, explain: `${sp(BX, `2${FJ8}`)} = 2${sp(BX, FJ8)}. The component is halved, since ${sp(FJ8, FJ8)} becomes 4 times as large.` },
+      { prompt: `One vector ${fv(0)} of an orthogonal basis is replaced by −${fv(0)}. What happens to the components of ${BX}?`, options: ['Only the first changes its sign', 'All change their signs', 'Nothing changes', 'The first becomes 0'], correct: 0, explain: `${compH(BX, `−${fv(0)}`)} has a minus on top and two of them below. The other components don’t use ${fv(0)}.` }
+    ] },
+    'c84-same': { more: [
+      { prompt: `Can a one-to-one linear map from ${RNh(2)} <b>onto</b> ${RNh(3)} keep all lengths?`, options: ['No: the dimensions differ', 'Yes, with a good basis', 'Yes, for a special product on ' + RNh(3), 'Only if it also keeps angles'], correct: 0, explain: 'Even without lengths, a one-to-one linear map onto a space needs equal dimensions.' },
+      { prompt: 'A theorem about lengths and angles is proved for three vectors in ordinary space. Is it true for three functions?', options: ['Yes: they lie in a subspace of dimension at most 3, which is like part of ordinary space', 'No: functions have no angles', 'Only for polynomials', 'Only if the functions are orthogonal'], correct: 0, explain: 'The subspace has an orthonormal basis. Products there are the same sums of components as in ordinary space.' }
+    ] },
+    'c84-flip': { more: [
+      { prompt: 'Orthogonal vectors (2, 1) and (−1, 2). What makes them orthonormal?', options: ['Divide both by √5', 'Divide both by 5', 'Divide the first by 2 and the second by −1', 'Nothing: they are orthonormal'], correct: 0, explain: 'Each has the length √(4 + 1) = √5. Dividing by a positive number keeps the right angle.' },
+      { prompt: `${ev(0)}, ${ev(1)} is orthonormal. Which pair is orthonormal too?`, options: [`(3${ev(0)} + 4${ev(1)})/5, (4${ev(0)} − 3${ev(1)})/5`, `${ev(0)} + ${ev(1)}, ${ev(0)} − ${ev(1)}`, `${ev(0)}, ${ev(0)} + ${ev(1)}`, `3${ev(0)}, 4${ev(1)}`], correct: 0, explain: '9 + 16 = 25, so each has length 1. And 3·4 − 4·3 = 0.' }
+    ] },
+    'p84-components': { claim: `${XIJ} = ${compH(BX, FJ8)} in an orthogonal basis`,
+      slip: [2, [`= ${XIJ}`, 'the basis is orthogonal'], `Orthogonal doesn’t mean length 1. The factor ${sp(FJ8, FJ8)} stays.`] },
+    'p84-product': { claim: `${XY} = ξ<sub>1</sub>η<sub>1</sub> + ⋯ + ξ<sub><i>n</i></sub>η<sub><i>n</i></sub> in an orthonormal basis`,
+      slip: [2, [`${sp(eiH, ekH)} = 1 for <i>i</i> ≠ <i>k</i>`, 'the basis is orthonormal'], 'Only a vector with itself gives 1. Two different ones give 0.'] },
+    'p84-zero': { claim: `a vector ${BX} orthogonal to every vector of a basis is ${ZV}`, steps: [
+      [`${BX} = ξ<sub>1</sub>${ev(0)} + ⋯ + ξ<sub><i>n</i></sub>${ein}`, 'components in the basis'],
+      [`${XX} = ξ<sub>1</sub>${sp(ev(0), BX)} + ⋯ + ξ<sub><i>n</i></sub>${sp(ein, BX)}`, `multiply by ${BX}`],
+      ['= ξ<sub>1</sub>·0 + ⋯ + ξ<sub><i>n</i></sub>·0 = 0', `${BX} is orthogonal to the basis`],
+      [`So ${BX} = ${ZV}`, 'the fourth law']
+    ], slip: [2, ['= ξ<sub>1</sub>² + ⋯ + ξ<sub><i>n</i></sub>²', 'products by components'], 'That formula needs an orthonormal basis, and this basis can be any. Here each product is 0.'] }
   });
 
   /* Unit and Chapter reviews on the path. A chapter is cut into units; each ends with a Unit review, which opens
@@ -20870,7 +21932,8 @@
     { id: 'R7.1', ch: 7, type: 'unit', unit: 1, name: 'From two vectors to squares', after: '7.3', title: 'Unit review: §7.1–§7.3', covers: ['7.1', '7.2', '7.3'] },
     { id: 'R7.2', ch: 7, type: 'unit', unit: 2, name: 'Conjugate vectors', after: '7.6', title: 'Unit review: §7.4–§7.6', covers: ['7.4', '7.5', '7.6'] },
     { id: 'R7.3', ch: 7, type: 'unit', unit: 3, name: 'What a form keeps', after: '7.9', title: 'Unit review: §7.7–§7.9', covers: ['7.7', '7.8', '7.9'] },
-    { id: 'R7.C', ch: 7, type: 'chapter', after: '7.9', needs: 'R7.3', title: 'Chapter review', covers: ['7.1', '7.2', '7.3', '7.4', '7.5', '7.6', '7.7', '7.8', '7.9'] }
+    { id: 'R7.C', ch: 7, type: 'chapter', after: '7.9', needs: 'R7.3', title: 'Chapter review', covers: ['7.1', '7.2', '7.3', '7.4', '7.5', '7.6', '7.7', '7.8', '7.9'] },
+    { id: 'R8.1', ch: 8, type: 'unit', unit: 1, name: 'Lengths and angles', after: '8.4', title: 'Unit review: §8.2–§8.4', covers: ['8.2', '8.3', '8.4'] }
   ];
 
   /* The book's chapters, in order, as the Book home lists them. A chapter opens when it has a Lesson that is not
@@ -20884,7 +21947,7 @@
     { ch: 5, title: 'Coordinate transformations', pages: '118–132' },
     { ch: 6, title: 'The canonical form of the matrix of a linear operator', pages: '133–178' },
     { ch: 7, title: 'Bilinear and quadratic forms', pages: '179–213' },
-    { ch: 8, title: 'Euclidean spaces' },
+    { ch: 8, title: 'Euclidean spaces', pages: '214–246' },
     { ch: 9, title: 'Unitary spaces' },
     { ch: 10, title: 'Quadratic forms in Euclidean and unitary spaces' },
     { ch: 11, title: 'Finite-dimensional algebras and their representations' },
