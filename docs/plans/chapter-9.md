@@ -1,6 +1,6 @@
 # Chapter 9, Unitary spaces: the plan
 
-Drafted on 2026-12-20, with Lessons of Chapter 1's size from the start. Nothing is built yet. Written from the book itself (the scan in `library/math/linear-algebra-shilov.pdf`, pp. 247–272, and its answers on pp. 373–374).
+Drafted on 2026-12-20, with Lessons of Chapter 1's size from the start. Unit 1 (§9.1–§9.2) is built; Unit 2 and the Chapter review are still to come. Written from the book itself (the scan in `library/math/linear-algebra-shilov.pdf`, pp. 247–272, and its answers on pp. 373–374).
 
 ## The chapter, from the book
 
@@ -23,8 +23,9 @@ Drafted on 2026-12-20, with Lessons of Chapter 1's size from the start. Nothing 
 |---|---|---|
 | ᾱ | the complex conjugate | the same, as in §6.6 |
 | **C**, **C**<sub>*n*</sub> | a complex space | *C<sub>n</sub>*, rows of *n* complex numbers |
-| linear form of the second kind | *f*(α*x*) = ᾱ*f*(*x*) | "conjugate-linear", with Shilov's name once. The game left 4.14 out, so a card teaches it here |
-| Hermitian bilinear form | linear in *x*, conjugate-linear in *y* | "Hermitian form". The card says that today it is called **sesquilinear**, and that "Hermitian" today already means the symmetric kind |
+| linear form of the second kind | *f*(α*x*) = ᾱ*f*(*x*) | said in words: "a number comes out with a bar". The game left 4.14 out, so a card teaches it here |
+| Hermitian bilinear form | linear in *x*, conjugate-linear in *y* | **"sesquilinear form"**, today's name, with Shilov's once |
+| Hermitian-symmetric form | **A**(*y*, *x*) is the conjugate of **A**(*x*, *y*) | **"Hermitian form"**, as today |
 | Hermitian-symmetric matrix | *a<sub>ik</sub>* = *ā<sub>ki</sub>* | "Hermitian matrix" |
 | **A**\*, *A*\* | adjoint operator, conjugate transpose | the same |
 | antiself-adjoint | **A**\* = −**A** | "skew-Hermitian", with Shilov's name once |
@@ -61,7 +62,7 @@ A keypad puzzle may declare `complex: true`, in the way `fraction: true` works n
 
 | Unit | Name | Lessons | Review id |
 |---|---|---|---|
-| 1 | Lengths with an *i* in them | §9.1, §9.2 | `R9.1` |
+| 1 | One bar repairs lengths | §9.1, §9.2 | `R9.1` |
 | 2 | What operators really do | §9.3, §9.4 | `R9.2` |
 | | Chapter review | §9.1–§9.4 | `R9.C` |
 
@@ -73,13 +74,13 @@ A keypad puzzle may declare `complex: true`, in the way `fraction: true` works n
 
 ---
 
-## Unit 1: Lengths with an *i* in them
+## Unit 1: One bar repairs lengths
 
 ### §9.1 Hermitian Forms (pp. 247–254)
 
 The book: forms linear in *x* and conjugate-linear in *y* (9.11), their matrix (9.12–9.14), Hermitian-symmetric ones (9.13), quadratic ones, which are real and fix the bilinear form (9.15), the canonical form with real coefficients, and the law of inertia (9.16), Jacobi's method and Sylvester's conditions (9.17).
 
-**Cards (9)**
+**Cards (12)**, with three more: who Hermite was, completing the square apart from the corners, and the 3 × 3 corner:
 
 1. **The size of a complex number.** *z* = 3 + 2*i*, *z̄* = 3 − 2*i*, *zz̄* = 9 + 4 = 13 = |*z*|². Always real, and positive unless *z* = 0.
 2. **Squares go wrong.** For (1, *i*): 1² + *i*² = 0. With one bar: 1·1 + *i*·(−*i*) = 2.
@@ -104,18 +105,18 @@ The book: forms linear in *x* and conjugate-linear in *y* (9.11), their matrix (
 - **Concept** `c91-diagonal`: which number can't stand on the diagonal of a Hermitian matrix? One that isn't real.
 - **Concept** `c91-inertia`, 9.16b: over the complex numbers ξ<sub>1</sub>² + ξ<sub>2</sub>² can be turned into η<sub>1</sub>² − η<sub>2</sub>². Can |ξ<sub>1</sub>|² + |ξ<sub>2</sub>|² be turned into |η<sub>1</sub>|² − |η<sub>2</sub>|²? No: the first is positive for every nonzero *x*.
 - **Concept** `c91-squares`: **A**(*x*, *x*) = 0 for every *x*. Must **A** be 0? In a complex space yes, by card 7. In a real space no: ξ<sub>1</sub>η<sub>2</sub> − ξ<sub>2</sub>η<sub>1</sub>.
-- **Proof** `p91-real` (`proofOrder`, 4 lines): a Hermitian matrix gives **A**(*y*, *x*) = the conjugate of **A**(*x*, *y*), so **A**(*x*, *x*) is real.
+- **Proof** `p91-real` (`proofOrder`, 5 lines): a Hermitian matrix gives **A**(*y*, *x*) = the conjugate of **A**(*x*, *y*), so **A**(*x*, *x*) is real.
 - **Proof** `p91-polar`, 9.15b (`proofOrder`, 5 lines): card 7.
 - **Proof** `p91-corners` (`proofLine`, 5 lines): *a* > 0 and *ac* − |*b*|² > 0 make ‖*a* *b*; *b̄* *c*‖ positive definite. The wrong line has *b*² in place of |*b*|².
-- **Boss** `b91-rebuild`: the matrix of a Hermitian form from its values at (1, 0), (0, 1), (1, 1) and (1, *i*). For 2, 3, 7, 7: *a*<sub>11</sub> = 2, *a*<sub>12</sub> = 1 + *i*, *a*<sub>22</sub> = 3. ‡
-- **Boss** `b91-dip`: the diagonal is positive, yet the form isn't. Find an *x* with **A**(*x*, *x*) < 0. For ‖1 2*i*; −2*i* 1‖: (1, −*i*), which gives −2. Any such *x* is accepted. ‡
+- **Boss** `b91-rebuild`: *a*<sub>12</sub> of a Hermitian form from its values at (1, 0), (0, 1), (1, 1) and (1, *i*) or (1, −*i*), and then its value at another vector. For 2, 3, 7, 7: *a*<sub>12</sub> = 1 + *i*. ‡
+- **Boss** `b91-dip`: the form is positive for every real *x* ≠ 0, yet not for every complex one. Find an *x* with **A**(*x*, *x*) < 0. For ‖1 2*i*; −2*i* 1‖: (1, −*i*), which gives −2. Any such *x* is accepted. ‡
 - **Boss** `b91-conjugate`: a canonical basis (1, 0, 0), (*p*, 1, 0), (*q*, *r*, 1) of a given 3 × 3 form: find *p*, *q* and *r*. ‡
 
 ### §9.2 The Scalar Product in a Complex Space (pp. 254–259)
 
 The book: four laws, the first now with a bar (9.21); *C<sub>n</sub>* and functions (9.22); length, Schwarz, orthogonality, projections, triangle inequalities (9.23); orthonormal bases (9.24); **A**\* is the conjugate transpose (9.25); unitary matrices (9.26).
 
-**Cards (9)**
+**Cards (13)**, with four more: a vector orthogonal to two, the rules for the star, von Neumann's Hilbert spaces, and the transform's path from asteroids to sound:
 
 1. **A unitary space** is a complex space with a scalar product: (*y*, *x*) is the conjugate of (*x*, *y*), and the other three laws stay. Today: complex inner product space, or a finite-dimensional Hilbert space.
 2. **The usual one.** ξ<sub>1</sub>η̄<sub>1</sub> + ⋯ + ξ<sub>*n*</sub>η̄<sub>*n*</sub>. Physics puts the bar on the other vector.
@@ -140,10 +141,10 @@ The book: four laws, the first now with a bar (9.21); *C<sub>n</sub>* and functi
 - **Concept** `c92-pythagoras`: |*x* + *y*|² = |*x*|² + |*y*|². Must *x* and *y* be orthogonal? Not here: only the real part of (*x*, *y*) is 0.
 - **Concept** `c92-schwarz`: |*x*| = 2 and |*y*| = 3. Which can't be (*x*, *y*)? Choices such as 6*i*, 3 + 4*i*, 5 + 5*i*. The last: its size is √50 > 6.
 - **Concept** `c92-det`: which number can't be the determinant of a unitary matrix? One whose size isn't 1. (3 + 4*i*)/5 can.
-- **Proof** `p92-schwarz`, 9.23b (`proofOrder`, 5 lines): choose λ = *t*·(a number of size 1) that makes λ(*x*, *y*) real; then the discriminant, as in §8.3.
+- **Proof** `p92-schwarz`, 9.23b (`proofOrder`, 5 lines): take from *x* its projection λ*y*, with λ = (*x*, *y*)/(*y*, *y*). What is left has a length. The book uses a discriminant; this is shorter and has the bars in it.
 - **Proof** `p92-unitary` (`proofOrder`, 4 lines): *U*\**U* = *E* gives (**U***x*, **U***y*) = (*x*, *y*).
 - **Proof** `p92-halves`, 9.25c (`proofLine`, 4 lines): if a subspace is invariant under **A**, its complement is invariant under **A**\*. The wrong line says under **A**.
-- **Boss** `b92-ortho`: three vectors of *C*<sub>3</sub>; orthogonalize, and find the last one (any multiple). ‡
+- **Boss** `b92-ortho`: three vectors of *C*<sub>3</sub>; orthogonalize, and find the three coefficients α, β, γ. (Asking for the last vector would be `complex-project` again.) ‡
 - **Boss** `b92-fourier`: card 9's basis. Find the four components of *x*. For (4, 2, 0, 2): 2, 1, 0, 1. ‡
 - **Boss** `b92-hidden`: a unitary **U** keeps products. Given **U***x*<sub>1</sub>, **U***x*<sub>2</sub> for two orthogonal vectors, find **U***x* for an *x* in their span, without **U**. ‡
 
@@ -253,7 +254,14 @@ Checked on 2026-12-20:
 - Autonne, 1902: [The polar decomposition](https://core.ac.uk/display/24312880)
 - Euler, 1775 (printed later): [Euler's rotation theorem](https://en.wikipedia.org/wiki/Euler%27s_rotation_theorem)
 
-**Still to check before its card is written:** the discrete Fourier transform's use for sound (§9.2, card 9). Who first said *unitary* and *normal* could not be confirmed, so no card claims it.
+Checked while Unit 1 was built:
+
+- *Sesqui*, "one and a half", and the physicists' bar on the first vector, from Dirac's notation: [Sesquilinear form](https://en.wikipedia.org/wiki/Sesquilinear_form)
+- Von Neumann, 1927, and the name Hilbert space: [Von Neumann's 1927 trilogy](https://arxiv.org/pdf/2406.02149), [Landsman's survey](https://arxiv.org/pdf/1911.06630)
+- Gauss, 1805, on Pallas and Juno; Cooley and Tukey, 1965: [Fast Fourier transform](https://en.wikipedia.org/wiki/Fast_Fourier_transform)
+- Its use on sound, radio and pictures: [Discrete Fourier transform](https://en.wikipedia.org/wiki/Discrete_Fourier_transform)
+
+Who first said *unitary* and *normal* could not be confirmed, so no card claims it.
 
 ## Building it
 

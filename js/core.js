@@ -70,6 +70,28 @@
     const want = typeof expected === 'number' ? fr(expected) : expected;
     return got.n === want.n && got.d === want.d;
   }
+  /* A complex number re + im·i, with whole parts. The keypad types one as 3−2i, i, −4 or 2i+3: at most one real
+     and one imaginary part, in either order. Anything half-typed, such as 3+ or 2+3, is null. */
+  const cx = (re, im = 0) => ({ re: re + 0, im: im + 0 });
+  function readComplex(typed) {
+    const m = /^([+-]?)(\d*)(i?)(?:([+-])(\d*)(i?))?$/.exec(String(typed).replace(/−/g, '-'));
+    if (!m || m[1] === '+') return null;
+    const parts = [[m[1], m[2], m[3]]].concat(m[4] ? [[m[4], m[5], m[6]]] : []);
+    if (parts.some(([, d, i]) => !d && !i) || (parts[1] && parts[0][2] === parts[1][2])) return null;
+    const val = { re: 0, im: 0 };
+    for (const [s, d, i] of parts) val[i ? 'im' : 're'] = (s === '-' ? -1 : 1) * (d ? Number(d) : 1);
+    return cx(val.re, val.im);
+  }
+  const sameComplex = (typed, expected) => { const t = readComplex(typed), e = typeof expected === 'number' ? cx(expected) : expected; return !!t && t.re === e.re && t.im === e.im; };
+  /* What a complex box holds after one more key: never two real or two imaginary parts' signs, never a digit after i.
+     Once a number stands, − and + join on the second part; a sign pressed right after a sign takes its place. */
+  function complexKey(v, k) {
+    const joined = /[\di][+−]/.test(v), last = v.slice(-1);
+    if (k === '−') return v === '' ? '−' : v === '−' ? '' : /[+−]/.test(last) ? v.slice(0, -1) + '−' : joined ? v : v + '−';
+    if (k === '+') return v === '' || v === '−' ? v : /[+−]/.test(last) ? v.slice(0, -1) + '+' : joined ? v : v + '+';
+    if (k === 'i') return v.includes('i') ? v : v + 'i';
+    return last === 'i' || v.replace(/[^\d]/g, '').length >= 8 ? v : v.replace(/(^|[+−])0$/, '$1') + k;
+  }
   function rank(M) {
     const R = M.map(row => row.map(v => fr(v)));
     const rows = R.length, cols = rows ? R[0].length : 0;
@@ -367,7 +389,7 @@
 
   Object.assign(S, {
     rng, tools, newSeed, inversionPairs, inversions, sign, permutations, terms, det,
-    fr, F, sameAnswer, rank, classify, satisfies, gcd, rowMove,
+    fr, F, sameAnswer, cx, readComplex, sameComplex, complexKey, rank, classify, satisfies, gcd, rowMove,
     dayKey, addDays, daysBetween, NEED,
     SAVE_V, newerSave, freshState, wakeUp, migrate, stars, mastered, mastery, chooseLevel, dueMistakes, dueReviews, dailyReview, record, COMEBACK, DAILY,
     REGROUPED, planRun, fillSlot, newer, validState, mergeStates, sameProgress

@@ -49,18 +49,26 @@
   const parity = n => (n % 2 ? 'odd' : 'even');
 
   // ---------- instance builders ----------
+  const typeC = v => { const z = typeof v === 'number' ? S.cx(v) : v, k = Math.abs(z.im) === 1 ? '' : Math.abs(z.im), re = neg(z.re); return !z.im ? re : (z.re ? re + (z.im < 0 ? '−' : '+') : z.im < 0 ? '−' : '') + k + 'i'; };   // as the keypad types it
   function keypad(o) {
     return Object.assign({
       // fraction: true adds a / key; the answers then arrive as typed, such as −3/4, and match any equal fraction.
-      input: { type: 'keypad', fields: o.fields, fraction: !!o.fraction },
+      // complex: true adds the i and + keys; the answers arrive as typed, such as 3−2i, and test and diagnose get {re, im}.
+      input: { type: 'keypad', fields: o.fields, fraction: !!o.fraction, complex: !!o.complex },
       check(ans) {
+        if (o.complex) {
+          const z = ans.map(S.readComplex); if (z.length !== o.fields.length || z.some(v => !v)) return { ok: false, why: '' };
+          if (o.test) return o.test(z);
+          const ok = ans.every((v, i) => S.sameComplex(v, o.answer[i]));
+          return { ok, why: ok ? '' : (o.diagnose && o.diagnose(z)) || '' };
+        }
         if (o.test) return o.test(ans);
         const same = o.fraction ? S.sameAnswer : (v, w) => v === w;
         const ok = ans.length === o.answer.length && ans.every((v, i) => same(v, o.answer[i]));
         return { ok, why: ok ? '' : (o.diagnose && o.diagnose(ans)) || '' };
       },
       answerHTML: o.answerHTML || o.fields.map((f, i) => `${f} = ${neg(o.answer[i])}`).join(', '),
-      solution: o.fraction ? o.answer.map(frH) : o.answer   // as the keypad would give it
+      solution: o.fraction ? o.answer.map(frH) : o.complex ? o.answer.map(typeC) : o.answer   // as the keypad would give it
     }, o);
   }
   function choice(o, seed) {
@@ -911,7 +919,7 @@
   // =====================================================================
   // §1.4 Properties of determinants
   // =====================================================================
-  const cell = v => (typeof v === 'number' ? neg(v) : v);
+  const cell = v => (typeof v === 'number' ? neg(v) : v && v.re !== undefined ? cxH(v.re, v.im) : v);  // cxH, from §6.6, writes a complex number
   const mini = (M, wide) => `<span class="mini${wide ? ' wide' : ''}" style="--n:${M[0].length}">${M.flat().map(v => `<span>${cell(v)}</span>`).join('')}</span>`;
   const randM = (t, n, lo, hi) => [...Array(n)].map(() => [...Array(n)].map(() => t.int(lo, hi)));
   const copyM = M => M.map(r => r.slice());
@@ -20777,6 +20785,631 @@
     }
   });
 
+  // =====================================================================
+  // Chapter 9, Unitary spaces. A complex number is {re, im}, with whole parts, from S.cx.
+  // =====================================================================
+  const { cx } = S, cOf = v => (typeof v === 'number' ? cx(v) : v), cAdd = (p, q) => cx(cOf(p).re + cOf(q).re, cOf(p).im + cOf(q).im);
+  const cMul = (p, q) => { p = cOf(p); q = cOf(q); return cx(p.re * q.re - p.im * q.im, p.re * q.im + p.im * q.re); };
+  const cBar = p => cx(cOf(p).re, -cOf(p).im), cNeg = p => cMul(-1, p), cSq = p => cOf(p).re ** 2 + cOf(p).im ** 2, cNil = p => !cSq(p), cEq = (p, q) => cNil(cAdd(p, cNeg(q)));
+  const cOver = (p, q) => { const n = cSq(q), z = cMul(p, cBar(q)); return cx(z.re / n, z.im / n); }, cWhole = p => Number.isInteger(p.re) && Number.isInteger(p.im);   // p/q, and whether it came out whole
+  const cSum = zs => zs.reduce(cAdd, cx(0)), hDot = (x, y) => cSum(x.map((v, i) => cMul(v, cBar(y[i])))), hSq = x => x.reduce((s, v) => s + cSq(v), 0);    // (x, y) with the bar on y, and |x|²
+  const hForm = (A, x, y) => cSum(A.flatMap((r, i) => r.map((v, k) => cMul(cMul(v, x[i]), cBar(y[k]))))), noBar = (A, x, y) => hForm(A, x, y.map(cBar));          // Σ a_ik ξ_i η̄_k
+  const cLc = (cs, vs) => vs[0].map((_, i) => cSum(cs.map((c, j) => cMul(c, vs[j][i])))), cEqV = (x, y) => x.every((v, i) => cEq(v, y[i])), cNilV = x => x.every(cNil);
+  const cStar = A => A[0].map((_, j) => A.map(r => cBar(r[j]))), cMat = (A, B) => A.map(r => B[0].map((_, j) => cSum(r.map((v, k) => cMul(v, B[k][j]))))), cCol = (A, j) => A.map(r => r[j]);
+  const cDet = M => (M.length === 1 ? cOf(M[0][0]) : cSum(M[0].map((v, j) => cMul(cMul(v, cofSign(0, j)), cDet(M.slice(1).map(r => r.filter((_, c) => c !== j)))))));
+  const cLarge = (zs, lim) => zs.flat().some(z => Math.max(Math.abs(cOf(z).re), Math.abs(cOf(z).im)) > lim), cReal = zs => zs.every(z => !cOf(z).im);
+  const cH = z => cxH(cOf(z).re, cOf(z).im), cP = z => { z = cOf(z); return z.im && z.re || z.re < 0 || z.im < 0 ? `(${cH(z)})` : cH(z); };                       // 3 − 2i, and in brackets where it needs them
+  function cLH(cs, names) { // (1 + i)x − 2iy: a sum with complex coefficients
+    let s = '';
+    cs.map(cOf).forEach((c, j) => {
+      if (cNil(c)) return;
+      const both = c.re && c.im, minus = !both && (c.re || c.im) < 0, k = both ? `(${cH(c)})` : c.im ? (Math.abs(c.im) === 1 ? '' : Math.abs(c.im)) + II : Math.abs(c.re) === 1 ? '' : Math.abs(c.re);
+      s += (s ? (minus ? ' − ' : ' + ') : minus ? '−' : '') + k + names[j];
+    });
+    return s || ZV;
+  }
+  const cAny = (t, n) => { const w = t.int(0, 2); return w === 0 ? cx(t.nz(-n, n)) : w === 1 ? cx(0, t.nz(-n, n)) : cx(t.nz(-n, n), t.nz(-n, n)); };                 // not 0
+  const cRow = (t, n, m) => { for (;;) { const v = [...Array(n)].map(() => (t.int(0, 5) ? cAny(t, m) : cx(0))); if (v.filter(cNil).length < 2 && !cReal(v)) return v; } };
+  const hermOf = (d, o) => d.map((v, i) => d.map((_, k) => (i === k ? cx(v) : i < k ? cOf(o[d.length === 2 ? 0 : i + k - 1]) : cBar(o[d.length === 2 ? 0 : i + k - 1]))));   // a diagonal, and a12, a13, a23
+  const ovH = s => `<span class="ov">${s}</span>`, xiB = j => `${ovH('ξ')}<sub>${j + 1}</sub>`, etaB = j => `${ovH('η')}<sub>${j + 1}</sub>`, AIK = '<i>a<sub>ik</sub></i>', AKI = '<i>a<sub>ki</sub></i>', AIKB = `<i>${ovH('a')}<sub>ik</sub></i>`, AKIB = `<i>${ovH('a')}<sub>ki</sub></i>`, sq9 = s => `|${s}|²`;
+  const quad9 = A => cLH([A[0][0], A[0][1], A[1][0], A[1][1]], [sq9(xi(0)), xi(0) + xiB(1), xi(1) + xiB(0), sq9(xi(1))]);                                          // 2|ξ₁|² + (1 + i)ξ₁ξ̄₂ + …
+  const ofRow = (A, x, k) => cSum(x.map((v, i) => cMul(v, A[i][k]))), Cn9 = n => `<i>C</i><sub>${n}</sub>`, SESQ = `${AXY} = Σ${AIK}ξ<sub><i>i</i></sub>${ovH('η')}<sub><i>k</i></sub>`;
+  // Two steps for A(x, y): first x with each column, then the results with the barred y.
+  const walk9 = (A, x, y, nm = AXY, yn = BY) => { const w = x.map((_, k) => ofRow(A, x, k)); return [
+    { html: `Put a bar on the second vector: ${ovH(yn)} = ${vecH(y.map(cBar))}.` },
+    { html: `Multiply the columns of ${IA} by the first vector: ${w.map((v, k) => `column ${k + 1} gives ${cH(v)}`).join(', ')}.` },
+    { html: `${nm} = ${w.map((v, k) => `${cP(v)}·${cP(cBar(y[k]))}`).join(' + ')} = ${cH(hForm(A, x, y))}.` }]; };
+
+  // =====================================================================
+  // §9.1 Hermitian forms. Shilov calls every form with one bar Hermitian; today that is a sesquilinear form,
+  // and a Hermitian one has aᵢₖ equal to the conjugate of aₖᵢ. The game uses today's words.
+  // =====================================================================
+  kind({
+    id: 'hermitian-value', sec: '9.1', type: 'gen', name: 'One bar', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        if (level === 0) {
+          const A = [cRow(t, 2, 2), cRow(t, 2, 2)], x = cRow(t, 2, 2), y = cRow(t, 2, 2), v = hForm(A, x, y), n = noBar(A, x, y); if (cNil(v) || cEq(v, n) || cEq(v, hForm(A, x.map(cBar), y.map(cBar))) || cLarge([v], 20)) continue;
+          return keypad({
+            complex: true, data: { A, x, y }, prompt: `A sesquilinear form has this matrix. Find <i>N</i> = ${AXY} for ${BX} = ${vecH(x)} and ${BY} = ${vecH(y)}.${symH(A)}`,
+            fields: ['N'], answer: [v], answerHTML: `<i>N</i> = ${cH(v)}`,
+            hint: `${SESQ}. Only the numbers of ${BY} get a bar.`,
+            diagnose: ans => (cEq(ans[0], n) ? `The bar on ${BY} is missing: use ${vecH(y.map(cBar))}.` : cEq(ans[0], hForm(A, x.map(cBar), y.map(cBar))) ? `The bar belongs on ${BY}, not on ${BX}.` : cEq(ans[0], hForm(A, y, x)) ? `That is ${AYX}. The first vector goes with the rows of ${IA}.` : `${BX} with the columns of ${IA} gives ${vecH([0, 1].map(k => ofRow(A, x, k)))}. Multiply by ${ovH(BY)}.`),
+            walk: () => walk9(A, x, y)
+          });
+        }
+        if (level === 1) {
+          const d = [t.int(-4, 5), t.int(-4, 5)], b = cx(t.int(-3, 3), t.nz(-3, 3)), A = hermOf(d, [b]), x = cRow(t, 2, 2), v = hForm(A, x, x).re, p = d[0] * cSq(x[0]) + d[1] * cSq(x[1]), m = cMul(cMul(b, x[0]), cBar(x[1])); if (!m.re || !m.im || !v || !cMul(x[0], cBar(x[1])).im || x.some(cNil) || Math.abs(v) > 60) continue;
+          return keypad({
+            data: { A, x }, prompt: `${IA} is the matrix of a Hermitian form. Find the real number <i>N</i> = ${AXX} for ${BX} = ${vecH(x)}.${symH(A)}`,
+            fields: ['N'], answer: [v], answerHTML: `<i>N</i> = ${neg(v)}`,
+            hint: 'The two terms beside the diagonal are conjugates. Work out one, and take twice its real part.',
+            diagnose: ans => (ans[0] === p ? 'That is the diagonal alone. Two more terms belong to it.' : ans[0] === p + m.re ? `There are two mixed terms, with the same real part ${neg(m.re)}.` : `The diagonal gives ${neg(p)}, and one mixed term is ${cP(b)}·${cP(x[0])}·${cP(cBar(x[1]))} = ${cH(m)}.`),
+            walk: () => [{ html: `The diagonal: ${par(d[0])}·${cSq(x[0])} + ${par(d[1])}·${cSq(x[1])} = ${neg(p)}.` }, { html: `One mixed term: ${cP(b)}·${cP(x[0])}·${cP(cBar(x[1]))} = ${cH(m)}. The other is its conjugate.` }, { html: `Together they give 2·${par(m.re)}, so <i>N</i> = ${neg(p)} + ${par(2 * m.re)} = ${neg(v)}.` }]
+          });
+        }
+        const xx = t.int(-3, 5), yy = t.int(-3, 5), z = cx(t.nz(-3, 3), t.nz(-3, 3)), u = () => t.pick([cx(1), cx(-1), cx(2), cx(0, 1), cx(0, -1), cx(0, 2)]), [a, b, c, d] = [u(), u(), u(), u()]; if (!xx || !yy || cReal([c, d]) || cReal([a, b])) continue;
+        const parts = [cMul(cMul(a, cBar(c)), xx), cMul(cMul(a, cBar(d)), z), cMul(cMul(b, cBar(c)), cBar(z)), cMul(cMul(b, cBar(d)), yy)], v = cSum(parts), free = cSum([cMul(cMul(a, c), xx), cMul(cMul(a, d), z), cMul(cMul(b, c), cBar(z)), cMul(cMul(b, d), yy)]), twin = cSum([parts[0], parts[1], cMul(cMul(b, cBar(c)), z), parts[3]]); if (cNil(v) || cEq(v, free) || cEq(v, twin)) continue;
+        const L = cLH([a, b], [BX, BY]), R = cLH([c, d], [BX, BY]);
+        return keypad({
+          complex: true, data: { xx, yy, z, c: [a, b, c, d] }, prompt: `${FA} is a Hermitian form with these values. Find <i>N</i> = ${formAt(L, R)}.<div class="sys"><div>${AXX} = ${neg(xx)}</div><div>${AYY} = ${neg(yy)}</div><div>${AXY} = ${cH(z)}</div></div>`,
+          fields: ['N'], answer: [v], answerHTML: `<i>N</i> = ${cH(v)}`,
+          hint: `Four terms. Numbers from the second place come out with a bar, and ${AYX} is the conjugate of ${AXY}.`,
+          diagnose: ans => (cEq(ans[0], free) ? 'The numbers from the second place need a bar.' : cEq(ans[0], twin) ? `${AYX} is ${cH(cBar(z))}, not ${cH(z)}.` : `The term with ${AXX} gives ${cP(a)}·${cP(cBar(c))}·${par(xx)} = ${cH(parts[0])}.`),
+          walk: () => [{ html: `${AYX} = ${cH(cBar(z))}, the conjugate of ${AXY}.` }, { html: `The four terms: ${[[a, c, xx], [a, d, z], [b, c, cBar(z)], [b, d, yy]].map(([p, q, w], i) => `<br>${cP(p)}·${cP(cBar(q))}·${cP(w)} = ${cH(parts[i])}`).join('')}` }, { html: `Their sum is <i>N</i> = ${cH(v)}.` }]
+        });
+      }
+    }
+  });
+
+  kind({
+    id: 'hermitian-matrix', sec: '9.1', type: 'gen', name: 'Hermitian matrices', levels: 3,
+    make(level, seed) {
+      const t = tools(seed), NM = ['<i>p</i>', '<i>q</i>', '<i>r</i>'];
+      for (;;) {
+        if (level === 0) {
+          const o = [0, 1, 2].map(() => cAny(t, 4)), A = hermOf([t.int(-4, 5), t.int(-4, 5), t.int(-4, 5)], o), at = [[0, 1], [0, 2], [1, 2]].map(([i, k]) => (t.int(0, 1) ? [i, k] : [k, i])), w = at.map(([i, k]) => A[i][k]), gone = A.map((r, i) => r.map((v, k) => { const j = at.findIndex(p => p[0] === i && p[1] === k); return j < 0 ? v : NM[j]; })); if (w.filter(z => z.im).length < 2) continue;
+          return keypad({
+            complex: true, data: { A: gone }, prompt: `This matrix is Hermitian. Find ${NM[0]}, ${NM[1]} and ${NM[2]}.${symH(gone)}`,
+            fields: ['p', 'q', 'r'], answer: w, answerHTML: w.map((z, j) => `${NM[j]} = ${cH(z)}`).join(', '),
+            hint: `Reflect each place in the diagonal. ${AKI} is the conjugate of ${AIK}.`,
+            diagnose: ans => { const j = ans.findIndex((z, i) => !cEq(z, w[i])); return `${NM[j]} stands in row ${at[j][0] + 1}, column ${at[j][1] + 1}. Its partner, in row ${at[j][1] + 1}, column ${at[j][0] + 1}, is ${cH(cBar(w[j]))}${cEq(ans[j], cBar(w[j])) ? ', and it still needs a bar' : ''}.`; },
+            walk: () => w.map((z, j) => ({ html: `${NM[j]} is the conjugate of ${cH(cBar(z))}: ${NM[j]} = ${cH(z)}.` }))
+          });
+        }
+        if (level === 1) {
+          const A = hermOf([t.int(-3, 4), t.int(-3, 4)], [cx(t.int(-2, 2), t.nz(-2, 2))]), F = [cRow(t, 2, 1), cRow(t, 2, 1)], B = [hForm(A, F[0], F[0]), hForm(A, F[0], F[1]), hForm(A, F[1], F[1])]; if (cNil(cDet(F)) || cLarge(B, 20) || !B[1].im || F.some(f => f.some(cNil)) && t.int(0, 1) || F.every(f => f.some(cNil))) continue;
+          const nb = noBar(A, F[0], F[1]);
+          return keypad({
+            complex: true, data: { A, F }, prompt: `${IA} is the matrix of a Hermitian form in the basis ${ev(0)}, ${ev(1)}. In the new basis ${fv(0)} = ${vecH(F[0])}, ${fv(1)} = ${vecH(F[1])} its matrix is <i>B</i>, with <i>b<sub>jk</sub></i> = ${formAt(`${bv('f')}<sub><i>j</i></sub>`, `${bv('f')}<sub><i>k</i></sub>`)}. Find these entries.${symH(A)}`,
+            fields: ['b11', 'b12', 'b22'], answer: B, answerHTML: `<i>b</i><sub>11</sub> = ${cH(B[0])}, <i>b</i><sub>12</sub> = ${cH(B[1])}, <i>b</i><sub>22</sub> = ${cH(B[2])}`,
+            hint: 'Each entry is a value of the form. The diagonal ones must come out real.',
+            diagnose: ans => (ans[0].im || ans[2].im ? 'The diagonal of a Hermitian matrix is real, in every basis.' : cEq(ans[1], cBar(B[1])) ? `That is <i>b</i><sub>21</sub>. For <i>b</i><sub>12</sub> the vector ${fv(0)} comes first.` : cEq(ans[1], nb) ? 'The second vector needs a bar.' : `${fv(0)} with the columns of ${IA} gives ${vecH([0, 1].map(k => ofRow(A, F[0], k)))}. Multiply by the barred ${fv(0)} and ${fv(1)}.`),
+            walk: () => [{ html: `${fv(0)} with the columns of ${IA} gives ${vecH([0, 1].map(k => ofRow(A, F[0], k)))}.` }, { html: `Times the barred ${fv(0)}: <i>b</i><sub>11</sub> = ${cH(B[0])}. Times the barred ${fv(1)} = ${vecH(F[1].map(cBar))}: <i>b</i><sub>12</sub> = ${cH(B[1])}.` }, { html: `${fv(1)} with the columns gives ${vecH([0, 1].map(k => ofRow(A, F[1], k)))}, and so <i>b</i><sub>22</sub> = ${cH(B[2])}.` }]
+          });
+        }
+        const A = hermOf([t.int(-3, 4), t.int(-3, 4)], [cAny(t, 2)]), x = cRow(t, 2, 2), j = t.int(0, 1), m = cAny(t, 2), w = [0, 1].map(k => ofRow(A, x, k)); if (w.some(cNil)) continue;
+        const bar = cOver(cNeg(cMul(w[1 - j], cBar(m))), w[j]), k = cBar(bar), y = [0, 1].map(i => (i === j ? KK : m)); if (!cWhole(bar) || !bar.im || cLarge([k], 9) || cLarge(w, 12)) continue;
+        return keypad({
+          complex: true, data: { A, x, y, j }, prompt: `For which ${KK} is ${AXY} = 0, for ${BX} = ${vecH(x)} and ${BY} = ${vecH(y)}?${symH(A)}`,
+          fields: ['k'], answer: [k], answerHTML: `${KK} = ${cH(k)}`,
+          hint: `${KK} stands in the second vector. So the equation is one for ${ovH(KK)}.`,
+          diagnose: ans => (cEq(ans[0], bar) ? `That is ${ovH(KK)}. Take the conjugate once more.` : `${BX} with the columns of ${IA} gives ${vecH(w)}. Now multiply by ${ovH(BY)}.`),
+          walk: () => [{ html: `${BX} with the columns of ${IA} gives ${vecH(w)}.` }, { html: `So ${j ? `${cP(w[0])}·${cP(cBar(m))} + ${cP(w[1])}${ovH(KK)}` : `${cP(w[0])}${ovH(KK)} + ${cP(w[1])}·${cP(cBar(m))}`} = 0.` }, { html: `${ovH(KK)} = ${cP(cNeg(cMul(w[1 - j], cBar(m))))}/${cP(w[j])} = ${cH(bar)}, and ${KK} = ${cH(k)}.` }]
+        });
+      }
+    }
+  });
+
+  // Σ λₖ|lₖ(x)|², where lₖ is ξₖ plus c's times the later components: every corner minor is whole.
+  const fromSquares = (ls, c) => { const n = ls.length, C = n === 2 ? [[1, c[0]], [0, 1]] : [[1, c[0], c[1]], [0, 1, c[2]], [0, 0, 1]]; return ls.map((_, i) => ls.map((__, j) => cSum(ls.map((l, k) => cMul(l, cMul(C[k][i], cBar(C[k][j]))))))); };
+  const corners9 = A => A.map((_, m) => cDet(A.slice(0, m + 1).map(r => r.slice(0, m + 1))).re), mid9 = A => cMul(cMul(A[0][1], A[1][2]), A[2][0]);
+  const dets9 = (A, d) => [{ html: `${delH(1)} = ${neg(d[0])}, and ${delH(2)} = ${neg(A[0][0].re)}·${par(A[1][1].re)} − ${cSq(A[0][1])} = ${neg(d[1])}.` },
+    ...(d.length > 2 ? [{ html: `${delH(3)}: the diagonal gives ${neg(A[0][0].re)}·${par(A[1][1].re)}·${par(A[2][2].re)} = ${neg(A[0][0].re * A[1][1].re * A[2][2].re)}. The product ${cP(A[0][1])}·${cP(A[1][2])}·${cP(A[2][0])} = ${cH(mid9(A))} and its conjugate add ${neg(2 * mid9(A).re)}.` },
+      { html: `Take off each diagonal entry times the |…|² opposite it: ${[[0, 1, 2], [1, 0, 2], [2, 0, 1]].map(([i, p, q]) => `${par(A[i][i].re)}·${cSq(A[p][q])}`).join(' + ')} = ${neg([[0, 1, 2], [1, 0, 2], [2, 0, 1]].reduce((s, [i, p, q]) => s + A[i][i].re * cSq(A[p][q]), 0))}. So ${delH(3)} = ${neg(d[2])}.` }] : [])];
+  kind({
+    id: 'hermitian-canonical', sec: '9.1', type: 'gen', name: 'Complete the square', levels: 3,
+    make(level, seed) {
+      const t = tools(seed), l = j => `λ<sub>${j}</sub>`;
+      for (;;) {
+        if (level === 0) {
+          const b = cx(t.nz(-4, 4), t.nz(-4, 4)), a = t.nz(-5, 5), m = t.nz(-7, 7), e = cSq(b) / a, A = hermOf([a, m + e], [b]), wrong = (a * (m + e) - cMul(b, b).re) / a; if (!Number.isInteger(e) || Math.abs(m + e) > 12 || a === 1 && t.int(0, 2)) continue;
+          return keypad({
+            data: { A }, prompt: `This Hermitian form can be written as ${l(1)}|${eta(0)}|² + ${l(2)}|${eta(1)}|², with ${eta(0)} = ${xi(0)} + <i>c</i>${xi(1)} and ${eta(1)} = ${xi(1)}. Find ${l(1)} and ${l(2)}.${symH(A)}`,
+            fields: ['l1', 'l2'], answer: [a, m], answerHTML: `${l(1)} = ${neg(a)}, ${l(2)} = ${neg(m)}`,
+            hint: `Use the corners, as in §7.5: ${l(1)} = ${delH(1)} and ${l(2)} = ${delH(2)}/${delH(1)}. Both corners are real.`,
+            diagnose: ans => (ans[0] !== a ? `${l(1)} is the first corner, ${neg(a)}.` : ans[1] === a * m ? `That is ${delH(2)}. Divide it by ${delH(1)}.` : ans[1] === wrong ? `A conjugate pair gives ${cP(b)}·${cP(cBar(b))} = ${cSq(b)}, not the square of ${cH(b)}.` : `${delH(2)} = ${neg(a)}·${par(m + e)} − ${cP(b)}·${cP(cBar(b))} = ${neg(a * m)}.`),
+            walk: () => [...dets9(A, [a, a * m]), { html: `${l(1)} = ${neg(a)} and ${l(2)} = ${neg(a * m)}/${par(a)} = ${neg(m)}.` }]
+          });
+        }
+        if (level === 1) {
+          const c = cx(t.int(-3, 3), t.nz(-3, 3)), a = t.nz(-4, 4), m = t.nz(-7, 7), A = fromSquares([a, m], [c]); if (Math.abs(a) === 1 && t.int(0, 2) || !A[1][1].re || cLarge(A.flat(), 18)) continue;
+          return keypad({
+            complex: true, data: { A }, prompt: `Complete the square. Find <i>c</i> and <i>m</i> so that<div class="big">${quad9(A)}</div>is ${cLH([a], [sq9(`${xi(0)} + <i>c</i>${xi(1)}`)])} + <i>m</i>${sq9(xi(1))}.`,
+            fields: ['c', 'm'], answer: [c, cx(m)], answerHTML: `<i>c</i> = ${cH(c)}, <i>m</i> = ${neg(m)}`,
+            hint: `Open ${sq9(`${xi(0)} + <i>c</i>${xi(1)}`)} = (${xi(0)} + <i>c</i>${xi(1)})(${xiB(0)} + ${ovH('<i>c</i>')}${xiB(1)}). Which term holds <i>c</i> without a bar?`,
+            diagnose: ans => (cEq(ans[0], cBar(c)) && c.re | c.im ? `That is ${ovH('<i>c</i>')}: it belongs to ${xi(0)}${xiB(1)}. <i>c</i> itself goes with ${xi(1)}${xiB(0)}.` : !cEq(ans[0], c) ? `Compare the terms with ${xi(1)}${xiB(0)}: ${kc(a)}<i>c</i> = ${cH(A[1][0])}.` : `<i>c</i> is right. The square already holds ${neg(a)}·|<i>c</i>|² = ${neg(a * cSq(c))} of ${sq9(xi(1))}.`),
+            walk: () => [{ html: `The term with ${xi(1)}${xiB(0)} gives ${kc(a)}<i>c</i> = ${cH(A[1][0])}, so <i>c</i> = ${cH(c)}.` }, { html: `The square also brings ${neg(a)}·|<i>c</i>|² = ${neg(a)}·${cSq(c)} = ${neg(a * cSq(c))} of ${sq9(xi(1))}.` }, { html: `The whole number there is ${neg(A[1][1].re)}, so <i>m</i> = ${neg(A[1][1].re)} − ${par(a * cSq(c))} = ${neg(m)}.` }]
+          });
+        }
+        const ls = [t.pick([1, 1, 2, -1, 3]), t.nz(-3, 4), t.nz(-5, 5)], c = [cAny(t, 1), cAny(t, 1), cAny(t, 1)], A = fromSquares(ls, c), d = corners9(A); if (cLarge(A.flat(), 9) || cReal(A.flat()) || Math.abs(d[2]) > 40 || !mid9(A).re || A.flat().filter(cNil).length) continue;
+        return keypad({
+          data: { A }, prompt: `In a canonical basis this Hermitian form is ${l(1)}|${eta(0)}|² + ${l(2)}|${eta(1)}|² + ${l(3)}|${eta(2)}|². Find the three coefficients that the corners give, in their order.${symH(A)}`,
+          fields: ['l1', 'l2', 'l3'], answer: ls, answerHTML: ls.map((v, j) => `${l(j + 1)} = ${neg(v)}`).join(', '),
+          hint: `${l(1)} = ${delH(1)}, ${l(2)} = ${delH(2)}/${delH(1)} and ${l(3)} = ${delH(3)}/${delH(2)}. In ${delH(3)}, two of the six products are conjugates.`,
+          diagnose: ans => (d.every((v, i) => v === ans[i]) ? 'Those are the corners. Divide each by the one before it.' : ans[0] !== ls[0] ? `${l(1)} is the first entry.` : ans[1] !== ls[1] ? `${delH(2)} = ${neg(d[1])}.` : `${delH(3)} = ${neg(d[2])}.`),
+          walk: () => [...dets9(A, d), { html: `So the coefficients are ${neg(d[0])}, ${neg(d[1])}/${par(d[0])} = ${neg(ls[1])} and ${neg(d[2])}/${par(d[1])} = ${neg(ls[2])}.` }]
+        });
+      }
+    }
+  });
+
+  kind({
+    id: 'hermitian-sign', sec: '9.1', type: 'gen', name: 'Positive or not?', levels: 3,
+    make(level, seed) {
+      const t = tools(seed), [wp, wq] = t.pick([[3, 0], [2, 1], [2, 1], [1, 2], [1, 2], [0, 3], [2, 0], [1, 1], [1, 1], [0, 2]]);   // the signs level 2 asks for
+      for (;;) {
+        if (level === 0) {
+          const list = [0, 1, 2, 3].map(() => { const a = t.int(-2, 6), d = t.int(1, 6), b = t.int(0, 1) ? cx(0, t.nz(-4, 4)) : cx(t.nz(-3, 3), t.nz(-3, 3)), D = a * d - cSq(b); return { A: hermOf([a, d], [b]), a, D, f: a > 0 && D > 0, why: a <= 0 ? `the first corner is ${neg(a)}` : `the corners are ${a} and ${a}·${d} − ${cSq(b)} = ${neg(D)}` }; }), n = list.filter(x => x.f).length;
+          if (n < 1 || n > 3 || new Set(list.map(x => matx(x.A))).size < 4 || list.filter(x => x.a > 0 && x.D <= 0).length < 1) continue;
+          return choice({
+            data: { list: list.map(x => x.A) }, prompt: 'These are matrices of Hermitian forms. Which forms are positive definite? Pick every one.', multi: true, fixed: true,
+            options: list.map(x => matx(x.A)), correct: list.map((x, i) => (x.f ? i : -1)).filter(i => i >= 0),
+            hint: 'Both corners must be positive. The second one takes off |<i>b</i>|², never <i>b</i>².',
+            diagnose: p => { const x = list.find((y, j) => y.f !== p.includes(j)); return x ? `${matx(x.A)}: ${x.f ? 'yes' : 'no'}, ${x.why}.` : ''; },
+            walk: () => list.map(x => ({ html: `${matx(x.A)}: ${x.f ? 'yes' : 'no'}, ${x.why}.` }))
+          }, seed);
+        }
+        if (level === 1) {
+          const ls = [...t.shuffle([...Array(wp).fill(1), ...Array(wq).fill(-1)]), 0].slice(0, 3).map((s, i) => s * t.int(1, i ? 3 : 2) + 0), c = [cAny(t, 1), cAny(t, 1), cAny(t, 1)], A = fromSquares(ls, c), d = corners9(A), p = ls.filter(v => v > 0).length, q = ls.filter(v => v < 0).length; if (cLarge(A.flat(), 9) || cReal(A.flat()) || A.flat().filter(cNil).length > 2) continue;
+          return keypad({
+            data: { A }, prompt: `Bring this Hermitian form to canonical form. How many coefficients are positive (<i>p</i>), and how many are negative (<i>q</i>)?${symH(A)}`,
+            fields: ['p', 'q'], answer: [p, q], answerHTML: `<i>p</i> = ${p}, <i>q</i> = ${q}`,
+            hint: 'Find the corners, and divide each by the one before it. A coefficient can also be 0.',
+            diagnose: ans => (ans[0] === q && ans[1] === p ? 'The other way round: <i>p</i> counts the positive ones.' : `The corners are ${d.map(neg).join(', ')}. The sign changes between them count the negative coefficients.`),
+            walk: () => [...dets9(A, d), { html: `The coefficients are ${ls.map(neg).join(', ')}: <i>p</i> = ${p} and <i>q</i> = ${q}.` }]
+          });
+        }
+        const at = t.int(0, 2), o = [0, 1, 2].filter(i => i !== at), A = hermOf([0, 1, 2].map(i => (i === at ? 0 : t.int(1, 5))), [cAny(t, 2), cAny(t, 2), cAny(t, 2)]), M = cDet(o.map(i => o.map(k => A[i][k]))).re, z = cDet(A).re; if (M <= 0 || cReal(A.flat())) continue;
+        const k = Math.floor(-z / M) + 1, shown = A.map((r, i) => r.map((v, j) => (i === at && j === at ? KK : v))); if (k < 3 || k > 25 || k < 5 && t.int(0, 2)) continue;
+        return keypad({
+          data: { A: shown }, prompt: `What is the least whole number ${KK} for which this Hermitian form is positive definite?${symH(shown)}`,
+          fields: ['k'], answer: [k], answerHTML: `${KK} = ${k}`,
+          hint: `The determinant is a number times ${KK}, plus a number. It must be positive.`,
+          diagnose: ans => (ans[0] * M + z === 0 ? 'Then the determinant is 0, and the form is 0 for some nonzero vector.' : `The determinant is ${M === 1 ? '' : M}${KK} ${z < 0 ? '−' : '+'} ${Math.abs(z)}.`),
+          walk: () => [{ html: `Without row and column ${at + 1} the matrix is ${matx(o.map(i => o.map(j => A[i][j])))}, with the determinant ${M} and a positive diagonal. So that part is positive definite.` }, { html: `The whole determinant is ${M === 1 ? '' : M}${KK} ${z < 0 ? '−' : '+'} ${Math.abs(z)}.` }, { html: `It must be positive: ${KK} &gt; ${-z}/${M}. The least whole ${KK} is ${k}.` }]
+        });
+      }
+    }
+  });
+
+  const IBY = `${II}${BY}`, IBX = `${II}${BX}`;
+  concept({
+    id: 'c91-bar', sec: '9.1', name: 'Pulling out i',
+    prompt: `${FA} is a sesquilinear form with ${AXY} = 5. What is ${formAt(BX, IBY)}?`,
+    options: [`−5${II}`, `5${II}`, '5', '−5'],
+    correct: 0, explain: `From the second place a number comes out with a bar, and the conjugate of ${II} is −${II}.`
+  });
+  concept({
+    id: 'c91-diagonal', sec: '9.1', name: 'On the diagonal',
+    prompt: 'Which number can’t stand on the diagonal of a Hermitian matrix?',
+    options: [`2 + ${II}`, '0', '−3', '√2'],
+    correct: 0, explain: `On the diagonal, <i>a<sub>ii</sub></i> is its own conjugate. So it is real. Beside the diagonal, 2 + ${II} is welcome.`
+  });
+  const ONE9 = s => `${sq9(xi(0))} ${s} ${sq9(xi(1))}`, TWO9 = s => `${sq9(eta(0))} ${s} ${sq9(eta(1))}`;
+  concept({
+    id: 'c91-inertia', sec: '9.1', name: 'Signs count again',
+    prompt: `Over the complex numbers, ${eta(0)} = ${xi(0)}, ${eta(1)} = ${II}${xi(1)} turns ${xi(0)}² + ${xi(1)}² into ${eta(0)}² − ${eta(1)}². Can a new basis turn ${ONE9('+')} into ${TWO9('−')}?`,
+    options: ['No: the first is positive for every nonzero vector', 'Yes, with the same change', 'Yes, but with another change', `No: ${II} is not allowed in a Hermitian form`],
+    correct: 0, explain: `With the bars, ${II} has no effect: |${II}${xi(1)}|² = |${xi(1)}|². So the numbers of plus and minus signs are fixed, as they were for real forms.`
+  });
+  concept({
+    id: 'c91-squares', sec: '9.1', name: 'All squares are 0',
+    prompt: `${FA} is a sesquilinear form on a complex space, and ${AXX} = 0 for every ${BX}. Must ${AXY} be 0 for all ${BX} and ${BY}?`,
+    options: ['Yes', 'No', 'Only if its matrix is Hermitian', 'Only in one dimension'],
+    correct: 0, explain: `${BX} + ${BY} gives ${AXY} + ${AYX} = 0, and ${BX} + ${IBY} gives −${II}${AXY} + ${II}${AYX} = 0. The second says ${AXY} = ${AYX}, so both are 0.`
+  });
+
+  const SAK = `Σ${AIK}η<sub><i>i</i></sub>${ovH('ξ')}<sub><i>k</i></sub>`;
+  proofOrder({
+    id: 'p91-real', sec: '9.1', name: 'Always real',
+    prompt: `The matrix of ${FA} is Hermitian. Put the lines in order to prove that ${AXX} is real for every ${BX}.`,
+    steps: [
+      [`${AYX} = ${SAK}`, 'the formula for the form'],
+      [`= Σ${AKIB}η<sub><i>i</i></sub>${ovH('ξ')}<sub><i>k</i></sub>`, 'the matrix is Hermitian'],
+      [`= the conjugate of Σ${AKI}ξ<sub><i>k</i></sub>${ovH('η')}<sub><i>i</i></sub>`, 'conjugating a sum of products conjugates every factor'],
+      [`= the conjugate of ${AXY}`, 'the formula again'],
+      [`So ${AXX} equals its own conjugate: it is real`, `take ${BY} = ${BX}`]
+    ],
+    hint: `Start with the formula for ${AYX}, and turn it step by step into the conjugate of ${AXY}.`,
+    explain: `The diagonal is the special case ${BX} = ${bv('e')}<sub><i>i</i></sub>. The proof shows that the same holds for every vector.`
+  });
+  const S91 = (u, v) => formAt(`${u} + ${v}`, `${u} + ${v}`), RE = s => `2 Re ${s}`;
+  proofOrder({
+    id: 'p91-polar', sec: '9.1', name: 'Squares are enough',
+    prompt: `${FA} is a Hermitian form, and you know only the values ${formAt(BZ, BZ)}. Put the lines in order to prove that they decide every ${AXY}.`,
+    steps: [
+      [`${S91(BX, BY)} = ${AXX} + ${AXY} + ${AYX} + ${AYY}`, `${FA} keeps sums, in both places`],
+      [`${AXY} + ${AYX} = ${RE(AXY)}`, 'the two are conjugates'],
+      [`So ${S91(BX, BY)}, ${AXX} and ${AYY} give the real part of ${AXY}`, 'solve for it'],
+      [`${formAt(BX, IBY)} = −${II}${AXY}, so its real part is the imaginary part of ${AXY}`, `${II} comes out with a bar`],
+      [`So ${BX} and ${IBY} give the imaginary part of ${AXY} in the same way`, `the real part, with ${IBY} in place of ${BY}`]
+    ],
+    alts: [[0, 1, 2], [1, 0, 2]].flatMap(o => [3, 2, 1, 0].map(i => [...o.slice(0, i), 3, ...o.slice(i), 4])),
+    hint: `First the real part, from ${BX} + ${BY}. Then the imaginary part, from ${BX} + ${IBY}.`,
+    explain: `Two extra squares, at ${BX} + ${BY} and at ${BX} + ${IBY}, give a complex number: one its real part, the other its imaginary part.`
+  });
+  const ba = `(${ovH('<i>b</i>')}/<i>a</i>)`, P91C = [
+    [`${AXX} = <i>a</i>${sq9(xi(0))} + <i>b</i>${xi(0)}${xiB(1)} + ${ovH('<i>b</i>')}${xi(1)}${xiB(0)} + <i>c</i>${sq9(xi(1))}`, 'the formula for the form'],
+    [`= <i>a</i>${sq9(`${xi(0)} + ${ba}${xi(1)}`)} + (<i>c</i> − |<i>b</i>|²/<i>a</i>)${sq9(xi(1))}`, 'complete the square'],
+    ['Both coefficients are positive', '<i>a</i> &gt; 0, and the second is the determinant divided by <i>a</i>'],
+    [`So ${AXX} ≥ 0, and it is 0 only if both squares are 0`, 'a sum of two numbers that are never negative'],
+    [`Then ${xi(1)} = 0, and so ${xi(0)} = 0`, 'first the second square, then the first']
+  ];
+  proofLine({
+    id: 'p91-corners', sec: '9.1', name: 'Two corners are enough',
+    prompt: `Claim: if <i>a</i> &gt; 0 and <i>ac</i> − |<i>b</i>|² &gt; 0, the form with the matrix ${matx([['<i>a</i>', '<i>b</i>'], [ovH('<i>b</i>'), '<i>c</i>']])} is positive definite. One line of this proof is wrong. Tap it.`,
+    lines: [P91C[0], [`= <i>a</i>${sq9(`${xi(0)} + ${ba}${xi(1)}`)} + (<i>c</i> − <i>b</i>²/<i>a</i>)${sq9(xi(1))}`, 'complete the square'], P91C[2], P91C[3], P91C[4]], wrong: 1,
+    hint: `Open the square in the second line. What does it give with ${sq9(xi(1))}?`,
+    explain: `The square brings <i>a</i>·|${ovH('<i>b</i>')}/<i>a</i>|² = |<i>b</i>|²/<i>a</i>. For <i>b</i> = 2${II} that is 4/<i>a</i>, but <i>b</i>²/<i>a</i> would be −4/<i>a</i>.`
+  });
+
+  kind({
+    id: 'b91-rebuild', sec: '9.1', type: 'boss', name: 'Rebuild it from squares', levels: 1,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        const d = [t.int(-3, 6), t.int(-3, 6)], b = cx(t.nz(-4, 4), t.nz(-4, 4)), s = t.pick([1, -1]), A = hermOf(d, [b]), X = [[cx(1), cx(0)], [cx(0), cx(1)], [cx(1), cx(1)], [cx(1), cx(0, s)]], v = X.map(x => hForm(A, x, x).re), z = cRow(t, 2, 2), N = hForm(A, z, z).re; if (z.some(cNil) || !d[0] || !d[1] || X.some(x => cEqV(x, z)) || Math.abs(N) > 60 || !N) continue;
+        return keypad({
+          complex: true, data: { X, v, z }, prompt: `Four values of a Hermitian form on ${Cn9(2)} are known. Find the entry ${'<i>a</i><sub>12</sub>'} of its matrix, and the value <i>N</i> = ${formAt(BZ, BZ)} at ${BZ} = ${vecH(z)}.<div class="sys">${X.map((x, i) => `<div>${BX} = ${vecH(x)}: ${AXX} = ${neg(v[i])}</div>`).join('')}</div>`,
+          fields: ['a12', 'N'], answer: [b, cx(N)], answerHTML: `<i>a</i><sub>12</sub> = ${cH(b)}, <i>N</i> = ${neg(N)}`,
+          hint: `The first two values are the diagonal. Write ${'<i>a</i><sub>12</sub>'} = <i>u</i> + <i>v</i>${II}, and see what the other two say about <i>u</i> and <i>v</i>.`,
+          diagnose: ans => (cEq(ans[0], cBar(b)) ? `That is ${'<i>a</i><sub>21</sub>'}. ${'<i>a</i><sub>12</sub>'} goes with ${xi(0)}${xiB(1)}, so ${cH(X[3][1])} enters it with a bar.` : !cEq(ans[0], b) ? `The value at ${vecH(X[2])} is the diagonal ${neg(d[0])} + ${par(d[1])} plus twice the real part of ${'<i>a</i><sub>12</sub>'}.` : `${'<i>a</i><sub>12</sub>'} is right. Now put ${BZ} into the form: the mixed terms give twice the real part of ${cP(b)}·${cP(z[0])}·${cP(cBar(z[1]))}.`),
+          walk: () => [{ html: `The diagonal is ${neg(d[0])} and ${neg(d[1])}.` }, { html: `At ${vecH(X[2])}: ${neg(v[2])} = ${neg(d[0] + d[1])} + 2<i>u</i>, so <i>u</i> = ${neg(b.re)}.` }, { html: `At ${vecH(X[3])}: ${neg(v[3])} = ${neg(d[0] + d[1])} ${s > 0 ? '+' : '−'} 2<i>v</i>, so <i>v</i> = ${neg(b.im)} and ${'<i>a</i><sub>12</sub>'} = ${cH(b)}.` }, { html: `At ${BZ}: ${par(d[0])}·${cSq(z[0])} + ${par(d[1])}·${cSq(z[1])} + 2·${par(cMul(cMul(b, z[0]), cBar(z[1])).re)} = ${neg(N)}.` }]
+        });
+      }
+    }
+  });
+  kind({
+    id: 'b91-dip', sec: '9.1', type: 'boss', name: 'A hidden minus', levels: 1,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        const d = [t.int(1, 6), t.int(1, 6)], b = cx(t.int(-2, 2), t.nz(-6, 6)), A = hermOf(d, [b]), p = d[0] * d[1]; if (b.re * b.re >= p || cSq(b) <= p || cSq(b) > p + 14) continue;
+        const x = [cNeg(cBar(b)), cx(d[0])], v = hForm(A, x, x).re;
+        return keypad({
+          complex: true, data: { A }, prompt: `The diagonal is positive, and this Hermitian form is positive for every nonzero <b>real</b> ${BX}. Still, it is negative somewhere. Find an ${BX} with ${AXX} &lt; 0. Many are right, and one is enough.${symH(A)}`,
+          fields: ['c1', 'c2'], answer: x, answerHTML: `for example ${vecH(x)}, where ${AXX} = ${neg(v)}`,
+          test: ans => { const w = hForm(A, ans, ans).re; return w < 0 ? { ok: true, why: '' } : { ok: false, why: cNilV(ans) ? `At ${ZV} every form is 0.` : `${formAt(vecH(ans), vecH(ans))} = ${neg(w)}.` }; },
+          hint: `Complete the square: ${neg(d[0])}${sq9(`${xi(0)} + <i>c</i>${xi(1)}`)} + <i>m</i>${sq9(xi(1))}. Which ${BX} makes the first part 0?`,
+          walk: () => [{ html: `The second corner is ${p} − ${cSq(b)} = ${neg(p - cSq(b))}, so <i>m</i> = ${neg(p - cSq(b))}/${d[0]} is negative.` }, { html: `Make the first square 0: ${neg(d[0])}${xi(0)} + ${cP(A[1][0])}${xi(1)} = 0.` }, { html: `With ${xi(1)} = ${d[0]}: ${BX} = ${vecH(x)}, and ${AXX} = ${neg(v)}.` }]
+        });
+      }
+    }
+  });
+  kind({
+    id: 'b91-conjugate', sec: '9.1', type: 'boss', name: 'A canonical basis', levels: 1,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        const ls = [t.pick([1, 1, 2, -1]), t.nz(-2, 3), t.nz(-4, 4)], c = [cAny(t, 1), cAny(t, 2), cAny(t, 1)], A = fromSquares(ls, c), p = cNeg(c[0]), r = cNeg(c[2]), q = cAdd(cNeg(c[1]), cMul(c[0], c[2])); if (cLarge(A.flat(), 9) || cNil(q) || cReal([p, r]) || A.flat().filter(cNil).length) continue;
+        const F = [[cx(1), cx(0), cx(0)], [p, cx(1), cx(0)], [q, r, cx(1)]], at = [[0, 1], [0, 2], [1, 2]];
+        return keypad({
+          complex: true, data: { A }, prompt: `The basis ${fv(0)} = (1, 0, 0), ${fv(1)} = (<i>p</i>, 1, 0), ${fv(2)} = (<i>q</i>, <i>r</i>, 1) is canonical for this Hermitian form: ${FA} is 0 for any two different ones. Find <i>p</i>, <i>q</i> and <i>r</i>.${symH(A)}`,
+          fields: ['p', 'q', 'r'], answer: [p, q, r], answerHTML: `<i>p</i> = ${cH(p)}, <i>q</i> = ${cH(q)}, <i>r</i> = ${cH(r)}`,
+          hint: `${fv(2)} must give 0 with ${ev(0)} and with ${ev(1)}. Put the unknown vector first, and no bar falls on it.`,
+          diagnose: ans => { if (cEq(ans[0], cBar(p)) && !cEq(p, cBar(p))) return `That <i>p</i> needs a bar. ${formAt(fv(1), ev(0))} = <i>p</i>·${par(A[0][0].re)} + ${cP(A[1][0])}: column 1, not row 1.`; const G = [F[0], [ans[0], cx(1), cx(0)], [ans[1], ans[2], cx(1)]], e = at.find(([i, j]) => !cNil(hForm(A, G[j], G[i]))); return e ? `${formAt(fv(e[1]), fv(e[0]))} would be ${cH(hForm(A, G[e[1]], G[e[0]]))}, not 0.` : ''; },
+          walk: () => [{ html: `${formAt(fv(1), ev(0))} = ${cLH([A[0][0], A[1][0]], ['<i>p</i>', ''])} = 0, so <i>p</i> = ${cH(p)}.` }, { html: `${fv(2)} with the columns 1 and 2 of ${IA}:<div class="sys"><div>${cLH([A[0][0], A[1][0]], ['<i>q</i>', '<i>r</i>'])} + ${cP(A[2][0])} = 0</div><div>${cLH([A[0][1], A[1][1]], ['<i>q</i>', '<i>r</i>'])} + ${cP(A[2][1])} = 0</div></div>` }, { html: `The solution is <i>q</i> = ${cH(q)}, <i>r</i> = ${cH(r)}. Then ${fv(2)} gives 0 with ${ev(0)} and ${ev(1)}, and so with ${fv(1)} too.` }]
+        });
+      }
+    }
+  });
+
+  // =====================================================================
+  // §9.2 The scalar product in a complex space
+  // =====================================================================
+  // Every vector of n whole complex numbers with |x|² = L², found once.
+  const gaussList = {}, gaussVecs = (n, N) => gaussList[`${n},${N}`] || (gaussList[`${n},${N}`] = (function go(k, left) {
+    if (!k) return left ? [] : [[]];
+    const out = [], m = Math.floor(Math.sqrt(left));
+    for (let re = -m; re <= m; re++) for (let im = -m; im <= m; im++) if (re * re + im * im <= left) for (const v of go(k - 1, left - re * re - im * im)) out.push([cx(re, im), ...v]);
+    return out;
+  })(n, N));
+  const hCross = (u, v) => [[1, 2], [2, 0], [0, 1]].map(([i, j]) => cBar(cAdd(cMul(u[i], v[j]), cNeg(cMul(u[j], v[i])))));                            // orthogonal to both, with the bars
+  const cDense = v => v.filter(cNil).length < 2, cPlain = v => !cReal(v) && !v.every(z => !z.re);
+  // n orthogonal vectors of length L in Cₙ: the columns of L times a unitary matrix.
+  function frameC(t, n, L) {
+    for (;;) {
+      const all = gaussVecs(n, L * L), u = t.pick(all); if (!cDense(u) || !cPlain(u)) continue;
+      const v = n === 2 ? [cNeg(cBar(u[1])), cBar(u[0])] : t.pick(all); if (n === 3 && (!cDense(v) || !cNil(hDot(u, v)))) continue;
+      if (n === 2) { if (u.some(cNil)) continue; const c = t.pick(UNITS9); return t.shuffle([u, v.map(z => cMul(c, z))]); }
+      const w = hCross(u, v).map(z => cOver(z, L)); if (!w.every(cWhole) || !cDense(w)) continue;
+      return t.shuffle([u, v, w]);
+    }
+  }
+  const UNITS9 = [cx(1), cx(-1), cx(0, 1), cx(0, -1)], colsOf = F => F[0].map((_, i) => F.map(f => f[i]));                                         // the matrix with these columns
+  const hProd = (x, y) => `${x.map((v, i) => `${cP(v)}·${cP(cBar(y[i]))}`).join(' + ')} = ${cH(hDot(x, y))}`, hSum = x => `${x.map(cSq).join(' + ')} = ${hSq(x)}`;   // 2·(−i) + …, and 1 + 4 + 4 = 9
+  const IUm = '<i>U</i>', OPU = '<b>U</b>', ASTAR = `${IA}*`, ADS = `${OPA}*`, USTAR = `${IUm}*`, usual9 = `${XY} = ${xi(0)}${etaB(0)} + ${xi(1)}${etaB(1)} + ⋯`, cEq0 = w => `${cLH(w, w.map((_, j) => xi(j)))} = 0`;
+  const XF = n => ['x1', 'x2', 'x3'].slice(0, n), ortho9 = (vs, names, ans) => { const j = vs.findIndex(v => !cNil(hDot(ans, v))); return cNilV(ans) ? { ok: false, why: `It must not be ${ZV}.` } : j < 0 ? { ok: true, why: '' } : { ok: false, why: `Its product with ${names[j]} is ${cH(hDot(ans, vs[j]))}, not 0.` }; };
+
+  kind({
+    id: 'complex-dot', sec: '9.2', type: 'gen', name: 'Products and lengths', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        const n = t.pick([2, 3, 3]), x = cRow(t, n, 3), y = cRow(t, n, 3);
+        if (level === 0) {
+          const v = hDot(x, y), f = hDot(x, y.map(cBar)); if (cNil(v) || cEq(v, f) || cEq(v, cBar(v)) || cLarge([v], 25)) continue;
+          return keypad({
+            complex: true, data: { x, y }, prompt: `Find <i>N</i> = ${XY} for ${BX} = ${vecH(x)} and ${BY} = ${vecH(y)} in ${Cn9(n)}.`,
+            fields: ['N'], answer: [v], answerHTML: `<i>N</i> = ${cH(v)}`,
+            hint: `${usual9}. The bar goes on the second vector.`,
+            diagnose: ans => (cEq(ans[0], f) ? `The bars are missing. ${ovH(BY)} = ${vecH(y.map(cBar))}.` : cEq(ans[0], cBar(v)) ? `That is ${sp(BY, BX)}: the bar went on ${BX}.` : `${ovH(BY)} = ${vecH(y.map(cBar))}. Multiply place by place and add.`),
+            walk: () => [{ html: `Put the bars on: ${ovH(BY)} = ${vecH(y.map(cBar))}.` }, { html: `<i>N</i> = ${hProd(x, y)}.` }]
+          });
+        }
+        if (level === 1) {
+          const X = t.int(1, 5), Y = t.int(1, 5), z = cx(t.int(-5, 5), t.int(-5, 5)), a = cAny(t, 2), b = cAny(t, 2), m = cMul(cMul(a, cBar(b)), z), v = cSq(a) * X * X + cSq(b) * Y * Y + 2 * m.re, f = cSq(a) * X * X + cSq(b) * Y * Y + 2 * cMul(cMul(a, b), z).re; if (cSq(z) > X * X * Y * Y || !z.im || !m.re || !cMul(a, cBar(b)).im || v < 1 || v > 200) continue;
+          const W = cLH([a, b], [BX, BY]);
+          return keypad({
+            data: { X, Y, z, a, b }, prompt: `${LXn} = ${X}, ${LYn} = ${Y} and ${XY} = ${cH(z)}. Find the real number <i>N</i> = ${lenH(W)}².`,
+            fields: ['N'], answer: [v], answerHTML: `<i>N</i> = ${v}`,
+            hint: `Open ${sp(W, W)}. Two of the four terms are conjugates, so together they are twice a real part.`,
+            diagnose: ans => (ans[0] === f && f !== v ? 'In the mixed term the second number needs a bar.' : ans[0] === cSq(a) * X * X + cSq(b) * Y * Y ? `${BX} and ${BY} aren’t orthogonal: the mixed terms are missing.` : `The squares give ${cSq(a)}·${X * X} + ${cSq(b)}·${Y * Y} = ${cSq(a) * X * X + cSq(b) * Y * Y}. One mixed term is ${cH(m)}.`),
+            walk: () => [{ html: `The squares: ${cSq(a)}·${X * X} + ${cSq(b)}·${Y * Y} = ${cSq(a) * X * X + cSq(b) * Y * Y}.` }, { html: `One mixed term: ${cP(a)}·${cP(cBar(b))}·${cP(z)} = ${cH(m)}. The other is its conjugate.` }, { html: `<i>N</i> = ${cSq(a) * X * X + cSq(b) * Y * Y} + 2·${par(m.re)} = ${v}.` }]
+          });
+        }
+        const j = t.int(0, n - 1), second = t.int(0, 1), X = x.slice(), Y = y.slice(), other = second ? x[j] : y[j]; if (cNil(other)) continue;
+        const rest = cSum(x.map((v, i) => (i === j ? cx(0) : cMul(v, cBar(y[i]))))), q = cOver(cNeg(rest), second ? other : cBar(other)), k = second ? cBar(q) : q; if (!cWhole(q) || !q.im || cLarge([k], 9) || cSq(other) === 1 && t.int(0, 2)) continue;
+        (second ? Y : X)[j] = KK;
+        return keypad({
+          complex: true, data: { x: X, y: Y }, prompt: `For which ${KK} are ${BX} = ${vecH(X)} and ${BY} = ${vecH(Y)} orthogonal?`,
+          fields: ['k'], answer: [k], answerHTML: `${KK} = ${cH(k)}`,
+          hint: second ? `Set ${XY} = 0. ${KK} stands in the second vector, so it comes with a bar.` : `Set ${XY} = 0. Only the numbers of ${BY} get a bar.`,
+          diagnose: ans => (cEq(ans[0], cBar(k)) ? (second ? `That is ${ovH(KK)}. Take the conjugate once more.` : `${KK} stands in the first vector, so it gets no bar.`) : `The other places give ${cH(rest)}. So ${second ? `${cP(other)}${ovH(KK)}` : `${cP(cBar(other))}${KK}`} must be ${cH(cNeg(rest))}.`),
+          walk: () => [{ html: `The other places give ${cH(rest)}.` }, { html: second ? `So ${cP(other)}${ovH(KK)} = ${cH(cNeg(rest))}, and ${ovH(KK)} = ${cH(q)}.` : `So ${cP(cBar(other))}${KK} = ${cH(cNeg(rest))}.` }, { html: `${KK} = ${cH(k)}.` }]
+        });
+      }
+    }
+  });
+
+  kind({
+    id: 'complex-project', sec: '9.2', type: 'gen', name: 'Find the foot', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        if (level === 2) {
+          const u = cRow(t, 3, 2), v = cRow(t, 3, 2), z = hCross(u, v); if (!cDense(z) || cLarge(z, 12) || z.every(c => !c.im) || u.filter(cNil).length + v.filter(cNil).length < 1) continue;
+          const plain = z.map(cBar);
+          return keypad({
+            complex: true, data: { u, v }, prompt: `Find a vector ${BX} ≠ ${ZV} of ${Cn9(3)} orthogonal to both ${BU} and ${BV}. Any multiple is right, also by a complex number.${vecList([u, v], i => [BU, BV][i])}`,
+            fields: XF(3), answer: z, answerHTML: `${vecH(z)}, or any multiple`,
+            test: ans => (cNilV(ans) || !cNil(cSum(u.map((c, i) => cMul(c, ans[i])))) || !cNil(cSum(v.map((c, i) => cMul(c, ans[i])))) || cNil(hDot(ans, u)) && cNil(hDot(ans, v)) ? ortho9([u, v], [BU, BV], ans) : { ok: false, why: `Without bars the products are 0. Put a bar on ${BU} and ${BV} first.` }),
+            hint: `${sp(BX, BU)} = 0 and ${sp(BX, BV)} = 0 are two equations for ${BX}. Their coefficients are the numbers of ${BU} and ${BV} with bars.`,
+            walk: () => [{ html: `The equations: ${cEq0(u.map(cBar))} and ${cEq0(v.map(cBar))}.` }, { html: `Solve them as usual, or take the 2 × 2 minors of the coefficients with the signs +, −, +.` }, { html: `One solution is ${vecH(z)}. The others are its multiples${cEqV(plain, z) ? '' : `, and ${vecH(plain)} isn’t one of them: it forgets the bars`}.` }]
+          });
+        }
+        const n = level ? 3 : t.pick([2, 3]), u = cRow(t, n, 2), p = hSq(u), c = cx(t.int(-3, 3), t.nz(-3, 3)), h0 = n === 2 ? [cNeg(cBar(u[1])), cBar(u[0])].map(z => cMul(z, cAny(t, 1))) : hCross(u, cRow(t, 3, 1)), f = cLc([c, 1], [u, h0]); if (p < 3 || p > 12 || cNilV(h0) || !c.re || cLarge(f, 9) || cReal(u) || !cNil(hDot(h0, u))) continue;
+        const s = hDot(f, u), nb = cOver(hDot(f, u.map(cBar)), p);
+        if (level === 0) return keypad({
+          complex: true, data: { f, u }, prompt: `The foot of the perpendicular from ${BFv} to the line of ${BU} is <i>c</i>${BU}. Find <i>c</i> for ${BFv} = ${vecH(f)} and ${BU} = ${vecH(u)}.`,
+          fields: ['c'], answer: [c], answerHTML: `<i>c</i> = ${cH(c)}`,
+          hint: `<i>c</i> = ${coefH(BFv, BU)}, with ${BFv} first.`,
+          diagnose: ans => (cEq(ans[0], cBar(c)) ? `That is ${sp(BU, BFv)}/${sp(BU, BU)}. ${BFv} must come first.` : cEq(ans[0], s) ? `Divide by ${sp(BU, BU)} = ${p}.` : cEq(ans[0], nb) ? `The bars on ${BU} are missing.` : `${sp(BFv, BU)} = ${cH(s)} and ${sp(BU, BU)} = ${p}.`),
+          walk: () => [{ html: `${sp(BFv, BU)} = ${hProd(f, u)}.` }, { html: `${sp(BU, BU)} = ${hSum(u)}.` }, { html: `<i>c</i> = ${cP(s)}/${p} = ${cH(c)}.` }]
+        });
+        const g = cLc([c], [u]); if (cDense(h0) === false || cReal(h0)) continue;
+        return keypad({
+          complex: true, data: { f, u }, prompt: `Split ${BFv} = ${vecH(f)} as ${GH}, with ${BG} on the line of ${BU} = ${vecH(u)} and ${BHv} orthogonal to ${BU}. Find ${BHv}.`,
+          fields: HF(3), answer: h0, answerHTML: `${BHv} = ${vecH(h0)}`,
+          hint: `First ${BG} = <i>c</i>${BU} with <i>c</i> = ${coefH(BFv, BU)}. Then ${BHv} is the rest.`,
+          diagnose: ans => (cEqV(ans, g) ? `That is ${BG}. ${BHv} is the rest, ${BFv} − ${BG}.` : !cNil(hDot(ans, u)) ? `${sp(BHv, BU)} would be ${cH(hDot(ans, u))}, not 0.` : `It is orthogonal to ${BU}, but ${BFv} − ${BHv} isn’t a multiple of ${BU}.`),
+          walk: () => [{ html: `<i>c</i> = ${cP(s)}/${p} = ${cH(c)}.` }, { html: `${BG} = ${cP(c)}${BU} = ${vecH(g)}.` }, { html: `${BHv} = ${BFv} − ${BG} = ${vecH(h0)}. Check: ${sp(BHv, BU)} = 0.` }]
+        });
+      }
+    }
+  });
+
+  kind({
+    id: 'adjoint-star', sec: '9.2', type: 'gen', name: 'The adjoint with a bar', levels: 3,
+    make(level, seed) {
+      const t = tools(seed), NMb = (i, j) => `<i>b</i><sub>${i + 1}${j + 1}</sub>`;
+      for (;;) {
+        if (level === 0) {
+          const A = [0, 1, 2].map(() => cRow(t, 3, 4)), B = cStar(A), at = t.shuffle([[0, 1], [0, 2], [1, 2], [1, 0], [2, 0], [2, 1], [t.int(0, 2)].flatMap(i => [i, i])]).slice(0, 3), w = at.map(([i, j]) => B[i][j]); if (w.filter(z => z.im).length < 2 || w.some(cNil) || at.every(([i, j]) => i === j || cEq(B[i][j], cBar(A[i][j])))) continue;
+          return keypad({
+            complex: true, data: { A, at }, prompt: `${OPA} has the matrix ${IA} in an orthonormal basis, and its adjoint ${ADS} has the matrix <i>B</i>. Find ${at.map(p => NMb(...p)).join(', ')}.${named([[IA, A]])}`,
+            fields: at.map(([i, j]) => `b${i + 1}${j + 1}`), answer: w, answerHTML: at.map((p, k) => `${NMb(...p)} = ${cH(w[k])}`).join(', '),
+            hint: 'Transpose, then put a bar on every entry.',
+            diagnose: ans => { const k = ans.findIndex((z, i) => !cEq(z, w[i])), [i, j] = at[k]; return cEq(ans[k], cBar(w[k])) ? `${NMb(i, j)} needs a bar.` : cEq(ans[k], cBar(A[i][j])) ? `${NMb(i, j)} comes from row ${j + 1}, column ${i + 1} of ${IA}: transpose first.` : `${NMb(i, j)} is the conjugate of the entry in row ${j + 1}, column ${i + 1} of ${IA}.`; },
+            walk: () => at.map(([i, j], k) => ({ html: `${NMb(i, j)}: row ${j + 1}, column ${i + 1} of ${IA} holds ${cH(A[j][i])}. With a bar: ${cH(w[k])}.` }))
+          });
+        }
+        if (level === 1) {
+          const n = 3, F = [...Array(n)].map(() => cRow(t, n, 2)), y = cRow(t, n, 2), w = F.map(f => hDot(y, f)), bad = F.map(f => hDot(f, y)); if (cLarge(w, 15) || cReal(w) || F.flat().filter(cNil).length < 2 || cEqV(w, bad)) continue;
+          return keypad({
+            complex: true, data: { F, y }, prompt: `These are the images of the orthonormal basis ${ev(0)}, ${ev(1)}, ${ev(2)}. Find ${ADS}${BY} for ${BY} = ${vecH(y)}.${vecList(F, j => `${OPA}${ev(j)}`)}`,
+            fields: ['y1', 'y2', 'y3'], answer: w, answerHTML: `${ADS}${BY} = ${vecH(w)}`,
+            hint: `No matrix needed. The first component of ${ADS}${BY} is ${sp(`${ADS}${BY}`, ev(0))} = ${sp(BY, `${OPA}${ev(0)}`)}.`,
+            diagnose: ans => (cEqV(ans, bad) ? `Those are ${sp(`${OPA}${bv('e')}<sub><i>j</i></sub>`, BY)}. ${BY} must come first, so the bar falls on ${OPA}${bv('e')}<sub><i>j</i></sub>.` : `The first component is ${sp(BY, `${OPA}${ev(0)}`)} = ${cH(w[0])}.`),
+            walk: () => [{ html: `The <i>j</i>-th component of ${ADS}${BY} is ${sp(BY, `${OPA}${bv('e')}<sub><i>j</i></sub>`)}.` }, ...F.map((f, j) => ({ html: `With ${OPA}${ev(j)}: ${hProd(y, f)}.` })), { html: `So ${ADS}${BY} = ${vecH(w)}.` }]
+          });
+        }
+        const As = [cRow(t, 2, 2), cRow(t, 2, 2)], Bs = [cRow(t, 2, 2), cRow(t, 2, 2)], l = cx(t.int(-1, 2), t.pick([-2, -1, 1, 2])), P = cMat(Bs, As), w = P[0].map(z => cMul(cBar(l), z)), noL = P[0].map(z => cMul(l, z)), swap = cMat(As, Bs)[0].map(z => cMul(cBar(l), z)); if (cLarge(w, 25) || w.some(cNil) || cEqV(w, swap) || cReal(w)) continue;
+        return keypad({
+          complex: true, data: { As, Bs, l }, prompt: `You know the matrices of ${OPA}* and ${OPB}* in an orthonormal basis. Find the first row <i>c</i><sub>11</sub>, <i>c</i><sub>12</sub> of the matrix of (λ${OPA}${OPB})*, with λ = ${cH(l)}.${named([[ASTAR, As], [`${IB}*`, Bs]])}`,
+          fields: ['c11', 'c12'], answer: w, answerHTML: `<i>c</i><sub>11</sub> = ${cH(w[0])}, <i>c</i><sub>12</sub> = ${cH(w[1])}`,
+          hint: `Two things change: the order of ${OPA} and ${OPB}, and λ.`,
+          diagnose: ans => (cEqV(ans, noL) ? 'λ must come out with a bar.' : cEqV(ans, swap) ? `The order turns round: (${OPA}${OPB})* = ${OPB}*${OPA}*.` : `(λ${OPA}${OPB})* = ${ovH('λ')}${OPB}*${OPA}*. The first row of ${IB}*${ASTAR} is ${vecH(P[0])}.`),
+          walk: () => [{ html: `(λ${OPA}${OPB})* = ${ovH('λ')}${OPB}*${OPA}*, with ${ovH('λ')} = ${cH(cBar(l))}.` }, { html: `The first row of ${IB}*${ASTAR} is ${vecH(P[0])}.` }, { html: `Times ${cH(cBar(l))}: ${vecH(w)}.` }]
+        });
+      }
+    }
+  });
+
+  kind({
+    id: 'unitary-matrix', sec: '9.2', type: 'gen', name: 'Unitary matrices', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        const n = level === 0 ? t.pick([2, 3, 3]) : 3, L = n === 2 ? t.pick([3, 5, 7]) : t.pick([2, 3, 3]), F = frameC(t, n, L), M = colsOf(F); if (cLarge(M.flat(), 6)) continue;
+        if (level === 0) {
+          const i = t.int(0, n - 1), j = t.int(0, n - 1), w = M[i][j], o = [...Array(n).keys()].find(b => b !== j && !cNil(M[i][b])); if (!w.im || o === undefined) continue;
+          const shown = M.map((r, a) => r.map((v, b) => (a === i && b === j ? KK : v))), rest = cSum(M.map((r, a) => (a === i ? cx(0) : cMul(r[j], cBar(r[o])))));
+          return keypad({
+            complex: true, data: { L, M: shown }, prompt: `${IUm} is a unitary matrix. Find ${KK}.${named([[LQ(L, IUm), shown]])}`,
+            fields: ['k'], answer: [w], answerHTML: `${KK} = ${cH(w)}`,
+            hint: `Two columns of ${LQ(L, IUm)} are orthogonal. Take column ${j + 1} first, and no bar falls on ${KK}.`,
+            diagnose: ans => (cEq(ans[0], cBar(w)) ? 'That is the conjugate. Which of the two columns gets the bars?' : cSq(ans[0]) === cSq(w) ? `The size |${KK}|² = ${cSq(w)} is right. Now the columns ${j + 1} and ${o + 1} must be orthogonal.` : `Every column has the length ${L}, so |${KK}|² = ${cSq(w)}.`),
+            walk: () => [{ html: `Column ${j + 1} times column ${o + 1}, with bars on the second: ${cH(rest)} + ${cP(cBar(M[i][o]))}${KK} = 0.` }, { html: `So ${KK} = ${cH(w)}.` }, { html: `Check the length: ${hSum(M.map(r => r[j]))} = ${L}².` }]
+          });
+        }
+        if (level === 1) {
+          const x = cRow(t, 3, 2), y = M.map(r => cSum(r.map((v, k) => cMul(v, x[k])))), b = y.map(z => cOver(z, L)); if (!b.every(cWhole) || cLarge(b, 6)) continue;
+          const noB = colsOf(M).map(c => cSum(c.map((v, i) => cMul(v, b[i])))).map(z => cOver(z, L)), big9 = x.map(z => cMul(L, z)); if (cEqV(noB, x)) continue;
+          return keypad({
+            complex: true, data: { L, M, b }, prompt: `${IUm} is a unitary matrix. Solve ${IUm}${BX} = ${bv('b')} for ${bv('b')} = ${vecH(b)}.${named([[LQ(L, IUm), M]])}`,
+            fields: XF(3), answer: x, answerHTML: `${BX} = ${vecH(x)}`,
+            hint: `No elimination. The inverse of ${IUm} is ${USTAR}: transpose, and put bars.`,
+            diagnose: ans => (cEqV(ans, big9) ? `Divide by ${L}: the matrix shown is ${LQ(L, IUm)}.` : cEqV(ans, noB) ? `The bars are missing. The inverse is ${USTAR}, not ${IUm}ᵀ.` : `<i>x</i><sub>1</sub> is ${bv('b')} times the barred column 1, divided by ${L}: ${cH(x[0])}.`),
+            walk: () => [{ html: `${BX} = ${USTAR}${bv('b')}: multiply ${bv('b')} by the columns, with bars on the columns.` }, { html: `Column 1: ${hProd(b, F[0])}. Divided by ${L}: ${cH(x[0])}.` }, { html: `The others in the same way: ${BX} = ${vecH(x)}.` }]
+          });
+        }
+        const j = t.int(0, 2), o = [0, 1, 2].filter(b => b !== j), w = F[j], shown = M.map((r, a) => r.map((v, b) => (b === j ? `<i>g</i><sub>${a + 1}</sub>` : v))); if (o.some(b => cReal(F[b]))) continue;
+        return keypad({
+          complex: true, data: { L, C: o.map(b => F[b]) }, prompt: `${IUm} is a unitary matrix, but a column is missing. Find it. Many answers are right, and one is enough.${named([[LQ(L, IUm), shown]])}`,
+          fields: GF(3), answer: w, answerHTML: `${vecH(w)}, or this times −1, ${II}, −${II}`,
+          test: ans => { const r = ortho9(o.map(b => F[b]), o.map(b => `column ${b + 1}`), ans); return !r.ok ? r : hSq(ans) === L * L ? r : { ok: false, why: `It is orthogonal to the others, but |<i>g</i>|² must be ${L * L}, not ${hSq(ans)}.` }; },
+          hint: `It is orthogonal to both other columns, and it has the length ${L} like them.`,
+          walk: () => [{ html: `The equations: ${o.map(b => cLH(F[b].map(cBar), [1, 2, 3].map(a => `<i>g</i><sub>${a}</sub>`)) + ' = 0').join(' and ')}.` }, { html: `The solutions are the multiples of ${vecH(w)}.` }, { html: `Its length is right: ${hSum(w)} = ${L}². A factor of size 1 changes neither.` }]
+        });
+      }
+    }
+  });
+
+  const yx = sp(BY, BX);
+  concept({
+    id: 'c92-order', sec: '9.2', name: 'The other way round',
+    prompt: `${XY} = 2 + ${II}. What is ${yx}?`,
+    options: [`2 − ${II}`, `2 + ${II}`, `−2 − ${II}`, `−2 + ${II}`],
+    correct: 0, explain: `${yx} is the conjugate of ${XY}. This is the one law that changed.`
+  });
+  const PY9 = `${lenH(`${BX} + ${BY}`)}² = ${LXn}² + ${LYn}²`;
+  concept({
+    id: 'c92-pythagoras', sec: '9.2', name: 'Pythagoras, backwards',
+    prompt: `In a unitary space, ${PY9}. Must ${BX} and ${BY} be orthogonal?`,
+    options: [`No: only the real part of ${XY} is 0`, 'Yes, as in a real space', `No: ${XY} can be any number`, 'Yes, if both have length 1'],
+    correct: 0, explain: `The mixed terms are ${XY} + ${yx}, twice the real part of ${XY}. For (1, 0) and (${II}, 0) it is 0, yet one is ${II} times the other.`
+  });
+  concept({
+    id: 'c92-schwarz', sec: '9.2', name: 'How large can it be?',
+    prompt: `${LXn} = 2 and ${LYn} = 3. Which of these can’t be ${XY}?`,
+    options: [`5 + 5${II}`, `6${II}`, `3 + 4${II}`, '−6'],
+    correct: 0, explain: `|${XY}| is at most 2·3 = 6. But |5 + 5${II}|² = 25 + 25 = 50, more than 36. The others have the sizes 6, 5 and 6.`
+  });
+  concept({
+    id: 'c92-det', sec: '9.2', name: 'The determinant of a unitary matrix',
+    prompt: 'Which number can’t be the determinant of a unitary matrix?',
+    options: [`1 + ${II}`, II, '−1', `(3 + 4${II})/5`],
+    correct: 0, explain: `${USTAR}${IUm} = ${IE} gives ${ovH('<i>D</i>')}<i>D</i> = |<i>D</i>|² = 1 for <i>D</i> = det ${IUm}. But |1 + ${II}|² = 2. The other three have size 1.`
+  });
+
+  const LM9 = 'λ', LMB = ovH('λ'), SC9 = `|${XY}|²/${LYn}²`;
+  proofOrder({
+    id: 'p92-schwarz', sec: '9.2', name: 'Schwarz with complex numbers',
+    prompt: `Put the lines in order to prove that |${XY}| ≤ ${LXn}${LYn}, when ${BY} ≠ ${ZV}.`,
+    steps: [
+      [`Take ${LM9} = ${compH(BX, BY)}`, `${LM9}${BY} is the projection of ${BX}`],
+      [`${lenH(`${BX} − ${LM9}${BY}`)}² = ${LXn}² − ${LMB}${XY} − ${LM9}${yx} + |${LM9}|²${LYn}²`, 'open the square, with the bars'],
+      [`${LMB}${XY} = ${LM9}${yx} = |${LM9}|²${LYn}² = ${SC9}`, `put in ${LM9}, and use <i>z</i>${ovH('<i>z</i>')} = |<i>z</i>|²`],
+      [`So 0 ≤ ${LXn}² − ${SC9}`, 'a squared length is never negative'],
+      [`So |${XY}|² ≤ ${LXn}²${LYn}²`, `multiply by ${LYn}², then take roots`]
+    ],
+    alts: [[0, 1, 2, 3, 4], [0, 2, 1, 3, 4]],
+    hint: `Take from ${BX} its projection on ${BY}. What is left has a length.`,
+    explain: `What is left over is 0 only if ${BX} = ${LM9}${BY}. So both sides are equal exactly when the vectors are dependent, as in §8.3.`
+  });
+  const UXh = `${OPU}${BX}`, UYh = `${OPU}${BY}`, USh = `${OPU}*`;
+  proofOrder({
+    id: 'p92-unitary', sec: '9.2', name: 'Nothing is bent',
+    prompt: `${USh}${OPU} = ${OPE}. Put the lines in order to prove that ${OPU} keeps every length.`,
+    steps: [
+      [`${sp(UXh, UYh)} = ${sp(BX, `${USh}${UYh}`)}`, `${OPU} crosses over and becomes ${USh}`],
+      [`${USh}${UYh} = ${BY}`, `${USh}${OPU} = ${OPE}`],
+      [`So ${sp(UXh, UYh)} = ${XY}`, 'put the second into the first'],
+      [`So ${lenH(UXh)}² = ${LXn}²`, `take ${BY} = ${BX}`]
+    ],
+    alts: [[0, 1, 2, 3], [1, 0, 2, 3]],
+    hint: `Products first, lengths last. How do you move ${OPU} away from ${BX}?`,
+    explain: 'On the way you get more than lengths: every product stays the same, and so every right angle.'
+  });
+  const CSUB = '<b>C</b>′', P92H = [
+    [`Let ${BZ} be orthogonal to ${CSUB}, and let ${BX} lie in ${CSUB}`, 'a vector of each part'],
+    [`${OPA}${BX} lies in ${CSUB}`, `${CSUB} is invariant under ${OPA}`],
+    [`So ${sp(BX, `${ADS}${BZ}`)} = ${sp(`${OPA}${BX}`, BZ)} = 0`, `the adjoint, and ${BZ} is orthogonal to ${CSUB}`],
+    [`So ${ADS}${BZ} is orthogonal to ${CSUB}`, `${BX} was any vector of ${CSUB}`]
+  ];
+  proofLine({
+    id: 'p92-halves', sec: '9.2', name: 'What the adjoint keeps',
+    prompt: `Let the subspace ${CSUB} be invariant under ${OPA}. One line of this proof about its orthogonal complement is wrong. Tap it.`,
+    lines: [P92H[0], P92H[1], P92H[2], [`So ${OPA}${BZ} is orthogonal to ${CSUB}`, `${BX} was any vector of ${CSUB}`]], wrong: 3,
+    hint: `Look at each line for the operator that is applied to ${BZ}.`,
+    explain: `The product before it speaks of ${ADS}${BZ}, not of ${OPA}${BZ}. So the complement is invariant under ${ADS}. For ${matx([[1, 1], [0, 2]])} the line of ${ev(0)} is invariant, but its complement, the line of ${ev(1)}, isn’t.`
+  });
+
+  kind({
+    id: 'b92-ortho', sec: '9.2', type: 'boss', name: 'Three perpendiculars in C₃', levels: 1,
+    make(level, seed) {
+      const t = tools(seed), yv = j => `${BY}<sub>${j + 1}</sub>`;
+      for (;;) {
+        const F = frameC(t, 3, t.pick([2, 2, 3])).map(f => { for (const d of [cx(1, 1)]) { const g = f.map(z => cOver(z, d)); if (g.every(cWhole)) return g; } return f; }), c = [cAny(t, 2), cAny(t, 2), cAny(t, 2)]; if (c.filter(z => z.im).length < 2) continue;
+        const x = [F[0], cLc([c[0], 1], F.slice(0, 2)), cLc([c[1], c[2], 1], F)]; if (cLarge(x, 8)) continue;
+        return keypad({
+          complex: true, data: { x }, prompt: `Orthogonalize these vectors: ${yv(0)} = ${xv(0)}, then ${yv(1)} = ${xv(1)} − α${yv(0)}, then ${yv(2)} = ${xv(2)} − β${yv(0)} − γ${yv(1)}. Find α, β and γ.${vecList(x, xv)}`,
+          fields: ['al', 'be', 'ga'], answer: c, answerHTML: `α = ${cH(c[0])}, β = ${cH(c[1])}, γ = ${cH(c[2])}`,
+          hint: `α = ${compH(xv(1), yv(0))}: the old vector first. For γ you need ${yv(1)}, not ${xv(1)}.`,
+          diagnose: ans => (ans.some((z, i) => !cEq(z, c[i]) && cEq(z, cBar(c[i]))) ? `One of them is the conjugate: ${xv(1)} and ${xv(2)} must come first in the products.` : !cEq(ans[0], c[0]) ? `${sp(xv(1), yv(0))} = ${cH(hDot(x[1], F[0]))} and ${sp(yv(0), yv(0))} = ${hSq(F[0])}.` : !cEq(ans[1], c[1]) ? `${sp(xv(2), yv(0))} = ${cH(hDot(x[2], F[0]))}.` : `${yv(1)} = ${vecH(F[1])}, and ${sp(xv(2), yv(1))} = ${cH(hDot(x[2], F[1]))}.`),
+          walk: () => [{ html: `${sp(yv(0), yv(0))} = ${hSum(F[0])}, and α = ${cP(hDot(x[1], F[0]))}/${hSq(F[0])} = ${cH(c[0])}.` }, { html: `${yv(1)} = ${xv(1)} − ${cP(c[0])}${yv(0)} = ${vecH(F[1])}, with ${sp(yv(1), yv(1))} = ${hSq(F[1])}.` }, { html: `β = ${cP(hDot(x[2], F[0]))}/${hSq(F[0])} = ${cH(c[1])} and γ = ${cP(hDot(x[2], F[1]))}/${hSq(F[1])} = ${cH(c[2])}.` }, { html: `Then ${yv(2)} = ${vecH(F[2])}, orthogonal to both.` }]
+        });
+      }
+    }
+  });
+  const W4 = [0, 1, 2, 3].map(k => [0, 1, 2, 3].map(j => [cx(1), cx(0, 1), cx(-1), cx(0, -1)][(j * k) % 4]));
+  kind({
+    id: 'b92-fourier', sec: '9.2', type: 'boss', name: 'Split a signal', levels: 1,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        const a = [0, 1, 2, 3].map(() => (t.int(0, 4) ? cAny(t, 2) : cx(0))), x = cLc(a, W4); if (a.filter(cNil).length > 1 || cReal(a) || cLarge(x, 6) || cEq(a[1], a[3])) continue;
+        const turned = [a[0], a[3], a[2], a[1]];
+        return keypad({
+          complex: true, data: { x }, prompt: `These four vectors of ${Cn9(4)} are orthogonal. Write the signal ${BX} = ${vecH(x)} as ${[0, 1, 2, 3].map(j => `${xi(j)}${fv(j)}`).join(' + ')}.${vecList(W4, fv)}`,
+          fields: ['c1', 'c2', 'c3', 'c4'], answer: a, answerHTML: a.map((z, j) => `${xi(j)} = ${cH(z)}`).join(', '),
+          hint: `No system to solve. Each component comes by itself: ${xi(0)} = ${compH(BX, fv(0))}. Mind the bars in ${fv(1)} and ${fv(3)}.`,
+          diagnose: ans => (cEqV(ans, turned) ? `${xi(1)} and ${xi(3)} have changed places: without the bars, ${fv(1)} does the work of ${fv(3)}.` : cEqV(ans, a.map(z => cMul(4, z))) ? `Divide by ${sp(fv(0), fv(0))} = 4.` : (j => `${sp(BX, fv(j))} = ${cH(hDot(x, W4[j]))}, and it is divided by 4.`)(ans.findIndex((z, i) => !cEq(z, a[i])))),
+          walk: () => [{ html: `Each ${bv('f')}<sub><i>j</i></sub> has ${sp(`${bv('f')}<sub><i>j</i></sub>`, `${bv('f')}<sub><i>j</i></sub>`)} = 4.` }, ...a.map((z, j) => ({ html: `${sp(BX, fv(j))} = ${hProd(x, W4[j])}, so ${xi(j)} = ${cH(z)}.` }))]
+        });
+      }
+    }
+  });
+  kind({
+    id: 'b92-hidden', sec: '9.2', type: 'boss', name: 'An operator you never see', levels: 1,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        const L = t.pick([2, 3]), F = frameC(t, 3, L).slice(0, 2), G = frameC(t, 3, L).slice(0, 2), c = [cAny(t, 2), cAny(t, 2)], x = cLc(c, F), y = cLc(c, G); if (cReal(c) || cLarge([x, y], 9) || cEqV(x, y) || cEqV(cLc(c.map(cBar), G), y)) continue;
+        return keypad({
+          complex: true, data: { F, G, x }, prompt: `${OPU} is unitary. Two orthogonal vectors and their images are given. Find ${UXh} for ${BX} = ${vecH(x)}, which lies in their span.<div class="sys">${F.map((f, i) => `<div>${OPU}${vecH(f)} = ${vecH(G[i])}</div>`).join('')}</div>`,
+          fields: ['y1', 'y2', 'y3'], answer: y, answerHTML: `${UXh} = ${vecH(y)}`,
+          hint: `Write ${BX} with the two vectors. They are orthogonal, so each number is a product divided by ${L * L}, with ${BX} first.`,
+          diagnose: ans => (cEqV(ans, cLc(c.map(cBar), G)) ? `Your two numbers are the conjugates. ${BX} must come first in the products.` : hSq(ans) !== hSq(x) ? `${UXh} must be as long as ${BX}: |${BX}|² = ${hSq(x)}, and yours gives ${hSq(ans)}.` : `${BX} is ${cP(c[0])} times the first plus ${cP(c[1])} times the second. ${OPU} keeps these numbers.`),
+          walk: () => [{ html: `The numbers are ${F.map((f, i) => `${cP(hDot(x, f))}/${L * L} = ${cH(c[i])}`).join(' and ')}.` }, { html: `${OPU} is linear, so ${UXh} = ${cLH(c, G.map(vecH))}.` }, { html: `= ${vecH(y)}.` }]
+        });
+      }
+    }
+  });
+
   const LESSONS = [
     { sec: '1.1', title: 'Number fields', pages: '1–3', cards: [
       { title: 'What a field is', html: `A <b>number field</b> is a set <i>K</i> where +, −, × and ÷ always give an answer back in <i>K</i>. You never divide by 0.${rule('Nine rules, the <b>axioms</b>, make this exact. The next card lists them.')}` },
@@ -21604,7 +22237,38 @@
       { title: 'Symmetric operators', html: `If a symmetric operator keeps a subspace, it keeps its orthogonal complement too. So it splits into smaller and smaller pieces:${rule('A symmetric operator always has an orthogonal basis of eigenvectors, and all its eigenvalues are real.')}This is the <b>spectral theorem</b>.` },
       { title: 'Spinning tops', html: `Take any solid body, however crooked. Through its centre of gravity run three axes, at right angles to each other, about which it can spin without wobbling. Johann Andreas Segner showed this in 1755.${show('three axes = three eigenvectors')}They belong to a symmetric matrix. <i>Eigen</i> is German for “own”. David Hilbert used the word this way in 1904.` },
       { title: 'Why it helps', html: `With an orthogonal basis of eigenvectors you don’t need the matrix. Split ${BX}, and stretch each part by its own number:${rule(`${OAX} = λ<sub>1</sub>ξ<sub>1</sub>${fv(0)} + ⋯ + λ<sub><i>n</i></sub>ξ<sub><i>n</i></sub>${bv('f')}<sub><i>n</i></sub>`)}Eigenvalues 3 and 1 for (1, 1) and (1, −1):${show('(3, 1) = 2(1, 1) + (1, −1) goes to 6(1, 1) + (1, −1) = (7, 5)')}` }
-    ] }
+    ] },
+    { sec: '9.1', title: 'Hermitian forms', pages: '247–254', cards: [
+      { title: 'The size of a complex number', html: `Change the sign of ${II}, and you get the conjugate ${ovH('<i>z</i>')}. A number times its conjugate is always real:${show(`(3 + 2${II})(3 − 2${II}) = 9 + 4 = 13`)}It is the square of the number’s <b>absolute value</b>, its distance from 0:${rule(`<i>z</i>${ovH('<i>z</i>')} = |<i>z</i>|²`)}So |<i>z</i>|² is positive, unless <i>z</i> = 0.` },
+      { title: 'Squares go wrong', html: `Chapter 8 found |${BX}|² by adding squares. Try it on (1, ${II}):${cases([['squares', `1² + ${II}² = 1 − 1 = 0`], ['with one bar', `1·1 + ${II}·(−${II}) = 1 + 1 = 2`]])}A nonzero vector of length 0 is no use. One bar repairs it, and this whole chapter follows from that bar.` },
+      { title: 'Forms with one bar', html: `So let a form be linear in ${BX}, as before. From ${BY}, a number now comes out with a bar:${rule(`${formAt(`α${BX}`, BY)} = α${AXY}, &nbsp; ${formAt(BX, `α${BY}`)} = ${ovH('α')}${AXY}`)}For α = ${II} the second is −${II}${AXY}. Sums stay as they were. Such a form is called <b>sesquilinear</b>: in Latin, <i>sesqui</i> is “one and a half”. Shilov calls it a Hermitian form.` },
+      { title: 'Its matrix', html: `The matrix holds the values on the basis, ${AIK} = ${formAt(`${bv('e')}<sub><i>i</i></sub>`, `${bv('e')}<sub><i>k</i></sub>`)}:${rule(SESQ)}Take ${BX} = (1, ${II}) and ${BY} = (${II}, 1) in${named([[IA, [[2, 1], [0, 3]]]])}${show(`2·1·(−${II}) + 1·1·1 + 3·${II}·1 = 1 + ${II}`)}` },
+      { title: 'Hermitian matrices', html: `Real forms were best when ${AIK} = ${AKI}. Here the good ones have a bar in it:${rule(`${AKI} = ${AIKB}`)}${symH(hermOf([2, 3], [cx(1, 1)]))}Reflect in the diagonal and put a bar. The diagonal is its own reflection, so it is real. The matrix and its form are called <b>Hermitian</b>. For the form it says ${AYX} = ${ovH(AXY)}.` },
+      { title: 'Real values', html: `If the form is Hermitian, ${AXX} is its own conjugate. So it is real for every ${BX}. At (1, ${II}) the form of the last card gives${cases([['diagonal', '2 + 3 = 5'], ['mixed', `(1 + ${II})(−${II}) = 1 − ${II}, &nbsp;(1 − ${II})${II} = 1 + ${II}`], ['together', '5 + 2 = 7']])}The two mixed terms are conjugates: together, twice the real part.` },
+      { title: 'Who was Hermite?', html: `Charles Hermite showed in 1855 that these matrices share something with real symmetric ones: all their eigenvalues are real. They carry his name.${cases([['1855', 'a fact about matrices with complex entries'], ['1920s', 'quantum mechanics describes whatever can be measured by such matrices, because a measured value must be a real number']])}` },
+      { title: 'The squares know everything', html: `A Hermitian form is known from its values ${AXX} alone. Two sums of vectors are enough:${cases([[`${BX} + ${BY}`, `${AXX} + ${AYY} + 2·(real part of ${AXY})`], [`${BX} + ${IBY}`, `${AXX} + ${AYY} + 2·(imaginary part of ${AXY})`]])}The first one is all that a real space has. The factor ${II} brings out the rest.` },
+      { title: 'A new basis', html: `In a basis ${fv(0)}, ${fv(1)}, … the new entries are again values of the form:${rule(`<i>b<sub>jk</sub></i> = ${formAt(`${bv('f')}<sub><i>j</i></sub>`, `${bv('f')}<sub><i>k</i></sub>`)}`)}With the new vectors in the columns of ${IP}, that is <i>B</i> = ${IP}ᵀ${IA}${ovH(IP)}. It was ${IP}ᵀ${IA}${IP} before. <i>B</i> is Hermitian again.` },
+      { title: 'Complete the square', html: `Work with |…|² instead of squares. For the matrix with 2, 1 + ${II}, 1 − ${II}, 3:${show(`2${sq9(`${xi(0)} + <i>c</i>${xi(1)}`)} + <i>m</i>${sq9(xi(1))}`)}${cases([[`<i>c</i>`, `goes with ${xi(1)}${xiB(0)}: 2<i>c</i> = 1 − ${II}, so <i>c</i> = (1 − ${II})/2`], ['<i>m</i>', `3 − 2·|<i>c</i>|² = 3 − 1 = 2`]])}` },
+      { title: 'Corners and signs', html: `The corners ${delH(1)}, ${delH(2)}, … of a Hermitian matrix are real, and §7.5’s shortcut works:${rule(`The coefficients are ${delH(1)}, ${delH(2)}/${delH(1)}, ${delH(3)}/${delH(2)}, …`)}Their signs don’t depend on the basis. If all corners are positive, the form is <b>positive definite</b>: ${AXX} &gt; 0 for every ${BX} ≠ ${ZV}. Mind that ${delH(2)} takes off <i>b</i>${ovH('<i>b</i>')} = |<i>b</i>|².` },
+      { title: 'A 3 × 3 corner', html: `In a 3 × 3 determinant, the diagonal product comes first. Two other products are conjugates, so they add twice a real part:${cases([['add', `<i>a</i><sub>11</sub><i>a</i><sub>22</sub><i>a</i><sub>33</sub> + 2·(real part of <i>a</i><sub>12</sub><i>a</i><sub>23</sub><i>a</i><sub>31</sub>)`], ['take off', `<i>a</i><sub>11</sub>|<i>a</i><sub>23</sub>|² + <i>a</i><sub>22</sub>|<i>a</i><sub>13</sub>|² + <i>a</i><sub>33</sub>|<i>a</i><sub>12</sub>|²`]])}Everything left is real.` }
+    ] },
+    { sec: '9.2', title: 'The scalar product in a complex space', pages: '254–259', cards: [
+      { title: 'A unitary space', html: `Take a complex space and one positive definite Hermitian form, written ${XY}. Of the four laws of §8.2, only one changes:${rule(`${yx} = ${ovH(XY)}`)}The space is then a <b>unitary space</b>. Today one mostly says complex <b>inner product space</b>.` },
+      { title: 'The usual product', html: `In ${Cn9('<i>n</i>')}, the space of rows of <i>n</i> complex numbers:${rule(usual9)}${show(`(1, ${II}) and (2, 1 + ${II}): &nbsp;2 + ${II}(1 − ${II}) = 3 + ${II}`)}Physicists put the bar on the first vector instead, a habit that goes back to Paul Dirac. So check which one a book uses.` },
+      { title: 'Length', html: `${XX} is never negative, so its root is a length:${show(`|(1, 2${II}, 2)|² = 1 + 4 + 4 = 9, &nbsp;the length is 3`)}A number λ stretches by its size: |λ${BX}| = |λ|·${LXn}. Multiplying by ${II} changes a vector, but not its length.` },
+      { title: 'Schwarz again', html: `${rule(`|${XY}| ≤ ${LXn}·${LYn}`)}On the left stands the size of a complex number. For (1, ${II}) and (2, 1 + ${II}):${show(`|3 + ${II}|² = 10 ≤ 2·6 = 12`)}In a real space this gave an angle. Here the book speaks of no angle, only of a right one.` },
+      { title: 'Orthogonal', html: `${BX} and ${BY} are <b>orthogonal</b> if ${XY} = 0. Then Pythagoras holds: ${PY9}. The other way round it fails now:${cases([['vectors', `(1, 0) and (${II}, 0)`], [PY9.split(' = ')[0], `|1 + ${II}|² = 2 = 1 + 1`], ['but', `${XY} = −${II}, not 0`]])}Only the real part of ${XY} shows up in the length.` },
+      { title: 'Projections', html: `The foot of the perpendicular from ${BFv} to the line of ${BU} is <i>c</i>${BU}, with${rule(`<i>c</i> = ${coefH(BFv, BU)}`)}Now the order counts. ${sp(BU, BFv)} would give the conjugate of <i>c</i>. Orthogonalizing works as in §8.6, with the same care.` },
+      { title: 'Orthogonal to two', html: `To find ${BX} orthogonal to ${BU} and ${BV} in ${Cn9(3)}, write down the two equations. The bars fall on the known vectors:${show(`${BU} = (1, ${II}, 0): &nbsp;${xi(0)} − ${II}${xi(1)} = 0`)}Then solve as always. With ${xi(1)} = 1 this one gives ${xi(0)} = ${II}.` },
+      { title: 'The adjoint', html: `An operator crosses to the other side as its <b>adjoint</b>, now written with a star:${rule(`${sp(`${OPA}${BX}`, BY)} = ${sp(BX, `${ADS}${BY}`)}`)}In an orthonormal basis, transpose the matrix and put a bar on every entry, the <b>conjugate transpose</b>:${named([[IA, [[1, cx(0, 2)], [3, cx(1, 1)]]], [ASTAR, [[1, 3], [cx(0, -2), cx(1, -1)]]]])}` },
+      { title: 'Rules for the star', html: `Order turns round, and numbers get a bar:${rule(`(${OPA}${OPB})* = ${OPB}*${OPA}*, &nbsp; (λ${OPA})* = ${LMB}${ADS}`)}If ${OPA} keeps a subspace, ${ADS} keeps its orthogonal complement. You can also find ${ADS}${BY} one component at a time:${show(`${sp(`${ADS}${BY}`, `${bv('e')}<sub><i>j</i></sub>`)} = ${sp(BY, `${OPA}${bv('e')}<sub><i>j</i></sub>`)}`)}` },
+      { title: 'Unitary matrices', html: `A matrix ${IUm} is <b>unitary</b> if its columns have length 1 and are orthogonal to each other:${rule(`${USTAR}${IUm} = ${IE}, &nbsp;so ${INV(IUm)} = ${USTAR}`)}${named([[LQ(3, IUm), [[cx(1, 2), 2], [2, cx(-1, 2)]]]])}Such an operator keeps all products and lengths. With real entries it is an orthogonal matrix.` },
+      { title: 'A name from physics', html: `John von Neumann gave these spaces their modern definition in 1927, to put quantum mechanics on firm ground. He named them after David Hilbert: a <b>Hilbert space</b>. It may also have infinitely many dimensions.${show(`the state of an electron = a vector of length 1`)}As time passes, a unitary operator moves that vector. So its length stays 1.` },
+      { title: 'The listening matrix', html: `Four vectors made of powers of ${II}:${vecList(W4, fv)}They are orthogonal, each with |…|² = 4. So the components of any ${BX} come by themselves: ${sp(BX, fv(0))}/4, and so on. If ${BX} holds four measurements of a sound, they tell how much of each rhythm is in it. This is the <b>discrete Fourier transform</b>.` },
+      { title: 'From asteroids to sound', html: `${cases([['1805', 'Carl Friedrich Gauss finds a quick way to do it, for the paths of the asteroids Pallas and Juno. He doesn’t publish it'], ['1822', 'Joseph Fourier’s book on heat writes functions as sums of waves'], ['1965', 'James Cooley and John Tukey find Gauss’s trick again, for computers']])}Computers now use it on sound, radio signals and pictures.` }
+    ] },
+    { sec: '9.3', title: 'Normal operators', pages: '259–263', later: true, cards: [] },
+    { sec: '9.4', title: 'Applications to operator theory in Euclidean space', pages: '263–271', later: true, cards: [] }
   ];
 
   // =====================================================================
@@ -23473,7 +24137,52 @@
     'p89-halves': { claim: `if a symmetric operator ${OPA} keeps ${RSUB}, it keeps its orthogonal complement`,
       slip: [2, [`${OAX} is a multiple of ${BX}`, `${RSUB} is invariant`], `Invariant says only that ${OAX} stays in ${RSUB}. It may point elsewhere in there.`] },
     'p89-plane': { claim: 'every symmetric operator of the plane has an eigenvector', fix: P89P[2],
-      about: 'A turn by 90° has no eigenvector in the plane. Its matrix is antisymmetric, and the discriminant is negative.' }
+      about: 'A turn by 90° has no eigenvector in the plane. Its matrix is antisymmetric, and the discriminant is negative.' },
+    'c91-bar': { more: [
+      { prompt: `${FA} is a sesquilinear form with ${AXY} = 5. What is ${formAt(IBX, BY)}?`, options: [`5${II}`, `−5${II}`, '5', '−5'], correct: 0, explain: `${FA} is linear in the first place, so ${II} comes out as it is.` },
+      { prompt: `${FA} is a sesquilinear form with ${AXY} = 5. What is ${formAt(IBX, IBY)}?`, options: ['5', '−5', `5${II}`, '25'], correct: 0, explain: `The first place gives ${II}, the second −${II}, and ${II}·(−${II}) = 1.` },
+      { prompt: `${FA} is a Hermitian form with ${AXY} = 2 + 3${II}. What is ${formAt(BY, IBX)}?`, options: [`−3 − 2${II}`, `3 − 2${II}`, `−3 + 2${II}`, `3 + 2${II}`], correct: 0, explain: `${AYX} is the conjugate, 2 − 3${II}. From the second place ${II} comes out as −${II}: −${II}(2 − 3${II}) = −2${II} + 3${II}² = −3 − 2${II}.` }
+    ] },
+    'c91-diagonal': { more: [
+      { prompt: 'Which number can’t be the determinant of a Hermitian matrix?', options: [II, '0', '−1', '7'], correct: 0, explain: `Reflecting in the diagonal doesn’t change a determinant, and putting bars on all entries conjugates it. So the determinant is its own conjugate: real.` },
+      { prompt: `${IA} is Hermitian and not 0. Which of these matrices is never Hermitian?`, options: [`${II}${IA}`, `−${IA}`, `3${IA}`, `${IAT}`], correct: 0, explain: `The entries <i>ia<sub>ik</sub></i> and <i>ia<sub>ki</sub></i> aren’t conjugates, unless both are 0: the bar turns ${II} into −${II}. The transpose is the conjugate of ${IA}, which is Hermitian too.` }
+    ] },
+    'c91-inertia': { more: [
+      { prompt: `Can a new basis turn the Hermitian form ${ONE9('−')} into −${sq9(eta(0))} + ${sq9(eta(1))}?`, options: ['Yes: let the basis vectors change places', 'No: the signs are in another order', `Yes: multiply both vectors by ${II}`, 'No: the form would have to be positive'], correct: 0, explain: `One plus and one minus stay one plus and one minus. Their order is free. Multiplying by ${II} would change nothing at all.` },
+      { prompt: `You replace ${ev(0)} by ${II}${ev(0)}. What happens to the diagonal of a Hermitian form’s matrix?`, options: ['Nothing', '<i>a</i><sub>11</sub> changes its sign', `<i>a</i><sub>11</sub> is multiplied by ${II}`, `<i>a</i><sub>11</sub> is multiplied by −${II}`], correct: 0, explain: `${formAt(`${II}${ev(0)}`, `${II}${ev(0)}`)} = ${II}·(−${II})·<i>a</i><sub>11</sub> = <i>a</i><sub>11</sub>. For a form without bars it would be −<i>a</i><sub>11</sub>.` }
+    ] },
+    'c91-squares': { more: [
+      { prompt: `${FA} is a bilinear form on a <b>real</b> space, and ${AXX} = 0 for every ${BX}. Must ${FA} be 0?`, options: [`No: take ${xi(0)}${eta(1)} − ${xi(1)}${eta(0)}`, 'Yes', 'Yes, if the space has two dimensions', 'No: take a symmetric form'], correct: 0, explain: `For ${BY} = ${BX} the two terms cancel. In a real space there is no ${BX} + ${IBY} to try. A symmetric form would have to be 0.` },
+      { prompt: `Which values of a Hermitian form give the <b>imaginary</b> part of ${AXY}?`, options: [`Those at ${BX}, ${BY} and ${BX} + ${IBY}`, `Those at ${BX}, ${BY} and ${BX} + ${BY}`, `Those at ${BX}, ${BY} and ${IBY}`, 'None: all its values are real'], correct: 0, explain: `${BX} + ${BY} gives the real part. ${IBY} alone has the same value as ${BY}, so it tells nothing new.` }
+    ] },
+    'p91-real': { claim: `${AXX} is real for every ${BX} if the matrix of ${FA} is Hermitian`,
+      slip: [1, [`= Σ${AKI}η<sub><i>i</i></sub>${ovH('ξ')}<sub><i>k</i></sub>`, 'the matrix is Hermitian'], `Hermitian means ${AIK} = ${AKIB}, with a bar. Without it, this would say that the matrix is symmetric.`] },
+    'p91-polar': { claim: `the values ${formAt(BZ, BZ)} of a Hermitian form decide every ${AXY}`,
+      slip: [3, [`${formAt(BX, IBY)} = ${II}${AXY}, so its real part is the imaginary part of ${AXY}`, `${FA} is linear in the second place`], `From the second place ${II} comes out with a bar, as −${II}. The real part of ${II}${AXY} would be <b>minus</b> the imaginary part.`] },
+    'p91-corners': { claim: `a Hermitian form of two variables with <i>a</i> &gt; 0 and <i>ac</i> − |<i>b</i>|² &gt; 0 is positive definite`, fix: P91C[1],
+      about: `In the second coefficient stands |<i>b</i>|², never <i>b</i>². That is why the corner must take off |<i>b</i>|².` },
+    'c92-order': { more: [
+      { prompt: `${XY} = 2 + ${II}. What is ${sp(`2${IBY}`, BX)}?`, options: [`2 + 4${II}`, `−2 + 4${II}`, `4 + 2${II}`, `2 − 4${II}`], correct: 0, explain: `${yx} = 2 − ${II}. In the first place 2${II} comes out as it is: 2${II}(2 − ${II}) = 4${II} + 2.` },
+      { prompt: `A physicist puts the bar on the first vector, and finds 3 − ${II} for ${BX} and ${BY}. What is ${XY} with the bar on the second?`, options: [`3 + ${II}`, `3 − ${II}`, `−3 + ${II}`, 'That isn’t decided'], correct: 0, explain: 'The bar on the other vector gives the conjugate number. Lengths and right angles come out the same.' }
+    ] },
+    'c92-pythagoras': { more: [
+      { prompt: `In a unitary space, both ${PY9} and ${lenH(`${BX} + ${IBY}`)}² = ${LXn}² + ${LYn}². Must ${BX} and ${BY} be orthogonal?`, options: ['Yes', `No: ${XY} can still be real`, `No: ${XY} can still be imaginary`, `Only if ${LXn} = ${LYn}`], correct: 0, explain: `The first says that the real part of ${XY} is 0, the second that its imaginary part is 0.` },
+      { prompt: `${BX} ≠ ${ZV} in a unitary space. Are ${BX} and ${IBX} orthogonal?`, options: [`No: their product is −${II}${LXn}²`, `Yes: ${II} is a quarter turn`, 'Yes, if the space has one dimension', `No: their product is ${LXn}²`], correct: 0, explain: `${sp(BX, IBX)} = −${II}${XX}, and that isn’t 0. Multiplying by a number never leaves the line of ${BX}.` }
+    ] },
+    'c92-schwarz': { more: [
+      { prompt: `${LXn} = 1 and ${LYn} = 5, and ${XY} = 3 + 4${II}. What follows?`, options: [`${BX} and ${BY} are dependent`, `${BX} and ${BY} are orthogonal`, 'Such vectors don’t exist', `${BX} + ${BY} has the length 6`], correct: 0, explain: `|3 + 4${II}| = 5 = 1·5. Both sides of Schwarz are equal only for dependent vectors. The length of ${BX} + ${BY} is less than 6: its square is 1 + 25 + 2·3 = 32.` },
+      { prompt: `${LXn} = ${LYn} = 1. How large can ${lenH(`${BX} + ${BY}`)} be?`, options: ['At most 2', 'At most √2', 'At most 1', 'There is no bound in a complex space'], correct: 0, explain: `${lenH(`${BX} + ${BY}`)}² is 1 + 1 plus twice the real part of ${XY}, and that is at most 1. So the square is at most 4.` }
+    ] },
+    'c92-det': { more: [
+      { prompt: `${IUm} is unitary. Which of these matrices needn’t be unitary?`, options: [`2${IUm}`, USTAR, `${II}${IUm}`, `${IUm}${IUm}`], correct: 0, explain: `2${IUm} doubles every length. The others keep lengths: ${USTAR} is the inverse, and |${II}| = 1.` },
+      { prompt: 'Which of these matrices is unitary?', options: [matx([[0, II], [1, 0]]), matx([[1, II], [II, 1]]), matx([[1, II], [0, 1]]), matx([[II, 0], [0, 2]])], correct: 0, explain: `Its columns (0, 1) and (${II}, 0) have length 1 and are orthogonal. In the second one the columns are orthogonal too, but their length is √2.` }
+    ] },
+    'p92-schwarz': { claim: `|${XY}| ≤ ${LXn}${LYn} when ${BY} ≠ ${ZV}`,
+      slip: [1, [`${lenH(`${BX} − ${LM9}${BY}`)}² = ${LXn}² − 2${LM9}${XY} + ${LM9}²${LYn}²`, 'open the square, as in a real space'], `The bars are missing. The mixed terms are ${LMB}${XY} and ${LM9}${yx}, and the last term has |${LM9}|².`] },
+    'p92-unitary': { claim: `${OPU} keeps every length if ${USh}${OPU} = ${OPE}`,
+      slip: [0, [`${sp(UXh, UYh)} = ${sp(BX, `${OPU}${UYh}`)}`, `${OPU} crosses over`], `Crossing over, ${OPU} becomes its adjoint ${USh}. It would stay ${OPU} only if it were self-adjoint.`] },
+    'p92-halves': { claim: `if ${CSUB} is invariant under ${OPA}, its orthogonal complement is invariant under ${ADS}`, fix: P92H[3],
+      about: `For a symmetric operator of §8.9, ${ADS} = ${OPA}, so there the complement stayed invariant under ${OPA} itself.` }
   });
 
   /* Unit and Chapter reviews on the path. A chapter is cut into units; each ends with a Unit review, which opens
@@ -23516,7 +24225,8 @@
     { id: 'R8.1', ch: 8, type: 'unit', unit: 1, name: 'Lengths and angles', after: '8.4', title: 'Unit review: §8.2–§8.4', covers: ['8.2', '8.3', '8.4'] },
     { id: 'R8.2', ch: 8, type: 'unit', unit: 2, name: 'Dropping perpendiculars', after: '8.7', title: 'Unit review: §8.5–§8.7', covers: ['8.5', '8.6', '8.7'] },
     { id: 'R8.3', ch: 8, type: 'unit', unit: 3, name: 'Best fits and rigid motions', after: '8.9', title: 'Unit review: §8.8–§8.9', covers: ['8.8', '8.9'] },
-    { id: 'R8.C', ch: 8, type: 'chapter', after: '8.9', needs: 'R8.3', title: 'Chapter review', covers: ['8.2', '8.3', '8.4', '8.5', '8.6', '8.7', '8.8', '8.9'] }
+    { id: 'R8.C', ch: 8, type: 'chapter', after: '8.9', needs: 'R8.3', title: 'Chapter review', covers: ['8.2', '8.3', '8.4', '8.5', '8.6', '8.7', '8.8', '8.9'] },
+    { id: 'R9.1', ch: 9, type: 'unit', unit: 1, name: 'One bar repairs lengths', after: '9.2', title: 'Unit review: §9.1–§9.2', covers: ['9.1', '9.2'] }
   ];
 
   /* The book's chapters, in order, as the Book home lists them. A chapter opens when it has a Lesson that is not
@@ -23531,7 +24241,7 @@
     { ch: 6, title: 'The canonical form of the matrix of a linear operator', pages: '133–178' },
     { ch: 7, title: 'Bilinear and quadratic forms', pages: '179–213' },
     { ch: 8, title: 'Euclidean spaces', pages: '214–246' },
-    { ch: 9, title: 'Unitary spaces' },
+    { ch: 9, title: 'Unitary spaces', pages: '247–272' },
     { ch: 10, title: 'Quadratic forms in Euclidean and unitary spaces' },
     { ch: 11, title: 'Finite-dimensional algebras and their representations' },
     { ch: 'A', title: 'Appendix: categories of finite-dimensional spaces' }

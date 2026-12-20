@@ -468,6 +468,9 @@ button.r.stars{min-height:44px;padding:0 2px;transition:filter .15s}button.r.sta
 .keys{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px}
 .key{height:46px;border-radius:10px;background:var(--desk2);font:600 22px var(--math)}
 .key:active{background:var(--line)}
+.keys.cx{grid-template-columns:repeat(4,1fr)} /* complex numbers: ⌫, + and − down the side, i beside a wide 0 */
+.key.zero{grid-column:span 3}
+.fields.cx .val{font-size:21px}
 .key.over{grid-column:1/-1} /* the fraction bar, a row of its own under the digits */
 .acts{display:flex;gap:10px}
 .acts .btn.pri{flex:1}
@@ -627,14 +630,14 @@ body:has(#app[data-view]:not([data-view=home])) #fx{opacity:0}
 <body>
 <canvas id="fx" aria-hidden="true"></canvas>
 <div id="app"><div class="boot" role="status" aria-label="Loading the puzzles"><div class="idm" aria-hidden="true"><b class="d"></b><b></b><b></b><b></b><b class="d d2"></b><b></b><b></b><b></b><b class="d d3"></b></div><p class="slow">Taking longer than usual. <a href="">Reload the page</a></p></div></div>
-<script src="js/core.js?v=111"></script>
-<script src="js/content.js?v=180"></script>
+<script src="js/core.js?v=112"></script>
+<script src="js/content.js?v=181"></script>
 <script src="js/config.js?v=107"></script>
 <script src="js/cloud.js?v=109"></script>
 <script src="js/store.js?v=105"></script>
 <script src="js/route.js?v=111"></script>
 <script src="js/sound.js?v=117"></script>
-<script src="js/ui.js?v=188"></script>
+<script src="js/ui.js?v=189"></script>
 <script src="js/fx.js?v=107"></script>
 </body>
 </html>

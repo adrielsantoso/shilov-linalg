@@ -71,7 +71,8 @@ test('an address opens its page when it can, and the book when it can’t', () =
   assert.deepEqual(open('#/chapter/6'), { page: 'chapter', ch: 6 }, 'a chapter with every Lesson built');
   assert.deepEqual(open('#/chapter/7'), { page: 'chapter', ch: 7 }, 'a chapter with every Lesson built');
   assert.deepEqual(open('#/chapter/8'), { page: 'chapter', ch: 8 }, 'a chapter with some Lessons built');
-  assert.deepEqual(open('#/chapter/9'), { page: 'home' }, 'a chapter not built yet');
+  assert.deepEqual(open('#/chapter/9'), { page: 'chapter', ch: 9 }, 'a chapter with some Lessons built');
+  assert.deepEqual(open('#/chapter/10'), { page: 'home' }, 'a chapter not built yet');
   assert.deepEqual(open('#/chapter/12'), { page: 'home' }, 'a chapter the book doesn’t have');
   assert.deepEqual(open('#/nowhere/at/all'), { page: 'home' }, 'an address that names nothing');
   assert.deepEqual(open('#/lesson/x/card/2'), { page: 'home' });

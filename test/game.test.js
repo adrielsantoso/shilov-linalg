@@ -2395,7 +2395,7 @@ test('Chapter 5’s Units 1 and 2 hold 66 stars each, and its Chapter review fol
   assert.equal(stars(['5.4', '5.5', '5.6']), 66);
   const built = S.KINDS.filter(k => S.LESSONS.some(l => l.sec === k.sec && !l.later));
   assert.equal(built.length, S.KINDS.length, 'no kind waits for a Lesson');
-  assert.equal(built.reduce((n, k) => n + k.levels, 0), 1366, 'the total in the comment above LADDER in js/ui.js');
+  assert.equal(built.reduce((n, k) => n + k.levels, 0), 1410, 'the total in the comment above LADDER in js/ui.js');
   assert.equal(S.byId['basis-change'].sec, '5.5', '§4.7’s old change of basis is §5.5’s, under its old id');
   assert.equal(S.byId['c47-similar'].sec, '5.5');
   for (const [id, u, covers] of [['R5.1', 1, ['5.1', '5.2', '5.3']], ['R5.2', 2, ['5.4', '5.5', '5.6']]]) {
@@ -3903,4 +3903,134 @@ test('§8.9: orthogonal matrices, classes of operators, eigenvectors and rigid m
   }
   for (const id of ['orthogonal-matrix', 'operator-type', 'sym-eigen', 'isometry-image']) for (let l = 0; l < 3; l++) spread(id, l, p => p.solution);
   for (const id of ['b89-axes', 'b89-match', 'b89-axis']) spread(id, 0, p => p.solution);
+});
+
+// ---------- Chapter 9 ----------
+test('a complex Final answer matches however it is typed, and half-typed ones never do', () => {
+  const same = (typed, re, im) => assert.equal(S.sameComplex(typed, S.cx(re, im)), true, typed);
+  same('3−2i', 3, -2); same('−2i+3', 3, -2); same('i', 0, 1); same('−i', 0, -1); same('−4', -4, 0); same('0', 0, 0); same('0+i', 0, 1); same('2+0i', 2, 0); same('1i', 0, 1); same('12−10i', 12, -10);
+  assert.equal(S.sameComplex('3', 3), true, 'a plain number may be expected');
+  for (const [typed, re, im] of [['3+2i', 3, -2], ['2+3i', 3, 2], ['3', 3, 1], ['2i', 2, 0]]) assert.equal(S.sameComplex(typed, S.cx(re, im)), false, typed);
+  for (const typed of ['', '−', '+', '+3', '3+', '3−', 'i+', '2+3', 'i+i', '2i3', 'ii', '3+2i+1', '3−−2i', '1.5', '3/4', 'x']) assert.equal(S.readComplex(typed), null, typed);
+});
+
+test('the complex keypad can type every number, and never builds one that can’t be finished', () => {
+  const type = keys => [...keys].reduce((v, k) => S.complexKey(v, k), '');
+  for (const s of ['3−2i', 'i', '−i', '−4', '2i+3', '−12+10i', '0', '−3−i']) assert.equal(type(s), s);
+  assert.equal(type('−−'), '', 'minus twice is nothing'); assert.equal(type('3+−2i'), '3−2i', 'a sign replaces a sign'); assert.equal(type('3−+2i'), '3+2i');
+  assert.equal(type('05'), '5'); assert.equal(type('3+05i'), '3+5i'); assert.equal(type('+3'), '3'); assert.equal(type('i2'), 'i'); assert.equal(type('2ii'), '2i'); assert.equal(type('3+2i−4'), '3+2i');
+  const t = S.tools(9), keys = [...'0123456789+−i'];
+  for (let k = 0; k < 3000; k++) {                                       // whatever is pressed, a digit or i completes it, or one deletion does
+    let v = ''; for (let j = 0; j < 8; j++) v = S.complexKey(v, t.pick(keys));
+    assert.ok(S.readComplex(v) || S.readComplex(v + 'i') || S.readComplex(v.slice(0, -1)) || v === '' || v === '−', v);
+  }
+});
+
+// The oracle for complex numbers: a + bi as the real block ‖a −b; b a‖. Products of blocks are products of numbers, and the
+// transpose of a block matrix is its conjugate transpose. So O.matMul and O.bareissDet do the work, with no complex arithmetic.
+const z9 = v => (typeof v === 'string' ? S.readComplex(v) : typeof v === 'number' ? { re: v, im: 0 } : v);
+const R9 = M => M.flatMap(r => [r.flatMap(v => { const z = z9(v); return [z.re, -z.im]; }), r.flatMap(v => { const z = z9(v); return [z.im, z.re]; })]);
+const C9 = M => M.filter((_, i) => i % 2 === 0).map((r, i) => r.filter((_, j) => j % 2 === 0).map((re, j) => ({ re: re + 0, im: M[2 * i + 1][2 * j] + 0 })));
+const mul9 = (...Ms) => C9(Ms.map(R9).reduce((A, B) => O.matMul(A, B))), star9 = M => C9(tr7(R9(M))), form9 = (A, x, y) => mul9([x], A, star9([y]))[0][0];
+const E9 = n => E_(n), dot9 = (x, y) => form9(E9(x.length), x, y), col9 = v => v.map(x => [x]), z0 = v => { const z = z9(v); return z.re === 0 && z.im === 0; };
+const eqz = (a, b, why) => eq7([z9(a).re, z9(a).im], [z9(b).re, z9(b).im], why), eqM9 = (A, B, why) => A.forEach((r, i) => r.forEach((v, j) => eqz(v, B[i][j], why)));
+const herm9 = A => eqM9(star9(A), A, 'the matrix is Hermitian'), det9 = A => { const D = O.bareissDet(R9(A)); return D; };                                      // |det|², from the blocks
+const fill9 = (A, f) => A.map((r, i) => r.map((v, j) => (typeof v === 'string' ? f(v, i, j) : v))), comb9 = (c, F) => mul9([c], F)[0], ok9 = (p, v) => p.check(v.map(x => (typeof x === 'string' ? x : type9(x)))).ok;
+const type9 = v => { const z = z9(v), s = n => (n < 0 ? '−' : '') + Math.abs(n); return z.im === 0 ? s(z.re) : `${z.re}${z.im < 0 ? '−' : '+'}${Math.abs(z.im)}i`.replace(/-/g, '−'); };
+const times9 = (c, v) => mul9([[c]], [v])[0], cxp = p => { assert.ok(p.input.complex); p.solution.forEach(v => assert.ok(/^−?(\d+|\d*i|\d+[+−]\d*i)$/.test(v), `as the keypad types it: ${v}`)); };
+// Signs of a Hermitian matrix: those of its real double, each counted twice.
+const sig9 = A => sig7(R9(A)).map(v => v / 2);
+
+test('Chapter 9’s Unit 1 holds 44 stars, and its Unit review opens after §9.2', () => {
+  for (const sec of ['9.1', '9.2']) { eq7(S.KINDS.filter(k => k.sec === sec).reduce((n, k) => n + k.levels, 0), 22, sec); assert.ok(!S.LESSONS.find(l => l.sec === sec).later); }
+  const r = S.REVIEWS.find(x => x.id === 'R9.1'); eq7([r.ch, r.unit, r.after, r.covers], [9, 1, '9.2', ['9.1', '9.2']]);
+});
+
+test('Chapter 9: cards, prompts, walkthroughs and wrong-answer notes never show NaN, undefined or a hyphen for a minus', () => {
+  const bad = /NaN|undefined|\[object|Infinity|[\s(>]-\d|\+ −|− −/;
+  for (const l of S.LESSONS.filter(l => S.chapterOf(l.sec) === 9)) for (const c of l.cards) assert.ok(!bad.test(c.title + c.html), `§${l.sec} card ${c.title}`);
+  for (const k of S.KINDS.filter(k => S.chapterOf(k.sec) === 9)) for (let l = 0; l < k.levels; l++) for (let s = 1; s <= 150; s++) {
+    const p = S.make(k.id, l, s), text = [p.prompt, p.hint, p.answerHTML, ...(p.input.options || []), ...p.walk(p.solution).map(w => w.html)];
+    if (p.input.type === 'keypad') { assert.ok(p.input.fields.length <= 4); for (const v of p.input.complex ? ['1', 'i', '2−3i', '0'] : [1, 0, -7]) { const r = p.check(p.solution.map(() => v)); text.push(r.why); if (!r.ok) assert.ok(r.why, `${k.id} ${l} ${s}: a wrong answer is told why`); } }
+    for (const x of text) assert.ok(!bad.test(String(x).replace(/<(?!br)[^>]*>/g, '')), `${k.id} level ${l} seed ${s}: ${x}`);
+  }
+});
+
+test('§9.1: values, entries, squares and signs of Hermitian forms agree with real matrices of twice the size', () => {
+  each2('hermitian-value', (p, l) => {
+    const { A, x, y, xx, yy, z, c } = p.data, v = p.solution[0];
+    if (l === 0) { cxp(p); return eqz(v, form9(A, x, y)); }
+    if (l === 1) { herm9(A); return eqz(v, form9(A, x, x)); }
+    const G = [[xx, z], [star9([[z]])[0][0], yy]]; eqz(v, form9(G, c.slice(0, 2), c.slice(2)));
+  });
+  each2('hermitian-matrix', (p, l) => {
+    const { A, F, x, y } = p.data, s = p.solution;
+    if (l === 0) return herm9(fill9(A, v => s[['p', 'q', 'r'].findIndex(n => v.includes(`>${n}<`))]));
+    if (l === 1) { herm9(A); const B = mul9(F, A, star9(F)); eqz(s[0], B[0][0]); eqz(s[1], B[0][1]); return eqz(s[2], B[1][1]); }
+    const at = k => form9(A, x, y.map(v => (typeof v === 'string' ? k : v))); eqz(at(s[0]), 0); assert.ok(!z0(at(S.cx(z9(s[0]).re, -z9(s[0]).im))), 'the bar matters');
+  });
+  each2('hermitian-canonical', (p, l) => {
+    const { A } = p.data, s = p.solution, D = A.map((_, m) => det9(A.slice(0, m + 1).map(r => r.slice(0, m + 1)))); herm9(A);
+    if (l === 1) { const [c, m] = s, a = A[0][0], cb = star9([[c]])[0][0]; return eqM9(A, mul9([[1, 0], [c, 1]], [[a, 0], [0, m]], [[1, cb], [0, 1]]).map(r => r)); }
+    let q = 1; s.forEach((v, i) => { q *= v; eq7(q * q, D[i], 'the corner, squared'); }); eq7(s.filter(v => v > 0).length, sig9(A)[0]);
+  });
+  each2('hermitian-sign', (p, l) => {
+    const { list, A } = p.data;
+    if (l === 0) return eq7(p.solution, list.map((M, i) => { herm9(M); return pos7(R9(M)) ? i : -1; }).filter(i => i >= 0));
+    if (l === 1) { herm9(A); return eq7(p.solution, sig9(A).slice(0, 2)); }
+    const pos = k => pos7(R9(fill9(A, () => k))), k = p.solution[0]; eq7([pos(k - 1), pos(k), pos(k + 1)], [false, true, true]);
+  });
+  for (let s = 1; s <= 300; s++) {
+    const a = S.make('b91-rebuild', 0, s), { X, v, z } = a.data, A = [[v[0], a.solution[0]], [star9([[a.solution[0]]])[0][0], v[1]]]; cxp(a); X.forEach((x, i) => eqz(form9(A, x, x), v[i])); eqz(a.solution[1], form9(A, z, z));
+    const b = S.make('b91-dip', 0, s), B = b.data.A, val = x => z9(form9(B, x, x)).re; assert.ok(val(b.solution) < 0); for (const x of pts7(2)) if (x.some(w => w)) { assert.ok(val(x) > 0, 'no real vector will do'); assert.ok(!ok9(b, x)); } assert.ok(!ok9(b, [0, 0])); assert.ok(ok9(b, times9('1+i', b.solution)), 'a multiple is right too');
+    const c = S.make('b91-conjugate', 0, s), [pp, q, r] = c.solution, F = [[1, 0, 0], [pp, 1, 0], [q, r, 1]], G = mul9(F, c.data.A, star9(F)); herm9(c.data.A); G.forEach((w, i) => w.forEach((g, j) => assert.equal(z0(g), i !== j)));
+  }
+  for (const id of ['hermitian-value', 'hermitian-matrix', 'hermitian-canonical']) for (let l = 0; l < 3; l++) spread(id, l, p => p.solution);
+  spread('hermitian-sign', 0, p => p.solution); spread('hermitian-sign', 1, p => p.solution, 0.35); spread('hermitian-sign', 2, p => p.solution);
+  for (const id of ['b91-rebuild', 'b91-dip', 'b91-conjugate']) spread(id, 0, p => p.solution);
+});
+
+const unitary9 = (F, L) => eqM9(mul9(F, star9(F)), diag7(ones8(F.length).map(() => L * L)), 'orthogonal, with length L');
+test('§9.2: products, projections, adjoints and unitary matrices agree with real matrices of twice the size', () => {
+  each2('complex-dot', (p, l) => {
+    const { x, y, X, Y, z, a, b } = p.data, v = p.solution[0];
+    if (l === 0) { cxp(p); return eqz(v, dot9(x, y)); }
+    if (l === 1) return eqz(v, form9([[X * X, z], [star9([[z]])[0][0], Y * Y]], [a, b], [a, b]));
+    const put = w => w.map(c => (typeof c === 'string' ? v : c)); eqz(dot9(put(x), put(y)), 0);
+  });
+  each2('complex-project', (p, l) => {
+    const { f, u, v } = p.data, s = p.solution; cxp(p);
+    if (l === 2) { eqz(dot9(s, u), 0); eqz(dot9(s, v), 0); assert.ok(ok9(p, times9('2−i', s)) && !ok9(p, [0, 0, 0]) && !ok9(p, s.map((w, i) => (i ? w : S.cx(z9(w).re + 1, z9(w).im))))); return; }
+    const left = l ? s : comb9([1, times9(-1, s)[0]], [f, u]); eqz(dot9(left, u), 0, 'what is left is orthogonal'); if (l) eq7(O.bigRank(R9([u, comb9([1, -1], [f, s])])), 2, 'and the rest lies on the line');
+  });
+  each2('adjoint-star', (p, l) => {
+    const { A, at, F, y, As, Bs, l: k } = p.data, s = p.solution; cxp(p);
+    if (l === 0) return at.forEach(([i, j], n) => eqz(s[n], star9(A)[i][j]));
+    if (l === 1) return eqM9([s], [mul9(star9(tr7(F)), col9(y)).map(r => r[0])]);                                            // the images are the columns
+    const whole9 = star9(mul9([[k, 0], [0, k]], star9(As), star9(Bs))); eqz(s[0], whole9[0][0]); eqz(s[1], whole9[0][1]);
+  });
+  each2('unitary-matrix', (p, l) => {
+    const { L, M, C, b } = p.data, s = p.solution; cxp(p);
+    if (l === 0) return unitary9(tr7(fill9(M, () => s[0])), L);
+    if (l === 1) { unitary9(tr7(M), L); return eqM9(mul9(M, col9(s)), mul9(col9(b), [[L]])); }
+    unitary9([...C, s], L); assert.ok(ok9(p, times9('−i', s)) && !ok9(p, times9(2, s)) && !ok9(p, [0, 0, 0]));
+  });
+  for (let k = 1; k <= 300; k++) {
+    const a = S.make('b92-ortho', 0, k), { x } = a.data, [al, be, ga] = a.solution.map(z9), mn = c => times9(-1, [c])[0], y1 = x[0], y2 = comb9([1, mn(al)], [x[1], y1]), y3 = comb9([1, mn(be), mn(ga)], [x[2], y1, y2]); cxp(a); for (const [u, v] of [[y1, y2], [y1, y3], [y2, y3]]) eqz(dot9(u, v), 0); [y1, y2, y3].forEach(y => assert.ok(!y.every(z0)));
+    const f = S.make('b92-fourier', 0, k), W = [0, 1, 2, 3].map(r => [0, 1, 2, 3].map(j => ['1', 'i', '−1', '−i'][(r * j) % 4])); unitary9(W, 2); eqM9([comb9(f.solution, W)], [f.data.x]);
+    const h = S.make('b92-hidden', 0, k), { F, G } = h.data, s = h.solution; eqM9(mul9(F, star9(F)), mul9(G, star9(G))); eqz(dot9(s, s), dot9(h.data.x, h.data.x)); F.forEach((w, i) => eqz(dot9(s, G[i]), dot9(h.data.x, w))); eq7(O.bigRank(R9([...G, s])), 4);
+  }
+  for (const id of ['complex-dot', 'complex-project', 'adjoint-star', 'unitary-matrix']) for (let l = 0; l < 3; l++) spread(id, l, p => p.solution);
+  for (const id of ['b92-ortho', 'b92-fourier', 'b92-hidden']) spread(id, 0, p => p.solution);
+});
+
+test('Chapter 9’s Concepts: the claims in them hold for actual numbers', () => {
+  const x = ['1', 'i'], y = ['2', '1+i'];
+  eqz(dot9(x, y), '3+i'); eqz(dot9(x, x), 2); eqz(dot9(y, y), 6);                                  // the cards’ example
+  eqz(form9([[2, 1], [0, 3]], x, ['i', '1']), '1+i');
+  eqz(form9([[2, '1+i'], ['1−i', 3]], x, x), 7);
+  eqz(dot9(['1', '0'], ['i', '0']), '−i'); eqz(dot9(['1+i', '0'], ['1+i', '0']), 2);
+  unitary9([['1+2i', '2'], ['2', '−1+2i']], 3);
+  for (const [v, n] of [['5+5i', 50], ['3+4i', 25], ['6i', 36]]) eqz(dot9([v], [v]), n);
+  eqz(form9([[0, 1], [0, 0]], ['2−3i', '0'], ['0', 'i']), '−3−2i');                                // −i(2 − 3i)
 });

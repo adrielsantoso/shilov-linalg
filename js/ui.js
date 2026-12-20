@@ -372,7 +372,7 @@
   /* Prestige: the colour of all your stars, set by how many you have in the whole book. A fixed ladder whose steps
      widen as it climbs. The gems go once round the colour wheel: deep red, coral red, yellow, green, ice blue, deep
      blue, violet; then Rainbow, every colour at once, at 2,000: about all the stars the whole book holds (Chapter 1's
-     198 × 11 chapters). Built so far: 1366 stars, Chapter 1's 198, Chapter 2's 154, Chapter 3's 134, Chapter 4's 198, Chapter 5's 132, Chapter 6's 176, Chapter 7's 198 and Chapter 8's 176. Rainbow is the goal, so the stars in How stars work are drawn in it too. */
+     198 × 11 chapters). Built so far: 1410 stars, Chapter 1's 198, Chapter 2's 154, Chapter 3's 134, Chapter 4's 198, Chapter 5's 132, Chapter 6's 176, Chapter 7's 198, Chapter 8's 176 and Chapter 9's first 44. Rainbow is the goal, so the stars in How stars work are drawn in it too. */
   const LADDER = [['Stone', 0], ['Ruby', 100], ['Topaz', 200], ['Citrine', 400], ['Jade', 700], ['Diamond', 1000],
     ['Sapphire', 1300], ['Amethyst', 1600], ['Rainbow', 2000]];
   const prestiges = () => LADDER.map(([name, at]) => ({ name, at, id: name.toLowerCase() }));
@@ -616,7 +616,7 @@
   }
   function answer() {
     const t = cur.inst.input.type, a = cur.a;
-    if (t === 'keypad') return cur.inst.input.fraction ? a.vals.slice() : a.vals.map(v => parseInt(v.replace('−', '-'), 10));
+    if (t === 'keypad') return cur.inst.input.fraction || cur.inst.input.complex ? a.vals.slice() : a.vals.map(v => parseInt(v.replace('−', '-'), 10));
     if (t === 'choice') return a.sel;
     if (t === 'sort') return { moves: a.moves, final: a.perm };
     if (t === 'rooks') return a.rc;
@@ -626,6 +626,7 @@
   }
   function ready() {
     const t = cur.inst.input.type, a = cur.a;
+    if (t === 'keypad' && cur.inst.input.complex) return a.vals.every(v => S.readComplex(v));
     if (t === 'keypad') return a.vals.every(v => (cur.inst.input.fraction ? /^−?\d+(\/0*[1-9]\d*)?$/ : /^−?\d+$/).test(v)); // no x/0
     if (t === 'choice') return cur.inst.input.multi ? a.sel.length > 0 : a.sel !== null;
     if (t === 'sort') return a.perm.every((v, i) => v === i); // Check only once sorted: the moves are the answer
@@ -689,12 +690,12 @@
     if (inp.fields) {
       const a = cur.a;
       const keys = inp.type !== 'rows' || a.typing;
-      const frac = !!inp.fraction, ks = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '−', '0', '⌫'].concat(frac ? ['/'] : []);
-      const keyName = k => (k === '⌫' ? 'delete' : k === '−' ? 'minus' : k === '/' ? 'over: a fraction bar' : k);
-      pad = `<p class="dk whole">${frac ? 'Whole numbers or fractions, such as 7, −2 or 3/4. No decimals.' : 'Whole numbers only, such as 7 or −2. No fractions or decimals.'}</p><div class="fields">${inp.fields.map((f, i) => `<button class="fld${a.act === i ? ' act' : ''}" data-act="field" data-i="${i}"><span class="lab">${fieldLabel(f)} =</span><span class="val">${esc(a.vals[i] || '')}</span></button>`).join('')}</div>
-        ${keys ? `<div class="keys">${ks.map(k => `<button class="key${k === '/' ? ' over' : ''}" data-act="key" data-k="${k}" aria-label="${keyName(k)}">${k}</button>`).join('')}</div>` : `<p class="note keyhint">Tap ${fieldLabel(inp.fields[0])} = when you are ready to answer.</p>`}`;
+      const frac = !!inp.fraction, cplx = !!inp.complex, ks = cplx ? ['1', '2', '3', '⌫', '4', '5', '6', '+', '7', '8', '9', '−', '0', 'i'] : ['1', '2', '3', '4', '5', '6', '7', '8', '9', '−', '0', '⌫'].concat(frac ? ['/'] : []);
+      const keyName = k => (k === '⌫' ? 'delete' : k === '−' ? 'minus' : k === '/' ? 'over: a fraction bar' : k === '+' ? 'plus' : k);
+      pad = `<p class="dk whole">${cplx ? 'Complex numbers with whole parts, such as 3−2i, i or −4.' : frac ? 'Whole numbers or fractions, such as 7, −2 or 3/4. No decimals.' : 'Whole numbers only, such as 7 or −2. No fractions or decimals.'}</p><div class="fields${cplx ? ' cx' : ''}">${inp.fields.map((f, i) => `<button class="fld${a.act === i ? ' act' : ''}" data-act="field" data-i="${i}"><span class="lab">${fieldLabel(f)} =</span><span class="val">${esc(a.vals[i] || '')}</span></button>`).join('')}</div>
+        ${keys ? `<div class="keys${cplx ? ' cx' : ''}">${ks.map(k => `<button class="key${k === '/' ? ' over' : cplx && k === '0' ? ' zero' : ''}" data-act="key" data-k="${k}" aria-label="${keyName(k)}">${k === 'i' ? '<i>i</i>' : k}</button>`).join('')}</div>` : `<p class="note keyhint">Tap ${fieldLabel(inp.fields[0])} = when you are ready to answer.</p>`}`;
     }
-    const kb = inp.fields && wide() ? `<p class="dk">Keyboard: digits, minus${inp.fraction ? ', / for a fraction' : ''}, Backspace, Tab for the next box, Enter to check.</p>` : '';
+    const kb = inp.fields && wide() ? `<p class="dk">Keyboard: digits, minus${inp.complex ? ', plus, i' : inp.fraction ? ', / for a fraction' : ''}, Backspace, Tab for the next box, Enter to check.</p>` : '';
     return `<div class="dock">${pad}${kb}<div class="acts"><button class="btn" data-act="hint" ${cur.hinted ? 'disabled' : ''}>Hint</button><button class="btn pri" data-act="check" ${ready() ? '' : 'disabled'}>Check</button></div></div>`;
   }
   function puzzleHTML() {
@@ -1070,7 +1071,8 @@
     }
   }
   function keyIn(k) {
-    const a = cur.a, v = a.vals[a.act];
+    const a = cur.a, v = a.vals[a.act], cplx = cur.inst.input.complex;
+    if (cplx && k !== '⌫') { if (k !== '/') a.vals[a.act] = S.complexKey(v, k); return; }
     if (k === '⌫') a.vals[a.act] = v.slice(0, -1);
     else if (k === '−') a.vals[a.act] = v.startsWith('−') ? v.slice(1) : '−' + v;
     else if (k === '/') { if (cur.inst.input.fraction && /\d$/.test(v) && !v.includes('/')) a.vals[a.act] = v + '/'; } // one bar, after a digit
@@ -1279,6 +1281,7 @@
     if (/^[0-9]$/.test(e.key)) keyIn(e.key);
     else if (e.key === '-') keyIn('−');
     else if (e.key === '/') { e.preventDefault(); keyIn('/'); }
+    else if (cur.inst.input.complex && (e.key === '+' || e.key === 'i' || e.key === 'I')) keyIn(e.key === '+' ? '+' : 'i');
     else if (e.key === 'Backspace') keyIn('⌫');
     else if (e.key === 'Tab') { e.preventDefault(); a.act = (a.act + (e.shiftKey ? a.vals.length - 1 : 1)) % a.vals.length; }
     else return;
