@@ -2395,7 +2395,7 @@ test('Chapter 5’s Units 1 and 2 hold 66 stars each, and its Chapter review fol
   assert.equal(stars(['5.4', '5.5', '5.6']), 66);
   const built = S.KINDS.filter(k => S.LESSONS.some(l => l.sec === k.sec && !l.later));
   assert.equal(built.length, S.KINDS.length, 'no kind waits for a Lesson');
-  assert.equal(built.reduce((n, k) => n + k.levels, 0), 1256, 'the total in the comment above LADDER in js/ui.js');
+  assert.equal(built.reduce((n, k) => n + k.levels, 0), 1322, 'the total in the comment above LADDER in js/ui.js');
   assert.equal(S.byId['basis-change'].sec, '5.5', '§4.7’s old change of basis is §5.5’s, under its old id');
   assert.equal(S.byId['c47-similar'].sec, '5.5');
   for (const [id, u, covers] of [['R5.1', 1, ['5.1', '5.2', '5.3']], ['R5.2', 2, ['5.4', '5.5', '5.6']]]) {
@@ -3712,4 +3712,111 @@ test('§8.4: components and products in orthogonal bases match the vectors put b
   }
   for (let l = 0; l < 3; l++) { spread('ortho-components', l, p => p.solution); spread('ortho-product', l, p => p.solution, 0.35); spread('ortho-complete', l, p => p.solution); spread('which-basis', l, p => p.input.options); }
   for (const id of ['b84-rebuild', 'b84-polynomial']) spread(id, 0, p => p.solution); spread('b84-missing', 0, p => p.solution, 0.35);
+});
+
+// Nothing is nearer: f − g is orthogonal to the span, g lies in it, and no vector of the span with small whole coefficients beats it.
+const foot8 = (B, f, g) => {
+  const h = f.map((v, i) => v - g[i]); B.forEach(b => eq7(dot8(h, b), 0)); eq7(O.bigRank([...B, g]), O.bigRank(B));
+  for (const c of pts7(B.length)) { const v = comb8(c, B), d = f.map((x, i) => x - v[i]); assert.ok(dot8(d, d) >= dot8(h, h), 'a nearer vector'); }
+  return dot8(h, h);
+};
+const gram8 = F => F.map(u => F.map(v => dot8(u, v))), G8 = F => O.bareissDet(gram8(F)), perps8 = F => { const Y = []; for (const x of F) Y.push(Y.reduce((v, y) => { const n = dot8(y, y); return n < 1e-9 ? v : v.map((c, i) => c - dot8(x, y) / n * y[i]); }, x)); return Y; };
+
+test('§8.5: every foot is orthogonal to what is left, and no small vector of the subspace is nearer', () => {
+  each2('project', (p, l) => {
+    const { u, b, f } = p.data; foot8(u ? [u] : b, f, l === 2 ? comb8(p.solution, b) : p.solution);
+    if (l === 2) assert.notEqual(dot8(b[0], b[1]), 0); if (l === 1) eq7(dot8(b[0], b[1]), 0);
+  });
+  each2('perp-length', (p, l) => {
+    const { u, b, c, f } = p.data;
+    if (l < 2) { const B = u ? [u] : b; return near8(p.solution[0], G8([...B, f]) / G8(B)); }   // by Gram determinants
+    near8(p.solution[0], Math.abs(dot8(b, f) - c) / Math.sqrt(dot8(b, b)));
+  });
+  each2('complement', (p, l) => {
+    const { v, b, f } = p.data;
+    if (l === 0) return eq7(p.solution[0], v[0].length - O.minorRank(v));
+    const B = l === 1 ? [b] : b, g = p.solution; B.forEach(r => eq7(dot8(r, g), 0)); eq7(rk6([...B, f.map((x, i) => x - g[i])]), B.length);
+  });
+  each2('foot', (p, l) => {
+    const { a, b, c, u, f } = p.data;
+    if (l < 2) { const g = p.solution, d = (f || [0, 0, 0]).map((x, i) => x - g[i]); eq7(dot8(b, g), c); return eq7(rk6([b, d]), 1); }
+    const [t, N] = p.solution, at = s => { const d = f.map((x, i) => x - a[i] - s * u[i]); return dot8(d, d); }; eq7(at(t), N); assert.ok(at(t - 0.5) > N && at(t + 0.5) > N);
+  });
+  for (let s = 1; s <= 300; s++) {
+    const a = S.make('b85-four', 0, s); foot8(a.data.b, a.data.f, a.data.f.map((v, i) => v - a.solution[i]));
+    const b = S.make('b85-dependent', 0, s); eq7(rk6(b.data.b), 2); eq7(G8(b.data.b), 0); foot8(b.data.b, b.data.f, b.solution);
+    const c = S.make('b85-lines', 0, s), { u, v, a: w } = c.data, [x, y, N] = c.solution, at = (i, j) => { const d = w.map((z, k) => z + j * v[k] - i * u[k]); return dot8(d, d); };
+    eq7(at(x, y), N); for (const [i, j] of pts7(2)) if (i || j) assert.ok(at(x + i, y + j) > N);
+  }
+  for (const id of ['project', 'foot']) for (let l = 0; l < 3; l++) spread(id, l, p => p.solution);
+  for (let l = 0; l < 3; l++) { spread('perp-length', l, p => p.solution); spread('complement', l, p => p.solution, l ? 0.25 : 0.4); }
+  for (const id of ['b85-four', 'b85-dependent', 'b85-lines']) spread(id, 0, p => p.solution);
+});
+
+test('§8.6: orthogonalized vectors match a plain Gram–Schmidt, and Legendre polynomials their integrals', () => {
+  const LEG8 = [[1], [0, 1], [-1 / 2, 0, 3 / 2], [0, -3 / 2, 0, 5 / 2], [3 / 8, 0, -30 / 8, 0, 35 / 8], [0, 15 / 8, 0, -70 / 8, 0, 63 / 8]];
+  each2('orthogonalize', (p, l) => {
+    const { x } = p.data, Y = perps8(x);
+    if (l === 0) return near8(dot8(x[1].map((v, i) => v - p.solution[0] * x[0][i]), x[0]), 0);
+    Y[l].forEach((v, i) => near8(v, p.solution[i]));
+  });
+  each2('ortho-zero', (p, l) => {
+    const { x } = p.data, zero = F => perps8(F).map(y => dot8(y, y) < 1e-9);
+    if (l === 0) { const z = zero(x); eq7(z.filter(v => v).length, 1); return eq7(p.solution[0], z.indexOf(true) + 1); }
+    if (l === 1) return eq7(p.solution[0], zero(x).filter(v => !v).length);
+    const put = k => x.map(r => r.map(v => (typeof v === 'string' ? k : v))); for (let k = -15; k <= 15; k++) eq7(O.minorRank(put(k)) < 3, k === p.solution[0]);
+  });
+  each2('ortho-poly', (p, l) => {
+    const { d, a, pts } = p.data, v = p.solution.map(num8), below = l === 1 || d === 2 ? [[1], [0, 1]] : [[1], [0, 1], [0, 0, 1]];
+    const y = l === 0 ? (d === 2 ? [v[0], 0, a] : [0, v[0], 0, a]) : l === 1 ? [v[1], v[0], 1] : [0, v[0], 0, 1];
+    below.forEach(q => near8(pts ? sum8(y, q, pts) : int8(y, q), 0)); if (pts) assert.ok(pts.some(t => Math.abs(val8(y, t)) > 1e-9), 'not 0 at every point');
+  });
+  each2('legendre', (p, l) => {
+    const { n, x, p: f } = p.data;
+    if (l !== 1) return near8(p.solution[0], val8(LEG8[n], x));
+    typed8(p); const [a, b] = p.solution.map(num8); for (const t of [-2, -1, 0, 1, 2, 3]) near8(a * val8(LEG8[n - 2], t) + b * val8(LEG8[n], t), val8(f, t));
+  });
+  for (let s = 1; s <= 300; s++) {
+    const a = S.make('b86-four', 0, s), x = a.data.x, y = a.solution; eq7([dot8(y, x[0]), dot8(y, x[1])], [0, 0]); eq7(rk6([...x, y]), 3); eq7(a.check(y.map(v => -2 * v)).ok, true); eq7(a.check(x[2]).ok, false);
+    const b = S.make('b86-next', 0, s), n = b.data.n, [al, be] = b.solution.map(num8); near8(al, n / (2 * n - 1)); near8(al + be, 1);
+    if (n < 6) for (const t of [-2, 0.5, 3]) near8(t * val8(LEG8[n - 1], t), al * val8(LEG8[n], t) + be * val8(LEG8[n - 2], t));
+    const c = S.make('b86-best', 0, s), v = c.solution.map(num8), N = v.pop(), y2 = [...v.reverse(), c.data.m], sq = q => { let z = 0; q.forEach((e, i) => q.forEach((g, k) => { if ((i + k) % 2 === 0) z += e * g * 2 / (i + k + 1); })); return z; };
+    near8(sq(y2), N); for (const d of pts7(c.data.n)) assert.ok(sq(y2.map((e, i) => e + (d[i] || 0) / 10)) >= N - 1e-9, 'a shorter one');
+  }
+  for (let l = 0; l < 3; l++) { spread('orthogonalize', l, p => p.solution); spread('ortho-poly', l, p => p.solution); spread('legendre', l, p => p.solution); }
+  spread('ortho-zero', 0, p => p.solution, 0.4); spread('ortho-zero', 1, p => p.solution, 0.55); spread('ortho-zero', 2, p => p.solution);
+  for (const id of ['b86-four', 'b86-next', 'b86-best']) spread(id, 0, p => p.solution);
+});
+
+test('§8.7: Gram determinants, areas and altitudes agree with minors and with base times altitude', () => {
+  const minors = F => { const n = F[0].length, pick = (k, from = 0) => (k ? [...Array(n - from)].flatMap((_, d) => pick(k - 1, from + d + 1).map(s => [from + d, ...s])) : [[]]); return pick(F.length).map(C => O.bareissDet(F.map(r => C.map(j => r[j])))); };
+  const V2 = F => { const a = G8(F), b = dot8(minors(F), minors(F)), c = perps8(F).reduce((s, y) => s * dot8(y, y), 1); eq7(a, b); assert.ok(Math.abs(a - c) < 1e-6 * Math.max(1, a)); return a; };
+  each2('gram', (p, l) => {
+    if (l < 2) return eq7(p.solution[0], V2(p.data.x));
+    const { c, g } = p.data, M = [c.slice(0, 2), c.slice(2)]; near8(p.solution[0] / g, G8(M));   // x and y of length 1 and orthogonal, scaled
+  });
+  each2('volume', (p, l) => {
+    const { x, A, v } = p.data; assert.ok(p.solution[0] > 0);
+    if (l < 2) return eq7(p.solution[0] ** 2, V2(x));
+    eq7(p.solution[0] ** 2, V2(O.matMul([[v, 0, 0], [0, 1, 0], [0, 0, 1]], tr7(A))));
+  });
+  each2('altitude', (p, l) => {
+    const { x, a, b, c, p: q } = p.data, sub = y => y.map((v, i) => v - a[i]), F = x || [b, c, q].map(sub), y = perps8(F).pop(), d = num8(p.solution[0]);
+    near8(l ? d * d : d, dot8(y, y)); if (!l) typed8(p);
+  });
+  each2('hadamard', (p, l) => {
+    const { A, p: len } = p.data;
+    if (l === 0) { const N = diag7(gram8(A).map((r, i) => r[i])).reduce((s, r, i) => s * r[i], 1); eq7(p.solution[0], N); return assert.ok(O.bareissDet(A) ** 2 <= N); }
+    if (l === 1) return eq7(p.solution[0] ** 2, len.reduce((s, v) => s * v, 1));
+    const q = p.solution.slice(), F = A.map(r => r.map(v => (typeof v === 'string' ? q.shift() : v))); eq7(q.length, 0); eq7(O.bareissDet(F) ** 2, F.reduce((s, r) => s * dot8(r, r), 1));
+  });
+  for (let s = 1; s <= 300; s++) {
+    const a = S.make('b87-shadow', 0, s), { x, i, j } = a.data, [A, T, c] = a.solution.map(num8); typed8(a); eq7(A * A, V2(x)); eq7(T * T, V2(x.map(r => [r[i], r[j]]))); near8(c, T / A);
+    const b = S.make('b87-signs', 0, s); let top = 0; const all = [...Array(16)].map((_, m) => [0, 1, 2, 3].map(k => (m >> k & 1 ? 1 : -1))), dt = r => Math.abs(O.bareissDet([...b.data.x, r])); all.forEach(r => { top = Math.max(top, dt(r)); });
+    eq7(top, 16); all.forEach(r => eq7(b.check(r).ok, dt(r) === top)); eq7(b.check(b.solution.map(v => 2 * v)).ok, false);
+    const d = S.make('b87-minors', 0, s), F = d.data.F, [m, n] = [minors(F.slice(0, 2)), minors(F.slice(2))], D = O.bareissDet([0, 1].map(h => [2, 3].map(k => dot8(F[h], F[k])))); eq7(d.solution, [...m.map((v, h) => v * n[h]), D]); eq7(dot8(m, n), D);
+  }
+  for (const id of ['gram', 'hadamard']) for (let l = 0; l < 3; l++) spread(id, l, p => p.solution);
+  for (let l = 0; l < 3; l++) { spread('volume', l, p => p.solution, l ? 0.25 : 0.35); spread('altitude', l, p => p.solution, l ? 0.35 : 0.25); }
+  for (const id of ['b87-shadow', 'b87-signs', 'b87-minors']) spread(id, 0, p => p.solution);
 });

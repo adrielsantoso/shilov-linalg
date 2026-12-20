@@ -19376,6 +19376,861 @@
     }
   });
 
+  // =====================================================================
+  // §8.5 Perpendiculars
+  // =====================================================================
+  const BFv = bv('f'), bb = j => `${bv('b')}<sub>${j + 1}</sub>`, LGn = lenH(BG), LHn = lenH(BHv), BSUB = 'β<sub>1</sub>', BSUB2 = 'β<sub>2</sub>', RSUB = '<b>R</b>′', GH = `${BG} + ${BHv}`;
+  const GF = n => ['g1', 'g2', 'g3', 'g4'].slice(0, n), HF = n => ['h1', 'h2', 'h3', 'h4'].slice(0, n), coefH = (x, u) => `${sp(x, u)}/${sp(u, u)}`;
+  const dense = (v, z = 1) => v.filter(x => !x).length <= z;                                       // at most z zeros
+  const orthoTo8 = (t, vs, lim, tries = 400) => { for (let i = 0; i < tries; i++) { const h = nzRow(t, vs[0].length, -lim, lim); if (vs.every(v => dotV(h, v) === 0)) return h; } return null; }; // a small whole vector orthogonal to vs
+  // A plane in R₄ on two vectors that aren't orthogonal, and f = g + h made backwards, so that all is whole.
+  const plane4 = t => { for (;;) {
+    const b = [nzRow(t, 4, -2, 2), nzRow(t, 4, -2, 2)], m = dotV(b[0], b[1]);
+    if (!m || prop(...b) || !dense(b[0]) || !dense(b[1]) || nsq(b[0]) === nsq(b[1]) && t.int(0, 2)) continue;
+    const h = orthoTo8(t, b, 4), c = [t.nz(-3, 3), t.nz(-3, 3)]; if (!h || !dense(h)) continue;
+    const g = fzV(lcV(c, b)), f = fzV(addV(g, h)); if (big([f, g], 9) || isZero(g)) continue;
+    return { b, c, g, h, f };
+  } };
+  const normalWalk = ({ b, c, f }) => { const [p, q, r] = [nsq(b[0]), dotV(b[0], b[1]), nsq(b[1])], u = dotV(f, b[0]), v = dotV(f, b[1]); return [
+    { html: `Products of ${bb(0)} and ${bb(1)}: ${p}, ${neg(q)}, ${r}. Products of ${BFv} with them: ${neg(u)} and ${neg(v)}.` },
+    { html: `The equations: ${lcH([p, q], [BSUB, BSUB2])} = ${neg(u)} and ${lcH([q, r], [BSUB, BSUB2])} = ${neg(v)}.` },
+    { html: `So ${BSUB} = ${neg(c[0])} and ${BSUB2} = ${neg(c[1])}.` }]; };
+
+  kind({
+    id: 'project', sec: '8.5', type: 'gen', name: 'Find the foot', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        if (level === 0) {
+          const [u, v, w] = orth3(t), c = [t.nz(-4, 4), t.int(-2, 2), t.int(-2, 2)], f = fzV(lcV(c, [u, v, w])), g = fzV(u.map(x => c[0] * x)), m = dotV(f, u);
+          if (!c[1] && !c[2] || !dense(u) || big([f], 12)) continue;
+          return keypad({
+            data: { u, f }, prompt: `Find the projection ${BG} of ${BFv} = ${vecH(f)} onto the line of all multiples of ${BU} = ${vecH(u)}.`,
+            fields: GF(3), answer: g, answerHTML: `${BG} = ${vecH(g)}`,
+            hint: `${BG} = (${coefH(BFv, BU)})${BU}. First the number, then the vector.`,
+            diagnose: ans => (same(ans, subV(f, g)) ? `That is the perpendicular ${BHv} = ${BFv} − ${BG}.` : `${sp(BFv, BU)} = ${neg(m)} and ${sp(BU, BU)} = ${nsq(u)}.`),
+            walk: () => [{ html: `${coefH(BFv, BU)} = ${neg(m)}/${nsq(u)} = ${neg(c[0])}.` }, { html: `${BG} = ${lcH([c[0]], [vecH(u)])} = ${vecH(g)}.` }, { html: `Check: ${BFv} − ${BG} = ${vecH(fzV(subV(f, g)))} is orthogonal to ${BU}.` }]
+          });
+        }
+        if (level === 1) {
+          const F = t.int(0, 1) ? orth3(t) : orth4(t), n = F.length, b = F.slice(0, 2), c = [t.nz(-3, 3), t.nz(-3, 3), ...F.slice(2).map(() => t.int(-2, 2))], f = fzV(lcV(c, F)), g = fzV(lcV(c.slice(0, 2), b));
+          if (c.slice(2).every(x => !x) || !b.every(v => dense(v, n - 2)) || big([f, g], 14) || isZero(g)) continue;
+          return keypad({
+            data: { b, f }, prompt: `${bb(0)} and ${bb(1)} are orthogonal. Find the projection ${BG} of ${BFv} onto their plane.${vecRows([...b, f], [bb(0), bb(1), BFv])}`,
+            fields: GF(n), answer: g, answerHTML: `${BG} = ${vecH(g)}`,
+            hint: `Project onto ${bb(0)}, project onto ${bb(1)}, and add. This works because the two are orthogonal.`,
+            diagnose: ans => (same(ans, subV(f, g)) ? `That is the perpendicular ${BHv} = ${BFv} − ${BG}.` : `${coefH(BFv, bb(0))} = ${neg(c[0])} and ${coefH(BFv, bb(1))} = ${neg(c[1])}.`),
+            walk: () => [...b.map((v, i) => ({ html: `${coefH(BFv, bb(i))} = ${neg(dotV(f, v))}/${nsq(v)} = ${neg(c[i])}.` })), { html: `${BG} = ${lcH(c.slice(0, 2), [bb(0), bb(1)])} = ${vecH(g)}.` }]
+          });
+        }
+        const { b, c, f } = plane4(t), naive = b.map(v => dotV(f, v) / nsq(v));
+        return keypad({
+          data: { b, f }, prompt: `${BG} = ${BSUB}${bb(0)} + ${BSUB2}${bb(1)} is the projection of ${BFv} onto the plane of ${bb(0)} and ${bb(1)}. Find ${BSUB} and ${BSUB2}.${vecRows([...b, f], [bb(0), bb(1), BFv])}`,
+          fields: ['be1', 'be2'], answer: c, answerHTML: `${BSUB} = ${neg(c[0])}, ${BSUB2} = ${neg(c[1])}`,
+          hint: `${bb(0)} and ${bb(1)} aren’t orthogonal. ${BFv} − ${BG} must be orthogonal to both: two equations for ${BSUB} and ${BSUB2}.`,
+          diagnose: ans => (same(ans, naive) ? `Projecting onto each vector alone works only if ${bb(0)} and ${bb(1)} are orthogonal.` : (h => `With these numbers ${BFv} − ${BG} = ${vecH(h)}. Its products with ${bb(0)} and ${bb(1)} are ${neg(dotV(h, b[0]))} and ${neg(dotV(h, b[1]))}.`)(fzV(subV(f, lcV(ans, b))))),
+          walk: () => normalWalk({ b, c, f })
+        });
+      }
+    }
+  });
+
+  kind({
+    id: 'perp-length', sec: '8.5', type: 'gen', name: 'How far?', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        if (level === 0) {
+          const u = nzRow(t, 3, -4, 4), f = nzRow(t, 3, -6, 6), m = dotV(f, u), p = nsq(u), F = nsq(f), G = m * m / p, N = F - G;
+          if (!m || m * m % p || !N || !dense(u) || !dense(f) || p < 3) continue;
+          return keypad({
+            data: { u, f }, prompt: `${BHv} is the perpendicular from ${BFv} = ${vecH(f)} onto the line of all multiples of ${BU} = ${vecH(u)}. Find <i>N</i> = ${LHn}².`,
+            fields: ['N'], answer: [N], answerHTML: `${LHn}² = ${N}`,
+            hint: `${LHn}² = ${lenH(BFv)}² − ${LGn}², and ${LGn}² = ${sp(BFv, BU)}²/${sp(BU, BU)}. You don’t need ${BG} itself.`,
+            diagnose: ans => (ans[0] === G ? `That is ${LGn}², the square along the line.` : ans[0] === F - m ? `${sp(BFv, BU)} must be squared and divided by ${sp(BU, BU)}.` : `${lenH(BFv)}² = ${F}, ${sp(BFv, BU)} = ${neg(m)} and ${sp(BU, BU)} = ${p}.`),
+            walk: () => [{ html: `${lenH(BFv)}² = ${F}.` }, { html: `${LGn}² = ${par(m)}²/${p} = ${G}.` }, { html: `${LHn}² = ${F} − ${G} = ${N}.` }]
+          });
+        }
+        if (level === 1) {
+          const a = nzRow(t, 4, -2, 2), b = orthoTo8(t, [a], 2, 40), f = nzRow(t, 4, -4, 4); if (!b || !dense(a, 2) || !dense(b, 2) || !dense(f)) continue;
+          const B = [a, b], m = B.map(v => dotV(f, v)), p = B.map(nsq), G = m.map((x, i) => x * x / p[i]), F = nsq(f), N = F - G[0] - G[1];
+          if (G.some(x => !x || !Number.isInteger(x)) || N <= 0 || p.some(x => x < 2)) continue;
+          return keypad({
+            data: { b: B, f }, prompt: `${bb(0)} and ${bb(1)} are orthogonal. ${BHv} is the perpendicular from ${BFv} onto their plane. Find <i>N</i> = ${LHn}².${vecRows([...B, f], [bb(0), bb(1), BFv])}`,
+            fields: ['N'], answer: [N], answerHTML: `${LHn}² = ${N}`,
+            hint: `${LGn}² adds up ${sp(BFv, bb(0))}²/${sp(bb(0), bb(0))} and ${sp(BFv, bb(1))}²/${sp(bb(1), bb(1))}. Take it from ${lenH(BFv)}².`,
+            diagnose: ans => (ans[0] === G[0] + G[1] ? `That is ${LGn}². The question is about ${BHv}.` : `${lenH(BFv)}² = ${F}, and the squared lengths of the two projections are ${G[0]} and ${G[1]}.`),
+            walk: () => [{ html: `${lenH(BFv)}² = ${F}.` }, { html: `${LGn}² = ${m.map((x, i) => `${par(x)}²/${p[i]}`).join(' + ')} = ${G[0]} + ${G[1]}.` }, { html: `${LHn}² = ${F} − ${G[0] + G[1]} = ${N}.` }]
+          });
+        }
+        const b = wholeLen(t, 3, 8), L = Math.sqrt(nsq(b)), f = nzRow(t, 3, -6, 6), D = t.int(1, 9), s = t.pick([1, -1]), at = dotV(f, b), c = at - s * D * L;
+        if (!c || !dense(b) || Math.abs(c) > 90) continue;
+        return keypad({
+          data: { b, c, f }, prompt: `Find the distance <i>d</i> from the point ${BFv} = ${vecH(f)} to the plane.<div class="sys"><div>${linX(b)} = ${neg(c)}</div></div>`,
+          fields: ['d'], answer: [D], answerHTML: `<i>d</i> = ${D}`,
+          hint: `${bv('b')} = ${vecH(b)} is orthogonal to the plane. Put ${BFv} into the left side, see how far it is from ${neg(c)}, and divide by |${bv('b')}|.`,
+          diagnose: ans => (ans[0] === D * L ? `Divide by |${bv('b')}| = ${L}.` : ans[0] === -D ? 'A distance isn’t negative.' : `The left side at ${BFv} is ${neg(at)}, and |${bv('b')}| = ${L}.`),
+          walk: () => [{ html: `At ${BFv} the left side is ${sumH(b, f)} = ${neg(at)}.` }, { html: `It should be ${neg(c)}, so it is off by ${D * L}.` }, { html: `|${bv('b')}| = √${L * L} = ${L}, so <i>d</i> = ${D * L}/${L} = ${D}.` }]
+        });
+      }
+    }
+  });
+
+  kind({
+    id: 'complement', sec: '8.5', type: 'gen', name: 'The other half', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        if (level === 0) {
+          const n = t.int(4, 6), r = t.int(1, 3), m = t.int(Math.max(2, r), 4), base = [...Array(r)].map(() => nzRow(t, n, -2, 2)), v = t.shuffle([...base, ...[...Array(m - r)].map(() => fzV(lcV(base.map(() => t.int(-2, 2)), base)))]);
+          if (S.rank(base) < r || big(v, 6) || v.some(isZero) || new Set(v.map(String)).size < m) continue;
+          return keypad({
+            data: { v }, prompt: `How many dimensions does the orthogonal complement of the span of these vectors have, in ${RNh(n)}?${vecList(v, bb)}`,
+            fields: ['dim'], answer: [n - r], answerHTML: `dim = ${n} − ${r} = ${n - r}`,
+            hint: `The dimension is ${n} minus that of the span. Are the vectors independent?`,
+            diagnose: ans => (ans[0] === r ? 'That is the dimension of the span itself.' : ans[0] === n - m ? 'The vectors are dependent, so the span is smaller than it looks.' : `The span has dimension ${r}.`),
+            walk: () => [{ html: m === r ? `The ${m} vectors are independent, so their span has dimension ${r}.` : `Of the ${m} vectors only ${r} ${r === 1 ? 'is' : 'are'} independent, so the span has dimension ${r}.` }, { html: `The two halves add up to ${n}: ${n} − ${r} = ${n - r}.` }]
+          });
+        }
+        if (level === 1) {
+          const b = nzRow(t, 3, -3, 3), g = orthoTo8(t, [b], 6, 60), c = t.nz(-4, 4); if (!g || !dense(b) || !dense(g) || gcdOf(b) > 1) continue;
+          const f = fzV(addV(g, b.map(x => c * x))), m = dotV(f, b); if (big([f], 14)) continue;
+          return keypad({
+            data: { b, f }, prompt: `Find the projection ${BG} of ${BFv} = ${vecH(f)} onto the plane ${eq0(b)}.`,
+            fields: GF(3), answer: g, answerHTML: `${BG} = ${vecH(g)}`,
+            hint: `The complement of the plane is the line of ${bv('b')} = ${vecH(b)}. Project onto that line and subtract.`,
+            diagnose: ans => (same(ans, subV(f, g)) ? `That is ${BHv}, the part along ${bv('b')}. Subtract it from ${BFv}.` : dotV(ans, b) ? `Your ${BG} isn’t in the plane: the left side is ${neg(dotV(ans, b))}.` : `${BFv} − ${BG} must be a multiple of ${vecH(b)}.`),
+            walk: () => [{ html: `${coefH(BFv, bv('b'))} = ${neg(m)}/${nsq(b)} = ${neg(c)}, so ${BHv} = ${vecH(fzV(subV(f, g)))}.` }, { html: `${BG} = ${BFv} − ${BHv} = ${vecH(g)}.` }, { html: `Check: ${sumH(b, g)} = 0.` }]
+          });
+        }
+        const a = nzRow(t, 4, -2, 2), b2 = orthoTo8(t, [a], 2, 40); if (!b2) continue;
+        const B = [a, b2], g = orthoTo8(t, B, 5), c = [t.nz(-3, 3), t.nz(-3, 3)]; if (!g || !B.every(v => dense(v) && gcdOf(v) === 1) || !dense(g)) continue;
+        const h = fzV(lcV(c, B)), f = fzV(addV(g, h)); if (big([f], 12) || isZero(h)) continue;
+        return keypad({
+          data: { b: B, f }, prompt: `Find the projection ${BG} of ${BFv} = ${vecH(f)} onto the space of all solutions of these two equations.<div class="sys"><div>${eq0(a)}</div><div>${eq0(b2)}</div></div>`,
+          fields: GF(4), answer: g, answerHTML: `${BG} = ${vecH(g)}`,
+          hint: `The complement is spanned by the rows ${vecH(a)} and ${vecH(b2)}, and these two are orthogonal. Project onto them and subtract.`,
+          diagnose: ans => (same(ans, h) ? `That is ${BHv}, the part in the complement. Subtract it from ${BFv}.` : B.some(v => dotV(ans, v)) ? `Your ${BG} gives ${neg(dotV(ans, a))} and ${neg(dotV(ans, b2))} in the two equations. Both must be 0.` : `${BFv} − ${BG} must be a combination of the two rows.`),
+          walk: () => [{ html: `The rows ${vecH(a)} and ${vecH(b2)} are orthogonal. The numbers are ${B.map((v, i) => `${neg(dotV(f, v))}/${nsq(v)} = ${neg(c[i])}`).join(' and ')}.` }, { html: `${BHv} = ${lcH(c, B.map(vecH))} = ${vecH(h)}.` }, { html: `${BG} = ${BFv} − ${BHv} = ${vecH(g)}.` }]
+        });
+      }
+    }
+  });
+
+  kind({
+    id: 'foot', sec: '8.5', type: 'gen', name: 'Off the origin', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        const b = nzRow(t, 3, -3, 3), p = nsq(b); if (!dense(b) || gcdOf(b) > 1) continue;
+        const k = t.nz(-4, 4), eqn = c => `<div class="sys"><div>${linX(b)} = ${neg(c)}</div></div>`;
+        if (level === 0) {
+          const c = k * p, g = fzV(b.map(x => k * x));
+          return keypad({
+            data: { b, c }, prompt: `Which point of this plane is nearest to the origin?${eqn(c)}`,
+            fields: CO3, answer: g, answerHTML: vecH(g),
+            hint: `The shortest way from the origin is along ${bv('b')} = ${vecH(b)}. Which multiple of it lies in the plane?`,
+            diagnose: ans => (dotV(ans, b) !== c ? `Your point isn’t in the plane: the left side is ${neg(dotV(ans, b))}.` : `Your point is in the plane, but it isn’t a multiple of ${vecH(b)}. Its squared length is ${nsq(ans)}, and ${nsq(g)} is possible.`),
+            walk: () => [{ html: `Try λ${vecH(b)}. The left side is ${p}λ.` }, { html: `${p}λ = ${neg(c)} gives λ = ${neg(k)}.` }, { html: `The point is ${vecH(g)}.` }]
+          });
+        }
+        if (level === 1) {
+          const f = nzRow(t, 3, -6, 6), at = dotV(f, b), c = at - k * p, g = fzV(f.map((x, i) => x - k * b[i])); if (!c || big([g], 12)) continue;
+          return keypad({
+            data: { b, c, f }, prompt: `Which point of this plane is nearest to ${BFv} = ${vecH(f)}?${eqn(c)}`,
+            fields: CO3, answer: g, answerHTML: vecH(g),
+            hint: `Go from ${BFv} along ${bv('b')} = ${vecH(b)} until you are in the plane: ${BFv} + λ${bv('b')}.`,
+            diagnose: ans => (dotV(ans, b) !== c ? `Your point isn’t in the plane: the left side is ${neg(dotV(ans, b))}.` : `Your point is in the plane, but the way to it from ${BFv} isn’t along ${vecH(b)}.`),
+            walk: () => [{ html: `At ${BFv} the left side is ${neg(at)}. Adding λ${vecH(b)} adds ${p}λ.` }, { html: `${neg(at)} + ${p}λ = ${neg(c)} gives λ = ${neg(-k)}.` }, { html: `The point is ${vecH(f)} ${k > 0 ? '−' : '+'} ${Math.abs(k) === 1 ? '' : Math.abs(k)}${vecH(b)} = ${vecH(g)}.` }]
+          });
+        }
+        const u = b, a = nzRow(t, 3, -5, 5), h = orthoTo8(t, [u], 4, 60); if (!h || prop(a, u)) continue;
+        const f = fzV(a.map((x, i) => x + k * u[i] + h[i])), w = fzV(subV(f, a)), N = nsq(h); if (big([f], 12)) continue;
+        return keypad({
+          data: { a, u, f }, prompt: `A line goes through ${bv('a')} in the direction ${BU}: its points are ${bv('a')} + ${TT}${BU}. For which ${TT} is the point nearest to ${BFv}? And what is the squared distance <i>N</i>?${vecRows([a, u, f], [bv('a'), BU, BFv])}`,
+          fields: ['t', 'N'], answer: [k, N], answerHTML: `${TT} = ${neg(k)}, <i>N</i> = ${N}`,
+          hint: `Subtract ${bv('a')} first. Then project ${BFv} − ${bv('a')} onto the line of ${BU}.`,
+          diagnose: ans => (ans[0] === dotV(f, u) / p ? `The line doesn’t go through the origin. Use ${BFv} − ${bv('a')}, not ${BFv}.` : ans[0] === k ? `The point is ${vecH(fzV(subV(f, h)))}. How far is ${BFv} from it?` : `${BFv} − ${bv('a')} = ${vecH(w)}, and its product with ${BU} is ${neg(dotV(w, u))}.`),
+          walk: () => [{ html: `${BFv} − ${bv('a')} = ${vecH(w)}.` }, { html: `${TT} = ${neg(dotV(w, u))}/${p} = ${neg(k)}. The point is ${vecH(fzV(subV(f, h)))}.` }, { html: `${BFv} minus this point is ${vecH(h)}, so <i>N</i> = ${N}.` }]
+        });
+      }
+    }
+  });
+
+  concept({
+    id: 'c85-ends', sec: '8.5', name: 'The two extremes',
+    prompt: `${BFv} = ${GH}, with ${BG} in ${RSUB} and ${BHv} orthogonal to it. What does ${LHn} = ${lenH(BFv)} say?`,
+    options: [`${BFv} is orthogonal to ${RSUB}`, `${BFv} lies in ${RSUB}`, `${BFv} = ${ZV}`, `${RSUB} is the whole space`],
+    correct: 0, explain: `${lenH(BFv)}² = ${LGn}² + ${LHn}², so ${BG} = ${ZV} and ${BFv} = ${BHv}. At the other extreme, ${LHn} = 0 says that ${BFv} lies in ${RSUB}.`
+  });
+  concept({
+    id: 'c85-angle', sec: '8.5', name: 'The smallest angle',
+    prompt: `${BFv} isn’t orthogonal to the subspace ${RSUB}, and doesn’t lie in it. Which vector of ${RSUB} makes the smallest angle with ${BFv}?`,
+    options: [`The projection ${BG}, and its positive multiples`, `The shortest vector of ${RSUB}`, `The perpendicular ${BHv}`, 'They all make the same angle'],
+    correct: 0, explain: `For ${BU} in ${RSUB}, ${sp(BFv, BU)} = ${sp(BG, BU)} ≤ ${LGn}${lenH(BU)}. So the cosine is at most ${LGn}/${lenH(BFv)}, and ${BG} reaches it.`
+  });
+  concept({
+    id: 'c85-spread', sec: '8.5', name: 'A plane over a line',
+    prompt: `In ${RNh(3)} take a plane and a line, both through the origin. Drop perpendiculars from unit vectors of the plane onto the line. What is the longest one?`,
+    options: ['Always 1: some unit vector of the plane is orthogonal to the line', 'Always less than 1', 'It is 1 only if the line is orthogonal to the plane', 'It can be longer than 1'],
+    correct: 0, explain: 'The vectors orthogonal to the line form a plane too. Two planes through the origin of a three-dimensional space share a line, so such a unit vector exists.'
+  });
+  concept({
+    id: 'c85-twice', sec: '8.5', name: 'Project it again',
+    prompt: `${BG} is the projection of ${BFv} onto ${RSUB}. What is the projection of ${BG} onto ${RSUB}?`,
+    options: [`${BG} itself`, ZV, BHv, `Half of ${BG}`],
+    correct: 0, explain: `${BG} is already in ${RSUB}: ${BG} = ${BG} + ${ZV}. So projecting is an operator <b>P</b> with <b>P</b>² = <b>P</b>.`
+  });
+
+  const Gi85 = `${BG}<sub>1</sub>`, Gk85 = `${BG}<sub>2</sub>`, Hi85 = `${BHv}<sub>1</sub>`, Hk85 = `${BHv}<sub>2</sub>`;
+  proofOrder({
+    id: 'p85-unique', sec: '8.5', name: 'Only one foot',
+    prompt: `Put the lines in order to prove that ${BFv} has only one projection onto ${RSUB}.`,
+    steps: [
+      [`Let ${BFv} = ${Gi85} + ${Hi85} = ${Gk85} + ${Hk85}`, `${BG}’s in ${RSUB}, ${BHv}’s orthogonal to it`],
+      [`Then ${Gi85} − ${Gk85} = ${Hk85} − ${Hi85}`, 'move the terms'],
+      ['The left side lies in ' + RSUB + ', the right side is orthogonal to it', 'both are subspaces'],
+      [`So this vector is orthogonal to itself`, 'it is both sides at once'],
+      [`So it is ${ZV}: ${Gi85} = ${Gk85} and ${Hi85} = ${Hk85}`, 'the fourth law']
+    ],
+    hint: 'Take two ways to split the same vector and compare them.',
+    explain: `The only vector that lies in ${RSUB} and is orthogonal to ${RSUB} is ${ZV}.`
+  });
+  const GP = `${BG}′`;
+  proofOrder({
+    id: 'p85-nearest', sec: '8.5', name: 'The foot is nearest',
+    prompt: `${BG} is the projection of ${BFv} onto ${RSUB}. Put the lines in order to prove that no vector ${GP} of ${RSUB} is nearer to ${BFv}.`,
+    steps: [
+      [`${BFv} − ${GP} = ${BHv} + (${BG} − ${GP})`, `${BFv} = ${GH}`],
+      [`${BG} − ${GP} lies in ${RSUB}`, 'a subspace holds differences'],
+      [`So ${BHv} and ${BG} − ${GP} are orthogonal`, `${BHv} is orthogonal to ${RSUB}`],
+      [`${lenH(`${BFv} − ${GP}`)}² = ${LHn}² + ${lenH(`${BG} − ${GP}`)}²`, 'Pythagoras'],
+      [`So ${lenH(`${BFv} − ${GP}`)} ≥ ${LHn} = ${lenH(`${BFv} − ${BG}`)}`, 'a square isn’t negative']
+    ],
+    alts: [[0, 1, 2, 3, 4], [1, 0, 2, 3, 4], [1, 2, 0, 3, 4]],
+    hint: `Split ${BFv} − ${GP} into a part orthogonal to ${RSUB} and a part inside it.`,
+    explain: `Equality needs ${GP} = ${BG}, so the nearest vector is the only one.`
+  });
+  const P85T = [
+    [`Let ${BU} lie in ${RSUB} with ${sp(BU, BG)} = 0`, 'what is given'],
+    [`${sp(BU, BFv)} = ${sp(BU, BG)} + ${sp(BU, BHv)}`, `${BFv} = ${GH}`],
+    [`${sp(BU, BHv)} = 0`, `${BHv} is orthogonal to ${RSUB}`],
+    [`So ${sp(BU, BFv)} = 0`, 'both terms are 0']
+  ];
+  proofLine({
+    id: 'p85-tenth', sec: '8.5', name: 'Orthogonal to the foot',
+    prompt: `Claim: a vector ${BU} of ${RSUB} that is orthogonal to the projection ${BG} is orthogonal to ${BFv} itself. One line of this proof is wrong. Tap it.`,
+    lines: [P85T[0], P85T[1], [`${sp(BU, BHv)} = 0`, `${BU} is orthogonal to all of ${RSUB}`], P85T[3]], wrong: 2,
+    hint: `Which of the vectors is orthogonal to the whole subspace: ${BU} or ${BHv}?`,
+    explain: `${BU} lies in ${RSUB} itself, so it can’t be orthogonal to all of it unless it is ${ZV}. ${BHv} is the one that is. The product is 0, but for that reason.`
+  });
+
+  kind({
+    id: 'b85-four', sec: '8.5', type: 'boss', name: 'A perpendicular in four dimensions', levels: 1,
+    make(level, seed) {
+      const t = tools(seed), { b, c, g, h, f } = plane4(t);
+      return keypad({
+        data: { b, f }, prompt: `Find the perpendicular ${BHv} = (η<sub>1</sub>, η<sub>2</sub>, η<sub>3</sub>, η<sub>4</sub>) dropped from ${BFv} onto the plane of ${bb(0)} and ${bb(1)}.${vecRows([...b, f], [bb(0), bb(1), BFv])}`,
+        fields: HF(4), answer: h, answerHTML: `${BHv} = ${vecH(h)}`,
+        hint: `First find ${BG} = ${BSUB}${bb(0)} + ${BSUB2}${bb(1)} from two equations. Then ${BHv} = ${BFv} − ${BG}.`,
+        diagnose: ans => (same(ans, g) ? `That is the projection ${BG}. The perpendicular is ${BFv} − ${BG}.` : b.some(v => dotV(ans, v)) ? `Its products with ${bb(0)} and ${bb(1)} are ${neg(dotV(ans, b[0]))} and ${neg(dotV(ans, b[1]))}. Both must be 0.` : `It is orthogonal to the plane, but ${BFv} − ${BHv} must lie in the plane.`),
+        walk: () => [...normalWalk({ b, c, f }), { html: `${BG} = ${lcH(c, [bb(0), bb(1)])} = ${vecH(g)}, and ${BHv} = ${BFv} − ${BG} = ${vecH(h)}.` }]
+      });
+    }
+  });
+  kind({
+    id: 'b85-dependent', sec: '8.5', type: 'boss', name: 'One vector too many', levels: 1,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        const { b, c, g, h, f } = plane4(t), m = [t.nz(-2, 2), t.nz(-2, 2)], d = fzV(lcV(m, b)); if (big([d], 5) || isZero(d) || prop(d, b[0]) || prop(d, b[1])) continue;
+        return keypad({
+          data: { b: [...b, d], f }, prompt: `Find the projection ${BG} of ${BFv} onto the span of ${bb(0)}, ${bb(1)} and ${bb(2)}.${vecRows([...b, d, f], [bb(0), bb(1), bb(2), BFv])}`,
+          fields: GF(4), answer: g, answerHTML: `${BG} = ${vecH(g)}`,
+          hint: 'Before you write three equations, check whether the three vectors are independent.',
+          diagnose: ans => (same(ans, h) ? `That is the perpendicular ${BHv}. The question is about ${BG}.` : (w => `For your ${BG}, ${BFv} − ${BG} = ${vecH(w)} has the products ${[...b, d].map(v => neg(dotV(w, v))).join(', ')} with the three vectors. All must be 0.`)(fzV(subV(f, ans)))),
+          walk: () => [{ html: `${bb(2)} = ${lcH(m, [bb(0), bb(1)])}, so the span is only a plane, and ${bb(0)}, ${bb(1)} are enough.` }, ...normalWalk({ b, c, f }), { html: `${BG} = ${lcH(c, [bb(0), bb(1)])} = ${vecH(g)}.` }]
+        });
+      }
+    }
+  });
+  kind({
+    id: 'b85-lines', sec: '8.5', type: 'boss', name: 'Two lines that don’t meet', levels: 1,
+    make(level, seed) {
+      const t = tools(seed), IS = '<i>s</i>';
+      for (;;) {
+        const u = nzRow(t, 3, -2, 2), v = nzRow(t, 3, -2, 2), w = prim(cross(u, v)), s = t.nz(-4, 4), r = t.nz(-4, 4), k = t.pick([1, -1, 2, -2]);
+        if (isZero(cross(u, v)) || !dotV(u, v) || big([w], 4) || gcdOf(u) > 1 || gcdOf(v) > 1) continue;
+        const a = fzV(u.map((x, i) => s * x - r * v[i] + k * w[i])), h = w.map(x => k * x), N = nsq(h); if (big([a], 9) || isZero(a)) continue;
+        const [p, q, z] = [nsq(u), dotV(u, v), nsq(v)], A1 = dotV(a, u), A2 = dotV(a, v);
+        return keypad({
+          data: { u, v, a }, prompt: `One line has the points ${IS}${BU}, the other the points ${bv('a')} + ${TT}${BV}. For which ${IS} and ${TT} are the two points closest? And what is their squared distance <i>N</i>?${vecRows([u, v, a], [BU, BV, bv('a')])}`,
+          fields: ['s', 't', 'N'], answer: [s, r, N], answerHTML: `${IS} = ${neg(s)}, ${TT} = ${neg(r)}, <i>N</i> = ${N}`,
+          hint: `${BW} = ${bv('a')} + ${TT}${BV} − ${IS}${BU} must be orthogonal to both lines: two equations.`,
+          diagnose: ans => (x => (dotV(x, u) || dotV(x, v) ? `With these numbers ${BW} = ${vecH(x)}. Its products with ${BU} and ${BV} are ${neg(dotV(x, u))} and ${neg(dotV(x, v))}, and both must be 0.` : `The two points are right. They differ by ${vecH(x)}.`))(fzV(a.map((y, i) => y + ans[1] * v[i] - ans[0] * u[i]))),
+          walk: () => [
+            { html: `${BW} = ${bv('a')} + ${TT}${BV} − ${IS}${BU}.` },
+            { html: `${sp(BW, BU)} = 0: ${lcH([A1, q, -p], ['1', TT, IS])} = 0.` }, { html: `${sp(BW, BV)} = 0: ${lcH([A2, z, -q], ['1', TT, IS])} = 0.` },
+            { html: `So ${IS} = ${neg(s)} and ${TT} = ${neg(r)}. Then ${BW} = ${vecH(fzV(h))} and <i>N</i> = ${N}.` }
+          ]
+        });
+      }
+    }
+  });
+
+  // =====================================================================
+  // §8.6 The orthogonalization theorem
+  // =====================================================================
+  const x8 = j => `${BX}<sub>${j + 1}</sub>`, y8 = j => `${BY}<sub>${j + 1}</sub>`, yc8 = (i, j) => `${sp(x8(i), y8(j))}/${sp(y8(j), y8(j))}`;
+  const LEG = [[[1], 1], [[0, 1], 1], [[-1, 0, 3], 2], [[0, -3, 0, 5], 2], [[3, 0, -30, 0, 35], 8], [[0, 15, 0, -70, 0, 63], 8]], Pn = n => `<i>P</i><sub>${n}</sub>`;   // Legendre polynomials: whole coefficients over a number
+  const legAt = (n, x) => pAt(LEG[n][0], x) / LEG[n][1], legH = n => (LEG[n][1] === 1 ? pT(LEG[n][0]) : `(${pT(LEG[n][0])})/${LEG[n][1]}`), LEADP = [[1, 1], [1, 1], [3, 2], [5, 2], [35, 8], [63, 8], [231, 16], [429, 16], [6435, 128]];
+  // x's made backwards: orthogonal y's first, then each x is its y plus whole multiples of the earlier y's.
+  const fromY8 = (t, ys, lim) => ys.map((y, i) => fzV(ys.slice(0, i).reduce((x, z) => addV(x, z.map(v => lim[i] * v)), y)));
+  const three8 = (t, n) => { for (;;) { const a = nzRow(t, n, -2, 2), b = orthoTo8(t, [a], 2, 40); if (!b) continue; const c = orthoTo8(t, [a, b], n === 3 ? 4 : 3, 120); if (c && [a, b].every(v => dense(v, n - 2)) && dense(c, n - 2) && [a, b, c].every(v => gcdOf(v) === 1)) return [a, b, c]; } };
+
+  kind({
+    id: 'orthogonalize', sec: '8.6', type: 'gen', name: 'One after another', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        const n = t.int(3, 4), [a, b, d] = three8(t, n), c = t.nz(-4, 4), x2 = fzV(addV(b, a.map(v => c * v))), m = dotV(x2, a), p = nsq(a);
+        if (big([x2], 9)) continue;
+        if (level === 0) return keypad({
+          data: { x: [a, x2] }, prompt: `${y8(0)} = ${x8(0)} and ${y8(1)} = ${x8(1)} − <i>c</i>${y8(0)}. For which <i>c</i> are ${y8(0)} and ${y8(1)} orthogonal?${vecList([a, x2], x8)}`,
+          fields: ['c'], answer: [c], answerHTML: `<i>c</i> = ${neg(c)}`,
+          hint: `<i>c</i>${y8(0)} is the projection of ${x8(1)} onto ${y8(0)}. So <i>c</i> = ${yc8(1, 0)}.`,
+          diagnose: ans => (ans[0] === m ? `Divide by ${sp(y8(0), y8(0))} = ${p}.` : `With this <i>c</i>, ${sp(y8(1), y8(0))} = ${neg(m)} − ${par(ans[0])}·${p} = ${neg(m - ans[0] * p)}.`),
+          walk: () => [{ html: `${sp(x8(1), y8(0))} = ${sumH(x2, a)} = ${neg(m)} and ${sp(y8(0), y8(0))} = ${p}.` }, { html: `<i>c</i> = ${neg(m)}/${p} = ${neg(c)}.` }, { html: `Then ${y8(1)} = ${vecH(b)}, and its product with ${y8(0)} is 0.` }]
+        });
+        if (level === 1) {
+          const v = b;
+          return keypad({
+            data: { x: [a, x2] }, prompt: `Orthogonalize: ${y8(0)} = ${x8(0)}. Find ${y8(1)} = ${x8(1)} minus its projection onto ${y8(0)}.${vecList([a, x2], x8)}`,
+            fields: ['y1', 'y2', 'y3', 'y4'].slice(0, n), answer: v, answerHTML: `${y8(1)} = ${vecH(v)}`,
+            hint: `First the number <i>c</i> = ${yc8(1, 0)}. Then subtract <i>c</i>${y8(0)} from ${x8(1)}.`,
+            diagnose: ans => (same(ans, subV(x2, b)) ? `That is the projection. Subtract it from ${x8(1)}.` : dotV(ans, a) ? `Its product with ${y8(0)} is ${neg(dotV(ans, a))}, not 0.` : `It is orthogonal to ${y8(0)}, but ${x8(1)} minus it must be a multiple of ${y8(0)}.`),
+            walk: () => [{ html: `<i>c</i> = ${neg(m)}/${p} = ${neg(c)}.` }, { html: `${y8(1)} = ${vecH(x2)} ${c > 0 ? '−' : '+'} ${Math.abs(c) === 1 ? '' : Math.abs(c)}${vecH(a)} = ${vecH(v)}.` }]
+          });
+        }
+        const u = t.nz(-3, 3), w = t.nz(-3, 3), x3 = fzV(d.map((v, i) => v + u * a[i] + w * b[i])); if (big([x3], 9)) continue;
+        return keypad({
+          data: { x: [a, x2, x3] }, prompt: `Orthogonalize these three vectors, with ${y8(0)} = ${x8(0)}. Find ${y8(2)}.${vecList([a, x2, x3], x8)}`,
+          fields: ['y1', 'y2', 'y3', 'y4'].slice(0, n), answer: d, answerHTML: `${y8(2)} = ${vecH(d)}`,
+          hint: `First find ${y8(1)}. Then take from ${x8(2)} its projections onto ${y8(0)} and ${y8(1)}. Use ${y8(1)}, not ${x8(1)}.`,
+          diagnose: ans => (dotV(ans, a) || dotV(ans, b) ? `Its products with ${y8(0)} and ${y8(1)} = ${vecH(b)} are ${neg(dotV(ans, a))} and ${neg(dotV(ans, b))}. Both must be 0.` : `The direction is right. But ${y8(2)} is ${x8(2)} minus two projections, and that fixes the length too.`),
+          walk: () => [{ html: `${y8(1)} = ${x8(1)} − (${neg(m)}/${p})${y8(0)} = ${vecH(b)}.` }, { html: `${yc8(2, 0)} = ${neg(dotV(x3, a))}/${p} = ${neg(u)} and ${yc8(2, 1)} = ${neg(dotV(x3, b))}/${nsq(b)} = ${neg(w)}.` }, { html: `${y8(2)} = ${lcH([1, -u, -w], [x8(2), y8(0), y8(1)])} = ${vecH(d)}.` }]
+        });
+      }
+    }
+  });
+
+  kind({
+    id: 'ortho-zero', sec: '8.6', type: 'gen', name: 'When a vector vanishes', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        const n = t.int(3, 4);
+        if (level < 2) {
+          const m = level ? 5 : n + 1, want = level ? t.int(2, n) : n, zeros = t.shuffle([...Array(m - 1).keys()].map(i => i + 1)).slice(0, m - want), v = [], co = {};
+          for (let i = 0; i < m; i++) { if (zeros.includes(i)) { co[i] = v.map(() => t.int(-2, 2)); v.push(fzV(lcV(co[i], v))); } else v.push(nzRow(t, n, -2, 3)); }
+          if (big(v, 6) || v.some(isZero) || new Set(v.map(String)).size < m || S.rank(v) !== want || S.rank(v.filter((_, i) => !zeros.includes(i))) !== want) continue;
+          const gone = [...Array(m).keys()].filter(i => i && S.rank(v.slice(0, i + 1)) === S.rank(v.slice(0, i))), said = i => `${x8(i)} = ${lcH(co[i], co[i].map((_, j) => x8(j)))}`;
+          if (gone.some(i => !co[i])) continue;
+          if (!level) return keypad({
+            data: { x: v }, prompt: `These vectors are orthogonalized in order. One of the ${BY}’s comes out as ${ZV}. Which one? Give its number <i>k</i>.${vecList(v, x8)}`,
+            fields: ['k'], answer: [gone[0] + 1], answerHTML: `${y8(gone[0])} = ${ZV}`,
+            hint: `${BY}<sub><i>k</i></sub> = ${ZV} exactly when ${BX}<sub><i>k</i></sub> is a combination of the vectors before it.`,
+            diagnose: ans => (ans[0] >= 1 && ans[0] <= m ? ans[0] === 1 ? `${y8(0)} = ${x8(0)} isn’t ${ZV}.` : `${x8(ans[0] - 1)} isn’t a combination of the vectors before it.` : `There are only ${m} vectors.`),
+            walk: () => [{ html: `${said(gone[0])}.` }, { html: `So it lies in the span of the earlier vectors, its perpendicular is ${ZV}, and ${y8(gone[0])} = ${ZV}.` }]
+          });
+          return keypad({
+            data: { x: v }, prompt: `These five vectors of ${RNh(n)} are orthogonalized in order. How many of the ${BY}’s aren’t ${ZV}?${vecList(v, x8)}`,
+            fields: ['k'], answer: [want], answerHTML: `${want}`,
+            hint: `A ${BY} is ${ZV} exactly when its ${BX} depends on the earlier ones. So how many dimensions does the span have?`,
+            diagnose: ans => (ans[0] > n ? `Orthogonal vectors that aren’t ${ZV} are independent, and ${RNh(n)} has room for only ${n}.` : ans[0] === m - want ? `That is how many are ${ZV}.` : `Look for combinations of earlier vectors, such as ${said(gone[0])}.`),
+            walk: () => [...gone.map(i => ({ html: `${said(i)}, so ${y8(i)} = ${ZV}.` })), { html: `The other ${want} ${BY}’s aren’t ${ZV}. Their number is the dimension of the span.` }]
+          });
+        }
+        const a = nzRow(t, n, -3, 3), b = nzRow(t, n, -3, 3), c = [t.nz(-3, 3), t.nz(-3, 3)], x = fzV(lcV(c, [a, b])), i = t.int(0, n - 1), rest = [a, b].map(v => v.filter((_, h) => h !== i)), k = x[i];
+        if (S.rank(rest) < 2 || big([x], 12) || !dense(a) || !dense(b)) continue;
+        const xs = x.map((v, h) => (h === i ? KK : v));
+        return keypad({
+          data: { x: [a, b, xs] }, prompt: `These vectors are orthogonalized in order. For which ${KK} is ${y8(2)} = ${ZV}?${vecList([a, b, xs], x8)}`,
+          fields: ['k'], answer: [k], answerHTML: `${KK} = ${neg(k)}`,
+          hint: `${x8(2)} must be a combination of ${x8(0)} and ${x8(1)}. The entries without ${KK} tell you which one.`,
+          diagnose: () => `The entries without ${KK} fit only ${x8(2)} = ${lcH(c, [x8(0), x8(1)])}.`,
+          walk: () => [{ html: `Let ${x8(2)} = α${x8(0)} + β${x8(1)}. The entries without ${KK} give α = ${neg(c[0])} and β = ${neg(c[1])}.` }, { html: `So ${KK} = ${par(c[0])}·${par(a[i])} + ${par(c[1])}·${par(b[i])} = ${neg(k)}.` }]
+        });
+      }
+    }
+  });
+
+  // Sets of 3 to 5 whole points over which the orthogonal polynomial t² + at + b has whole a and b.
+  const PTS86 = (() => {
+    const R = [-4, -3, -2, -1, 0, 1, 2, 3, 4, 5], out = [];
+    for (let m = 1; m < 1 << R.length; m++) {
+      const p = R.filter((_, i) => m >> i & 1); if (p.length < 3 || p.length > 5) continue;
+      const [a, b, c, d] = [0, 1, 2, 3].map(k => p.reduce((s, x) => s + x ** k, 0)), D = b * b - a * c, A = (a * d - b * c) / D, B = (c * c - b * d) / D;
+      if (Number.isInteger(A) && Number.isInteger(B)) out.push({ p, s: [a, b, c, d], A: A + 0, B: B + 0 });
+    }
+    return out;
+  })();
+  kind({
+    id: 'ortho-poly', sec: '8.6', type: 'gen', name: 'Orthogonal polynomials', levels: 3,
+    make(level, seed) {
+      const t = tools(seed), IC = '<i>c</i>';
+      if (level === 0) {
+        const d = t.int(2, 3), k = t.nz(-8, 8), a = k * (d === 2 ? 3 : 5), c = d === 2 ? -k : -3 * k, [w, v] = d === 2 ? [2, 3] : [3, 5], name = `${kc(a)}${tPow(d)} + ${IC}${d === 3 ? TT : ''}`, e = d === 2 ? '1' : TT, other = d === 2 ? TT : `1 and ${tPow(2)}`;
+        return keypad({
+          data: { d, a }, prompt: `${overSeg}. For which ${IC} is ${name} orthogonal to 1${d === 3 ? ',' : ' and'} ${TT}${d === 3 ? ` and ${tPow(2)}` : ''}?`,
+          fields: ['c'], answer: [c], answerHTML: `${IC} = ${neg(c)}`,
+          hint: `The product with ${other} is 0 for every ${IC}, since only odd powers appear. So only the product with ${e} counts.`,
+          diagnose: ans => `The product with ${e} is ${d === 2 ? `${par(a)}·2/3 + ${par(ans[0])}·2` : `${par(a)}·2/5 + ${par(ans[0])}·2/3`}. It must be 0.`,
+          walk: () => [{ html: d === 2 ? `The product with 1: ${par(a)}·2/3 + 2${IC} = ${neg(2 * k)} + 2${IC} = 0.` : `The product with ${TT}: ${par(a)}·2/5 + (2/3)${IC} = ${neg(2 * k)} + (2/3)${IC} = 0.` }, { html: `So ${IC} = ${neg(c)}.` }, { html: `It is ${neg(a)} times ${tPow(d)} − ${w === 2 ? '1/3' : `(3/5)${TT}`}.` }]
+        });
+      }
+      if (level === 1) {
+        const { p, s, A, B } = t.pick(PTS86), P = `${tPow(2)} + <i>a</i>${TT} + <i>b</i>`, e = (c, w) => `${lcH([c[0], c[1]], ['<i>a</i>', '<i>b</i>']) || '0'} = ${neg(-w)}`;
+        return keypad({
+          data: { pts: p }, prompt: `${overPts(p)}. Find the polynomial ${P} that is orthogonal to 1 and to ${TT}.`,
+          fields: ['a', 'b'], answer: [A, B], answerHTML: `<i>a</i> = ${neg(A)}, <i>b</i> = ${neg(B)}`,
+          hint: `Two equations. You need the sums of ${TT}, ${tPow(2)} and ${tPow(3)} over the points.`,
+          diagnose: ans => `The product with 1 is ${neg(s[2] + ans[0] * s[1] + ans[1] * s[0])} and with ${TT} it is ${neg(s[3] + ans[0] * s[2] + ans[1] * s[1])}. Both must be 0.`,
+          walk: () => [{ html: `The sums over the points: 1 gives ${s[0]}, ${TT} gives ${neg(s[1])}, ${tPow(2)} gives ${s[2]}, ${tPow(3)} gives ${neg(s[3])}.` }, { html: `Orthogonal to 1: ${e([s[1], s[0]], s[2])}. Orthogonal to ${TT}: ${e([s[2], s[1]], s[3])}.` }, { html: `So <i>a</i> = ${neg(A)} and <i>b</i> = ${neg(B)}: ${pT([B, A, 1])}.` }]
+        });
+      }
+      const half = sortN(t.shuffle([1, 2, 3, 4]).slice(0, t.int(2, 3))), pts = [...half.map(v => -v).reverse(), ...(t.int(0, 1) ? [0] : []), ...half], s2 = 2 * half.reduce((s, v) => s + v * v, 0), s4 = 2 * half.reduce((s, v) => s + v ** 4, 0), k = S.fr(-s4, s2);
+      return keypad({
+        fraction: true, data: { pts }, prompt: `${overPts(pts)}. For which ${KK} is ${tPow(3)} + ${KK}${TT} orthogonal to 1, ${TT} and ${tPow(2)}?`,
+        fields: ['k'], answer: [k], answerHTML: `${KK} = ${frH(k)}`,
+        hint: `The points are symmetric, so odd powers add up to 0. Only the product with ${TT} is left.`,
+        diagnose: ans => (S.sameAnswer(ans[0], S.fr(s4, s2)) ? `Check the sign: ${s4} + ${s2}${KK} must be 0.` : `The sum of ${tPow(2)} is ${s2} and the sum of ${tPow(4)} is ${s4}.`),
+        walk: () => [{ html: `The product with ${TT} is the sum of ${tPow(4)} plus ${KK} times the sum of ${tPow(2)}: ${s4} + ${s2}${KK}.` }, { html: `It is 0 for ${KK} = −${s4}/${s2}${frH(k) === `−${s4}/${s2}` ? '' : ` = ${frH(k)}`}.` }, { html: `With 1 and ${tPow(2)} only odd powers appear, so those products are 0.` }]
+      });
+    }
+  });
+
+  kind({
+    id: 'legendre', sec: '8.6', type: 'gen', name: 'Legendre polynomials', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      if (level === 0) {
+        const n = t.int(2, 3), x = t.pick([1, -1]) * (n === 2 ? t.pick([3, 5, 7, 9, 11]) : t.pick([3, 5, 7, 9])), [q, d] = LEG[n], m = pAt(q, x), v = m / d;
+        return keypad({
+          data: { n, x }, prompt: `The Legendre polynomial ${Pn(n)} is a multiple of ${pT(q)}, and ${Pn(n)}(1) = 1. Find <i>v</i> = ${Pn(n)}(${neg(x)}).`,
+          fields: ['v'], answer: [v], answerHTML: `<i>v</i> = ${neg(v)}`,
+          hint: `First put ${TT} = 1 into ${pT(q)}. Which factor makes the result 1?`,
+          diagnose: ans => (ans[0] === m ? `${pT(q)} is ${d} at ${TT} = 1. So divide by ${d}.` : ans[0] === -v ? 'Check the sign. Odd powers keep a minus.' : `${Pn(n)} = ${legH(n)}.`),
+          walk: () => [{ html: `At ${TT} = 1 the polynomial ${pT(q)} is ${d}, so ${Pn(n)} = ${legH(n)}.` }, { html: `At ${neg(x)} it is ${neg(m)}/${d} = ${neg(v)}.` }]
+        });
+      }
+      if (level === 1) {
+        const n = t.int(2, 3), a = t.nz(-3, 3), b = t.int(-3, 3), p = n === 2 ? [b, 0, a] : [0, b, 0, a], hi = n === 2 ? S.fr(2 * a, 3) : S.fr(2 * a, 5), lo = n === 2 ? S.fr(3 * b + a, 3) : S.fr(5 * b + 3 * a, 5), L = n - 2, ab = ['<i>a</i>', '<i>b</i>'], P = [Pn(L), Pn(n)];
+        return keypad({
+          fraction: true, data: { n, p }, prompt: `Write ${pT(p)} = <i>a</i>${P[0]} + <i>b</i>${P[1]}, with ${n === 2 ? `${Pn(0)} = 1` : `${Pn(1)} = ${TT}`} and ${Pn(n)} = ${legH(n)}.`,
+          fields: ['a', 'b'], answer: [lo, hi], answerHTML: `<i>a</i> = ${frH(lo)}, <i>b</i> = ${frH(hi)}`,
+          hint: `Start with the highest power, ${tPow(n)}. Only ${P[1]} has it, so it fixes <i>b</i>.`,
+          diagnose: ans => (S.sameAnswer(ans[1], hi) ? `<i>b</i> is right. At ${TT} = 1 every ${Pn('<i>n</i>')} is 1, so <i>a</i> + <i>b</i> = ${neg(a + b)}.` : `${P[1]} has ${LEG[n][0][n]}/2 in front of ${tPow(n)}, and you need ${neg(a)}.`),
+          walk: () => [{ html: `The power ${tPow(n)}: (${LEG[n][0][n]}/2)${ab[1]} = ${neg(a)}, so ${ab[1]} = ${frH(hi)}.` }, { html: `At ${TT} = 1 both ${P[0]} and ${P[1]} are 1, so ${ab[0]} + ${ab[1]} = ${neg(a + b)}.` }, { html: `${ab[0]} = ${frH(lo)}.` }]
+        });
+      }
+      const [n, x] = t.pick([[4, 3], [4, -3], [4, 5], [4, -5], [4, 7], [5, 3], [5, -3], [5, 5], [4, 9], [4, -7]]), v = legAt(n, x), know = [2, 3].map(k => legAt(k, x)), rec = k => `${k}${Pn(k)} = ${2 * k - 1}${TT}${Pn(k - 1)} − ${k - 1}${Pn(k - 2)}`, step = k => `${k}${Pn(k)} = ${2 * k - 1}·${par(x)}·${par(legAt(k - 1, x))} − ${k - 1}·${par(legAt(k - 2, x))} = ${neg(k * legAt(k, x))}`;
+      return keypad({
+        data: { n, x }, prompt: `Each Legendre polynomial comes from the two before it:<div class="big"><i>n</i>${Pn('<i>n</i>')} = (2<i>n</i> − 1)${TT}${Pn('<i>n</i>−1')} − (<i>n</i> − 1)${Pn('<i>n</i>−2')}</div>Start from ${Pn(0)} = 1 and ${Pn(1)} = ${TT}. Find <i>v</i> = ${Pn(n)}(${neg(x)}).`,
+        fields: ['v'], answer: [v], answerHTML: `<i>v</i> = ${neg(v)}`,
+        hint: `Put ${TT} = ${neg(x)} in at once and work with numbers: ${Pn(2)}, then ${Pn(3)}, and so on.`,
+        diagnose: ans => (ans[0] === n * v ? `That is ${n}${Pn(n)}. Divide by ${n}.` : `On the way: ${Pn(2)}(${neg(x)}) = ${neg(know[0])} and ${Pn(3)}(${neg(x)}) = ${neg(know[1])}.`),
+        walk: () => [2, 3, 4, 5].slice(0, n - 1).map(k => ({ html: `${step(k)}, so ${Pn(k)} = ${neg(legAt(k, x))}.` }))
+      });
+    }
+  });
+
+  concept({
+    id: 'c86-order', sec: '8.6', name: 'Another order',
+    prompt: `${x8(0)} and ${x8(1)} are independent but not orthogonal. You orthogonalize them in the order ${x8(1)}, ${x8(0)} instead. What stays the same?`,
+    options: ['The span of the two new vectors', 'Both new vectors', 'The first new vector', 'Nothing at all'],
+    correct: 0, explain: `The first ${BY} is now ${x8(1)}, so the vectors change. But either way they are an orthogonal basis of the same plane.`
+  });
+  concept({
+    id: 'c86-shorter', sec: '8.6', name: 'Longer or shorter?',
+    prompt: `Can ${y8(1)} be longer than ${x8(1)}?`,
+    options: [`No. They are equally long only if ${x8(1)} is orthogonal to ${x8(0)}`, `Yes, if ${x8(0)} is long`, 'Yes, if the angle between them is more than 90°', 'No, it is always shorter'],
+    correct: 0, explain: `${y8(1)} is the perpendicular from ${x8(1)}, and ${lenH(x8(1))}² = ${lenH(y8(1))}² plus the square of the projection.`
+  });
+  concept({
+    id: 'c86-parity', sec: '8.6', name: 'At the other end',
+    prompt: `Every Legendre polynomial is 1 at ${TT} = 1. What is ${Pn(7)}(−1)?`,
+    options: ['−1', '1', '0', '−7'],
+    correct: 0, explain: `${Pn('<i>n</i>')} has only odd powers for odd <i>n</i> and only even powers for even <i>n</i>. So changing the sign of ${TT} changes the sign of ${Pn(7)}.`
+  });
+  concept({
+    id: 'c86-choice', sec: '8.6', name: 'A stand-in',
+    prompt: `${y8(0)}, ${y8(1)}, ${y8(2)} came from ${x8(0)}, ${x8(1)}, ${x8(2)}, and none is ${ZV}. Which vector could also serve as ${y8(2)}?`,
+    options: [`−5${y8(2)}`, `${y8(2)} + ${y8(0)}`, x8(2), `${y8(1)} + ${y8(2)}`],
+    correct: 0, explain: `It must lie in the span of the three ${BX}’s and be orthogonal to ${y8(0)} and ${y8(1)}. Only multiples of ${y8(2)} do both.`
+  });
+
+  const yk1 = `${BY}<sub><i>k</i>+1</sub>`, xk1 = `${BX}<sub><i>k</i>+1</sub>`, LkH = '<b>L</b><sub><i>k</i></sub>', Lk1 = '<b>L</b><sub><i>k</i>+1</sub>', ykH = `${BY}<sub><i>k</i></sub>`, zk1 = `${BZ}<sub><i>k</i>+1</sub>`;
+  proofOrder({
+    id: 'p86-step', sec: '8.6', name: 'One more step',
+    prompt: `${y8(0)}, …, ${ykH} are orthogonal and span the same space ${LkH} as ${x8(0)}, …, ${BX}<sub><i>k</i></sub>. Put the lines in order to add one more vector.`,
+    steps: [
+      [`${xk1} = ${BG} + ${BHv}, with ${BG} in ${LkH} and ${BHv} orthogonal to ${LkH}`, 'foot and perpendicular, §8.5'],
+      [`Let ${yk1} = ${BHv}`, 'a choice'],
+      [`${yk1} is orthogonal to ${y8(0)}, …, ${ykH}`, `they lie in ${LkH}`],
+      [`${yk1} = ${xk1} − ${BG} and ${xk1} = ${yk1} + ${BG}`, 'rearranged'],
+      [`So ${y8(0)}, …, ${yk1} and ${x8(0)}, …, ${xk1} have the same span`, 'each new vector comes from the other']
+    ],
+    alts: [[0, 1, 2, 3, 4], [0, 1, 3, 2, 4], [0, 1, 3, 4, 2]],
+    hint: 'Split the new vector first. Its perpendicular is the one you want.',
+    explain: 'Starting with one vector and repeating the step gives as many orthogonal vectors as you like.'
+  });
+  const P86F = [
+    [`${zk1} lies in ${Lk1}, so ${zk1} = ${BG} + <i>c</i>${yk1}, with ${BG} in ${LkH}`, `${y8(0)}, …, ${yk1} span ${Lk1}`],
+    [`${zk1} and <i>c</i>${yk1} are orthogonal to ${LkH}`, 'both systems are made that way'],
+    [`So ${BG} = ${zk1} − <i>c</i>${yk1} is too, and then ${BG} = ${ZV}`, `${BG} also lies in ${LkH}, so it is orthogonal to itself`],
+    [`So ${zk1} = <i>c</i>${yk1}`, 'put it in']
+  ];
+  proofLine({
+    id: 'p86-factor', sec: '8.6', name: 'Only a factor is free',
+    prompt: `Claim: if ${BZ}<sub>1</sub>, ${BZ}<sub>2</sub>, … come from the same ${BX}’s, are orthogonal and have the same spans ${LkH}, each ${BZ} is a multiple of its ${BY}. One line is wrong. Tap it.`,
+    lines: [P86F[0], P86F[1], [`So ${BG} = ${ZV}, since ${zk1} isn’t in ${LkH}`, 'it is a new direction'], P86F[3]], wrong: 2,
+    hint: `${xk1} isn’t in ${LkH} either, and it can still have a part in ${LkH}.`,
+    explain: `A vector outside ${LkH} can have a part inside it. ${BG} is ${ZV} because it is orthogonal to ${LkH} and lies in ${LkH}, so it is orthogonal to itself.`
+  });
+  const IQn = `${IQq}`, IYn = '<i>y</i>', IRr = '<i>r</i>';
+  proofOrder({
+    id: 'p86-least', sec: '8.6', name: 'The smallest of its kind',
+    prompt: `${IYn} = ${TT}<sup><i>n</i></sup> + lower powers is orthogonal to all polynomials of lower degree. Put the lines in order to prove that no other ${IQn} = ${TT}<sup><i>n</i></sup> + lower powers is shorter.`,
+    steps: [
+      [`${IRr} = ${IQn} − ${IYn} has degree less than <i>n</i>`, `the two ${TT}<sup><i>n</i></sup> cancel`],
+      [`So ${IRr} is orthogonal to ${IYn}`, `${IYn} is orthogonal to lower degrees`],
+      [`${lenH(IQn)}² = ${lenH(IYn)}² + ${lenH(IRr)}²`, `${IQn} = ${IYn} + ${IRr}, and Pythagoras`],
+      [`So ${lenH(IQn)} ≥ ${lenH(IYn)}`, 'a square isn’t negative'],
+      [`Equal only for ${IRr} = 0, that is ${IQn} = ${IYn}`, 'the fourth law']
+    ],
+    hint: `Look at the difference of ${IQn} and ${IYn}. What is its degree?`,
+    explain: `Over [−1, 1] this ${IYn} is the Legendre polynomial, divided by its leading coefficient. So these polynomials stay as close to 0 as they can.`
+  });
+
+  kind({
+    id: 'b86-four', sec: '8.6', type: 'boss', name: 'The third direction', levels: 1,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        const [a, b, d] = three8(t, 4), c = [t.nz(-3, 3), t.nz(-3, 3), t.nz(-3, 3)], m = t.pick([1, 1, 2, -1]), x2 = fzV(b.map((v, i) => m * v + c[0] * a[i])), x3 = fzV(d.map((v, i) => v + c[1] * a[i] + c[2] * b[i])); if (big([x2, x3], 9) || !dense(x2, 2) || !dense(x3, 2)) continue;
+        return keypad({
+          data: { x: [a, x2, x3] }, prompt: `These vectors span a three-dimensional subspace of ${RNh(4)}. Orthogonalize them in order. Find ${y8(2)}, or any multiple of it that isn’t ${ZV}.${vecList([a, x2, x3], x8)}`,
+          fields: ['y1', 'y2', 'y3', 'y4'], answer: d, answerHTML: `${y8(2)} = ${vecH(d)}, or any multiple`,
+          test: orthTo(d, ans => { const p = [dotV(ans, a), dotV(ans, x2)]; return p[0] || p[1] ? `Its products with ${x8(0)} and ${x8(1)} are ${neg(p[0])} and ${neg(p[1])}. Both must be 0.` : `It is orthogonal to ${x8(0)} and ${x8(1)}, but it doesn’t lie in the span of the three vectors.`; }),
+          hint: `Find ${y8(1)} first. You may divide it by a common factor before you go on.`,
+          walk: () => [{ html: `${y8(1)} = ${x8(1)} − (${neg(dotV(x2, a))}/${nsq(a)})${y8(0)} = ${vecH(fzV(b.map(v => m * v)))}${m === 1 ? '' : `. Use ${vecH(b)} instead`}.` }, { html: `From ${x8(2)} take ${neg(dotV(x3, a))}/${nsq(a)} = ${neg(c[1])} times ${y8(0)} and ${neg(dotV(x3, b))}/${nsq(b)} = ${neg(c[2])} times ${vecH(b)}.` }, { html: `${y8(2)} = ${vecH(d)}.` }]
+        });
+      }
+    }
+  });
+  kind({
+    id: 'b86-next', sec: '8.6', type: 'boss', name: 'From one to the next', levels: 1,
+    make(level, seed) {
+      const t = tools(seed), n = t.int(2, 8), A = LEADP[n - 1], B = LEADP[n], al = S.fr(n, 2 * n - 1), be = S.fr(n - 1, 2 * n - 1), P = k => Pn(k);
+      return keypad({
+        fraction: true, data: { n }, prompt: `Multiplying a Legendre polynomial by ${TT} uses only its two neighbours:<div class="big">${TT}${P(n - 1)} = α${P(n)} + β${P(n - 2)}</div>${P(n - 1)} starts with ${A[1] === 1 ? tPow(n - 1) : `(${A[0]}/${A[1]})${tPow(n - 1)}`} and ${P(n)} with (${B[0]}/${B[1]})${tPow(n)}. Find α and β.`,
+        fields: ['al', 'be'], answer: [al, be], answerHTML: `α = ${frH(al)}, β = ${frH(be)}`,
+        hint: `Compare the highest power, ${tPow(n)}, for α. For β put ${TT} = 1, where every Legendre polynomial is 1.`,
+        diagnose: ans => (S.sameAnswer(ans[0], al) ? `α is right. At ${TT} = 1 the line says 1 = α + β.` : `The power ${tPow(n)}: ${A[1] === 1 ? A[0] : `${A[0]}/${A[1]}`} = α·${B[0]}/${B[1]}.`),
+        walk: () => [{ html: `The power ${tPow(n)}: ${A[1] === 1 ? A[0] : `${A[0]}/${A[1]}`} = α·${B[0]}/${B[1]}, so α = ${frH(al)}.` }, { html: `At ${TT} = 1: 1 = α + β, so β = ${frH(be)}.` }, { html: `No other terms appear: ${TT}${P(n - 1)} is orthogonal to every degree below ${n - 2}, and it has only ${n % 2 ? 'odd' : 'even'} powers.` }].slice(0, n > 2 ? 3 : 2)
+      });
+    }
+  });
+  kind({
+    id: 'b86-best', sec: '8.6', type: 'boss', name: 'As small as possible', levels: 1,
+    make(level, seed) {
+      const t = tools(seed), n = t.int(2, 3), m = t.int(1, 6) * t.pick([1, -1]), low = n === 2 ? [S.fr(-m, 3), S.fr(0)] : [S.fr(0), S.fr(-3 * m, 5), S.fr(0)], N = n === 2 ? S.fr(8 * m * m, 45) : S.fr(8 * m * m, 175), nm = ['b', 'c', 'd'].slice(0, n), L = [3, 5][n - 2], q = [[2, 5], [2, 7]][n - 2];
+      const name = `${kc(m)}${tPow(n)} + ${n === 3 ? `<i>b</i>${tPow(2)} + <i>c</i>${TT} + <i>d</i>` : `<i>b</i>${TT} + <i>c</i>`}`, f = S.fr(2 * m, L), ans0 = low.slice().reverse();
+      return keypad({
+        fraction: true, data: { n, m }, prompt: `${overSeg}. Find the polynomial ${IPp} = ${name} with the smallest length, and <i>N</i> = ${lenH(IPp)}² for it. Given: ${Pn(n)} = ${legH(n)} and ${lenH(Pn(n))}² = ${q[0]}/${q[1]}.`,
+        fields: [...nm, 'N'], answer: [...ans0, N], answerHTML: `${nm.map((v, i) => `<i>${v}</i> = ${frH(ans0[i])}`).join(', ')}, <i>N</i> = ${frH(N)}`,
+        hint: `The shortest one is orthogonal to all lower degrees, so it is a multiple of ${Pn(n)}. Which multiple starts with ${kc(m)}${tPow(n)}?`,
+        diagnose: ans => (ans0.every((v, i) => S.sameAnswer(ans[i], v)) ? `The polynomial is right. It is ${frP(f)}${Pn(n)}, so its squared length is ${frP(f)}²·${q[0]}/${q[1]}.` : `${frP(f)}${Pn(n)} starts with ${kc(m)}${tPow(n)}.`),
+        walk: () => [{ html: `${Pn(n)} starts with (${L}/2)${tPow(n)}, so ${IPp} = ${frP(f)}${Pn(n)}.` }, { html: `That is ${kc(m)}${tPow(n)} ${m > 0 ? '−' : '+'} ${n === 2 ? frH(S.fr(Math.abs(m), 3)) : `(${frH(S.fr(3 * Math.abs(m), 5))})${TT}`}.` }, { html: `<i>N</i> = ${frP(f)}²·${q[0]}/${q[1]} = ${frH(N)}.` }]
+      });
+    }
+  });
+
+  // =====================================================================
+  // §8.7 The Gram determinant
+  // =====================================================================
+  const ICc87 = '<i>C</i>', Gof = (...v) => `${IGm}(${v.join(', ')})`, VOL = '<i>V</i>', ARE = '<i>S</i>', gramOf = F => F.map(u => F.map(v => dotV(u, v) + 0)), gdet = F => det(gramOf(F)), sqrtN = n => Math.round(Math.sqrt(n));
+  const P87S = ['12', '13', '23'].map(s => `<i>p</i><sub>${s}</sub>`).join(' + '), pairs3 = [[0, 1], [0, 2], [1, 2]], minors87 = (u, v) => pairs3.map(([i, j]) => u[i] * v[j] - u[j] * v[i] + 0);   // the three minors of two rows of R₃
+  const area8 = (t, lim = 3) => { for (;;) { const u = nzRow(t, 3, -lim, lim), v = nzRow(t, 3, -lim, lim), N = nsq(cross(u, v)); if (N > 3 && isSq(N) && dotV(u, v) && dense(minors87(u, v)) && dense(u) && dense(v) && gcdOf(u) === 1 && gcdOf(v) === 1) return [u, v, sqrtN(N)]; } }; // a parallelogram with a whole area
+  const rowsH = (F, nm) => vecRows(F, nm), minorWalk = (u, v) => { const m = minors87(u, v); return `The minors are ${m.map(neg).join(', ')}, with the squares ${m.map(x => x * x).join(' + ')} = ${nsq(m)}.`; };
+
+  kind({
+    id: 'gram', sec: '8.7', type: 'gen', name: 'The Gram determinant', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        if (level === 0) {
+          const n = t.int(3, 4), x = nzRow(t, n, -3, 4), y = nzRow(t, n, -3, 4), [p, m, r] = [nsq(x), dotV(x, y) + 0, nsq(y)], g = p * r - m * m; if (!m || prop(x, y) || !dense(x) || !dense(y)) continue;
+          return keypad({
+            data: { x: [x, y] }, prompt: `Find <i>g</i> = ${Gof(BX, BY)} for ${BX} = ${vecH(x)} and ${BY} = ${vecH(y)} in ${RNh(n)}.`,
+            fields: ['g'], answer: [g], answerHTML: `<i>g</i> = ${g}`,
+            hint: `The Gram determinant holds all the products: ${XX} and ${YY} on the diagonal, ${XY} twice beside it.`,
+            diagnose: ans => (ans[0] === p * r ? `The other diagonal counts too: subtract ${XY}².` : ans[0] < 0 ? 'A Gram determinant is never negative.' : `${XX} = ${p}, ${XY} = ${neg(m)} and ${YY} = ${r}.`),
+            walk: () => [{ html: `The products: ${named([[IGm, [[p, m], [m, r]]]])}` }, { html: `<i>g</i> = ${p}·${r} − ${par(m)}² = ${g}.` }]
+          });
+        }
+        if (level === 1) {
+          const n = t.int(3, 4), F = [0, 1, 2].map(() => nzRow(t, n, -2, 2)), G = gramOf(F), g = det(G); if (g <= 0 || g > 400 || F.some(v => !dense(v, n - 2)) || pairs3.filter(([i, j]) => G[i][j]).length < 2) continue;
+          const D = n === 3 ? det(F) : 0;
+          return keypad({
+            data: { x: F }, prompt: `Find the Gram determinant <i>g</i> = ${Gof(BX, BY, BZ)} in ${RNh(n)}.${rowsH(F, [BX, BY, BZ])}`,
+            fields: ['g'], answer: [g], answerHTML: `<i>g</i> = ${g}`,
+            hint: n === 3 ? 'Three products on the diagonal, three beside it. Or use that three vectors of a three-dimensional space have <i>g</i> = det², the square of their own determinant.' : 'Find the six products. The table is symmetric. Then work out the 3 × 3 determinant.',
+            diagnose: ans => (n === 3 && ans[0] === Math.abs(D) ? 'That is the volume. The Gram determinant is its square.' : ans[0] < 0 ? 'A Gram determinant is never negative.' : `The table of products is ${matx(G)}.`),
+            walk: () => [{ html: `The products: ${named([[IGm, G]])}` }, { html: `Its determinant is <i>g</i> = ${g}.` }, ...(n === 3 ? [{ html: `The short way: the rows have the determinant ${neg(D)}, and ${par(D)}² = ${g}.` }] : [])]
+          });
+        }
+        const c = [t.nz(-3, 3), t.nz(-3, 3), t.nz(-3, 3), t.nz(-3, 3)], d = c[0] * c[3] - c[1] * c[2], g = t.int(2, 12); if (!d || Math.abs(d) > 9 || Math.abs(d) === 1) continue;
+        const L = lcH(c.slice(0, 2), [BX, BY]), M = lcH(c.slice(2), [BX, BY]);
+        return keypad({
+          data: { c, g }, prompt: `${Gof(BX, BY)} = ${g}. Find <i>g</i> = ${Gof(L, M)}.`,
+          fields: ['g'], answer: [d * d * g], answerHTML: `<i>g</i> = ${d * d * g}`,
+          hint: `With ${ICc87} for the matrix of the two combinations, the new table of products is ${ICc87}ᵀ${IGm}${ICc87}. What is its determinant?`,
+          diagnose: ans => (ans[0] === Math.abs(d) * g || ans[0] === d * g ? `The area is multiplied by ${Math.abs(d)}. The Gram determinant is the square of the area.` : ans[0] < 0 ? 'A Gram determinant is never negative.' : `The determinant of the coefficients is ${par(c[0])}·${par(c[3])} − ${par(c[1])}·${par(c[2])} = ${neg(d)}.`),
+          walk: () => [{ html: `The coefficients have the determinant ${par(c[0])}·${par(c[3])} − ${par(c[1])}·${par(c[2])} = ${neg(d)}.` }, { html: `It comes in twice, once for each place of the products: ${par(d)}² = ${d * d}.` }, { html: `<i>g</i> = ${d * d}·${g} = ${d * d * g}.` }]
+        });
+      }
+    }
+  });
+
+  kind({
+    id: 'volume', sec: '8.7', type: 'gen', name: 'Area and volume', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        if (level === 0) {
+          const [u, v, A] = area8(t), m = minors87(u, v), N = A * A;
+          return keypad({
+            data: { x: [u, v] }, prompt: `Find the area ${ARE} of the parallelogram on ${BX} = ${vecH(u)} and ${BY} = ${vecH(v)}.`,
+            fields: ['S'], answer: [A], answerHTML: `${ARE} = ${A}`,
+            hint: `${ARE}² = ${Gof(BX, BY)}. Or add the squares of the three 2 × 2 minors of the two rows.`,
+            diagnose: ans => (ans[0] === N ? `That is ${ARE}². Take the square root.` : ans[0] === Math.abs(m.reduce((s, x) => s + x, 0)) ? 'Add the squares of the minors, not the minors.' : `The minors are ${m.map(neg).join(', ')}.`),
+            walk: () => [{ html: minorWalk(u, v) }, { html: `The other way: ${nsq(u)}·${nsq(v)} − ${par(dotV(u, v))}² = ${N}.` }, { html: `${ARE} = √${N} = ${A}.` }]
+          });
+        }
+        if (level === 1) {
+          const F = [0, 1, 2].map(() => nzRow(t, 3, -4, 4)), D = det(F); if (!D || Math.abs(D) > 99 || F.flat().filter(v => !v).length > 2) continue;
+          return keypad({
+            data: { x: F }, prompt: `Find the volume ${VOL} of the box on ${BX}, ${BY} and ${BZ}.${rowsH(F, [BX, BY, BZ])}`,
+            fields: ['V'], answer: [Math.abs(D)], answerHTML: `${VOL} = ${Math.abs(D)}`,
+            hint: 'As many vectors as dimensions: the volume is the absolute value of one determinant.',
+            diagnose: ans => (ans[0] === D && D < 0 ? 'A volume isn’t negative. Take the absolute value.' : ans[0] === D * D ? 'That is the Gram determinant, the square of the volume.' : `Along the first row the determinant is ${F[0].map((x, j) => par(x * cofSign(0, j) * det(minorOf(F, 0, j)) + 0)).join(' + ')}.`),
+            walk: () => [{ html: `det ${matx(F)} = ${neg(D)}.` }, { html: `${VOL} = |${neg(D)}| = ${Math.abs(D)}.` }]
+          });
+        }
+        const A = [0, 1, 2].map(() => nzRow(t, 3, -2, 3)), d = det(A), v = t.int(2, 9); if (Math.abs(d) < 2 || Math.abs(d) > 12 || A.flat().filter(x => !x).length > 3) continue;
+        return keypad({
+          data: { A, v }, prompt: `A box in ${RNh(3)} has the volume ${v}. The operator ${OPA} moves its three edges. Find the volume ${VOL} of the new box. In an orthonormal basis ${OPA} has the matrix${named([[IA, A]])}`,
+          fields: ['V'], answer: [Math.abs(d) * v], answerHTML: `${VOL} = ${Math.abs(d) * v}`,
+          hint: `Every volume is multiplied by the same number, whatever the box: |det ${IA}|.`,
+          diagnose: ans => (ans[0] === d * v && d < 0 ? 'A volume isn’t negative.' : ans[0] === d * d * v ? `The Gram determinant is multiplied by det²${IA}, the volume only by |det ${IA}|.` : `Along the first row det ${IA} is ${A[0].map((x, j) => par(x * cofSign(0, j) * det(minorOf(A, 0, j)) + 0)).join(' + ')}.`),
+          walk: () => [{ html: `det ${IA} = ${neg(d)}.` }, { html: `${VOL} = ${Math.abs(d)}·${v} = ${Math.abs(d) * v}.` }]
+        });
+      }
+    }
+  });
+
+  kind({
+    id: 'altitude', sec: '8.7', type: 'gen', name: 'Base and altitude', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        if (level === 0) {
+          const x = nzRow(t, 3, -3, 3), y = nzRow(t, 3, -3, 3), [p, m, r] = [nsq(x), dotV(x, y) + 0, nsq(y)], g = p * r - m * m, N = S.fr(g, p); if (!m || !g || p < 2 || !dense(x) || !dense(y)) continue;
+          return keypad({
+            fraction: true, data: { x: [x, y] }, prompt: `A parallelogram stands on the base ${BX} = ${vecH(x)}, and its other side is ${BY} = ${vecH(y)}. Find <i>N</i>, the square of its altitude.`,
+            fields: ['N'], answer: [N], answerHTML: `<i>N</i> = ${frH(N)}`,
+            hint: `Area² = base² · altitude². So <i>N</i> = ${Gof(BX, BY)}/${XX}.`,
+            diagnose: ans => (S.sameAnswer(ans[0], S.fr(g)) ? `That is the square of the area. Divide by ${XX} = ${p}.` : S.sameAnswer(ans[0], S.fr(g, r)) ? `That is the altitude on the base ${BY}.` : `${XX} = ${p}, ${XY} = ${neg(m)} and ${YY} = ${r}.`),
+            walk: () => [{ html: `${Gof(BX, BY)} = ${p}·${r} − ${par(m)}² = ${g}.` }, { html: `<i>N</i> = ${g}/${p}${N.d === p ? '' : ` = ${frH(N)}`}.` }]
+          });
+        }
+        const [u, v, A] = area8(t), w = nzRow(t, 3, -5, 5), D = det([u, v, w]), H = Math.abs(D) / A; if (!D || !Number.isInteger(H) || !dense(w)) continue;
+        if (level === 1) return keypad({
+          data: { x: [u, v, w] }, prompt: `A box stands on the parallelogram of ${BX} and ${BY}, and its third edge is ${BZ}. Find its altitude <i>d</i>.${rowsH([u, v, w], [BX, BY, BZ])}`,
+          fields: ['d'], answer: [H], answerHTML: `<i>d</i> = ${H}`,
+          hint: 'Volume = area of the base · altitude. Find the volume and the area.',
+          diagnose: ans => (ans[0] === Math.abs(D) ? 'That is the volume. Divide by the area of the base.' : ans[0] === A ? 'That is the area of the base.' : `The volume is ${Math.abs(D)}. The area of the base is ${A}.`),
+          walk: () => [{ html: `The volume is |det| = ${Math.abs(D)}.` }, { html: `${minorWalk(u, v)} So the area is ${A}.` }, { html: `<i>d</i> = ${Math.abs(D)}/${A} = ${H}.` }]
+        });
+        const a = nzRow(t, 3, -4, 4), [b, c, p] = [u, v, w].map(q => fzV(addV(a, q))); if (big([b, c, p], 8)) continue;
+        const nm = ['a', 'b', 'c', 'p'].map(bv), [e1, e2, e3] = [1, 2, 3].map(i => `${nm[i]} − ${nm[0]}`);
+        return keypad({
+          data: { a, b, c, p }, prompt: `Find the distance <i>d</i> from the point ${nm[3]} to the plane through the points ${nm[0]}, ${nm[1]} and ${nm[2]}.${rowsH([a, b, c, p], nm)}`,
+          fields: ['d'], answer: [H], answerHTML: `<i>d</i> = ${H}`,
+          hint: `Subtract ${nm[0]} from the other three. Two of the differences make a base, and <i>d</i> is the altitude of a box on it.`,
+          diagnose: ans => (ans[0] === Math.abs(D) ? 'That is the volume of the box. Divide by the area of its base.' : `${e1} = ${vecH(u)}, ${e2} = ${vecH(v)} and ${e3} = ${vecH(w)}. The base has the area ${A}.`),
+          walk: () => [{ html: `The differences: ${vecH(u)}, ${vecH(v)} and ${vecH(w)}.` }, { html: `The volume is |det| = ${Math.abs(D)}.` }, { html: `${minorWalk(u, v)} So the base has the area ${A}.` }, { html: `<i>d</i> = ${Math.abs(D)}/${A} = ${H}.` }]
+        });
+      }
+    }
+  });
+
+  kind({
+    id: 'hadamard', sec: '8.7', type: 'gen', name: 'The largest determinant', levels: 3,
+    make(level, seed) {
+      const t = tools(seed), IDd = '<i>D</i>';
+      for (;;) {
+        if (level === 0) {
+          const n = t.int(2, 3), F = [...Array(n)].map(() => nzRow(t, n, -4, 4)), p = F.map(nsq), N = p.reduce((a, b) => a * b, 1), D = det(F); if (F.some(v => !dense(v)) || N > 3000 || D * D === N || !D) continue;
+          return keypad({
+            data: { A: F }, prompt: `Hadamard’s inequality gives an upper bound <i>N</i> for ${IDd}², the square of this determinant, from the lengths of its rows alone. Find <i>N</i>.${named([[IA, F]])}`,
+            fields: ['N'], answer: [N], answerHTML: `${IDd}² ≤ ${N}`,
+            hint: 'Add the squares in each row. Then multiply the sums.',
+            diagnose: ans => (ans[0] === D * D ? `That is ${IDd}² itself. The bound uses only the lengths of the rows.` : ans[0] === p.reduce((a, b) => a + b, 0) ? 'Multiply the sums, don’t add them.' : `The rows have the squared lengths ${p.join(', ')}.`),
+            walk: () => [{ html: `The squared lengths of the rows: ${p.join(', ')}.` }, { html: `<i>N</i> = ${p.join('·')} = ${N}.` }, { html: `In fact ${IDd} = ${neg(D)} and ${IDd}² = ${D * D}.` }]
+          });
+        }
+        if (level === 1) {
+          const n = t.int(2, 3), p = [...Array(n)].map(() => t.int(2, 27)), N = p.reduce((a, b) => a * b, 1); if (!isSq(N) || p.every(isSq) || N > 10000) continue;
+          const M = sqrtN(N);
+          return keypad({
+            data: { p }, prompt: `The rows of a real ${n} × ${n} matrix have the lengths ${p.map(rootH).join(', ')}. What is the largest value <i>M</i> that |det| can have?`,
+            fields: ['M'], answer: [M], answerHTML: `<i>M</i> = ${M}`,
+            hint: 'The box is largest when its edges are orthogonal. What is its volume then?',
+            diagnose: ans => (ans[0] === N ? 'That is the bound on det². Take the square root.' : `The squared lengths are ${p.join(', ')}. Their product is ${N}.`),
+            walk: () => [{ html: `det² ≤ ${p.join('·')} = ${N}.` }, { html: `So |det| ≤ √${N} = ${M}, and orthogonal rows reach it.` }]
+          });
+        }
+        const F = orth3(t), [a, b, c] = F, i = t.int(0, 2), j = t.int(0, 2), o = [0, 1, 2].filter(h => h !== j), dt = a[o[0]] * b[o[1]] - a[o[1]] * b[o[0]]; if (!a[i] || !c[j] || !dt || F.some(v => v.filter(x => x).length < 2) || F.flat().filter(v => !v).length > 2) continue;
+        const L = ['<i>m</i>', '<i>n</i>'], bk = b.map((v, h) => (h === i ? KK : v)), cm = c.map((v, h) => (h === j ? v : L[o.indexOf(h)])), N = F.map(nsq), put = ans => [a, b.map((v, h) => (h === i ? ans[0] : v)), c.map((v, h) => (h === j ? v : ans[1 + o.indexOf(h)]))];
+        return keypad({
+          data: { A: [a, bk, cm] }, prompt: `Choose ${KK}, <i>m</i> and <i>n</i> so that ${IDd}² reaches Hadamard’s bound: it equals the product of the squared lengths of the rows.${named([[IDd, [a, bk, cm]]]).replace(`${IDd} =`, `${IDd} = det`)}`,
+          fields: ['k', 'm', 'n'], answer: [b[i], c[o[0]], c[o[1]]], answerHTML: `${KK} = ${neg(b[i])}, <i>m</i> = ${neg(c[o[0]])}, <i>n</i> = ${neg(c[o[1]])}`,
+          hint: `Equality holds only for orthogonal rows. Rows 1 and 2 give ${KK}. Then row 3 has two equations.`,
+          diagnose: ans => { const P = put(ans); return `With your numbers the products of the rows are ${pairs3.map(([x, y]) => neg(dotV(P[x], P[y]))).join(', ')}. All must be 0.`; },
+          walk: () => [{ html: `Rows 1 and 2: ${a.map((v, h) => `${par(v)}·${h === i ? KK : par(b[h])}`).join(' + ')} = 0 gives ${KK} = ${neg(b[i])}.` }, { html: `Row 3 is orthogonal to both: <i>m</i> = ${neg(c[o[0]])}, <i>n</i> = ${neg(c[o[1]])}.` }, { html: `Then ${IDd} = ${neg(det(F))}, and ${par(det(F))}² = ${N.join('·')}.` }]
+        });
+      }
+    }
+  });
+
+  concept({
+    id: 'c87-possible', sec: '8.7', name: 'An impossible value',
+    prompt: `Which number can’t be the Gram determinant of two vectors?`,
+    options: ['−4', '0', '1/4', '1000'],
+    correct: 0, explain: 'It is the square of an area, so it is never negative. It is 0 when the vectors are dependent.'
+  });
+  concept({
+    id: 'c87-distort', sec: '8.7', name: 'One after the other',
+    prompt: `${OPB} multiplies every volume by 3, and ${OPA} by 5. What does ${OPA}${OPB} do to volumes?`,
+    options: ['It multiplies them by 15', 'It multiplies them by 8', 'It depends on the box', `It depends on which of ${OPA} and ${OPB} acts first`],
+    correct: 0, explain: `The number is |det ${IA}|, the same for every box. First 3, then 5, and the other order gives 15 too.`
+  });
+  concept({
+    id: 'c87-base', sec: '8.7', name: 'A larger base',
+    prompt: `${BZ} has the altitude <i>d</i> over the line of ${BX}. Now ${BY} joins the base, and you measure the altitude of ${BZ} over the plane of ${BX} and ${BY}. What can happen?`,
+    options: ['It gets smaller or stays the same', 'It gets larger or stays the same', 'It always stays the same', 'It can go either way'],
+    correct: 0, explain: 'The altitude is the distance to the nearest point. The plane contains the line and more points, so the nearest one can only be nearer.'
+  });
+  concept({
+    id: 'c87-faces', sec: '8.7', name: 'From faces to volume',
+    prompt: `The faces of a box in ${RNh(3)} that meet at a corner have the areas 6, 8 and 12. What is the largest volume the box can have?`,
+    options: ['24', '26', '576', '48'],
+    correct: 0, explain: 'It is largest with right angles. Edges <i>a</i>, <i>b</i>, <i>c</i> then give <i>ab</i>·<i>ac</i>·<i>bc</i> = (<i>abc</i>)² = 6·8·12 = 576, so the volume is 24.'
+  });
+
+  const PROD3 = [0, 1, 2].map(i => `${lenH(y8(i))}²`).join('·');
+  proofOrder({
+    id: 'p87-gram', sec: '8.7', name: 'Orthogonalize inside the determinant',
+    prompt: `${y8(0)}, ${y8(1)}, ${y8(2)} come from ${x8(0)}, ${x8(1)}, ${x8(2)} by orthogonalization. Put the lines in order to prove that ${Gof(x8(0), x8(1), x8(2))} = ${PROD3}.`,
+    steps: [
+      [`${y8(0)} = ${x8(0)}`, 'the first is kept'],
+      [`${y8(1)} = ${x8(1)} + α${y8(0)}: add α times column 1 to column 2, then the same for the rows`, 'the determinant doesn’t change'],
+      [`Now ${x8(1)} is replaced by ${y8(1)} everywhere`, 'products are linear in both places'],
+      [`The same with column 3 and row 3 replaces ${x8(2)} by ${y8(2)}`, `${y8(2)} = ${x8(2)} + β${y8(0)} + γ${y8(1)}`],
+      [`So ${Gof(x8(0), x8(1), x8(2))} = ${Gof(y8(0), y8(1), y8(2))} = ${PROD3}`, 'only the diagonal isn’t 0']
+    ],
+    hint: 'Change one vector at a time, from left to right.',
+    explain: 'All factors are squares of lengths. One of them is 0 exactly when the vectors are dependent.'
+  });
+  proofOrder({
+    id: 'p87-area', sec: '8.7', name: 'The angle in the Gram determinant',
+    prompt: `${PHI} is the angle between ${BX} and ${BY}, neither of them ${ZV}. Put the lines in order to prove the Schwarz inequality from ${Gof(BX, BY)} ≥ 0.`,
+    steps: [
+      [`${Gof(BX, BY)} = ${LXn}²${LYn}² − ${XY}²`, 'open the 2 × 2 determinant'],
+      [`${Gof(BX, BY)} ≥ 0`, 'it is the square of an area'],
+      [`So ${XY}² ≤ ${LXn}²${LYn}²`, 'move one term'],
+      [`So |${XY}| ≤ ${LXn}${LYn}`, 'take square roots']
+    ],
+    alts: [[0, 1, 2, 3], [1, 0, 2, 3]],
+    hint: 'Write out the determinant first. One of its two terms is the square you want.',
+    explain: `With ${XY} = ${LXn}${LYn} cos ${PHI} the area becomes ${LXn}${LYn} sin ${PHI}, the formula from school.`
+  });
+  const yjH = `${BY}<sub><i>j</i></sub>`, xjH = `${BX}<sub><i>j</i></sub>`, xnH = `${BX}<sub><i>n</i></sub>`, ynH = `${BY}<sub><i>n</i></sub>`, PX87 = `${lenH(x8(0))}²⋯${lenH(xnH)}²`, P87H = [
+    [`Let ${x8(0)}, …, ${xnH} be the rows of ${IA}`, 'vectors of <i>R<sub>n</sub></i>'],
+    [`Then det²${IA} = ${Gof(x8(0), '…', xnH)}`, `${IA}${IA}ᵀ holds the products of the rows`],
+    [`= ${lenH(y8(0))}²⋯${lenH(ynH)}²`, 'orthogonalize'],
+    [`${lenH(yjH)} ≤ ${lenH(xjH)}`, 'a perpendicular isn’t longer'],
+    [`So det²${IA} ≤ ${PX87}`, 'multiply']
+  ];
+  proofLine({
+    id: 'p87-hadamard', sec: '8.7', name: 'Hadamard’s inequality',
+    prompt: `Claim: det²${IA} ≤ the product of the squared lengths of its rows. One line of this proof is wrong. Tap it.`,
+    lines: [...P87H.slice(0, 3), [`${lenH(yjH)} = ${lenH(xjH)}`, 'orthogonalizing keeps lengths'], P87H[4]], wrong: 3,
+    hint: 'What does orthogonalizing take away from each vector?',
+    explain: `It takes off the projection onto the earlier vectors, so ${yjH} can only be shorter. They are equally long when nothing is taken off: for orthogonal rows.`
+  });
+
+  kind({
+    id: 'b87-shadow', sec: '8.7', type: 'boss', name: 'A parallelogram and its shadow', levels: 1,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        const [u, v, A] = area8(t, 4), m = minors87(u, v), w = t.int(0, 2), T = Math.abs(m[w]), [i, j] = pairs3[w], cos = S.fr(T, A); if (!T || T === A || A > 40) continue;
+        const gone = 3 - i - j, sh = [u, v].map(q => [q[i], q[j]]), ax = `${xi(i)}${xi(j)}`;
+        return keypad({
+          fraction: true, data: { x: [u, v], i, j }, prompt: `The sun stands right above the ${ax} plane. Find the area ${ARE} of the parallelogram on ${BX} and ${BY}, the area <i>T</i> of its shadow on that plane, and <i>c</i> = cos ${PHI} for the angle ${PHI} between the two planes.${rowsH([u, v], [BX, BY])}`,
+          fields: ['S', 'T', 'c'], answer: [A, T, cos], answerHTML: `${ARE} = ${A}, <i>T</i> = ${T}, <i>c</i> = ${frH(cos)}`,
+          hint: `The shadow forgets ${xi(gone)}, so its area is one 2 × 2 minor. The shadow is cos ${PHI} times as large as the parallelogram.`,
+          diagnose: ans => (!S.sameAnswer(ans[0], A) ? minorWalk(u, v) : !S.sameAnswer(ans[1], T) ? `The shadow is the parallelogram on ${sh.map(vecH).join(' and ')} in the plane.` : `Two areas are right. Now divide the shadow by the whole.`),
+          walk: () => [{ html: `${minorWalk(u, v)} So ${ARE} = ${A}.` }, { html: `The shadow is the parallelogram on ${sh.map(vecH).join(' and ')}, so <i>T</i> = |${neg(m[w])}| = ${T}.` }, { html: `<i>c</i> = <i>T</i>/${ARE} = ${T}/${A}${cos.d === A ? '' : ` = ${frH(cos)}`}.` }]
+        });
+      }
+    }
+  });
+  kind({
+    id: 'b87-signs', sec: '8.7', type: 'boss', name: 'Only ones and minus ones', levels: 1,
+    make(level, seed) {
+      const t = tools(seed), F = turned8(t, [[1, 1, 1, 1], [1, -1, 1, -1], [1, 1, -1, -1], [1, -1, -1, 1]]), w = F[3], D = ans => det([...F.slice(0, 3), ans]);
+      return keypad({
+        data: { x: F.slice(0, 3) }, prompt: `Every entry of a 4 × 4 determinant is 1 or −1. Three rows are given. Choose the fourth row so that |det| is as large as possible.${vecList(F.slice(0, 3), x8)}`,
+        fields: ['y1', 'y2', 'y3', 'y4'], answer: w, answerHTML: `${vecH(w)} or ${vecH(w.map(v => -v))}, with |det| = 16`,
+        test: ans => (ans.some(v => Math.abs(v) !== 1) ? { ok: false, why: 'Every entry must be 1 or −1.' } : Math.abs(D(ans)) === 16 ? { ok: true, why: '' } : { ok: false, why: `Here |det| = ${Math.abs(D(ans))}. The products with the three rows are ${F.slice(0, 3).map(f => neg(dotV(f, ans))).join(', ')}.` }),
+        hint: 'Each row has the length √4 = 2. Hadamard’s bound is 2·2·2·2 = 16. When is it reached?',
+        walk: () => [{ html: 'The three rows are orthogonal to each other. The bound 16 is reached if the fourth is orthogonal to them too.' }, { html: `The equations ${F.slice(0, 3).map(f => eq0(f)).join(', ')} have the solution ${vecH(w)} and its multiples.` }, { html: `So the row is ${vecH(w)} or its opposite, and |det| = 16.` }]
+      });
+    }
+  });
+  kind({
+    id: 'b87-minors', sec: '8.7', type: 'boss', name: 'Minors meet minors', levels: 1,
+    make(level, seed) {
+      const t = tools(seed), PIK = '<i>p<sub>ik</sub></i>', UH = ['x', 'y'].flatMap(c => [1, 2].map(i => `${bv(c)}<sub>${i}</sub>`));
+      for (;;) {
+        const F = [0, 1, 2, 3].map(() => nzRow(t, 3, -2, 3)), [a, b] = [minors87(F[0], F[1]), minors87(F[2], F[3])], p = a.map((v, i) => v * b[i] + 0), D = p[0] + p[1] + p[2]; if (p.filter(v => v).length < 2 || !D || big([a, b], 9) || F.some(v => !dense(v, 1))) continue;
+        const M = [0, 1].map(i => [2, 3].map(k => dotV(F[i], F[k]) + 0));
+        return keypad({
+          data: { F }, prompt: `<i>D</i> is the determinant of the four products (${bv('x')}<sub><i>i</i></sub>, ${bv('y')}<sub><i>k</i></sub>). It is also ${P87S}. Here ${PIK} is the minor of the ${BX} rows in the columns <i>i</i>, <i>k</i>, times the minor of the ${BY} rows in the same columns. Find all four numbers.${rowsH(F, UH)}`,
+          fields: ['p12', 'p13', 'p23', 'D'], answer: [...p, D], answerHTML: `${p.map((v, i) => `<i>p</i><sub>${['12', '13', '23'][i]}</sub> = ${neg(v)}`).join(', ')}, <i>D</i> = ${neg(D)}`,
+          hint: `Find the three minors of the ${BX} rows and the three of the ${BY} rows. Multiply them in pairs and add. The products of the vectors check the sum.`,
+          diagnose: ans => (ans[3] !== D ? `The products are ${matx(M)}, so <i>D</i> = ${neg(D)}.` : `The minors of the ${BX} rows are ${a.map(neg).join(', ')}, and those of the ${BY} rows ${b.map(neg).join(', ')}.`),
+          walk: () => [{ html: `The minors of the ${BX} rows: ${a.map(neg).join(', ')}. Those of the ${BY} rows: ${b.map(neg).join(', ')}.` }, { html: `In pairs: ${p.map(neg).join(', ')}. The sum is ${neg(D)}.` }, { html: `Check with the products: det ${matx(M)} = ${neg(D)}.` }]
+        });
+      }
+    }
+  });
+
   const LESSONS = [
     { sec: '1.1', title: 'Number fields', pages: '1–3', cards: [
       { title: 'What a field is', html: `A <b>number field</b> is a set <i>K</i> where +, −, × and ÷ always give an answer back in <i>K</i>. You never divide by 0.${rule('Nine rules, the <b>axioms</b>, make this exact. The next card lists them.')}` },
@@ -20149,9 +21004,39 @@
       { title: 'Polynomials too', html: `Over ${TT} = ${ptsH(P5)} three polynomials are orthogonal. Here are their values:${cases([['1', `${vecH([1, 1, 1, 1, 1])}, squared length 5`], [TT, `${vecH(P5)}, squared length 10`], [QN[2], `${vecH([2, -1, -2, -1, 2])}, squared length 14`]])}` },
       { title: 'One geometry for each n', html: `Take two Euclidean spaces of the same dimension. Send an orthonormal basis of one to an orthonormal basis of the other.${rule('All lengths and angles are kept.')}The spaces are <b>Euclidean-isomorphic</b>. What is true in ordinary space is true in every three-dimensional Euclidean space.` }
     ] },
-    { sec: '8.5', title: 'Perpendiculars', pages: '223–226', later: true, cards: [] },
-    { sec: '8.6', title: 'The orthogonalization theorem', pages: '226–230', later: true, cards: [] },
-    { sec: '8.7', title: 'The Gram determinant', pages: '230–234', later: true, cards: [] },
+    { sec: '8.5', title: 'Perpendiculars', pages: '223–226', cards: [
+      { title: 'Foot and perpendicular', html: `Every ${BFv} splits in one way only:${rule(`${BFv} = ${GH}`)}${cases([[BG, `lies in the subspace ${RSUB}. It is the <b>projection</b> of ${BFv}, the foot of the perpendicular`], [BHv, `is orthogonal to ${RSUB}. It is the <b>perpendicular</b>`]])}Today ${BG} is called the <b>orthogonal projection</b>.` },
+      { title: 'Onto a line', html: `${BG} is a multiple of ${BU}, and ${BFv} − ${BG} is orthogonal to ${BU}:${rule(`${BG} = (${coefH(BFv, BU)})${BU}`)}For ${BFv} = (3, 3, 0) and ${BU} = (1, 2, 2):${show(`${BG} = (9/9)${BU} = (1, 2, 2)`)}${show(`${BHv} = (3, 3, 0) − (1, 2, 2) = (2, 1, −2)`)}` },
+      { title: 'Onto a plane', html: `Are ${bb(0)} and ${bb(1)} orthogonal? Then project onto each, and add:${rule(`${BG} = (${coefH(BFv, bb(0))})${bb(0)} + (${coefH(BFv, bb(1))})${bb(1)}`)}` },
+      { title: 'With any basis', html: `Let ${BG} = ${BSUB}${bb(0)} + ${BSUB2}${bb(1)}. The perpendicular ${BFv} − ${BG} must be orthogonal to both. So:${show(`${BSUB}${sp(bb(0), bb(0))} + ${BSUB2}${sp(bb(1), bb(0))} = ${sp(BFv, bb(0))}`)}${show(`${BSUB}${sp(bb(0), bb(1))} + ${BSUB2}${sp(bb(1), bb(1))} = ${sp(BFv, bb(1))}`)}These are called the <b>normal equations</b>.` },
+      { title: 'Pythagoras', html: `${BG} and ${BHv} are orthogonal:${rule(`${lenH(BFv)}² = ${LGn}² + ${LHn}²`)}So ${LHn} lies between 0 and ${lenH(BFv)}.${cases([[`${LHn} = 0`, `${BFv} lies in ${RSUB}`], [`${LHn} = ${lenH(BFv)}`, `${BFv} is orthogonal to ${RSUB}`]])}` },
+      { title: 'The nearest point', html: `${rule(`No vector of ${RSUB} is nearer to ${BFv} than ${BG}.`)}So ${LHn} is the <b>distance</b> from ${BFv} to ${RSUB}.` },
+      { title: 'Bessel’s inequality', html: `For orthonormal ${ev(0)}, …, ${bv('e')}<sub><i>k</i></sub> the projection can’t be longer than ${BFv}:${rule(`${sp(BFv, ev(0))}² + ⋯ + ${sp(BFv, ekH)}² ≤ ${lenH(BFv)}²`)}Friedrich Bessel was an astronomer. In 1838 he announced the distance of a star, 61 Cygni, and is usually credited as the first to measure one.` },
+      { title: 'Two halves', html: `The orthogonal complement takes the rest of the dimensions:${show('<i>k</i> + (<i>n</i> − <i>k</i>) = <i>n</i>')}Sometimes it is the easier half. For the plane ξ<sub>1</sub> + 2ξ<sub>2</sub> + 2ξ<sub>3</sub> = 0, project onto the line of (1, 2, 2), then subtract:${show('(3, 3, 0) − (1, 2, 2) = (2, 1, −2)')}` },
+      { title: 'Off the origin', html: `A plane needn’t go through ${ZV}. Subtract one of its points, project, and add the point back.${rule(`The shortest way to the plane <i>b</i><sub>1</sub>ξ<sub>1</sub> + <i>b</i><sub>2</sub>ξ<sub>2</sub> + <i>b</i><sub>3</sub>ξ<sub>3</sub> = <i>c</i> goes along ${bv('b')}.`)}From ${ZV} to ξ<sub>1</sub> + 2ξ<sub>2</sub> + 2ξ<sub>3</sub> = 18: λ(1, 2, 2) gives 9λ = 18, so the nearest point is (2, 4, 4).` }
+    ] },
+    { sec: '8.6', title: 'The orthogonalization theorem', pages: '226–230', cards: [
+      { title: 'Keep the first', html: `Any vectors ${x8(0)}, ${x8(1)}, … can be turned into orthogonal ones. The first stays:${rule(`${y8(0)} = ${x8(0)}`)}` },
+      { title: 'Take off the projection', html: `From ${x8(1)} subtract its projection onto ${y8(0)}. The perpendicular is left:${rule(`${y8(1)} = ${x8(1)} − (${yc8(1, 0)})${y8(0)}`)}For ${x8(0)} = (1, 1, 0) and ${x8(1)} = (3, 1, 2):${show(`${y8(1)} = (3, 1, 2) − (4/2)(1, 1, 0) = (1, −1, 2)`)}` },
+      { title: 'And again', html: `From ${x8(2)} subtract two projections:${rule(`${y8(2)} = ${x8(2)} − (${yc8(2, 0)})${y8(0)} − (${yc8(2, 1)})${y8(1)}`)}Project onto the ${BY}’s, not the ${BX}’s. Only the ${BY}’s are orthogonal, so only their projections add up.` },
+      { title: 'Two names, and a third', html: `Today this is the <b>Gram–Schmidt process</b>.${cases([['1883', 'Jørgen Pedersen Gram, a Danish mathematician, publishes it'], ['1907', 'Erhard Schmidt makes it popular, and says that Gram had it first']])}Pierre-Simon Laplace had used much the same idea even earlier, around 1820. Names in mathematics don’t always go to the first.` },
+      { title: 'The same spans', html: `${rule(`${y8(0)}, …, ${ykH} span the same space as ${x8(0)}, …, ${BX}<sub><i>k</i></sub>, at every step <i>k</i>.`)}So an orthogonal basis can be made from any basis. And any ${BY} may be multiplied by a number that isn’t 0, to clear fractions. Nothing else is free.` },
+      { title: 'A zero tells you something', html: `${rule(`${ykH} = ${ZV} exactly when ${BX}<sub><i>k</i></sub> is a combination of the vectors before it.`)}For (1, 0), (2, 0), (3, 4) the second ${BY} is ${ZV}. Skip it and go on: the third is (0, 4).` },
+      { title: 'Polynomials', html: `Orthogonalize 1, ${TT}, ${tPow(2)}, ${tPow(3)} over the interval from −1 to 1:${cases([[TT, 'is already orthogonal to 1'], [tPow(2), `minus its projection onto 1: ${tPow(2)} − (2/3)/2 = ${tPow(2)} − 1/3`], [tPow(3), `minus its projection onto ${TT}: ${tPow(3)} − (2/5)/(2/3)·${TT} = ${tPow(3)} − (3/5)${TT}`]])}` },
+      { title: 'Legendre polynomials', html: `Scale them to be 1 at ${TT} = 1:${cases([[Pn(0), '1'], [Pn(1), TT], [Pn(2), legH(2)], [Pn(3), legH(3)]])}Adrien-Marie Legendre met them in the 1780s, while working out the gravity of bodies that aren’t perfect balls, such as a flattened planet.` },
+      { title: 'Rodrigues’s formula', html: `One formula gives them all. Olinde Rodrigues published it in 1816:${rule(`${Pn('<i>n</i>')} = the <i>n</i>th derivative of (${tPow(2)} − 1)<sup><i>n</i></sup>, divided by 2<sup><i>n</i></sup><i>n</i>!`)}For <i>n</i> = 2, differentiate ${tPow(4)} − 2${tPow(2)} + 1 twice:${show(`(12${tPow(2)} − 4)/8 = (3${tPow(2)} − 1)/2`)}` }
+    ] },
+    { sec: '8.7', title: 'The Gram determinant', pages: '230–234', cards: [
+      { title: 'All the products at once', html: `Put all the scalar products of some vectors into one table. Its determinant is the <b>Gram determinant</b>, named after the Gram of the last section:${show(`${Gof(BX, BY)} = det ${matx([[XX, XY], [sp(BY, BX), YY]])}`)}For (1, 2, 2) and (3, 0, 0) it is 9·9 − 3² = 72.` },
+      { title: 'Orthogonalizing doesn’t change it', html: `Adding a multiple of ${BX} to ${BY} adds a multiple of one column to another, and the same for the rows. So the ${BX}’s can be replaced by orthogonal ${BY}’s:${rule(`${Gof(x8(0), '…', BX + '<sub><i>k</i></sub>')} = ${lenH(y8(0))}²⋯${lenH(ykH)}²`)}` },
+      { title: 'What it tells', html: `${cases([[`${IGm} = 0`, 'the vectors are dependent'], [`${IGm} > 0`, 'they are independent'], [`${IGm} < 0`, 'never']])}And it is at most the product of the squared lengths of the ${BX}’s, since no ${BY} is longer than its ${BX}.` },
+      { title: 'Area', html: `The area of a parallelogram is base times altitude. The altitude is the perpendicular ${y8(1)}:${show(`${ARE} = ${lenH(x8(0))}·${lenH(y8(1))}`)}${rule(`${ARE}² = ${Gof(x8(0), x8(1))}`)}` },
+      { title: 'Volume', html: `A <b>box</b> on three vectors: area of the base times altitude, ${lenH(y8(0))}·${lenH(y8(1))}·${lenH(y8(2))}. Boxes in any dimension go on in the same way:${rule(`${VOL}² = ${Gof(x8(0), '…', BX + '<sub><i>k</i></sub>')}`)}Its edges needn’t be orthogonal. Mathematicians say <b>parallelepiped</b>.` },
+      { title: 'An altitude', html: `Divide the volume by the base:${rule(`altitude² = ${Gof('base', BZ)}/${Gof('base')}`)}A parallelogram of area 12 on a base of length 4 has the altitude 3. This also gives the distance from a point to a plane.` },
+      { title: 'Or use minors', html: `In an orthonormal basis ${IGm} is also the sum of the squares of all the largest minors. For (3, 0, −1) and (0, 2, −1):${cases([['columns 1, 2', '3·2 − 0·0 = 6'], ['columns 1, 3', '3·(−1) − (−1)·0 = −3'], ['columns 2, 3', '0·(−1) − (−1)·2 = 2']])}${show(`${ARE} = √(36 + 9 + 4) = 7`)}` },
+      { title: 'As many vectors as dimensions', html: `Then there is only one minor:${rule(`${VOL} = |det|`)}So an operator ${OPA} multiplies every volume by the same number, |det ${IA}|.` },
+      { title: 'Hadamard’s inequality', html: `A box with given edges is largest when they are orthogonal:${rule(`det²${IA} ≤ the product of the squared lengths of its rows`)}Jacques Hadamard proved it in 1893 and asked: if all entries are 1 or −1, how large can det ${IA} be? For many sizes nobody knows yet.` }
+    ] },
     { sec: '8.8', title: 'Incompatible systems and the method of least squares', pages: '234–237', later: true, cards: [] },
     { sec: '8.9', title: 'Adjoint operators and isometry', pages: '237–241', later: true, cards: [] }
   ];
@@ -21911,7 +22796,74 @@
       [`${XX} = ξ<sub>1</sub>${sp(ev(0), BX)} + ⋯ + ξ<sub><i>n</i></sub>${sp(ein, BX)}`, `multiply by ${BX}`],
       ['= ξ<sub>1</sub>·0 + ⋯ + ξ<sub><i>n</i></sub>·0 = 0', `${BX} is orthogonal to the basis`],
       [`So ${BX} = ${ZV}`, 'the fourth law']
-    ], slip: [2, ['= ξ<sub>1</sub>² + ⋯ + ξ<sub><i>n</i></sub>²', 'products by components'], 'That formula needs an orthonormal basis, and this basis can be any. Here each product is 0.'] }
+    ], slip: [2, ['= ξ<sub>1</sub>² + ⋯ + ξ<sub><i>n</i></sub>²', 'products by components'], 'That formula needs an orthonormal basis, and this basis can be any. Here each product is 0.'] },
+    'c85-ends': { more: [
+      { prompt: `${BFv} = ${GH}, with ${BG} in ${RSUB} and ${BHv} orthogonal to it. What does ${LHn} = 0 say?`, options: [`${BFv} lies in ${RSUB}`, `${BFv} is orthogonal to ${RSUB}`, `${BFv} = ${ZV}`, `${BG} = ${ZV}`], correct: 0, explain: `${BHv} = ${ZV}, so ${BFv} = ${BG}. The distance from ${BFv} to ${RSUB} is 0.` },
+      { prompt: `${lenH(BFv)} = 13, and its projection onto ${RSUB} has the length 5. How far is ${BFv} from ${RSUB}?`, options: ['12', '8', '13', '18'], correct: 0, explain: `${LHn}² = 169 − 25 = 144. Lengths of orthogonal parts don’t simply subtract. Their squares do.` }
+    ] },
+    'c85-angle': { more: [
+      { prompt: `${BFv} makes the angle ${PHI} with the subspace ${RSUB}, that is, with its projection ${BG}. How long is ${BG}?`, options: [`${lenH(BFv)} cos ${PHI}`, `${lenH(BFv)} sin ${PHI}`, `${lenH(BFv)}/cos ${PHI}`, lenH(BFv)], correct: 0, explain: `${sp(BFv, BG)} = ${sp(BG, BG)} = ${LGn}², so cos ${PHI} = ${LGn}/${lenH(BFv)}.` },
+      { prompt: `${BFv} is orthogonal to every vector of ${RSUB}. Which vector of ${RSUB} makes the smallest angle with it?`, options: ['None: every angle is 90°', `The projection ${BG}`, `The longest vector of ${RSUB}`, 'A vector at 45°'], correct: 0, explain: `Now ${BG} = ${ZV}, and it makes no angle at all. Each ${BU} ≠ ${ZV} in ${RSUB} has ${sp(BFv, BU)} = 0.` }
+    ] },
+    'c85-spread': { more: [
+      { prompt: `Two lines through the origin of ${RNh(3)} make an angle of 30°. A unit vector lies on one of them. How long is its perpendicular onto the other?`, options: ['1/2', '√3/2', '1', '30'], correct: 0, explain: 'The projection is cos 30° = √3/2 long. So the perpendicular is √(1 − 3/4) = 1/2 long.' },
+      { prompt: `Can a plane in ${RNh(3)} contain a vector that is orthogonal to a given line, whatever the plane and the line?`, options: [`Yes, always one that isn’t ${ZV}`, 'Only if the plane contains the line', 'Only if the line is orthogonal to the plane', `No, only ${ZV}`], correct: 0, explain: `Being orthogonal to the line is one equation. In a plane, with two free numbers, it leaves at least one direction.` }
+    ] },
+    'c85-twice': { more: [
+      { prompt: `${BHv} is the perpendicular from ${BFv} onto ${RSUB}. What is the projection of ${BHv} onto ${RSUB}?`, options: [ZV, BHv, BG, BFv], correct: 0, explain: `${BHv} is orthogonal to ${RSUB}, so ${BHv} = ${ZV} + ${BHv}: nothing of it lies along ${RSUB}.` },
+      { prompt: `<b>P</b> projects every vector onto a plane of ${RNh(3)}. What is its determinant?`, options: ['0', '1', '−1', '2'], correct: 0, explain: `It sends the vectors orthogonal to the plane to ${ZV}, so it can’t be undone.` }
+    ] },
+    'p85-unique': { claim: `${BFv} has only one projection onto ${RSUB}`,
+      slip: [3, ['So this vector is orthogonal to the whole space', 'it is both sides at once'], `It is orthogonal to ${RSUB} only. But it lies in ${RSUB}, so it is orthogonal to itself, and that is enough.`] },
+    'p85-nearest': { claim: `no vector ${GP} of ${RSUB} is nearer to ${BFv} than its projection ${BG}`,
+      slip: [3, [`${lenH(`${BFv} − ${GP}`)} = ${LHn} + ${lenH(`${BG} − ${GP}`)}`, 'Pythagoras'], 'Pythagoras adds the squares of the lengths, not the lengths.'] },
+    'p85-tenth': { claim: `a vector ${BU} of ${RSUB} that is orthogonal to the projection ${BG} is orthogonal to ${BFv}`, fix: P85T[2], alts: [[0, 1, 2, 3], [0, 2, 1, 3]],
+      about: `So in ${RSUB}, the vectors orthogonal to ${BG} are exactly those orthogonal to ${BFv}. As far as ${RSUB} can tell, ${BFv} and ${BG} are the same.`,
+      also: [{ lines: [P85T[0], [`${sp(BU, BFv)} = ${sp(BU, BG)}·${sp(BU, BHv)}`, `${BFv} = ${GH}`], P85T[2], P85T[3]], wrong: 1, explain: `A sum in one place opens into a sum of two products, ${sp(BU, BG)} + ${sp(BU, BHv)}, not into a product of them.` }] },
+    'c86-order': { more: [
+      { prompt: `${x8(0)}, ${x8(1)}, ${x8(2)} are already orthogonal to each other. What does orthogonalization do to them?`, options: ['Nothing', 'It makes them shorter', 'It gives them length 1', `It makes the last one ${ZV}`], correct: 0, explain: `Every projection onto an earlier vector is ${ZV}, so nothing is taken off. The lengths stay too: making them 1 is another step.` },
+      { prompt: `To find ${y8(2)} you take from ${x8(2)} its projections onto ${x8(0)} and ${x8(1)}, not ${y8(0)} and ${y8(1)}. When does that go wrong?`, options: [`When ${x8(0)} and ${x8(1)} aren’t orthogonal`, 'Never', `When ${x8(2)} is long`, `When ${x8(0)} and ${x8(1)} have different lengths`], correct: 0, explain: 'Projections onto two vectors add up to the projection onto their plane only if the two are orthogonal.' }
+    ] },
+    'c86-shorter': { more: [
+      { prompt: `${lenH(y8(1))} = ${lenH(x8(1))}. What do you know?`, options: [`${x8(1)} is orthogonal to ${x8(0)}`, `${x8(1)} is a multiple of ${x8(0)}`, `${x8(1)} = ${ZV}`, `${x8(0)} and ${x8(1)} have the same length`], correct: 0, explain: 'Nothing was taken off, so the projection was ' + ZV + '.' },
+      { prompt: `${lenH(x8(1))} = 10, and ${x8(1)} makes an angle of 30° with ${x8(0)}. How long is ${y8(1)}?`, options: ['5', '5√3', '10', '30'], correct: 0, explain: `${y8(1)} is the perpendicular: 10·sin 30° = 5. The projection is the longer part, 5√3.` }
+    ] },
+    'c86-parity': { more: [
+      { prompt: `Every Legendre polynomial is 1 at ${TT} = 1. What is ${Pn(10)}(−1)?`, options: ['1', '−1', '0', '10'], correct: 0, explain: `${Pn(10)} has only even powers, so a change of the sign of ${TT} changes nothing.` },
+      { prompt: `What is ${Pn(9)}(0)?`, options: ['0', '1', '−1', '9'], correct: 0, explain: `${Pn(9)} has only odd powers, so there is no constant term.` }
+    ] },
+    'c86-choice': { more: [
+      { prompt: `You want whole numbers and replace ${y8(1)} by 3${y8(1)}. What happens to ${y8(2)}?`, options: ['Nothing', 'It is multiplied by 3', 'It is divided by 3', 'It is no longer orthogonal'], correct: 0, explain: `The projection onto 3${y8(1)} is the projection onto ${y8(1)}: both are projections onto the same line.` },
+      { prompt: `${IPp} has degree 3 and is orthogonal to 1, ${TT} and ${tPow(2)} over [−1, 1]. What is ${IPp}?`, options: [`A multiple of ${Pn(3)}`, `${Pn(3)} and nothing else`, `Any polynomial with odd powers only`, `A multiple of ${tPow(3)}`], correct: 0, explain: `In the span of 1, …, ${tPow(3)} only one direction is orthogonal to 1, ${TT} and ${tPow(2)}. ${tPow(3)} itself isn’t orthogonal to ${TT}: the product is 2/5.` }
+    ] },
+    'p86-step': { claim: `orthogonal vectors with the span ${LkH} can be continued by one more`,
+      slip: [1, [`Let ${yk1} = ${BG}`, 'a choice'], `${BG} lies in ${LkH}, so it adds no new direction. The perpendicular ${BHv} is the right choice.`] },
+    'p86-factor': { claim: `orthogonal vectors with the same spans ${LkH} differ only by factors`, fix: P86F[2],
+      about: `So orthogonalization has only one result, up to numbers in front of the vectors. That is why a ${BY} may be scaled freely, and why nothing else may be changed.` },
+    'p86-least': { claim: `the orthogonal ${IYn} = ${TT}<sup><i>n</i></sup> + lower powers is the shortest polynomial of its kind`,
+      slip: [0, [`${IRr} = ${IQn} − ${IYn} has degree <i>n</i>`, 'both have degree <i>n</i>'], `Both start with ${TT}<sup><i>n</i></sup>, so it cancels. The degree is lower, and that is why ${IRr} is orthogonal to ${IYn}.`] },
+    'c87-possible': { more: [
+      { prompt: `${LXn} = 2 and ${LYn} = 3. Which value can ${Gof(BX, BY)} <b>not</b> have?`, options: ['40', '36', '20', '0'], correct: 0, explain: `At most 2²·3² = 36, for orthogonal vectors. At 0 they lie on one line.` },
+      { prompt: `The Gram determinant of four vectors in ${RNh(3)} is:`, options: ['0', 'positive', '1', 'the square of their determinant'], correct: 0, explain: `Four vectors in a three-dimensional space are dependent.` }
+    ] },
+    'c87-distort': { more: [
+      { prompt: `det ${IA} = −2. What does ${OPA} do to volumes?`, options: ['It doubles them', 'It makes them negative', 'It halves them', 'It multiplies them by 4'], correct: 0, explain: `The factor is |det ${IA}| = 2. The minus sign says that ${OPA} turns right hands into left hands.` },
+      { prompt: `${OPA} doubles the length of every vector of ${RNh(3)}. What does it do to volumes?`, options: ['It multiplies them by 8', 'It doubles them', 'It multiplies them by 6', 'It multiplies them by 4'], correct: 0, explain: 'Each of the three edges is twice as long: 2·2·2 = 8.' }
+    ] },
+    'c87-base': { more: [
+      { prompt: `${BX}, ${BY}, ${BZ} are independent. When does the altitude of ${BZ} stay the same if the base grows from ${BX} to ${BX}, ${BY}?`, options: [`When the nearest point of the plane already lies on the line of ${BX}`, 'Always', 'Never', `When ${BX} and ${BY} have the same length`], correct: 0, explain: `The altitude is the distance to the nearest point. If the plane has no nearer one than the line, nothing changes.` },
+      { prompt: `The sides of a parallelogram have the lengths 4 and 6, and its altitude on the side of length 4 is 3. What is its altitude on the other side?`, options: ['2', '3', '9/2', '8'], correct: 0, explain: 'The area is 4·3 = 12, whichever side is the base. 12/6 = 2.' }
+    ] },
+    'c87-faces': { more: [
+      { prompt: 'The edges of a box have the lengths 2, 3 and 4. What do you know about its volume?', options: ['It is at most 24', 'It is 24', 'It is at least 24', 'It is at most 9'], correct: 0, explain: 'It is 24 if the edges are orthogonal. Otherwise an altitude is shorter than its edge, and the volume is smaller.' },
+      { prompt: 'A box has volume 24, and one face has the area 8. How high does the box stand on that face?', options: ['3', '16', '192', 'That depends on the angles'], correct: 0, explain: 'Volume = area of the base · altitude, so the altitude is 24/8 = 3. The angles are already in these numbers.' }
+    ] },
+    'p87-gram': { claim: `${Gof(x8(0), x8(1), x8(2))} = ${PROD3}`,
+      slip: [4, [`So ${Gof(x8(0), x8(1), x8(2))} = ${Gof(y8(0), y8(1), y8(2))} = ${[0, 1, 2].map(i => lenH(x8(i)) + '²').join('·')}`, 'only the diagonal isn’t 0'], `On the diagonal stand the products of the ${BY}’s with themselves. The ${BX}’s may be longer.`] },
+    'p87-area': { claim: `|${XY}| ≤ ${LXn}${LYn}, from ${Gof(BX, BY)} ≥ 0`,
+      slip: [0, [`${Gof(BX, BY)} = ${LXn}²${LYn}² + ${XY}²`, 'open the 2 × 2 determinant'], 'The second diagonal of a determinant is subtracted.'] },
+    'p87-hadamard': { claim: `the square of det ${IA} is at most the product of the squared lengths of its rows`, fix: P87H[3],
+      about: 'Equality holds exactly when nothing is taken off: for orthogonal rows, or if a row is ' + ZV + '.' }
   });
 
   /* Unit and Chapter reviews on the path. A chapter is cut into units; each ends with a Unit review, which opens
@@ -21951,7 +22903,8 @@
     { id: 'R7.2', ch: 7, type: 'unit', unit: 2, name: 'Conjugate vectors', after: '7.6', title: 'Unit review: §7.4–§7.6', covers: ['7.4', '7.5', '7.6'] },
     { id: 'R7.3', ch: 7, type: 'unit', unit: 3, name: 'What a form keeps', after: '7.9', title: 'Unit review: §7.7–§7.9', covers: ['7.7', '7.8', '7.9'] },
     { id: 'R7.C', ch: 7, type: 'chapter', after: '7.9', needs: 'R7.3', title: 'Chapter review', covers: ['7.1', '7.2', '7.3', '7.4', '7.5', '7.6', '7.7', '7.8', '7.9'] },
-    { id: 'R8.1', ch: 8, type: 'unit', unit: 1, name: 'Lengths and angles', after: '8.4', title: 'Unit review: §8.2–§8.4', covers: ['8.2', '8.3', '8.4'] }
+    { id: 'R8.1', ch: 8, type: 'unit', unit: 1, name: 'Lengths and angles', after: '8.4', title: 'Unit review: §8.2–§8.4', covers: ['8.2', '8.3', '8.4'] },
+    { id: 'R8.2', ch: 8, type: 'unit', unit: 2, name: 'Dropping perpendiculars', after: '8.7', title: 'Unit review: §8.5–§8.7', covers: ['8.5', '8.6', '8.7'] }
   ];
 
   /* The book's chapters, in order, as the Book home lists them. A chapter opens when it has a Lesson that is not

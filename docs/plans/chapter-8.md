@@ -1,6 +1,6 @@
 # Chapter 8, Euclidean spaces: the plan
 
-Drafted on 2026-12-19, with Lessons of Chapter 1's size from the start. Unit 1 (§8.2–§8.4) is built; Units 2 and 3 and the Chapter review are still to come. Written from the book itself (the scan in `library/math/Shilov_Linear_Algebra.pdf`, pp. 214–246, and its answers on pp. 370–373).
+Drafted on 2026-12-19, with Lessons of Chapter 1's size from the start. Units 1 and 2 (§8.2–§8.7) are built; Unit 3 and the Chapter review are still to come. Written from the book itself (the scan in `library/math/Shilov_Linear_Algebra.pdf`, pp. 214–246, and its answers on pp. 370–373).
 
 ## The chapter, from the book
 
@@ -219,7 +219,7 @@ The book: *f* = *g* + *h* with *g* in **R**′ and *h* orthogonal to it, in one 
 - **Concept** `c85-spread`, **Problem 14**: a plane and a line in *R*<sub>3</sub>: some unit vector of the plane is orthogonal to the line, so its perpendicular has length 1.
 - **Concept** `c85-twice`: project the projection. Nothing changes.
 - **Proof** `p85-unique` (`proofOrder`, 4 lines): there is only one such *g* and *h*.
-- **Proof** `p85-nearest`, with **Problem 11** as another version (`proofOrder`, 5 lines): card 6. *f* − *g*′ = *h* + (*g* − *g*′), then Pythagoras.
+- **Proof** `p85-nearest` (`proofOrder`, 5 lines): card 6. *f* − *g*′ = *h* + (*g* − *g*′), then Pythagoras.
 - **Proof** `p85-tenth`, **Problem 10** (`proofLine`, 4 lines): a vector of **R**′ orthogonal to *g* is orthogonal to *f*. The wrong line says it is orthogonal to all of **R**′.
 - **Boss** `b85-four`, **Problem 8a** with new numbers: *h* for a plane in *R*<sub>4</sub>. The book's: *g* = (3, 1, −1, −2), *h* = (2, 1, −1, 4).
 - **Boss** `b85-dependent`, **Problem 8b**: three vectors that span only a plane, so the three equations don't have one solution. Find *g*. The book's: (1, 7, 3, 3).
@@ -249,19 +249,19 @@ The book: from *x*<sub>1</sub>, *x*<sub>2</sub>, … make *y*<sub>1</sub>, *y*<s
 |---|---|---|---|
 | `orthogonalize`: One after another | the number taken off in *y*<sub>2</sub> | *y*<sub>2</sub>, whole | *y*<sub>3</sub>, from *x*<sub>1</sub>, *x*<sub>2</sub>, *x*<sub>3</sub>, whole |
 | `ortho-zero`: When a vector vanishes | which *y* is 0 (**Problem 12**) | how many of five *y*'s aren't 0 | the *k* in *x*<sub>3</sub> that makes *y*<sub>3</sub> = 0 |
-| `ortho-poly`: Orthogonal polynomials | the *c* in *t*² + *c*, over [−1, 1], for a multiple *at*² + *c* | *t*² + *pt* + *q*, over whole points | the fourth one, *t*³ + *qt*, over symmetric points † |
-| `legendre`: Legendre polynomials | *P*<sub>2</sub> or *P*<sub>3</sub> at an odd *t* (always whole) | *t*² or *t*³ in terms of the *P*'s † | *P*<sub>4</sub> at an odd *t*, from 4*P*<sub>4</sub> = 7*tP*<sub>3</sub> − 3*P*<sub>2</sub> (given) |
+| `ortho-poly`: Orthogonal polynomials | the *c* in a multiple *at*² + *c* or *at*³ + *ct*, over [−1, 1] | *t*² + *at* + *b*, over whole points | the fourth one, *t*³ + *kt*, over symmetric points † |
+| `legendre`: Legendre polynomials | *P*<sub>2</sub> or *P*<sub>3</sub> at an odd *t* (always whole) | *t*² or *t*³ in terms of the *P*'s † | *P*<sub>4</sub> or *P*<sub>5</sub> at an odd *t*, step by step from the recurrence (given) |
 
 - **Concept** `c86-order`: take the *x*'s in another order. Are the *y*'s the same? No, but they span the same space in the end.
 - **Concept** `c86-shorter`: can *y*<sub>2</sub> be longer than *x*<sub>2</sub>? Never; equal only when *x*<sub>2</sub> is already orthogonal to *x*<sub>1</sub>.
 - **Concept** `c86-parity`, **Problem 16**: *P<sub>n</sub>*(−1) is 1 for even *n* and −1 for odd *n*.
 - **Concept** `c86-choice`: which of these could also serve as *y*<sub>3</sub>? Only multiples of it.
 - **Proof** `p86-step` (`proofOrder`, 5 lines): *y*<sub>*k*+1</sub> is orthogonal to the earlier ones, and the spans agree.
-- **Proof** `p86-factor` (`proofLine`, 5 lines, 8.63): any other such system differs only by factors. The wrong line skips that *z* is orthogonal to the earlier span.
+- **Proof** `p86-factor` (`proofLine`, 4 lines, 8.63): any other such system differs only by factors. The wrong line skips that *z* is orthogonal to the earlier span.
 - **Proof** `p86-least`, **Problem 19** (`proofOrder`, 5 lines): of all *t<sup>n</sup>* + lower terms, the orthogonal one has the smallest norm.
 - **Boss** `b86-four`, **Problem 13** with smaller numbers: from (1, 1, 1, 1), (4, 2, 2, 0), (3, 1, −1, 5) find the last vector: (2, −1, −3, 2). Any multiple is accepted.
 - **Boss** `b86-next`, **Problems 17 and 18**: *tP*<sub>*n*−1</sub> = α*P<sub>n</sub>* + β*P*<sub>*n*−2</sub>. Find α and β. For *n* = 3: 3/5 and 2/5. The sum is 1, since every *P* is 1 at 1. †
-- **Boss** `b86-best`, **Problems 15, 19 and 20**: the *t*³ + *bt*² + *ct* + *d* of least norm on [−1, 1], and that norm squared. *P*<sub>3</sub>'s leading coefficient is 5/2 and |*P*<sub>3</sub>|² = 2/7 (given): *t*³ − (3/5)*t* and 8/175. †
+- **Boss** `b86-best`, **Problems 15, 19 and 20**: the *t*³ + *bt*² + *ct* + *d* of least norm on [−1, 1], and that norm squared. Or the same for degree 2, with any whole leading coefficient. *P*<sub>3</sub>'s leading coefficient is 5/2 and |*P*<sub>3</sub>|² = 2/7 (given): *t*³ − (3/5)*t* and 8/175. †
 
 ### §8.7 The Gram Determinant (pp. 230–234)
 
@@ -283,10 +283,10 @@ The book: *G*(*x*<sub>1</sub>, …, *x<sub>k</sub>*) = |*y*<sub>1</sub>|²⋯|*y
 
 | Kind | Level 1 | Level 2 | Level 3 (deeper) |
 |---|---|---|---|
-| `gram`: The Gram determinant | of two vectors | of three vectors in *R*<sub>3</sub> or *R*<sub>4</sub> | of *x*, *ax* + *by*, from *G*(*x*, *y*) |
+| `gram`: The Gram determinant | of two vectors | of three vectors in *R*<sub>3</sub> or *R*<sub>4</sub> | of *ax* + *by*, *cx* + *dy*, from *G*(*x*, *y*) |
 | `volume`: Area and volume | a whole area in *R*<sub>3</sub> | a volume in *R*<sub>3</sub> | a volume after an operator, \|det **A**\| times the old one (**Problem 21**) |
 | `altitude`: Base and altitude | the altitude squared of a parallelogram † | the altitude of a box in *R*<sub>3</sub>, with a base of whole area | the distance from a point to the plane through three points |
-| `hadamard`: The largest determinant | the bound on det² from the rows | the greatest \|det\| for rows of given lengths | the entries that reach the bound in a 3 × 3 (any are accepted) |
+| `hadamard`: The largest determinant | the bound on det² from the rows | the greatest \|det\| for rows of given lengths | three missing entries that make the rows of a 3 × 3 orthogonal and reach the bound |
 
 - **Concept** `c87-possible`: which number can't be a Gram determinant? A negative one. Other version: |*x*| = 2, |*y*| = 3: which can't be *G*(*x*, *y*)? Anything above 36.
 - **Concept** `c87-distort`, **Problems 21 and 22**: **A** multiplies every volume by |det **A**|, so **AB** multiplies it by the product.
@@ -296,8 +296,8 @@ The book: *G*(*x*<sub>1</sub>, …, *x<sub>k</sub>*) = |*y*<sub>1</sub>|²⋯|*y
 - **Proof** `p87-area` (`proofOrder`, 4 lines): *G*(*x*, *y*) = |*x*|²|*y*|²(1 − cos²φ), so *G* ≥ 0 is the Schwarz inequality.
 - **Proof** `p87-hadamard` (`proofLine`, 5 lines, 8.75). The wrong line claims |*y<sub>k</sub>*| = |*x<sub>k</sub>*|.
 - **Boss** `b87-shadow`, **Problems 35–37** for a plane in *R*<sub>3</sub>: the parallelogram on (3, 0, −1), (0, 2, −1) and its shadow on the ξ<sub>1</sub>ξ<sub>2</sub> plane. The two areas and the cosine of the angle between the planes: 7, 6 and 6/7. †
-- **Boss** `b87-signs`, **Problem 26**: entries ±1, order 4. Three rows are given; find a fourth that makes |det| as large as possible, and that |det|. From (1, 1, 1, 1), (−1, 1, −1, 1), (−1, −1, 1, 1): ±(1, −1, −1, 1) and 16.
-- **Boss** `b87-minors`, **Problems 41 and 42**: det ‖(*x<sub>i</sub>*, *y<sub>k</sub>*)‖ two ways, the second as the sum of products of matching minors. For *x* = (1, 0, 2), (0, 1, 1) and *y* = (1, 1, 0), (2, 0, 1): −3.
+- **Boss** `b87-signs`, **Problem 26**: entries ±1, order 4. Three rows are given; find a fourth that makes |det| as large as possible. From (1, 1, 1, 1), (−1, 1, −1, 1), (−1, −1, 1, 1): ±(1, −1, −1, 1) and 16.
+- **Boss** `b87-minors`, **Problems 41 and 42**: det ‖(*x<sub>i</sub>*, *y<sub>k</sub>*)‖ two ways, the second as the sum of products of matching minors; the player finds the three products and the sum. For *x* = (1, 0, 2), (0, 1, 1) and *y* = (1, 1, 0), (2, 0, 1): −3.
 
 ---
 
@@ -393,7 +393,7 @@ The book: in an orthonormal basis the adjoint's matrix is the transpose (8.91). 
 | 8 | `b85-four`, `b85-dependent` | 28, 29 | `c89-transpose` |
 | 9 | `c85-angle` | 30 | `p89-lengths` |
 | 10 | `p85-tenth` | 31 | `c89-right` |
-| 11 | `foot`, `p85-nearest` | 32, 33 | `c89-volume` |
+| 11 | `foot` | 32, 33 | `c89-volume` |
 | 12 | `ortho-zero` | 34 | `b89-match` |
 | 13 | `b86-four` | 35–37 | `b87-shadow`, for planes in *R*<sub>3</sub> |
 | 14 | `c85-spread` | 38–40 | left out |
