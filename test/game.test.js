@@ -2395,7 +2395,7 @@ test('Chapter 5’s Units 1 and 2 hold 66 stars each, and its Chapter review fol
   assert.equal(stars(['5.4', '5.5', '5.6']), 66);
   const built = S.KINDS.filter(k => S.LESSONS.some(l => l.sec === k.sec && !l.later));
   assert.equal(built.length, S.KINDS.length, 'no kind waits for a Lesson');
-  assert.equal(built.reduce((n, k) => n + k.levels, 0), 1410, 'the total in the comment above LADDER in js/ui.js');
+  assert.equal(built.reduce((n, k) => n + k.levels, 0), 1454, 'the total in the comment above LADDER in js/ui.js');
   assert.equal(S.byId['basis-change'].sec, '5.5', '§4.7’s old change of basis is §5.5’s, under its old id');
   assert.equal(S.byId['c47-similar'].sec, '5.5');
   for (const [id, u, covers] of [['R5.1', 1, ['5.1', '5.2', '5.3']], ['R5.2', 2, ['5.4', '5.5', '5.6']]]) {
@@ -4033,4 +4033,103 @@ test('Chapter 9’s Concepts: the claims in them hold for actual numbers', () =>
   unitary9([['1+2i', '2'], ['2', '−1+2i']], 3);
   for (const [v, n] of [['5+5i', 50], ['3+4i', 25], ['6i', 36]]) eqz(dot9([v], [v]), n);
   eqz(form9([[0, 1], [0, 0]], ['2−3i', '0'], ['0', 'i']), '−3−2i');                                // −i(2 − 3i)
+});
+
+test('Chapter 9’s Unit 2 finishes the chapter: 88 stars, its Unit review and the Chapter review', () => {
+  const secs = ['9.1', '9.2', '9.3', '9.4'];
+  secs.forEach(sec => { eq7(S.KINDS.filter(k => k.sec === sec).reduce((n, k) => n + k.levels, 0), 22, sec); assert.ok(!S.LESSONS.find(l => l.sec === sec).later, sec); });
+  const r = S.REVIEWS.find(x => x.id === 'R9.2'), c = S.REVIEWS.find(x => x.id === 'R9.C');
+  eq7([r.ch, r.unit, r.after, r.covers, r.name], [9, 2, '9.4', ['9.3', '9.4'], 'What operators really do']);
+  eq7([c.type, c.needs, c.after, c.covers], ['chapter', 'R9.2', '9.4', secs]);
+});
+
+const at9 = (A, x) => mul9(A, col9(x)).map(r => r[0]), same9 = (A, B) => JSON.stringify(R9(A).map(r => r.map(v => v + 0))) === JSON.stringify(R9(B).map(r => r.map(v => v + 0)));
+const normal9 = A => same9(mul9(A, star9(A)), mul9(star9(A), A)), sumSq9 = A => A.flat().reduce((s, v) => s + z9(v).re ** 2 + z9(v).im ** 2, 0), tr9 = A => A.reduce((s, r, i) => ({ re: s.re + z9(r[i]).re, im: s.im + z9(r[i]).im }), { re: 0, im: 0 });
+const add9 = (a, b) => ({ re: z9(a).re + z9(b).re, im: z9(a).im + z9(b).im }), both9 = (a, b) => mul9([[a]], [[b]])[0][0], whole3 = s => { const [a, b, c] = s; return [[a, b], [star9([[b]])[0][0], c]]; };
+const rootOf9 = (B, A, why) => { herm9(B); eqM9(mul9(B, B), A, why); assert.ok(pos7(R9(B)), 'the root is positive'); };
+
+test('§9.3: families, eigenvalues, powers and roots agree with real matrices of twice the size', () => {
+  const fams = { self: M => same9(star9(M), M), skew: M => same9(star9(M), M.map(r => times9(-1, r))), unit: M => same9(mul9(star9(M), M), E9(M.length)) };
+  each2('normal-type', (p, l) => {
+    const { M, fam, A } = p.data, s = p.solution;
+    if (l === 0) return eq7(s, M.map((m, i) => (fams[fam](m) ? i : -1)).filter(i => i >= 0));
+    if (l === 1) { const k = z9(s[0]), put = v => fill9(A, () => v); assert.ok(normal9(put(k))); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) assert.ok(!normal9(put(add9(k, S.cx(a, b)))), 'a neighbour isn’t normal'); return assert.ok(z0(k) || !normal9(put(times9(-1, [k])[0])), 'nor is −k'); }
+    const [h12, k12, k22] = s; eqz(add9(h12, both9('i', k12)), A[0][1]); eqz(add9(star9([[h12]])[0][0], both9('i', star9([[k12]])[0][0])), A[1][0]); eq7([z9(k22).im, z9(k22).re], [0, z9(A[1][1]).im]);
+  });
+  each2('hermitian-eigen', (p, l) => {
+    const { A, u } = p.data, s = p.solution;
+    if (l === 0) { herm9(A); assert.ok(s[0] > s[1]); return s.forEach(v => eq7(O.bareissDet(R9(A).map((r, i) => r.map((x, j) => x - (i === j ? v : 0)))), 0)); }
+    if (l === 1) { eqM9([at9(A, s)], [times9(p.data.l, s)]); return assert.ok(!s.every(z0) && ok9(p, times9('1−2i', s)) && !ok9(p, [0, 0]) && !ok9(p, [add9(s[0], 1), s[1]])); }
+    const M = whole3(s); herm9(M); eqM9([at9(M, u)], [times9(p.data.l[0], u)]); eqz(tr9(M), p.data.l[0] + p.data.l[1]);
+  });
+  each2('normal-eigen', (p, l) => {
+    const { x, y, A, u, F, l: ls, n } = p.data, s = p.solution; cxp(p);
+    if (l === 0) { eqz(dot9(y, x), dot9(x, s), '(Ax, x) = (x, A*x)'); eqz(dot9(y, y), dot9(s, s), '|Ax| = |A*x|'); return eq7(O.bigRank(R9([x, y])) + O.bigRank(R9([x, s])), 4, 'both are multiples of x'); }
+    if (l === 1) { assert.ok(normal9(A)); eqM9([at9(A, u)], [times9(s[0], u)]); const q = add9(both9(tr9(A), 1), times9(-1, [s[0]])[0]); return eqz(q, s[1]); }
+    eqz(dot9(...F), 0); let v = [dot9(x, F[0]), dot9(x, F[1])]; for (let i = 0; i < n; i++) v = v.map((c, j) => both9(c, ls[j]));                        // step by step, and divided only at the end
+    eqM9([times9(z9(dot9(F[0], F[0])).re, s)], [comb9(v, F)]); eqz(dot9(F[0], F[0]), dot9(F[1], F[1]));
+  });
+  each2('operator-root', (p, l) => {
+    const { T, D, A } = p.data, s = p.solution;
+    if (l === 0) return eq7([s[1] ** 2, s[0] ** 2 - 2 * s[1], s.every(v => v > 0)], [D, T, true]);
+    const B = whole3(s); if (l === 1) { cxp(p); rootOf9(B, A); return assert.ok(!ok9(p, times9(-1, s))); }
+    rootOf9(B, mul9(A, star9(A)), 'S² = AA*');
+  });
+  for (let k = 1; k <= 300; k++) {
+    const a = S.make('b93-root', 0, k), { A, u, v, r } = a.data, w = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]; eq7(dot8(u, v), 0);
+    for (const f of [u, v, w]) { const q = mv(A, f), i = f.findIndex(c => c), lam = q[i] / f[i]; eq7(q, f.map(c => c * lam), 'an eigenvector'); eq7(dot8(a.solution, f), Math.sqrt(lam) * f[r] + 0); }
+    const b = S.make('b93-polar', 0, k), s = b.solution, P = whole3(s), B = b.data.A, j = b.data.at[1]; cxp(b); rootOf9(P, mul9(B, star9(B))); const ad = add9(both9(P[0][0], B[1][j]), times9(-1, [both9(P[1][0], B[0][j])])[0]), d = add9(both9(P[0][0], P[1][1]), times9(-1, [both9(P[0][1], P[1][0])])[0]); eqz(both9(s[3], d), ad);
+    const c = S.make('b93-triangle', 0, k), [l1, l2, m] = c.solution, C = c.data.A; assert.ok(l1 > l2 && m > 0 && !normal9(C)); eqz(tr9(C), l1 + l2); eq7(det9(C), (l1 * l2) ** 2); for (const x of [l1, l2]) eq7(det9(C.map((q, i) => q.map((z, h) => add9(z, i === h ? -x : 0)))), 0); eq7(sumSq9(C), l1 * l1 + l2 * l2 + m * m);
+  }
+  for (const id of ['normal-type', 'hermitian-eigen', 'normal-eigen', 'operator-root']) for (let l = 0; l < 3; l++) spread(id, l, p => p.solution);
+  for (const id of ['b93-root', 'b93-polar', 'b93-triangle']) spread(id, 0, p => p.solution);
+});
+
+const normR9 = A => eq7(O.matMul(A, tr7(A)), O.matMul(tr7(A), A), 'the matrix is normal'), skew9 = A => eq7(tr7(A), A.map(r => r.map(v => -v + 0)), 'antisymmetric'), pow9 = (A, n) => (n ? O.matMul(A, pow9(A, n - 1)) : E9(A.length));
+const minus9 = (A, l) => A.map((r, i) => r.map((v, j) => v - (i === j ? l : 0))), trR9 = A => A.reduce((s, r, i) => s + r[i], 0), clean9 = M => M.map(r => r.map(v => v + 0));
+test('§9.4: planes, angles, axes and powers of real normal operators are right when put back', () => {
+  each2('complexify', (p, l) => {
+    const { xu, xv, yu, yv, x, y, l: lam, n } = p.data, s = p.solution;
+    if (l === 0) return eqz(s[0], form9([[xu, xv], [yu, yv]], ['1', 'i'], ['1', 'i']));
+    let z = x.map((v, i) => S.cx(v, y[i])); for (let i = 0; i < (n || 1); i++) z = times9(lam, z);
+    eq7(s, l === 1 ? [...z.map(v => v.re + 0), ...z.map(v => v.im + 0)] : z.map(v => v.re + 0));
+  });
+  each2('normal-blocks', (p, l) => {
+    const { A, f, facs } = p.data, s = p.solution;
+    if (l === 0) { normR9(A); return eq7(s, [O.bareissDet(A), trR9(O.matMul(A, A))]); }
+    if (l === 1) { const [r, si, N] = s; normR9(A); eq7(mv(A, f), f.map(v => v * r + 0)); eq7([trR9(A), O.bareissDet(A), trR9(O.matMul(A, A))], [r + 2 * si, r * (si * si + N), r * r + 2 * (si * si - N)]); return assert.ok(N > 0); }
+    let pl = 0, di = 0; for (const [c, m] of facs) { if (c.length === 2) di += m; else if (c[1] ** 2 - 4 * c[0] < 0) pl += m; else { assert.ok(c[1] ** 2 - 4 * c[0] > 0); di += 2 * m; } } eq7(s, [pl, di]);
+  });
+  each2('skew-real', (p, l) => {
+    const { A, x, n } = p.data, s = p.solution; skew9(A);
+    if (l === 0) return onePar7(p, s, w => mv(A, w), 'only multiples');
+    if (l === 1) { assert.ok(s[0] > 0); eq7(O.bigRank(minus9(O.matMul(A, A), -s[0] * s[0])), 1, 'A² is −τ² on a plane'); return eq7(s[1], trR9(O.matMul(A, A))); }
+    let w = x; for (let i = 0; i < n; i++) w = mv(A, w); eq7(s, w.map(v => v + 0));
+  });
+  each2('rotation-angle', (p, l) => {
+    const { L, M } = p.data, s = p.solution, N = M.length; eq7(clean9(O.matMul(M, tr7(M))), diag7(ones8(N).map(() => (L || 1) ** 2)), 'orthogonal');
+    if (l === 2) return eq7(s, [(O.bigRank(minus9(M, 1)) + O.bigRank(minus9(M, -1)) - N) / 2, N - O.bigRank(minus9(M, 1)), N - O.bigRank(minus9(M, -1))]);
+    const D = O.bareissDet(M) / L ** 3;
+    if (l === 0) { eq7(D, 1); return near8(1 + 2 * Math.cos(s[0] * Math.PI / 180), trR9(M) / L); }
+    eq7(s[0], D); for (let n = 1; n <= s[1]; n++) eq7(JSON.stringify(clean9(pow9(M, n))) === JSON.stringify(diag7(ones8(3).map(() => L ** n))), n === s[1], `power ${n}`);
+  });
+  for (let k = 1; k <= 300; k++) {
+    const a = S.make('b94-spin', 0, k), A = a.data.A, v = a.solution.slice(0, 3), N = a.solution[3], i = v.findIndex(c => c), r = mv(A, v)[i] / v[i]; normR9(A); eq7(mv(A, v), v.map(c => c * r + 0)); eq7(O.bareissDet(A), r * N + 0); eq7(dot8(A.flat(), A.flat()), r * r + 2 * N); eq7(O.bigRank(minus9(A, r)), 2, 'one axis');
+    assert.ok(a.check([...v.map(c => -2 * c), N]).ok && !a.check([0, 0, 0, N]).ok && !a.check([...v, N + 1]).ok && !a.check([v[0] + 1, v[1] + 3, v[2], N]).ok || O.bigRank([v, [v[0] + 1, v[1] + 3, v[2]]]) < 2);
+    const b = S.make('b94-two-planes', 0, k), [t1, t2] = b.solution, B = b.data.A, B2 = O.matMul(B, B); skew9(B); assert.ok(t1 > t2 && t2 > 0); for (const t of [t1, t2]) eq7(O.bigRank(minus9(B2, -t * t)), 2, 'a whole plane');
+    const c = S.make('b94-quarter', 0, k), { u, a: f, b: g, x } = c.data, q = c.solution; eq7([dot8(u, f), dot8(u, g), dot8(f, g), dot8(f, f), dot8(g, g)], [0, 0, 0, dot8(u, u), dot8(u, u)]); eq7([dot8(q, u), dot8(q, g), dot8(q, f), dot8(q, q)], [dot8(x, u), dot8(x, f), -dot8(x, g) + 0, dot8(x, x)]);
+  }
+  for (const id of ['complexify', 'normal-blocks', 'skew-real']) for (let l = 0; l < 3; l++) spread(id, l, p => p.solution);
+  spread('rotation-angle', 0, p => p.solution, 0.35); spread('rotation-angle', 1, p => p.solution); spread('rotation-angle', 2, p => p.solution);
+  for (const id of ['b94-spin', 'b94-two-planes', 'b94-quarter']) spread(id, 0, p => p.solution);
+});
+
+test('Chapter 9’s second Unit: the claims on its cards and in its Concepts hold for actual numbers', () => {
+  assert.ok(normal9([['0', 'i'], ['1', '0']]) && !normal9([[0, 2], [1, 0]]) && !normal9([[1, 1], [0, 2]]));
+  const H = [[2, '1−i'], ['1+i', 3]]; herm9(H); eqM9([at9(H, ['−1+i', '1'])], [['−1+i', '1']]); eqM9([at9(H, ['1−i', '2'])], [times9(4, ['1−i', '2'])]); eqz(dot9(['−1+i', '1'], ['1−i', '2']), 0);
+  eqM9([times9('2i', ['1', 'i'])], [['2i', '−2']]);
+  rootOf9([[2, 1], [1, 2]], [[5, 4], [4, 5]]); for (const P of [[[0, 1], [1, 0]], [['0', '−i'], ['i', '0']], [[1, 0], [0, -1]]]) { herm9(P); eqM9(mul9(P, P), E9(2)); eqz(tr9(P), 0); }
+  const N = [[2, -2, 2], [2, 2, -1], [-2, 1, 2]]; normR9(N); eq7(mv(N, [1, 2, 2]), [2, 4, 4]); eq7([dot8(N.flat(), N.flat()), O.bareissDet(N)], [30, 26]); eq7(mv(N.map((r, i) => r.map((v, j) => v - N[j][i])), [1, 2, 2]), [0, 0, 0]);
+  eq7(sumSq9([[1, 3], [-1, 5]]), 36); eq7(O.bareissDet(minus9([[1, 3], [-1, 5]], 4)), 0); eq7(O.bareissDet(minus9([[1, 3], [-1, 5]], 2)), 0);
+  for (let k = 1; k <= 200; k++) { const p = S.make('operator-root', 1, k), c = S.KINDS.find(x => x.id === 'c94-family').make(0, k); assert.ok(p.check(p.solution).ok && c.check(c.solution).ok); }
 });

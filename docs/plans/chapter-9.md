@@ -1,6 +1,6 @@
 # Chapter 9, Unitary spaces: the plan
 
-Drafted on 2026-12-20, with Lessons of Chapter 1's size from the start. Unit 1 (§9.1–§9.2) is built; Unit 2 and the Chapter review are still to come. Written from the book itself (the scan in `library/math/linear-algebra-shilov.pdf`, pp. 247–272, and its answers on pp. 373–374).
+Drafted on 2026-12-20, with Lessons of Chapter 1's size from the start. The whole chapter is built: both Units and the Chapter review. Written from the book itself (the scan in `library/math/linear-algebra-shilov.pdf`, pp. 247–272, and its answers on pp. 373–374).
 
 ## The chapter, from the book
 
@@ -156,7 +156,7 @@ The book: four laws, the first now with a bar (9.21); *C<sub>n</sub>* and functi
 
 The book: **A**\***A** = **AA**\* (9.31); an eigenvector of **A** for λ is one of **A**\* for λ̄ (9.32); a normal operator has an orthonormal basis of eigenvectors (9.33); so self-adjoint means real eigenvalues (9.34), skew-Hermitian purely imaginary ones (9.35), unitary ones of size 1 (9.36). Problems 1–7, 9 and 10 belong here.
 
-**Cards (10)**
+**Cards (13)**, with three more: testing a matrix for normality, a root worked out, and how far an operator is from normal (the sum of all |*a<sub>ik</sub>*|²):
 
 1. **Normal.** **A**\***A** = **AA**\*. Self-adjoint (**A**\* = **A**), skew-Hermitian (**A**\* = −**A**) and unitary operators all are.
 2. **The same eigenvectors.** **A***x* = λ*x* gives **A**\**x* = λ̄*x*.
@@ -175,8 +175,8 @@ The book: **A**\***A** = **AA**\* (9.31); an eigenvector of **A** for λ is one 
 |---|---|---|---|
 | `normal-type`: Which family? | which of four complex matrices are self-adjoint, skew-Hermitian or unitary | the *k* that makes a matrix normal ‡ | entries of **H** and **K** in **A** = **H** + *i***K** ‡ |
 | `hermitian-eigen`: Real eigenvalues | both, for a Hermitian 2 × 2 | an eigenvector for a given one (any multiple) ‡ | the matrix from its eigenvalues and one eigenvector ‡ |
-| `normal-eigen`: Perpendicular axes | **A**\**x* for an eigenvector *x* of a normal **A** ‡ | both eigenvalues of a normal 2 × 2 ‡ | **A**<sup>*n*</sup>*x* from two orthogonal eigenvectors ‡ |
-| `operator-root`: Square roots | the trace and determinant of the positive root, from the eigenvalues of **A** | the positive root of a 2 × 2, whole | the **S** of **A** = **SQ**, from **S**² = **AA**\* |
+| `normal-eigen`: Perpendicular axes | **A**\**x* from **A***x* = λ*x*, without the matrix ‡ | both eigenvalues of a normal 2 × 2, with one eigenvector given ‡ | **A**<sup>*n*</sup>*x* from two orthogonal eigenvectors ‡ |
+| `operator-root`: Square roots | the trace and determinant of the positive root, from those of **A** | the positive root of a 2 × 2 ‡ | the **S** of **A** = **SQ**, from **S**² = **AA**\* |
 
 - **Concept** `c93-where`: a unitary operator has an eigenvalue 2. Possible? No. Other versions: −*i* for a self-adjoint one; 3 for a skew-Hermitian one.
 - **Concept** `c93-diagonal`: can an operator have a basis of eigenvectors and not be normal? Yes, if they aren't orthogonal: ‖1 1; 0 2‖.
@@ -186,7 +186,7 @@ The book: **A**\***A** = **AA**\* (9.31); an eigenvector of **A** for λ is one 
 - **Proof** `p93-orthogonal` (`proofOrder`, 5 lines): eigenvectors of a normal operator for different λ and μ are orthogonal.
 - **Proof** `p93-positive`, **Problem 4** (`proofLine`, 4 lines): the eigenvalues of **A**\***A** aren't negative. The wrong line writes (**A**\***A***x*, *x*) = (**A***x*, **A**\**x*).
 - **Boss** `b93-root`, **Problem 3**: the positive root of a symmetric 3 × 3, with two eigenvectors given; the player finds one row of it. The book's ‖13 14 4; 14 24 18; 4 18 29‖ has eigenvalues 1, 16, 49 and the root ‖3 2 0; 2 4 2; 0 2 5‖.
-- **Boss** `b93-polar`, **Problems 5 and 6**: **S** and **Q** for a real 2 × 2. For ‖2 −5; 2 −2‖: **AA**\* = ‖29 14; 14 8‖, **S** = ‖5 2; 2 2‖, **Q** = ‖0 −1; 1 0‖. Four boxes: three for **S**, one for an entry of **Q**.
+- **Boss** `b93-polar`, **Problems 5 and 6**: **S** and **Q** for a complex 2 × 2 ‡ (`operator-root` has the real one). For ‖2 −5; 2 −2‖: **AA**\* = ‖29 14; 14 8‖, **S** = ‖5 2; 2 2‖, **Q** = ‖0 −1; 1 0‖. Four boxes: three for **S**, one for an entry of **Q**.
 - **Boss** `b93-triangle`, **Problem 10**: in some orthonormal basis **A** is ‖λ<sub>1</sub> *t*; 0 λ<sub>2</sub>‖. Find λ<sub>1</sub>, λ<sub>2</sub> and |*t*|, knowing that the sum of all |*a<sub>ik</sub>*|² is the same in every orthonormal basis. For ‖1 3; −1 5‖: 4, 2, and 36 − 16 − 4 = 16, so |*t*| = 4. And *t* = 0 exactly when **A** is normal.
 
 ### §9.4 Applications to Operator Theory in Euclidean Space (pp. 263–271)
@@ -195,7 +195,7 @@ The book: put a real space inside a complex one (9.41), extend operators (9.42�
 
 §6.6 found the plane of *g* and *h* for any operator. New here: for a normal one, the plane's basis is orthonormal and the planes are perpendicular.
 
-**Cards (9)**
+**Cards (12)**, with three more: the sum of all squares, reading the axis off *A* − *A*ᵀ, and following axes round a cycle:
 
 1. **Make room for *i*.** From a real space, take all *x* + *iy*. (*x* + *iy*, *x* + *iy*) = |*x*|² + |*y*|².
 2. **The same matrix.** **A**(*x* + *iy*) = **A***x* + *i***A***y*. Symmetric becomes self-adjoint, isometric becomes unitary.
@@ -211,17 +211,17 @@ The book: put a real space inside a complex one (9.41), extend operators (9.42�
 
 | Kind | Level 1 | Level 2 | Level 3 (deeper) |
 |---|---|---|---|
-| `complexify`: Real and imaginary parts | (*x* + *iy*, *u* + *iv*) from the four real products ‡ | **A***x* and **A***y*, from **A**(*x* + *iy*) = λ(*x* + *iy*) | **A**²*x* from the same, by λ² |
-| `normal-blocks`: Turn and stretch | *M*² for a real 2 × 2 normal matrix, and the trace of its square | the real root, σ and \|τ\| of a 3 × 3 normal matrix | how many planes turn, and how many directions are only stretched, from the factored characteristic polynomial |
-| `skew-real`: Antisymmetric operators | the direction a 3 × 3 sends to 0 (any multiple) | τ for it, whole | **A**<sup>*n*</sup>*x* for an *x* orthogonal to that direction |
-| `rotation-angle`: Axis and angle | the angle in degrees, from the trace of a 3 × 3 | the least *n* with *Q<sup>n</sup>* = *E*, determinant 1 or −1 | how many planes turn, how many 1's and −1's, for a 4 × 4 or 5 × 5 that only moves axes and changes signs |
+| `complexify`: Real and imaginary parts | (*x* + *iy*, *u* + *iv*) from the four real products ‡ | **A***x* and **A***y*, from **A**(*x* + *iy*) = λ(*x* + *iy*) | **A**<sup>*n*</sup>*x* from the same, by λ<sup>*n*</sup> |
+| `normal-blocks`: Turn and stretch | *M*² for a real 2 × 2 normal matrix, and the trace of its square | the real root, σ and τ² of a 3 × 3 normal matrix, with its axis given | how many planes turn, and how many directions are only stretched, from the factored characteristic polynomial |
+| `skew-real`: Antisymmetric operators | the direction a 3 × 3 sends to 0 (any multiple) | τ for it, whole, and the trace of **A**² | **A**<sup>*n*</sup>*x* for an *x* orthogonal to that direction |
+| `rotation-angle`: Axis and angle | the angle in degrees, from the trace of a 3 × 3 | the determinant, and the least *n* with *Q<sup>n</sup>* = *E* | how many planes turn, how many 1's and −1's, for a 4 × 4 or 5 × 5 that only moves axes and changes signs |
 
 - **Concept** `c94-odd`: must a rotation fix a direction? In *R*<sub>3</sub> yes; in *R*<sub>4</sub> no, it can turn two planes at once.
 - **Concept** `c94-skew-odd`: the determinant of an antisymmetric matrix of order 5? 0: the roots ±*i*τ pair up, and one 0 is left.
 - **Concept** `c94-family`: a real normal operator has the roots 2, 3 ± *i*. Which is it: symmetric, antisymmetric, isometric, or none of these? Other versions with other roots.
 - **Concept** `c94-mirrors`: one reflection after another, in *R*<sub>3</sub>: what is the result? A rotation, as the determinant is (−1)(−1) = 1.
 - **Proof** `p94-plane` (`proofOrder`, 5 lines): card 3. *x* + *iy* and *x* − *iy* are orthogonal (§9.3), so |*x*|² − |*y*|² + 2*i*(*x*, *y*) = 0, and both parts are 0.
-- **Proof** `p94-axis` (`proofOrder`, 5 lines): if *Q* is orthogonal of order 3 with determinant 1, then det(*Q* − *E*) = 0.
+- **Proof** `p94-axis` (`proofOrder`, 6 lines): if *Q* is orthogonal of order 3 with determinant 1, then det(*Q* − *E*) = 0.
 - **Proof** `p94-skew` (`proofLine`, 4 lines): for an antisymmetric **A**, (**A***x*, *x*) = 0 for every *x*, so its only real eigenvalue can be 0. The wrong line moves **A** across without the minus sign.
 - **Boss** `b94-spin`: a real 3 × 3 normal matrix: the axis (any multiple), and *M*² in the plane. For ‖2 −2 2; 2 2 −1; −2 1 2‖: (1, 2, 2) and 13, from 2 ± 3*i*.
 - **Boss** `b94-two-planes`: an antisymmetric 4 × 4. Find τ<sub>1</sub> > τ<sub>2</sub> from τ<sub>1</sub>² + τ<sub>2</sub>² (half the sum of all squares) and τ<sub>1</sub>τ<sub>2</sub> = √det. For the rows (0, −2, 0, −1), (2, 0, 1, 0), (0, −1, 0, −2), (1, 0, 2, 0): 10 and 3, so 3 and 1.

@@ -21409,6 +21409,614 @@
       }
     }
   });
+  // =====================================================================
+  // §9.3 Normal operators
+  // =====================================================================
+  const opC = (F, ls) => F[0].map((_, i) => F[0].map((_, j) => cOver(cSum(F.map((f, k) => cMul(ls[k], cMul(f[i], cBar(f[j]))))), hSq(F[0]))));                  // Σ λ f f*/|f|², for orthogonal f of one length
+  const wholeC = A => A.flat().every(cWhole), cAt = (A, x) => A.map(r => cSum(r.map((v, k) => cMul(v, x[k])))), cTr = A => cSum(A.map((r, i) => r[i]));
+  const pair9 = (t, real) => { for (;;) { const u = real ? [cx(t.nz(-3, 3)), cx(t.nz(-3, 3))] : [cAny(t, 2), cAny(t, 2)], n = hSq(u), c = t.pick(real ? UNITS9.slice(0, 2) : UNITS9); if (n > 10 || !real && cReal(u) || cWhole(cOver(u[0], 2)) && cWhole(cOver(u[1], 2))) continue; return [u, [cNeg(cBar(u[1])), cBar(u[0])].map(z => cMul(c, z))]; } };   // two orthogonal vectors of C₂, equally long
+  const frSum = (cs, names) => { let s = ''; cs.forEach((c, i) => { if (!c.n) return; const m = c.d === 1 && Math.abs(c.n) === 1 ? '' : frH(S.fr(Math.abs(c.n), c.d)) + (c.d > 1 ? '·' : ''); s += (s ? (c.n < 0 ? ' − ' : ' + ') : c.n < 0 ? '−' : '') + m + names[i]; }); return s; };   // 5/3·u − v
+  const lam9 = j => `λ<sub>${j}</sub>`, MUB = ovH('μ'), AEQ = (x, l) => `${OPA}${x} = ${l}${x}`, quadL = (T, D) => pL([D, -T, 1]), cPow = (z, n) => (n ? cMul(z, cPow(z, n - 1)) : cx(1));
+  const eigTest = (A, l, ans) => { const w = cAt(A, ans), z = ans.map(v => cMul(l, v)); return cNilV(ans) ? { ok: false, why: `It must not be ${ZV}.` } : cEqV(w, z) ? { ok: true, why: '' } : { ok: false, why: `${IA} sends it to ${vecH(w)}. That should be ${cP(l)} times your vector, ${vecH(z)}.` }; };
+  // All orders of n lines in which a comes before b for every pair [a, b].
+  const ordersOf = (n, deps) => { const out = []; (function go(p) { if (p.length === n) return out.push(p); for (let i = 0; i < n; i++) if (!p.includes(i) && deps.every(([a, b]) => b !== i || p.includes(a))) go([...p, i]); })([]); return out; };
+
+  const FAM9 = { self: ['self-adjoint', M => cStar(M).every((r, i) => cEqV(r, M[i]))], skew: ['skew-Hermitian', M => cStar(M).every((r, i) => cEqV(r.map(cNeg), M[i]))], unit: ['unitary', M => cMat(cStar(M), M).every((r, i) => r.every((v, j) => cEq(v, cx(i === j ? 1 : 0))))] };
+  kind({
+    id: 'normal-type', sec: '9.3', type: 'gen', name: 'Which family?', levels: 3,
+    make(level, seed) {
+      const t = tools(seed), fam = t.pick(['self', 'skew', 'unit']);
+      for (;;) {
+        if (level === 0) {
+          const b = () => cx(t.nz(-3, 3), t.nz(-3, 3)), d = () => t.int(-3, 4), u = () => t.pick(UNITS9), im = M => M.map(r => r.map(z => cMul(cx(0, 1), z))), pool = {
+            self: [() => hermOf([d(), d()], [b()])], skew: [() => im(hermOf([d(), d()], [b()]))],
+            unit: [() => [[u(), cx(0)], [cx(0), u()]], () => [[cx(0), u()], [u(), cx(0)]]] },
+          near = { self: [() => { const z = b(); return [[cx(d()), z], [z, cx(d())]]; }, () => { const z = b(); return [[cx(0, t.nz(-3, 3)), z], [cBar(z), cx(d())]]; }],
+            skew: [() => { const z = b(); return [[cx(0), z], [cNeg(z), cx(0)]]; }, () => { const z = b(); return [[cx(t.nz(-3, 3)), z], [cNeg(cBar(z)), cx(0)]]; }],
+            unit: [() => [[cx(1), u()], [u(), cx(1)]], () => [[cx(0), cMul(2, u())], [u(), cx(0)]], () => [[cx(1, 1), cx(0)], [cx(0), u()]]] };
+          const good = t.int(1, 3), M = t.shuffle([...Array(good).keys()].map(() => t.pick(pool[fam])()).concat([...Array(4 - good).keys()].map(i => (i || t.int(0, 1) ? t.pick(near[fam])() : t.pick(pool[t.pick(Object.keys(pool).filter(f => f !== fam))])()))));
+          const is = FAM9[fam][1], ok = M.map(is), n = ok.filter(Boolean).length; if (n < 1 || n > 3 || new Set(M.map(matx)).size < 4) continue;
+          const say = A => (fam === 'unit' ? `${ASTAR}${IA} = ${matx(cMat(cStar(A), A))}${is(A) ? ` = ${IE}` : `, not ${IE}`}` : `${ASTAR} = ${matx(cStar(A))}, ${is(A) ? (fam === 'self' ? `the same as ${IA}` : `which is −${IA}`) : (fam === 'self' ? `not ${IA}` : `not −${IA}`)}`);
+          return choice({
+            data: { M, fam }, prompt: `These are matrices of operators in an orthonormal basis. Which operators are <b>${FAM9[fam][0]}</b>? Pick every one.`, multi: true, fixed: true,
+            options: M.map(matx), correct: ok.map((v, i) => (v ? i : -1)).filter(i => i >= 0),
+            hint: fam === 'self' ? `Reflect in the diagonal and put bars. Self-adjoint means that nothing changes.` : fam === 'skew' ? `Reflect in the diagonal and put bars. Skew-Hermitian means that every sign changes.` : 'The columns must have length 1 and be orthogonal to each other.',
+            diagnose: p => { const j = ok.findIndex((v, i) => v !== p.includes(i)); return j < 0 ? '' : `For ${matx(M[j])}: ${say(M[j])}.`; },
+            walk: () => M.map((A, i) => ({ html: `${matx(A)}: ${ok[i] ? 'yes' : 'no'}. ${say(A)}.` }))
+          }, seed);
+        }
+        if (level === 1) {
+          const a = cx(t.int(-3, 3), t.int(-3, 3)), d = cx(t.int(-3, 3), t.int(-3, 3)), w = cAdd(a, cNeg(d)), b = cAny(t, 4); if (cNil(w)) continue;
+          const k = cOver(cMul(cBar(b), w), cBar(w)); if (!cWhole(k) || cLarge([k], 6) || cEq(k, cBar(b)) && t.int(0, 7) || cReal([a, d])) continue;
+          const up = t.int(0, 1), A = up ? [[a, KK], [b, d]] : [[a, b], [KK, d]], put = z => A.map(r => r.map(v => (v === KK ? z : v)));
+          return keypad({
+            complex: true, data: { A }, prompt: `For which ${KK} is the operator with this matrix normal? The basis is orthonormal.${symH(A)}`,
+            fields: ['k'], answer: [k], answerHTML: `${KK} = ${cH(k)}`,
+            hint: `Compare ${IA}${ASTAR} with ${ASTAR}${IA}. The entries on the diagonal give |${KK}|, and the one beside it gives ${KK} itself.`,
+            diagnose: ans => { const P = put(ans[0]), L = cMat(P, cStar(P)), R = cMat(cStar(P), P); return cSq(ans[0]) !== cSq(b) ? `The first entry of ${IA}${ASTAR} would be ${cH(L[0][0])}, and that of ${ASTAR}${IA} ${cH(R[0][0])}. So |${KK}|² must be ${cSq(b)}.` : `The size is right. But in row 1, column 2, ${IA}${ASTAR} would have ${cH(L[0][1])} and ${ASTAR}${IA} ${cH(R[0][1])}.`; },
+            walk: () => [{ html: `In row 1, column 2, ${IA}${ASTAR} has ${up ? `${cP(a)}·${cP(cBar(b))} + ${KK}·${cP(cBar(d))}` : `${cP(a)}${ovH(KK)} + ${cP(b)}·${cP(cBar(d))}`}, and ${ASTAR}${IA} has ${up ? `${cP(cBar(a))}${KK} + ${cP(cBar(b))}·${cP(d)}` : `${cP(cBar(a))}·${cP(b)} + ${ovH(KK)}·${cP(d)}`}.` },
+              { html: up ? `They are equal when ${cP(cBar(w))}${KK} = ${cP(w)}·${cP(cBar(b))} = ${cH(cMul(w, cBar(b)))}.` : `They are equal when ${cP(w)}${ovH(KK)} = ${cP(cBar(w))}·${cP(b)} = ${cH(cMul(cBar(w), b))}.` }, { html: `${up ? '' : `So ${ovH(KK)} = ${cH(cBar(k))}, and `}${KK} = ${cH(k)}. Its size is that of ${cH(b)}, so the diagonals agree too.` }]
+          });
+        }
+        const H = hermOf([t.int(-4, 5), t.int(-4, 5)], [cAny(t, 3)]), K = hermOf([t.nz(-4, 4), t.nz(-4, 4)], [cAny(t, 3)]), A = H.map((r, i) => r.map((v, j) => cAdd(v, cMul(cx(0, 1), K[i][j])))), w = [H[0][1], K[0][1], K[1][1]]; if (cEq(w[0], w[1]) || cLarge(A.flat(), 7) || cNil(A[0][1]) || cNil(A[1][0])) continue;
+        const pl = cAdd(A[0][1], cBar(A[1][0])), mi = cAdd(A[0][1], cNeg(cBar(A[1][0])));
+        return keypad({
+          complex: true, data: { A }, prompt: `Write ${IA} = <i>H</i> + ${II}<i>K</i> with <i>H</i> and <i>K</i> both Hermitian. Find these entries.${symH(A)}`,
+          fields: ['h12', 'k12', 'k22'], answer: w, answerHTML: `<i>h</i><sub>12</sub> = ${cH(w[0])}, <i>k</i><sub>12</sub> = ${cH(w[1])}, <i>k</i><sub>22</sub> = ${cH(w[2])}`,
+          hint: `${ASTAR} = <i>H</i> − ${II}<i>K</i>. Add it to ${IA}, or subtract it.`,
+          diagnose: ans => (ans[2].im ? '<i>K</i> is Hermitian, so its diagonal is real.' : cEq(ans[1], mi) || cEq(ans[0], pl) ? `${IA} + ${ASTAR} = 2<i>H</i>, and ${IA} − ${ASTAR} = 2${II}<i>K</i>. Divide.` : !cEq(ans[0], w[0]) ? `2<i>h</i><sub>12</sub> = <i>a</i><sub>12</sub> + ${ovH('<i>a</i>')}<sub>21</sub> = ${cH(pl)}.` : !cEq(ans[1], w[1]) ? `2${II}<i>k</i><sub>12</sub> = <i>a</i><sub>12</sub> − ${ovH('<i>a</i>')}<sub>21</sub> = ${cH(mi)}.` : `<i>a</i><sub>22</sub> = ${cH(A[1][1])} splits into a real and an imaginary part.`),
+          walk: () => [{ html: `2<i>H</i> = ${IA} + ${ASTAR}: 2<i>h</i><sub>12</sub> = ${cP(A[0][1])} + ${cP(cBar(A[1][0]))} = ${cH(pl)}, so <i>h</i><sub>12</sub> = ${cH(w[0])}.` }, { html: `2${II}<i>K</i> = ${IA} − ${ASTAR}: 2${II}<i>k</i><sub>12</sub> = ${cP(A[0][1])} − ${cP(cBar(A[1][0]))} = ${cH(mi)}, so <i>k</i><sub>12</sub> = ${cH(w[1])}.` }, { html: `On the diagonal, <i>a</i><sub>22</sub> = ${cH(A[1][1])} has the imaginary part <i>k</i><sub>22</sub> = ${cH(w[2])}.` }]
+        });
+      }
+    }
+  });
+
+  kind({
+    id: 'hermitian-eigen', sec: '9.3', type: 'gen', name: 'Real eigenvalues', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        const F = pair9(t), l = [t.int(-5, 9), t.int(-5, 9)], A = opC(F, l); if (l[0] === l[1] || !wholeC(A) || cLarge(A.flat(), 9) || cNil(A[0][1])) continue;
+        const T = l[0] + l[1], D = l[0] * l[1], b2 = cSq(A[0][1]), dets = `det ${IA} = ${neg(A[0][0].re)}·${par(A[1][1].re)} − ${b2} = ${neg(D)}`;
+        if (level === 0) {
+          const w = [Math.max(...l), Math.min(...l)]; if (!A[0][1].im) continue;
+          return keypad({
+            data: { A }, prompt: `Find the eigenvalues of this Hermitian matrix, the larger one first.${symH(A)}`,
+            fields: ['l1', 'l2'], answer: w, answerHTML: `${lam9(1)} = ${neg(w[0])}, ${lam9(2)} = ${neg(w[1])}`,
+            hint: 'The trace is their sum, the determinant their product. Both are real.',
+            diagnose: ans => (ans[0] === w[1] && ans[1] === w[0] ? 'Those are the two. Put the larger one first.' : ans[0] + ans[1] !== T ? `Their sum must be the trace, ${neg(T)}.` : `Their product must be ${dets}.`),
+            walk: () => [{ html: `The trace is ${neg(T)}, and ${dets}.` }, { html: `${quadL(T, D)} = 0 has the roots ${neg(w[0])} and ${neg(w[1])}.` }]
+          });
+        }
+        if (level === 1) {
+          const j = t.int(0, 1), f = F[j], row = [cAdd(A[0][0], cx(-l[j])), A[0][1]];
+          return keypad({
+            complex: true, data: { A, l: l[j] }, prompt: `${neg(l[j])} is an eigenvalue of this Hermitian matrix. Find an eigenvector for it. Any multiple is right, also by a complex number.${symH(A)}`,
+            fields: XF(2), answer: f, answerHTML: `${vecH(f)}, or any multiple`, test: ans => eigTest(A, cx(l[j]), ans),
+            hint: `Take ${par(l[j])} off the diagonal. One equation is enough, and no bars are needed here.`,
+            walk: () => [{ html: `${IA}${BX} = ${neg(l[j])}${BX} gives, in the first row, ${cEq0(row)}.` }, { html: `Up to a factor, the only solution is ${vecH(f)}. The second row agrees.` }]
+          });
+        }
+        const u = F[0], w = [A[0][0], A[0][1], A[1][1]], nb = opC(F.map(f => f.map(cBar)), l)[0][1];
+        return keypad({
+          complex: true, data: { l, u }, prompt: `A Hermitian matrix ${IA} has the eigenvalue ${neg(l[0])} for ${BU} = ${vecH(u)}. Its other eigenvalue is ${neg(l[1])}. Find ${IA}.`,
+          fields: ['a11', 'a12', 'a22'], answer: w, answerHTML: `${IA} = ${matx(A)}`,
+          hint: `The other eigenvector is orthogonal to ${BU}. Split ${ev(0)} and ${ev(1)} with the two, and stretch each part.`,
+          diagnose: ans => (ans[0].im || ans[2].im ? 'The diagonal of a Hermitian matrix is real.' : !cEq(cAdd(ans[0], ans[2]), T) ? `The trace must be ${neg(l[0])} + ${par(l[1])} = ${neg(T)}.` : cEq(ans[1], nb) && !cEq(nb, w[1]) ? `That is <i>a</i><sub>21</sub>, the conjugate.` : `Test it: ${IA}${BU} must be ${vecH(u.map(z => cMul(l[0], z)))}. Yours gives ${vecH(cAt([[ans[0], ans[1]], [cBar(ans[1]), ans[2]]], u))}.`),
+          walk: () => [{ html: `The second eigenvector is orthogonal to ${BU}: ${BV} = ${vecH(F[1])}. Both have |…|² = ${hSq(u)}.` }, { html: `${ev(0)} has the components ${ovH('<i>u</i>')}<sub>1</sub>/${hSq(u)} and ${ovH('<i>v</i>')}<sub>1</sub>/${hSq(u)}. So ${hSq(u)}${IA}${ev(0)} = ${cLH([cMul(l[0], cBar(u[0])), cMul(l[1], cBar(F[1][0]))], [BU, BV])}, and ${IA}${ev(0)} = ${vecH([A[0][0], A[1][0]])}.` }, { html: `That is the first column. <i>a</i><sub>12</sub> is the conjugate of ${cH(A[1][0])}, and the trace ${neg(T)} gives <i>a</i><sub>22</sub> = ${cH(A[1][1])}.` }]
+        });
+      }
+    }
+  });
+
+  kind({
+    id: 'normal-eigen', sec: '9.3', type: 'gen', name: 'Perpendicular axes', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        if (level === 0) {
+          const n = t.pick([2, 3]), x = cRow(t, n, 2), l = cx(t.nz(-3, 3), t.nz(-3, 3)), y = x.map(z => cMul(l, z)), w = x.map(z => cMul(cBar(l), z)); if (cLarge([y, w], 12) || cEqV(w, y.map(cBar))) continue;
+          const i = x.findIndex(z => !cNil(z));
+          return keypad({
+            complex: true, data: { x, y }, prompt: `${OPA} is a normal operator, and ${OPA}${vecH(x)} = ${vecH(y)}. Find ${ADS}${vecH(x)}.`,
+            fields: ['y1', 'y2', 'y3'].slice(0, n), answer: w, answerHTML: `${ADS}${vecH(x)} = ${vecH(w)}`,
+            hint: 'Is the image a multiple of the vector? Then the adjoint has the same eigenvector.',
+            diagnose: ans => (cEqV(ans, y) ? `That is the image under ${OPA}. For ${ADS} the eigenvalue gets a bar.` : cEqV(ans, y.map(cBar)) ? 'Put the bar on the eigenvalue only, not on the vector.' : `${OPA} multiplies this vector by ${cH(l)}. By what does ${ADS} multiply it?`),
+            walk: () => [{ html: `${cP(y[i])}/${cP(x[i])} = ${cH(l)}, and the other components agree. So the vector is an eigenvector with λ = ${cH(l)}.` }, { html: `${OPA} is normal: ${ADS} has the same eigenvector, with ${LMB} = ${cH(cBar(l))}.` }, { html: `${cP(cBar(l))}${vecH(x)} = ${vecH(w)}.` }]
+          });
+        }
+        const F = pair9(t);
+        if (level === 1) {
+          const l = [cx(t.int(-4, 5), t.int(-4, 4)), cx(t.int(-4, 5), t.int(-4, 4))], A = opC(F, l); if (cEq(...l) || cReal(l) || !wholeC(A) || cLarge(A.flat(), 7) || cNil(A[0][1])) continue;
+          const u = F[0], y = cAt(A, u), T = cTr(A), i = cNil(u[0]) ? 1 : 0;
+          return keypad({
+            complex: true, data: { A, u }, prompt: `This matrix is normal, and ${BU} = ${vecH(u)} is an eigenvector. Find its eigenvalue λ, and the other eigenvalue μ.${symH(A)}`,
+            fields: ['la', 'mu'], answer: l, answerHTML: `λ = ${cH(l[0])}, μ = ${cH(l[1])}`,
+            hint: `One row of ${IA}${BU} gives λ. Then use the trace, or a vector orthogonal to ${BU}.`,
+            diagnose: ans => (!cEq(ans[0], l[0]) ? `${IA}${BU} = ${vecH(y)}. What times ${BU} is that?` : cEq(ans[1], cBar(l[0])) ? `The conjugate of λ is an eigenvalue of ${ASTAR}, not of ${IA}.` : `The trace ${cH(T)} is the sum of both.`),
+            walk: () => [{ html: `${IA}${BU} = ${vecH(y)}, so λ = ${cP(y[i])}/${cP(u[i])} = ${cH(l[0])}.` }, { html: `The trace is ${cH(T)}, so μ = ${cP(T)} − ${cP(l[0])} = ${cH(l[1])}.` }, { html: `Check: ${vecH(F[1])} is orthogonal to ${BU}, and ${IA} multiplies it by ${cH(l[1])}.` }]
+          });
+        }
+        const P9 = [cx(0, 1), cx(0, -1), cx(-1), cx(1, 1), cx(1, -1), cx(2), cx(0, 2), cx(-1, 1), cx(1)], l = [t.pick(P9), t.pick(P9)], n = t.int(3, 9), c = [cAny(t, 2), cAny(t, 2)], x = cLc(c, F), p = l.map(z => cPow(z, n)), w = cLc(c.map((z, j) => cMul(z, p[j])), F); if (cEq(...l) || l.every(z => cSq(z) === 1) || cReal(l) || cLarge([x], 8) || cLarge([w], 60) || cEqV(w, x) || cLarge([p], 16) || x.some(cNil)) continue;
+        return keypad({
+          complex: true, data: { F, l, n, x }, prompt: `${OPA} has the orthogonal eigenvectors ${BU} and ${BV}, with these eigenvalues. Find ${OPA}<sup>${n}</sup>${BX} for ${BX} = ${vecH(x)}.<div class="sys"><div>${BU} = ${vecH(F[0])}: λ = ${cH(l[0])}</div><div>${BV} = ${vecH(F[1])}: λ = ${cH(l[1])}</div></div>`,
+          fields: ['y1', 'y2'], answer: w, answerHTML: `${OPA}<sup>${n}</sup>${BX} = ${vecH(w)}`,
+          hint: `Write ${BX} as α${BU} + β${BV}, with α = ${compH(BX, BU)}. The powers are then powers of two numbers.`,
+          diagnose: ans => (cEqV(ans, cLc(c.map((z, j) => cMul(z, l[j])), F)) ? `That is ${OPA}${BX}. Apply ${OPA} ${n} times.` : `α = ${cH(c[0])} and β = ${cH(c[1])}. And ${cP(l[0])}<sup>${n}</sup> = ${cH(p[0])}, ${cP(l[1])}<sup>${n}</sup> = ${cH(p[1])}.`),
+          walk: () => [{ html: `α = ${compH(BX, BU)} = ${cP(hDot(x, F[0]))}/${hSq(F[0])} = ${cH(c[0])}, and β = ${cP(hDot(x, F[1]))}/${hSq(F[1])} = ${cH(c[1])}.` }, { html: `${cP(l[0])}<sup>${n}</sup> = ${cH(p[0])} and ${cP(l[1])}<sup>${n}</sup> = ${cH(p[1])}.` }, { html: `${OPA}<sup>${n}</sup>${BX} = ${cLH(c.map((z, j) => cMul(z, p[j])), [BU, BV])} = ${vecH(w)}.` }]
+        });
+      }
+    }
+  });
+
+  const rootWalk = (A, T, D, B, nm = '<i>B</i>', am = IA) => { const d = Math.sqrt(D), s = Math.sqrt(T + 2 * d); return [
+    { html: `${am} has the trace ${T} and the determinant ${D}.` },
+    { html: `So det ${nm} = √${D} = ${d}. The trace of ${nm} is √(${T} + 2·${d}) = ${s}, because (α + β)² = α² + β² + 2αβ for its eigenvalues.` },
+    { html: `Hamilton–Cayley says ${nm}² − ${s}${nm} + ${d}${IE} = 0, so ${nm} = (${am} + ${d}${IE})/${s} = ${matx(B)}.` }]; };
+  kind({
+    id: 'operator-root', sec: '9.3', type: 'gen', name: 'Square roots', levels: 3,
+    make(level, seed) {
+      const t = tools(seed), BF9 = ['b11', 'b12', 'b22'], bij = B => `<i>b</i><sub>11</sub> = ${cH(B[0][0])}, <i>b</i><sub>12</sub> = ${cH(B[0][1])}, <i>b</i><sub>22</sub> = ${cH(B[1][1])}`;
+      for (;;) {
+        if (level === 0) {
+          const r = [t.int(1, 9), t.int(1, 9)]; if (r[0] === r[1]) continue;
+          const T = r[0] ** 2 + r[1] ** 2, D = (r[0] * r[1]) ** 2, d = r[0] * r[1], s = r[0] + r[1]; if (D > 2000) continue;
+          return keypad({
+            data: { T, D }, prompt: `A positive operator ${OPA} on ${Cn9(2)} has the trace ${T} and the determinant ${D}. Let ${OPB} be its positive root, ${OPB}² = ${OPA}. Find the trace and the determinant of ${OPB}.`,
+            fields: ['tr', 'det'], answer: [s, d], answerHTML: `trace ${s}, determinant ${d}`,
+            hint: `The eigenvalues of ${OPB} are the positive roots of those of ${OPA}. Find the determinant first.`,
+            diagnose: ans => (ans[1] !== d ? `det ${OPB} times itself is det ${OPA} = ${D}, and it is positive.` : ans[0] ** 2 === T ? 'The root of a sum isn’t the sum of the roots.' : `(α + β)² = α² + β² + 2αβ = ${T} + 2·${d}.`),
+            walk: () => [{ html: `If ${OPB} has the eigenvalues α and β, then ${OPA} has α² and β².` }, { html: `αβ = √${D} = ${d}.` }, { html: `(α + β)² = ${T} + 2·${d} = ${s * s}, so α + β = ${s}. (In fact they are ${Math.max(...r)} and ${Math.min(...r)}.)` }]
+          });
+        }
+        const F = pair9(t, level === 2), l = [t.int(1, 8), t.int(1, 8)], B = opC(F, l); if (l[0] === l[1] || !wholeC(B) || cNil(B[0][1])) continue;
+        const d = l[0] * l[1], s = l[0] + l[1], w = [B[0][0], B[0][1], B[1][1]], A2 = cMat(B, B), T = cTr(A2).re, D = d * d;
+        if (level === 1) {
+          if (cLarge(A2.flat(), 60) || !B[0][1].im) continue;
+          return keypad({
+            complex: true, data: { A: A2 }, prompt: `This matrix belongs to a positive operator. Find the matrix <i>B</i> of its positive root: <i>B</i>² = ${IA}, with positive eigenvalues.${symH(A2)}`,
+            fields: BF9, answer: w, answerHTML: bij(B),
+            hint: `First the determinant and the trace of <i>B</i>. Then <i>B</i> = (${IA} + (det <i>B</i>)·${IE})/(trace of <i>B</i>).`,
+            diagnose: ans => (cEqV(ans, w.map(cNeg)) ? 'Its square is right, but its eigenvalues are negative.' : ans[0].im || ans[2].im ? 'The root is self-adjoint too, so its diagonal is real.' : `Square yours: its first entry is ${cH(cAdd(cMul(ans[0], ans[0]), cSq(ans[1])))}, and ${cH(A2[0][0])} is wanted. det <i>B</i> = ${d} and the trace is ${s}.`),
+            walk: () => rootWalk(IA, T, D, B)
+          });
+        }
+        const Q = t.pick([[[0, -1], [1, 0]], [[0, 1], [-1, 0]], [[0, 1], [1, 0]], [[1, 0], [0, -1]], [[-1, 0], [0, 1]], [[3, -4], [4, 3]], [[3, 4], [-4, 3]], [[3, 4], [4, -3]], [[4, 3], [3, -4]]]), q = nsq(Q[0]) === 25 ? 5 : 1, A = cMat(B, Q).map(r => r.map(z => cOver(z, q))); if (!wholeC(A) || cLarge(A.flat(), 14)) continue;
+        const sH = 'S', S9 = '<i>S</i>', n = w.map(z => z.re);
+        return keypad({
+          data: { A: A.map(r => r.map(z => z.re)) }, prompt: `${IA} = ${S9}${QM} with ${S9} positive and ${QM} orthogonal. Find ${S9}.${symH(A)}`,
+          fields: ['s11', 's12', 's22'], answer: n, answerHTML: `${S9} = ${matx(B)}`,
+          hint: `${IA}${IAT} = ${S9}${QM}${QT89}${S9} = ${S9}². So ${S9} is the positive root of ${IA}${IAT}.`,
+          diagnose: ans => (ans[0] === A2[0][0].re && ans[2] === A2[1][1].re ? `That is ${IA}${IAT}, the square of ${S9}.` : n.every((v, i) => v === -ans[i]) ? `${S9} must be positive.` : `${IA}${IAT} = ${matx(A2)}. Its root has the determinant ${d} and the trace ${s}.`),
+          walk: () => [{ html: `${S9}² = ${IA}${IAT} = ${matx(A2)}.` }, ...rootWalk(null, T, D, B, S9, `${S9}²`)]
+        });
+      }
+    }
+  });
+
+  concept({
+    id: 'c93-where', sec: '9.3', name: 'Where can they lie?',
+    prompt: 'Someone finds the eigenvalue 2 for a unitary operator. Can that be right?',
+    options: ['No: its eigenvalues have size 1', 'Yes, like any other number', 'No: its eigenvalues are real', 'Only if its determinant is 2'],
+    correct: 0, explain: `${OPU}${BX} = 2${BX} would double a length, and a unitary operator keeps every length.`
+  });
+  const SHEAR9 = [[1, 1], [0, 2]];
+  concept({
+    id: 'c93-diagonal', sec: '9.3', name: 'A basis isn’t enough',
+    prompt: `${matx(SHEAR9)}, in an orthonormal basis, has the eigenvectors (1, 0) and (1, 1). They form a basis. Is the operator normal?`,
+    options: ['No: they aren’t orthogonal', 'Yes: it has a basis of eigenvectors', 'Yes: its eigenvalues are real', 'No: its eigenvalues are different'],
+    correct: 0, explain: `A normal operator has an orthogonal basis of eigenvectors. Here the product is 1. Check: ${IA}${ASTAR} starts with 2, but ${ASTAR}${IA} with 1.`
+  });
+  concept({
+    id: 'c93-commute', sec: '9.3', name: 'One basis for two',
+    prompt: `Two self-adjoint operators ${OPA} and ${OPB} have one orthonormal basis of eigenvectors in common. Must ${OPA}${OPB} = ${OPB}${OPA}?`,
+    options: ['Yes: in that basis both matrices are diagonal', 'No', 'Only if their eigenvalues agree', 'Only if one of them is the inverse of the other'],
+    correct: 0, explain: 'Diagonal matrices commute. The other way round holds too: if two self-adjoint operators commute, they have such a basis.'
+  });
+  concept({
+    id: 'c93-unique', sec: '9.3', name: 'How many roots?',
+    prompt: `How many self-adjoint operators ${OPB} on ${Cn9(2)} have ${OPB}² = ${OPE}?`,
+    options: ['Infinitely many', 'One', 'Two', 'Four'],
+    correct: 0, explain: `Choose any two perpendicular axes, and give one the eigenvalue 1 and the other −1. Every choice squares to ${OPE}. Only one root is positive: ${OPE} itself.`
+  });
+
+  const OD9 = '<b>D</b>', DX9 = `${OD9}${BX}`, DSX = `${OD9}*${BX}`;
+  proofOrder({
+    id: 'p93-star', sec: '9.3', name: 'The same eigenvectors',
+    prompt: `${OPA} is normal. Put the lines in order to prove: if ${AEQ(BX, 'λ')}, then ${ADS}${BX} = ${LMB}${BX}.`,
+    steps: [
+      [`Let ${OD9} = ${OPA} − λ${OPE}. Then ${OD9}* = ${ADS} − ${LMB}${OPE}`, 'numbers get a bar'],
+      [`${OD9}*${OD9} = ${OD9}${OD9}*`, `${OPA} commutes with ${ADS}, and ${OPE} with everything`],
+      [`|${DX9}|² = (${OD9}*${DX9}, ${BX})`, `${OD9} crosses over`],
+      [`(${OD9}*${DX9}, ${BX}) = (${OD9}${DSX}, ${BX}) = |${DSX}|²`, `${OD9} and ${OD9}* commute, then ${OD9} crosses over`],
+      [`So if ${DX9} = ${ZV}, then ${DSX} = ${ZV}`, 'the two lengths are equal']
+    ],
+    alts: ordersOf(5, [[0, 1], [0, 2], [1, 3], [2, 3], [3, 4]]),
+    hint: `${AEQ(BX, 'λ')} says that ${OPA} − λ${OPE} sends ${BX} to ${ZV}. Give that operator a name.`,
+    explain: `So ${OPA} and ${ADS} have the same eigenvectors, with conjugate eigenvalues. For ${matx(SHEAR9)}, which isn’t normal, (1, 0) is an eigenvector of ${OPA} but not of ${ADS}.`
+  });
+  proofOrder({
+    id: 'p93-orthogonal', sec: '9.3', name: 'Different numbers, right angles',
+    prompt: `Put the lines in order to prove: eigenvectors of a normal operator ${OPA} for different eigenvalues are orthogonal.`,
+    steps: [
+      [`Let ${AEQ(BX, 'λ')} and ${AEQ(BY, 'μ')}, with λ ≠ μ`, 'two eigenvectors'],
+      [`${ADS}${BY} = ${MUB}${BY}`, `${OPA} is normal`],
+      [`(${OAX}, ${BY}) = λ${XY}`, 'λ comes out of the first place as it is'],
+      [`(${OAX}, ${BY}) = (${BX}, ${ADS}${BY}) = μ${XY}`, `${OPA} crosses over, and ${MUB} comes out with a bar`],
+      [`So (λ − μ)${XY} = 0, and ${XY} = 0`, 'subtract; λ ≠ μ']
+    ],
+    alts: ordersOf(5, [[0, 1], [0, 2], [1, 3], [2, 4], [3, 4]]),
+    hint: `Work out (${OAX}, ${BY}) in two ways.`,
+    explain: `Where did “normal” help? Only in the second line. For a symmetric operator in §8.9, ${OPA} itself crossed over, and no bars were needed.`
+  });
+  const AA9 = `${ADS}${OPA}`, P93P = [
+    [`Let ${AA9}${BX} = λ${BX}, with ${BX} ≠ ${ZV}`, 'an eigenvector'],
+    [`(${AA9}${BX}, ${BX}) = λ${LXn}²`, 'λ comes out of the first place'],
+    [`(${AA9}${BX}, ${BX}) = (${OAX}, ${OAX}) = ${lenH(OAX)}²`, `${ADS} crosses over and becomes ${OPA}`],
+    [`So λ = ${lenH(OAX)}²/${LXn}² ≥ 0`, 'divide; lengths aren’t negative']
+  ];
+  proofLine({
+    id: 'p93-positive', sec: '9.3', name: 'Never negative',
+    prompt: `One line of this proof that the eigenvalues of ${AA9} are never negative is wrong. Tap it.`,
+    lines: P93P.map((s, i) => (i === 2 ? [`(${AA9}${BX}, ${BX}) = (${OAX}, ${ADS}${BX}) = ${lenH(OAX)}²`, `${ADS} crosses over`] : s)), wrong: 2,
+    hint: 'Look at what each operator becomes when it moves to the other side.',
+    explain: `${ADS} crosses over as (${ADS})* = ${OPA}. So both places hold ${OAX}, and that is why a squared length comes out.`
+  });
+
+  const FRR = [[[1, 1, 1], [1, -1, 0], [1, 1, -2]], [[1, 2, 0], [2, -1, 0], [0, 0, 1]], [[1, 0, 1], [1, 0, -1], [0, 1, 0]], [[1, 1, 2], [1, 1, -1], [1, -1, 0]]];
+  kind({
+    id: 'b93-root', sec: '9.3', type: 'boss', name: 'A root in three dimensions', levels: 1,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        const F = t.int(0, 2) ? frame3(t, 3) : turned8(t, t.pick(FRR)), ls = t.int(0, 1) ? t.shuffle(t.pick([[1, 4, 7], [2, 5, 8]])) : [t.int(1, 7), t.int(1, 7), t.int(1, 7)], B = symOn(F, ls); if (new Set(ls).size < 3 || !whole(B)) continue;
+        const A = mulMM(B, B), r = t.int(0, 2), w = B[r], f3 = F[2]; if (big([A.flat()], 70) || w.filter(v => !v).length > 1 || A.flat().filter(v => !v).length > 2) continue;
+        const name = [BU, BV, BW];
+        return keypad({
+          data: { A, u: F[0], v: F[1], r }, prompt: `${IA} is positive, with the eigenvectors ${BU} = ${vecH(F[0])} and ${BV} = ${vecH(F[1])}. Find row ${r + 1} of its positive root <i>B</i>, with <i>B</i>² = ${IA}.${symH(A)}`,
+          fields: [1, 2, 3].map(j => `b${r + 1}${j}`), answer: w, answerHTML: `Row ${r + 1} is ${vecH(w)}, of <i>B</i> = ${matx(B)}`,
+          hint: `The third eigenvector is orthogonal to both. <i>B</i> has the same eigenvectors, with the roots of the eigenvalues. Each one gives an equation for the row.`,
+          diagnose: ans => { const k = F.findIndex((f, i) => dotV(ans, f) !== ls[i] * f[r]); return `Row ${r + 1} times ${name[k]} = ${vecH(F[k])} must be component ${r + 1} of <i>B</i>${name[k]} = ${lcH([ls[k]], [name[k]])}, so ${neg(ls[k] * F[k][r])}. Yours gives ${neg(dotV(ans, F[k]))}.`; },
+          walk: () => [{ html: `${BW} = ${vecH(f3)} is orthogonal to ${BU} and ${BV}. ${IA} multiplies the three by ${ls.map(v => v * v).join(', ')}.` }, { html: `So <i>B</i> multiplies them by ${ls.join(', ')}.` }, { html: `Row ${r + 1} of <i>B</i>, call it ${bv('r')}, gives:<div class="sys">${F.map((f, i) => `<div>${sp(bv('r'), name[i])} = ${ls[i]}·${par(f[r])} = ${neg(ls[i] * f[r])}</div>`).join('')}</div>` }, { html: `The three vectors are orthogonal, so ${bv('r')} = ${frSum(F.map((f, i) => S.fr(ls[i] * f[r], nsq(f))), name)} = ${vecH(w)}.` }]
+        });
+      }
+    }
+  });
+  kind({
+    id: 'b93-polar', sec: '9.3', type: 'boss', name: 'Size times direction', levels: 1,
+    make(level, seed) {
+      const t = tools(seed), S9 = '<i>S</i>';
+      for (;;) {
+        const F = pair9(t), l = [t.int(1, 7), t.int(1, 7)], P = opC(F, l); if (l[0] === l[1] || !wholeC(P) || cNil(P[0][1])) continue;
+        const g = [t.pick(UNITS9), t.pick(UNITS9)], anti = t.int(0, 1), Q = anti ? [[cx(0), g[0]], [g[1], cx(0)]] : [[g[0], cx(0)], [cx(0), g[1]]], A = cMat(P, Q); if (cLarge(A.flat(), 9) || cEq(...g)) continue;
+        const AA = cMat(P, P), d = l[0] * l[1], s = l[0] + l[1], T = cTr(AA).re, at = [1, anti ? 0 : 1], qn = `<i>q</i><sub>2${at[1] + 1}</sub>`, w = [P[0][0], P[0][1], P[1][1], g[1]]; if (cLarge(AA.flat(), 60)) continue;
+        return keypad({
+          complex: true, data: { A, at }, prompt: `Write ${IA} = ${S9}${QM} with ${S9} positive and ${QM} unitary. Find ${S9}, and one entry of ${QM}.${symH(A)}`,
+          fields: ['s11', 's12', 's22', `q2${at[1] + 1}`], answer: w, answerHTML: `${S9} = ${matx(P)}, ${QM} = ${matx(Q)}`,
+          hint: `${IA}${ASTAR} = ${S9}². Take its positive root. Then ${QM} = ${INV(S9)}${IA}.`,
+          diagnose: ans => (ans.slice(0, 3).every((z, i) => cEq(z, w[i])) ? `${S9} is right. Now ${INV(S9)} = ${matx([[P[1][1], cNeg(P[0][1])], [cNeg(P[1][0]), P[0][0]]])}/${d}, and ${QM} = ${INV(S9)}${IA}.` : `${S9}² = ${IA}${ASTAR} = ${matx(AA)}. So det ${S9} = ${d}, and the trace of ${S9} is ${s}.`),
+          walk: () => [{ html: `${S9}² = ${IA}${ASTAR} = ${matx(AA)}.` }, ...rootWalk(null, T, d * d, P, S9, `${S9}²`), { html: `${QM} = ${INV(S9)}${IA} = ${matx([[P[1][1], cNeg(P[0][1])], [cNeg(P[1][0]), P[0][0]]])}${IA}/${d} = ${matx(Q)}, so ${qn} = ${cH(g[1])}.` }]
+        });
+      }
+    }
+  });
+  kind({
+    id: 'b93-triangle', sec: '9.3', type: 'boss', name: 'How far from normal?', levels: 1,
+    make(level, seed) {
+      const t = tools(seed), TRI = [[lam9(1), TT], [0, lam9(2)]];
+      for (;;) {
+        const [u, v] = pair9(t, !t.int(0, 2)), n = hSq(u), l = [t.int(-3, 7), t.int(-3, 7)], z = cMul(t.pick([cx(1), cx(2), cx(3), cx(4), cx(5), cx(3, 4), cx(6)]), t.pick(UNITS9)), m = Math.sqrt(cSq(z)); if (l[0] <= l[1]) continue;
+        const N = (f, g, c) => f.map(a => g.map(b => cMul(c, cMul(a, cBar(b))))), parts = [N(u, u, l[0]), N(u, v, z), N(v, v, l[1])], A = u.map((_, i) => u.map((__, j) => cOver(cSum(parts.map(M => M[i][j])), n))); if (!wholeC(A) || cLarge(A.flat(), 8) || cNil(A[1][0]) || cNil(A[0][1])) continue;
+        const T = l[0] + l[1], D = l[0] * l[1], sum = A.flat().reduce((a, b) => a + cSq(b), 0);
+        return keypad({
+          data: { A }, prompt: `In some orthonormal basis, ${IA} becomes the triangular matrix shown, with ${lam9(1)} &gt; ${lam9(2)} both real. Find them, and <i>m</i> = |${TT}|.${named([[IA, A], ['→', TRI]]).replace('→ =', '→')}`,
+          fields: ['l1', 'l2', 'm'], answer: [...l, m], answerHTML: `${lam9(1)} = ${neg(l[0])}, ${lam9(2)} = ${neg(l[1])}, <i>m</i> = ${m}`,
+          hint: 'The trace, the determinant and the sum of all |<i>a<sub>ik</sub></i>|² are the same in every orthonormal basis.',
+          diagnose: ans => (ans[0] + ans[1] !== T || ans[0] * ans[1] !== D ? `The trace is ${neg(T)} and the determinant ${neg(D)}.` : ans[0] !== l[0] ? `${lam9(1)} is the larger one.` : ans[2] === m * m ? 'That is |<i>t</i>|².' : `All |<i>a<sub>ik</sub></i>|² together make ${sum}. In the new basis they make ${l[0] ** 2} + <i>m</i>² + ${l[1] ** 2}.`),
+          walk: () => [{ html: `The trace is ${neg(T)} and the determinant ${neg(D)}, so ${quadL(T, D)} = 0: ${lam9(1)} = ${neg(l[0])}, ${lam9(2)} = ${neg(l[1])}.` }, { html: `The sum of all |<i>a<sub>ik</sub></i>|² is ${A.flat().map(cSq).join(' + ')} = ${sum}.` }, { html: `So <i>m</i>² = ${sum} − ${l[0] ** 2} − ${l[1] ** 2} = ${m * m}, and <i>m</i> = ${m}.` }, { html: `Only for <i>m</i> = 0 would the basis consist of eigenvectors, and ${IA} be normal.` }]
+        });
+      }
+    }
+  });
+  // =====================================================================
+  // §9.4 Applications to operator theory in Euclidean space
+  // =====================================================================
+  const eqA9 = (a, b) => a.every((v, i) => v === b[i]);
+  const XIY = `${BX} + ${IBY}`, XMY = `${BX} − ${IBY}`, M9 = '<i>M</i>', ALF = 'α', turnM_9 = [['cos α', 'sin α'], ['−sin α', 'cos α']], ASA = `${IA} − ${IAT}`;
+  const skewOf = a => [[0, -a[2], a[1]], [a[2], 0, -a[0]], [-a[1], a[0], 0]].map(fzV), outer = (f, g) => f.map(a => g.map(b => a * b));                             // x ↦ a × x
+  // A real normal operator of R₃: r along f, and σ ± iτ across it, with τ² = m²|f|².
+  const normal3 = (f, r, s, m) => sumM(scaleM(s, idM(3)), outer(f, f).map(q => q.map(v => v * (r - s) / nsq(f))), scaleM(m, skewOf(f))).map(fzV);
+  const AX9 = [[1, 1, 1], [1, 1, 0], [1, 2, 2], [1, 2, 0], [1, 1, 2], [1, 2, 1], [0, 1, 1], [2, 1, 0], [1, 0, 1], [2, 1, 1], [2, 2, 1]], axis9 = t => t.pick(AX9).map(v => v * t.pick([1, -1]) + 0);
+  const normOne = t => { for (;;) { const f = prim(axis9(t)), n = nsq(f), s = t.int(-4, 5), r = s + t.pick([0, n, -n, n, -n, 2 * n]), m = t.nz(-2, 2), A = normal3(f, r, s, m); if (!whole(A) || big([A.flat()], 9) || !r && t.int(0, 2) || Math.abs(r) > 12) continue; return { f, r, s, m, N: m * m * n, A }; } };
+  const matPow = (M, n) => (n ? mulMM(M, matPow(M, n - 1)) : idM(M.length)), gcdM = (M, L) => gcdOf([...M.flat(), L]) || 1;
+  // A rotation of R₃ by 60, 90, 120 or 180 degrees, as L times its matrix.
+  const TURN9 = { 60: { L: 3, M: [[2, -1, 2], [2, 2, -1], [-1, 2, 2]] }, 90: { L: 1, M: [[0, -1, 0], [1, 0, 0], [0, 0, 1]] }, 120: { L: 1, M: [[0, 0, 1], [1, 0, 0], [0, 1, 0]] }, 180: { L: 1, M: [[-1, 0, 0], [0, -1, 0], [0, 0, 1]] } };
+  function rotation9(t, deg) {
+    const { L, M } = TURN9[deg], F = deg === 60 || t.int(0, 3) ? null : frame3(t, 3), s = [1, 1, 1].map(() => t.pick([1, -1])), c = t.shuffle([0, 1, 2]);
+    if (deg === 180 && !F) { const f = prim(axis9(t)), n = nsq(f), g = n % 2 ? 1 : 2; return { L: n / g, M: f.map((a, i) => f.map((b, j) => (2 * a * b - (i === j ? n : 0)) / g + 0)) }; }
+    let P = c.map((a, i) => c.map((b, j) => s[i] * s[j] * M[a][b] + 0)), K = L;
+    if (F) { P = mulMM(tr(F), mulMM(P, F)); K = 9 * L; }
+    const g = gcdM(P, K); return { L: K / g, M: P.map(r => r.map(v => v / g + 0)) };
+  }
+  const LQ9 = L => (L === 1 ? QM : LQ(L)), COS9 = { 60: '1/2', 90: '0', 120: '−1/2', 180: '−1', 0: '1' };
+
+  kind({
+    id: 'complexify', sec: '9.4', type: 'gen', name: 'Real and imaginary parts', levels: 3,
+    make(level, seed) {
+      const t = tools(seed), BUh = `${BU} + ${II}${BV}`;
+      for (;;) {
+        if (level === 0) {
+          const xu = t.int(-6, 7), yv_ = t.nz(-6, 7), yu = t.int(-6, 7), xv_ = t.nz(-6, 7), w = cx(xu + yv_, yu - xv_), nb = cx(xu - yv_, yu + xv_); if (!w.re || !w.im || cEq(w, cBar(nb))) continue;
+          return keypad({
+            complex: true, data: { xu, yv: yv_, yu, xv: xv_ }, prompt: `${BX}, ${BY}, ${BU} and ${BV} are vectors of a real space, with these products. Find <i>N</i> = (${XIY}, ${BUh}) in the unitary space built from it.<div class="sys"><div>${sp(BX, BU)} = ${neg(xu)}, &nbsp;${sp(BX, BV)} = ${neg(xv_)}</div><div>${sp(BY, BU)} = ${neg(yu)}, &nbsp;${sp(BY, BV)} = ${neg(yv_)}</div></div>`,
+            fields: ['N'], answer: [w], answerHTML: `<i>N</i> = ${cH(w)}`,
+            hint: `Four products. The ${II} of the second vector comes out as −${II}.`,
+            diagnose: ans => (cEq(ans[0], nb) ? `The second ${II} must come out with a bar, as −${II}.` : cEq(ans[0], cBar(w)) ? `That is the product the other way round, (${BUh}, ${XIY}).` : `(${IBY}, ${II}${BV}) = ${II}·(−${II})${sp(BY, BV)} = ${sp(BY, BV)}, and (${BX}, ${II}${BV}) = −${II}${sp(BX, BV)}.`),
+            walk: () => [{ html: `Real part: ${sp(BX, BU)} + ${sp(BY, BV)} = ${neg(xu)} + ${par(yv_)} = ${neg(w.re)}, because ${II}·(−${II}) = 1.` }, { html: `Imaginary part: ${sp(BY, BU)} − ${sp(BX, BV)} = ${neg(yu)} − ${par(xv_)} = ${neg(w.im)}.` }, { html: `<i>N</i> = ${cH(w)}.` }]
+          });
+        }
+        const n = level === 1 ? 2 : 3, x = nzRow(t, n, -3, 3), y = nzRow(t, n, -3, 3); if (prop(x, y) || isZero(x) || isZero(y)) continue;
+        const l = cx(t.int(-3, 3), t.nz(-3, 3)), k = level === 1 ? 1 : t.int(2, 5), p = cPow(l, k), ax = fzV(x.map((v, i) => p.re * v - p.im * y[i])), ay = fzV(x.map((v, i) => p.im * v + p.re * y[i])), z = x.map((v, i) => cx(v, y[i])); if (!p.re || !p.im && t.int(0, 2) || big([ax, ay], level === 1 ? 20 : 90)) continue;
+        const given = `${OPA} is a real operator. Its extension to complex vectors has the eigenvector ${bv('z')} = ${vecH(z)} with λ = ${cH(l)}.`;
+        if (level === 1) return keypad({
+          data: { x, y, l }, prompt: `${given} Write ${bv('z')} = ${XIY} with ${BX} and ${BY} real. Find ${OAX} = (<i>p</i><sub>1</sub>, <i>p</i><sub>2</sub>) and ${OPA}${BY} = (<i>q</i><sub>1</sub>, <i>q</i><sub>2</sub>).`,
+          fields: ['p1', 'p2', 'q1', 'q2'], answer: [...ax, ...ay], answerHTML: `${OAX} = ${vecH(ax)}, ${OPA}${BY} = ${vecH(ay)}`,
+          hint: `${OPA}${bv('z')} = ${OAX} + ${II}${OPA}${BY}. Multiply ${bv('z')} by λ, then take it apart.`,
+          diagnose: ans => `λ${bv('z')} = ${vecH(z.map(v => cMul(l, v)))}. Its real part is ${OAX}${eqA9(ans.slice(0, 2), ax) ? ', which you have' : ''}, and its imaginary part ${OPA}${BY}.`,
+          walk: () => [{ html: `${BX} = ${vecH(x)} and ${BY} = ${vecH(y)}.` }, { html: `λ${bv('z')} = ${vecH(z.map(v => cMul(l, v)))}.` }, { html: `The real parts give ${OAX} = ${vecH(ax)}, the imaginary parts ${OPA}${BY} = ${vecH(ay)}.` }]
+        });
+        return keypad({
+          data: { x, y, l, n: k }, prompt: `${given} Find ${OPA}<sup>${k}</sup>${BX} for its real part ${BX} = ${vecH(x)}.`,
+          fields: ['p1', 'p2', 'p3'], answer: ax, answerHTML: `${OPA}<sup>${k}</sup>${BX} = ${vecH(ax)}`,
+          hint: `${OPA}<sup>${k}</sup>${bv('z')} = λ<sup>${k}</sup>${bv('z')}, and ${OPA}<sup>${k}</sup>${BX} is the real part of that.`,
+          diagnose: ans => (eqA9(ans, ay) ? `That is ${OPA}<sup>${k}</sup>${BY}, the imaginary part.` : eqA9(ans, fzV(x.map(v => p.re * v))) ? `${BX} alone is no eigenvector: the imaginary part of λ<sup>${k}</sup> meets ${II}${BY} too.` : `λ<sup>${k}</sup> = ${cH(p)}.`),
+          walk: () => [{ html: `λ<sup>${k}</sup> = ${cP(l)}<sup>${k}</sup> = ${cH(p)}.` }, { html: `With ${bv('z')} = ${XIY}, the real part of ${cP(p)}(${XIY}) is ${lcN([p.re, -p.im], [BX, BY])}, with ${BY} = ${vecH(y)}.` }, { html: `${OPA}<sup>${k}</sup>${BX} = ${vecH(ax)}.` }]
+        });
+      }
+    }
+  });
+
+  kind({
+    id: 'normal-blocks', sec: '9.4', type: 'gen', name: 'Turn and stretch', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        if (level === 0) {
+          const a = t.nz(-7, 7), b = t.nz(-7, 7), A = [[a, b], [-b, a]], N = a * a + b * b, T = 2 * (a * a - b * b); if (!T) continue;
+          return keypad({
+            data: { A }, prompt: `This operator turns the plane and stretches it ${M9} times. Find <i>N</i> = ${M9}², and the trace of ${IA}².${symH(A)}`,
+            fields: ['N', 'tr2'], answer: [N, T], answerHTML: `<i>N</i> = ${N}, tr ${IA}² = ${neg(T)}`,
+            hint: `Its roots are ${cxH(a, Math.abs(b))} and ${cxH(a, -Math.abs(b))}. What are the roots of ${IA}²?`,
+            diagnose: ans => (ans[0] !== N ? `Every column of ${IA} is ${M9} long: ${par(a)}² + ${par(b)}² = ${N}.` : ans[1] === 2 * N ? `The roots of ${IA}² are squares of complex numbers, not their sizes.` : `${cP(cx(a, Math.abs(b)))}² = ${cH(cPow(cx(a, Math.abs(b)), 2))}. Add its conjugate.`),
+            walk: () => [{ html: `${M9}² = ${par(a)}² + ${par(b)}² = ${N}. It is also the determinant.` }, { html: `The roots of ${IA}² are the squares: ${cP(cx(a, Math.abs(b)))}² = ${cH(cPow(cx(a, Math.abs(b)), 2))}, and its conjugate.` }, { html: `Their sum is 2·${par(a * a - b * b)} = ${neg(T)}.` }]
+          });
+        }
+        if (level === 1) {
+          const { f, r, s, N, A } = normOne(t), T = trc(A), sum = nsq(A.flat()); if (f.filter(v => v).length < 2) continue;
+          return keypad({
+            data: { A, f }, prompt: `${IA} is normal and has the eigenvector ${bv('f')} = ${vecH(f)}. Find its real root <i>r</i>, and ${SIG} and <i>N</i> = ${TAU}² for the other two roots ${SIG} ± ${II}${TAU}.${symH(A)}`,
+            fields: ['r', 'si', 'N'], answer: [r, s, N], answerHTML: `<i>r</i> = ${neg(r)}, ${SIG} = ${neg(s)}, ${TAU}² = ${N}`,
+            hint: `Multiply ${bv('f')} for <i>r</i>, and use the trace for ${SIG}. For a normal matrix, the squares of all entries make <i>r</i>² + 2(${SIG}² + ${TAU}²).`,
+            diagnose: ans => (ans[0] !== r ? `${IA}${bv('f')} = ${vecH(mulMV(A, f))}. What times ${bv('f')} is that?` : ans[1] !== s ? `The trace ${neg(T)} is <i>r</i> + 2${SIG}.` : `The squares of all entries make ${sum} = ${r * r} + 2(${s * s} + ${TAU}²).`),
+            walk: () => [{ html: `${IA}${bv('f')} = ${vecH(mulMV(A, f))}, so <i>r</i> = ${neg(r)}.` }, { html: `The trace is ${neg(T)} = ${neg(r)} + 2${SIG}, so ${SIG} = ${neg(s)}.` }, { html: `The squares of all entries make ${sum}. In the basis of the turn they make <i>r</i>² + 2(${SIG}² + ${TAU}²) = ${r * r} + 2(${s * s} + ${TAU}²).` }, { html: `So ${TAU}² = ${N}.` }]
+          });
+        }
+        const im = t.int(1, 2), re = t.int(0, 2), facs = [], roots = [];
+        for (let i = 0; i < im; i++) { const s = t.int(-3, 3), u = t.int(1, 4), m = t.int(1, 2); facs.push([[s * s + u * u, -2 * s, 1], m, `${cxH(s, u)} and ${cxH(s, -u)}: ${m === 1 ? 'a plane turns' : 'two planes turn'}`]); roots.push([m, 0]); }
+        for (let i = 0; i < re; i++) { const a = t.int(-4, 4), b = t.int(-4, 4), m = t.int(1, 2); if (a === b) { i--; continue; } facs.push([[a * b, -a - b, 1], m, `${neg(a)} and ${neg(b)}: ${2 * m} directions`]); roots.push([0, 2 * m]); }
+        const c = t.int(-4, 4), mc = t.int(re ? 0 : 1, 3); if (mc) { facs.push([[-c, 1], mc, `${neg(c)}: ${mc === 1 ? 'one direction' : `${mc} directions`}`]); roots.push([0, mc]); }
+        if (new Set(facs.map(f => f[0].join())).size < facs.length) continue;
+        const pl = roots.reduce((s, v) => s + v[0], 0), di = roots.reduce((s, v) => s + v[1], 0), n = 2 * pl + di, order = t.shuffle(facs); if (n > 9 || !di) continue;
+        const fH = ([f, m]) => (f.length === 2 && !f[0] ? LAM : `(${pL(f)})`) + (m > 1 ? `<sup>${m}</sup>` : '');
+        return keypad({
+          data: { facs: order.map(f => [f[0], f[1]]) }, prompt: `A real normal operator on ${RNh(n)} has the characteristic polynomial<div class="big">${n % 2 ? '−' : ''}${order.map(fH).join('')}</div>In how many planes does it turn (<i>p</i>)? How many perpendicular directions are left (<i>q</i>), where it only stretches?`,
+          fields: ['p', 'q'], answer: [pl, di], answerHTML: `<i>p</i> = ${pl}, <i>q</i> = ${di}`,
+          hint: 'A pair of roots that aren’t real makes a plane. Real roots make directions. Mind the powers, and check whether each quadratic factor has real roots.',
+          diagnose: ans => (2 * ans[0] + ans[1] !== n ? `Planes count two dimensions each: 2<i>p</i> + <i>q</i> must be ${n}.` : 'Look at each quadratic factor again: are its roots real?'),
+          walk: () => [...order.map(f => ({ html: `${fH(f)} has the root${f[0].length > 2 ? 's' : ''} ${f[2]}.` })), { html: `So <i>p</i> = ${pl} and <i>q</i> = ${di}, and 2·${pl} + ${di} = ${n}.` }]
+        });
+      }
+    }
+  });
+
+  const SK9 = [[1, 2, 2], [2, 3, 6], [1, 4, 8], [4, 4, 7], [2, 6, 9], [6, 6, 7], [2, 4, 4], [3, 4, 0], [2, 6, 3], [4, 6, 12], [2, 10, 11]];
+  kind({
+    id: 'skew-real', sec: '9.4', type: 'gen', name: 'Antisymmetric operators', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        if (level === 0) {
+          const a = nzRow(t, 3, -6, 6), A = skewOf(a), w = prim(a); if (!dense(a, 0)) continue;
+          return keypad({
+            data: { A }, prompt: `${IA} is antisymmetric. Find a vector ${BX} ≠ ${ZV} with ${IA}${BX} = ${ZV}. Any multiple is right.${symH(A)}`,
+            fields: CO3, answer: w, answerHTML: `${vecH(w)}, or any multiple`,
+            test: ans => (isZero(ans) ? { ok: false, why: `It must not be ${ZV}.` } : isZero(mulMV(A, ans)) ? { ok: true, why: '' } : { ok: false, why: `${IA} sends it to ${vecH(fzV(mulMV(A, ans)))}.` }),
+            hint: 'Each row is an equation with only two unknowns in it.',
+            walk: () => [{ html: `The rows give:<div class="sys">${A.map(r => `<div>${eq0(r)}</div>`).join('')}</div>` }, { html: `Choose one component, and the rows give the others: ${vecH(w)}, up to a factor.` }, { html: `Its numbers are the three entries of ${IA}, up to a factor. For order 3 that is always so.` }]
+          });
+        }
+        if (level === 1) {
+          const a = t.shuffle(t.pick(SK9)).map(v => v * t.pick([1, -1]) + 0), N = nsq(a), u = Math.sqrt(N), A = skewOf(a);
+          return keypad({
+            data: { A }, prompt: `${IA} turns a plane by a right angle and stretches it ${TAU} times. Find ${TAU} &gt; 0, and the trace of ${IA}².${symH(A)}`,
+            fields: ['ta', 'tr2'], answer: [u, -2 * N], answerHTML: `${TAU} = ${u}, tr ${IA}² = ${neg(-2 * N)}`,
+            hint: `The roots are ${II}${TAU}, −${II}${TAU} and 0. The squares of all entries make 2${TAU}².`,
+            diagnose: ans => (ans[0] === N ? `That is ${TAU}².` : ans[0] !== u ? `The squares of all entries make ${2 * N}, and that is 2${TAU}².` : ans[1] === 2 * N ? `The square of ${II}${TAU} is −${TAU}², not ${TAU}².` : `The roots of ${IA}² are −${TAU}², −${TAU}² and 0.`),
+            walk: () => [{ html: `The squares of all entries make ${2 * N}. In the basis of the turn they are 0, ${TAU}², ${TAU}² and zeros: 2${TAU}² = ${2 * N}.` }, { html: `So ${TAU} = √${N} = ${u}.` }, { html: `${IA}² has the roots (${II}${TAU})² = (−${II}${TAU})² = −${N} and 0. Its trace is ${neg(-2 * N)}.` }]
+          });
+        }
+        const a = nzRow(t, 3, -2, 2), N = nsq(a), x = nzRow(t, 3, -4, 4), A = skewOf(a), n = t.int(3, 6), y = fzV(mulMV(A, x)), h = Math.floor(n / 2), c = (-N) ** h, w = fzV((n % 2 ? y : x).map(v => c * v)); if (N < 2 || N > 9 || dotV(a, x) || !dense(a) || !dense(x) || !dense(y) || big([w], 300)) continue;
+        return keypad({
+          data: { A, x, n }, prompt: `${IA} is antisymmetric, and ${BX} = ${vecH(x)} is orthogonal to the direction that ${IA} sends to ${ZV}. Find ${IA}<sup>${n}</sup>${BX}.${symH(A)}`,
+          fields: ['y1', 'y2', 'y3'], answer: w, answerHTML: `${IA}<sup>${n}</sup>${BX} = ${vecH(w)}`,
+          hint: `Two quarter turns make a half turn. So ${IA}²${BX} = −${TAU}²${BX}, with ${TAU}² from the squares of the entries.`,
+          diagnose: ans => (eqA9(ans, fzV(w.map(v => -v))) ? `Check the sign: each ${IA}² brings a minus.` : `${TAU}² = ${N}, so ${IA}²${BX} = −${N}${BX}. And ${IA}<sup>${n}</sup> is ${IA}² taken ${h === 1 ? 'once' : `${h} times`}${n % 2 ? `, and ${IA} once more` : ''}.`),
+          walk: () => [{ html: `The squares of all entries make ${2 * N} = 2${TAU}², so ${TAU}² = ${N}.` }, { html: `${BX} lies in the plane that turns, so ${IA}²${BX} = −${N}${BX}.` }, { html: n % 2 ? `${IA}<sup>${n}</sup>${BX} = (−${N})<sup>${h}</sup>${IA}${BX} = ${par(c)}${vecH(y)} = ${vecH(w)}.`.replace('<sup>1</sup>', '') : `${IA}<sup>${n}</sup>${BX} = (−${N})<sup>${h}</sup>${BX} = ${par(c)}${vecH(x)} = ${vecH(w)}.` }]
+        });
+      }
+    }
+  });
+
+  kind({
+    id: 'rotation-angle', sec: '9.4', type: 'gen', name: 'Axis and angle', levels: 3,
+    make(level, seed) {
+      const t = tools(seed), deg = t.pick([60, 60, 90, 90, 120, 120, 180]);
+      for (;;) {
+        if (level === 0) {
+          const { L, M } = rotation9(t, deg), T = trc(M) / L;
+          return keypad({
+            data: { L, M }, prompt: `${QM} is a rotation of ${RNh(3)}. Find its angle ${ALF} in degrees, from 0 to 180.${named([[LQ9(L), M]])}`,
+            fields: ['al'], answer: [deg], answerHTML: `${ALF} = ${deg}°`,
+            hint: `The trace of ${QM} is 1 + 2 cos ${ALF}. The cosines of 0°, 60°, 90°, 120° and 180° are 1, 1/2, 0, −1/2 and −1.`,
+            diagnose: ans => (L > 1 && ans[0] !== deg ? `The trace of ${LQ(L)} is ${neg(trc(M))}. Divide by ${L} for the trace of ${QM}.` : `The trace is ${neg(T)} = 1 + 2 cos ${ALF}.`),
+            walk: () => [{ html: L > 1 ? `The trace of ${LQ(L)} is ${neg(trc(M))}, so that of ${QM} is ${neg(T)}.` : `The trace is ${neg(T)}.` }, { html: `1 + 2 cos ${ALF} = ${neg(T)}, so cos ${ALF} = ${COS9[deg]} and ${ALF} = ${deg}°.` }]
+          });
+        }
+        if (level === 1) {
+          const neg_ = t.int(0, 1), R = rotation9(t, neg_ && !t.int(0, 4) ? 180 : deg), L = R.L, M = neg_ ? scaleM(-1, R.M) : R.M, D = neg_ ? -1 : 1;
+          let n = 1, P = M.map(r => r.map(v => v / L)); const B = P; while (n < 13 && !P.every((r, i) => r.every((v, j) => Math.abs(v - (i === j ? 1 : 0)) < 1e-9))) { P = mulMM(P, B); n++; } if (n > 12) continue;
+          const T = trc(M) / L, c = (T - D) / 2, a = [0, 60, 90, 120, 180].find(d => Math.abs(Math.cos(d * Math.PI / 180) - c) < 1e-9), na = a ? 360 / a : 1;
+          return keypad({
+            data: { L, M }, prompt: `${QM} is orthogonal. Find its determinant, and the least <i>n</i> ≥ 1 with ${QM}<sup><i>n</i></sup> = ${IE}.${named([[LQ9(L), M]])}`,
+            fields: ['det', 'n'], answer: [D, n], answerHTML: `det ${QM} = ${neg(D)}, <i>n</i> = ${n}`,
+            hint: `The determinant is 1 or −1. One direction is multiplied by it, and the plane across turns by ${ALF}: the trace is det ${QM} + 2 cos ${ALF}.`,
+            diagnose: ans => (ans[0] !== D ? `Work out the determinant of the matrix shown${L > 1 ? `, and divide by ${L}³` : ''}. Its sign decides.` : D < 0 && ans[1] % 2 ? `An odd power of ${QM} has the determinant −1, so it can’t be ${IE}.` : `The trace is ${neg(T)}, so cos ${ALF} = ${COS9[a]}.`),
+            walk: () => [{ html: `det ${QM} = ${neg(D)}, and the trace is ${neg(T)}.` }, { html: `So 2 cos ${ALF} = ${neg(T)} − ${par(D)} = ${neg(T - D)}, and ${ALF} = ${a}°. The plane is back after ${na === 1 ? 'one step' : `${na} steps`}.` }, { html: D < 0 ? `The direction across it changes sign each time, so <i>n</i> must be even too: <i>n</i> = ${n}.` : `The axis never moves: <i>n</i> = ${n}.` }]
+          });
+        }
+        const n = t.pick([4, 5, 5]), to = t.shuffle([...Array(n).keys()]), sg = to.map(() => t.pick([1, 1, -1])), M = idM(n).map((_, i) => idM(n).map((__, j) => (to[j] === i ? sg[j] : 0))), seen = new Set(), cyc = [];
+        for (let i = 0; i < n; i++) if (!seen.has(i)) { const c = []; let s = 1, j = i; while (!seen.has(j)) { seen.add(j); c.push(j); s *= sg[j]; j = to[j]; } cyc.push({ c, s }); }
+        const cnt = cyc.map(({ c, s }) => { const k = c.length, p = s > 0 ? 1 : 0, m = s > 0 ? (k % 2 ? 0 : 1) : k % 2; return { p, m, pl: (k - p - m) / 2 }; }), w = ['pl', 'p', 'm'].map(x => cnt.reduce((s, v) => s + v[x], 0)); if (!w[0] || Math.max(...cyc.map(c => c.c.length)) < 3) continue;
+        const going = ({ c }) => `${c.map(j => ev(j)).join(' → ')} → ${cyc.find(x => x.c === c).s < 0 ? '−' : ''}${ev(c[0])}`;
+        return keypad({
+          data: { M }, prompt: `This orthogonal matrix only moves the axes and changes signs. In a suitable orthonormal basis it has <i>p</i> planes that turn (by neither 0° nor 180°), <i>q</i> entries 1 and <i>r</i> entries −1. Find them.${named([[QM, M]])}`,
+          fields: ['p', 'q', 'r'], answer: w, answerHTML: `<i>p</i> = ${w[0]}, <i>q</i> = ${w[1]}, <i>r</i> = ${w[2]}`,
+          hint: `Follow an axis until it comes back, perhaps with a minus. After <i>k</i> steps that gives λ<sup><i>k</i></sup> = 1 or λ<sup><i>k</i></sup> = −1 for its <i>k</i> roots.`,
+          diagnose: ans => (2 * ans[0] + ans[1] + ans[2] !== n ? `2<i>p</i> + <i>q</i> + <i>r</i> must be ${n}.` : `Count the real roots of each λ<sup><i>k</i></sup> = ±1. The rest come in pairs, one plane for each pair.`),
+          walk: () => [...cyc.map((x, i) => { const k = x.c.length, z = cnt[i], v = [z.p ? '1' : '', z.m ? '−1' : ''].filter(Boolean); return { html: `${going(x)}: ${LAM}${k > 1 ? `<sup>${k}</sup>` : ''} = ${x.s > 0 ? '1' : '−1'}. Real roots: ${v.join(' and ') || 'none'}${z.pl ? `. The other ${2 * z.pl} make ${z.pl === 1 ? 'a plane' : `${z.pl} planes`}` : ''}.` }; }), { html: `Together: <i>p</i> = ${w[0]}, <i>q</i> = ${w[1]}, <i>r</i> = ${w[2]}.` }]
+        });
+      }
+    }
+  });
+
+  concept({
+    id: 'c94-odd', sec: '9.4', name: 'Must something stay?',
+    prompt: `A rotation of ${RNh(3)} always leaves some line where it is. Is that so in ${RNh(4)} too?`,
+    options: ['No: it can turn two planes at once', 'Yes, every rotation has an axis', 'Yes, and it leaves two lines', 'No: there are no rotations there'],
+    correct: 0, explain: `${RNh(4)} has room for two perpendicular planes, and both can turn. In ${RNh(3)} one direction is left over beside the plane. That is the axis.`
+  });
+  concept({
+    id: 'c94-skew-odd', sec: '9.4', name: 'Five rows and a minus',
+    prompt: 'What is the determinant of a real antisymmetric matrix of order 5?',
+    options: ['0, always', 'It can be any number', 'Never 0', 'Always positive'],
+    correct: 0, explain: `Its roots are pairs ±${II}${TAU} and zeros. Five roots can’t all be in pairs, so one of them is 0. And the determinant is the product of the roots.`
+  });
+  const fam94 = (r, right, explain) => { const all = ['symmetric', 'antisymmetric', 'isometric', 'none of these']; return { prompt: `A real normal operator on ${RNh(3)} has the roots ${r}. Which is it?`, options: [right, ...all.filter(x => x !== right)].map(x => x[0].toUpperCase() + x.slice(1)), correct: 0, explain }; };
+  concept(Object.assign({ id: 'c94-family', sec: '9.4', name: 'Told by its roots' },
+    fam94(`2 and 3 ± ${II}`, 'none of these', `Symmetric would need real roots, antisymmetric ±${II}${TAU} and 0, isometric roots of size 1. This one turns a plane, stretches it √10 times, and stretches one direction by 2.`)));
+  concept({
+    id: 'c94-mirrors', sec: '9.4', name: 'Two mirrors',
+    prompt: `In ${RNh(3)} you reflect in one plane through 0, and then in another. What is the result?`,
+    options: ['A rotation', 'A reflection', 'It depends on the angle between the planes', 'Not isometric'],
+    correct: 0, explain: 'Each reflection has the determinant −1, so the two together have (−1)(−1) = 1. The axis is the line where the planes meet, and the angle is twice the angle between them.'
+  });
+
+  const ZB9 = ovH(BZ), PX9 = `(${BZ}, ${ZB9})`;
+  proofOrder({
+    id: 'p94-plane', sec: '9.4', name: 'Orthogonal and equally long',
+    prompt: `A real normal ${OPA} has ${OPA}${BZ} = λ${BZ}, where ${BZ} = ${XIY} and λ isn’t real. Put the lines in order to prove that ${BX} and ${BY} are orthogonal and equally long.`,
+    steps: [
+      [`${OPA}${ZB9} = ${LBAR}${ZB9}, with ${ZB9} = ${XMY}`, `${OPA} is real: conjugate both sides`],
+      [`So ${PX9} = 0`, `λ ≠ ${LBAR}, and ${OPA} is normal`],
+      [`${PX9} = ${LXn}² − ${LYn}² + 2${II}${XY}`, `work out (${XIY}, ${XMY})`],
+      [`So ${LXn}² − ${LYn}² + 2${II}${XY} = 0`, 'put the two together'],
+      [`So ${LXn} = ${LYn} and ${XY} = 0`, 'the real and the imaginary part are both 0']
+    ],
+    alts: ordersOf(5, [[0, 1], [0, 2], [1, 3], [2, 3], [3, 4]]),
+    hint: `${BZ} and its conjugate are eigenvectors for different eigenvalues.`,
+    explain: `So ${BX} and ${BY}, divided by their common length, are an orthonormal basis of the plane. In §6.6 the same plane came without right angles, because ${IA} needn’t be normal there.`
+  });
+  const QE9 = `${QM} − ${IE}`, EQ9 = `${IE} − ${QM}`, EQT = `${IE} − ${QT89}`;
+  proofOrder({
+    id: 'p94-axis', sec: '9.4', name: 'Every rotation has an axis',
+    prompt: `${QM} is an orthogonal matrix of order 3 with det ${QM} = 1. Put the lines in order to prove that some ${BX} ≠ ${ZV} has ${QM}${BX} = ${BX}.`,
+    steps: [
+      [`${QE9} = ${QM}(${EQT})`, `${QM}${QT89} = ${IE}`],
+      [`So det(${QE9}) = det(${EQT})`, `the determinant of a product, and det ${QM} = 1`],
+      [`det(${EQT}) = det(${EQ9})`, 'a matrix and its transpose have the same determinant'],
+      [`det(${EQ9}) = −det(${QE9})`, 'the signs of three rows change'],
+      [`So det(${QE9}) = −det(${QE9})`, 'the three equations together'],
+      [`So det(${QE9}) = 0, and (${QE9})${BX} = ${ZV} has a solution ${BX} ≠ ${ZV}`, 'only 0 is its own negative']
+    ],
+    alts: ordersOf(6, [[0, 1], [1, 4], [2, 4], [3, 4], [4, 5]]),
+    hint: `Show that det(${QE9}) is its own negative.`,
+    explain: `Where does the 3 come in? Only where three rows change their signs. In ${RNh(4)} there would be four, and no minus.`
+  });
+  const P94S = [
+    [`(${OAX}, ${BX}) = (${BX}, ${ADJ}${BX})`, `${OPA} crosses over`],
+    [`(${BX}, ${ADJ}${BX}) = −(${BX}, ${OAX})`, `${ADJ} = −${OPA}`],
+    [`So (${OAX}, ${BX}) = −(${OAX}, ${BX}), and (${OAX}, ${BX}) = 0`, 'in a real space the order of a product doesn’t count'],
+    [`If ${AEQ(BX, 'λ')}, then λ${LXn}² = 0, so λ = 0`, `${BX} ≠ ${ZV}`]
+  ];
+  proofLine({
+    id: 'p94-skew', sec: '9.4', name: 'At a right angle to itself',
+    prompt: `${OPA} is antisymmetric on a real space. One line of this proof that its only real eigenvalue can be 0 is wrong. Tap it.`,
+    lines: P94S.map((s, i) => (i === 1 ? [`(${BX}, ${ADJ}${BX}) = (${BX}, ${OAX})`, `${ADJ} = ${OPA}`] : s)), wrong: 1,
+    hint: `What is ${ADJ} for an antisymmetric operator?`,
+    explain: `Antisymmetric means ${ADJ} = −${OPA}, and that minus is the whole proof. So ${OAX} is always orthogonal to ${BX}: a quarter turn, with some stretching.`
+  });
+
+  kind({
+    id: 'b94-spin', sec: '9.4', type: 'boss', name: 'Find the axis', levels: 1,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        const { f, r, s, m, N, A } = normOne(t), M2 = s * s + N, a = fzV(f.map(v => 2 * m * v)), T = trc(A); if (r === s && t.int(0, 2) || !s) continue;
+        return keypad({
+          data: { A }, prompt: `This real matrix is normal. It stretches one axis, and turns the plane across it while stretching it ${M9} times. Find a vector on the axis (any multiple), and <i>N</i> = ${M9}².${symH(A)}`,
+          fields: [...CO3, 'N'], answer: [...f, M2], answerHTML: `${vecH(f)}, or any multiple, and <i>N</i> = ${M2}`,
+          test: ans => { const v = ans.slice(0, 3); return isZero(v) ? { ok: false, why: `The vector must not be ${ZV}.` } : !prop(v, f) ? { ok: false, why: `${IA} sends ${vecH(v)} to ${vecH(fzV(mulMV(A, v)))}, which isn’t a multiple of it.` } : ans[3] !== M2 ? { ok: false, why: `The axis is right, and ${IA} stretches it by ${neg(r)}. The squares of all entries make ${nsq(A.flat())} = ${r * r} + 2<i>N</i>.` } : { ok: true, why: '' }; },
+          hint: `${IA} and ${IAT} have the same axis and stretch it equally. So the antisymmetric matrix ${ASA} sends it to ${ZV}.`,
+          walk: () => [{ html: `${ASA} = ${matx(skewOf(a))}.` }, { html: `It sends ${vecH(f)} to ${ZV}. That is the axis.` }, { html: `${IA}${vecH(f)} = ${vecH(fzV(mulMV(A, f)))}, so the axis is stretched by ${neg(r)}.` }, { html: `The squares of all entries make ${nsq(A.flat())} = ${par(r)}² + 2${M9}². So ${M9}² = ${M2}. The other roots are ${SIG} ± ${II}${TAU}, with ${SIG} = (${neg(T)} − ${par(r)})/2 = ${neg(s)} and ${TAU}² = ${N}.` }]
+        });
+      }
+    }
+  });
+  kind({
+    id: 'b94-two-planes', sec: '9.4', type: 'boss', name: 'Two planes at once', levels: 1,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        const [a, b, c, d, e, f] = [...Array(6)].map(() => t.int(-5, 5)), P = a * f - b * e + c * d, Sm = a * a + b * b + c * c + d * d + e * e + f * f, p = Math.sqrt(Sm + 2 * Math.abs(P)), q = Math.sqrt(Sm - 2 * Math.abs(P)); if (!P || !Number.isInteger(p) || !Number.isInteger(q) || !q || [a, b, c, d, e, f].filter(v => !v).length > 2) continue;
+        const u = (p + q) / 2, v = (p - q) / 2, A = [[0, a, b, c], [-a, 0, d, e], [-b, -d, 0, f], [-c, -e, -f, 0]].map(fzV); if (!v || !Number.isInteger(u)) continue;
+        return keypad({
+          data: { A }, prompt: `${IA} is antisymmetric with det ${IA} = ${P * P}. It makes quarter turns in two perpendicular planes, stretching one of them ${tauH(0)} times and the other ${tauH(1)} times. Find ${tauH(0)} &gt; ${tauH(1)} &gt; 0.${symH(A)}`,
+          fields: ['t1', 't2'], answer: [u, v], answerHTML: `${tauH(0)} = ${u}, ${tauH(1)} = ${v}`,
+          hint: `The roots are ±${II}${tauH(0)} and ±${II}${tauH(1)}. What do the determinant and the squares of all entries say about them?`,
+          diagnose: ans => (ans[0] === v && ans[1] === u ? `${tauH(0)} is the larger one.` : ans[0] * ans[1] !== Math.abs(P) ? `The determinant is ${tauH(0)}²${tauH(1)}² = ${P * P}, so ${tauH(0)}${tauH(1)} = ${Math.abs(P)}.` : `The squares of all entries make ${2 * Sm} = 2${tauH(0)}² + 2${tauH(1)}².`),
+          walk: () => [{ html: `The squares of all entries make ${2 * Sm} = 2${tauH(0)}² + 2${tauH(1)}², so ${tauH(0)}² + ${tauH(1)}² = ${Sm}.` }, { html: `det ${IA} = ${tauH(0)}²${tauH(1)}² = ${P * P}, so ${tauH(0)}${tauH(1)} = ${Math.abs(P)}.` }, { html: `(${tauH(0)} + ${tauH(1)})² = ${Sm} + ${2 * Math.abs(P)} = ${p * p} and (${tauH(0)} − ${tauH(1)})² = ${Sm} − ${2 * Math.abs(P)} = ${q * q}.` }, { html: `The sum is ${p} and the difference ${q}: ${tauH(0)} = ${u}, ${tauH(1)} = ${v}.` }]
+        });
+      }
+    }
+  });
+  kind({
+    id: 'b94-quarter', sec: '9.4', type: 'boss', name: 'A quarter turn, unseen', levels: 1,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        const F = frame3(t, t.pick([3, 3, 7])), L2 = nsq(F[0]), c = [t.nz(-3, 3), t.nz(-3, 3), t.int(-3, 3)], x = fzV(lcV(c, F)), g = gcdOf(x); if (big([x.map(v => v / g)], 12)) continue;
+        const X = x.map(v => v / g + 0), q = lcV([c[0], -c[2], c[1]], F).map(v => v / g + 0); if (!q.every(Number.isInteger) || big([q], 14)) continue;
+        const [u, a, b] = F, k = c.map(v => v / g);
+        return keypad({
+          data: { u, a, b, x: X }, prompt: `${OPQ} turns ${RNh(3)} by 90° about the line of ${BU} = ${vecH(u)}, and it sends ${BV} = ${vecH(a)} to ${BW} = ${vecH(b)}. Find ${O2X} for ${BX} = ${vecH(X)}.`,
+          fields: ['y1', 'y2', 'y3'], answer: q, answerHTML: `${O2X} = ${vecH(q)}`,
+          hint: `${BU}, ${BV} and ${BW} are orthogonal. Where does ${OPQ} send ${BW}? Then split ${BX}.`,
+          diagnose: ans => (eqA9(ans, fzV(lcV([k[0], k[2], k[1]], F))) ? `A second quarter turn sends ${BW} to −${BV}, not to ${BV}.` : `${BX} = ${frSum(c.map(v => S.fr(v, g)), [BU, BV, BW])}. ${OPQ} keeps ${BU}, and sends ${BV} to ${BW} and ${BW} to −${BV}.`),
+          walk: () => [{ html: `The three vectors are orthogonal, each with |…|² = ${L2}. Products divided by ${L2} split ${BX} = ${frSum(c.map(v => S.fr(v, g)), [BU, BV, BW])}.` }, { html: `${OPQ} keeps ${BU}, sends ${BV} to ${BW}, and sends ${BW} to −${BV}.` }, { html: `${O2X} = ${frSum([c[0], c[1], -c[2] + 0].map(v => S.fr(v, g)), [BU, BW, BV])} = ${vecH(q)}.` }]
+        });
+      }
+    }
+  });
 
   const LESSONS = [
     { sec: '1.1', title: 'Number fields', pages: '1–3', cards: [
@@ -22267,8 +22875,35 @@
       { title: 'The listening matrix', html: `Four vectors made of powers of ${II}:${vecList(W4, fv)}They are orthogonal, each with |…|² = 4. So the components of any ${BX} come by themselves: ${sp(BX, fv(0))}/4, and so on. If ${BX} holds four measurements of a sound, they tell how much of each rhythm is in it. This is the <b>discrete Fourier transform</b>.` },
       { title: 'From asteroids to sound', html: `${cases([['1805', 'Carl Friedrich Gauss finds a quick way to do it, for the paths of the asteroids Pallas and Juno. He doesn’t publish it'], ['1822', 'Joseph Fourier’s book on heat writes functions as sums of waves'], ['1965', 'James Cooley and John Tukey find Gauss’s trick again, for computers']])}Computers now use it on sound, radio signals and pictures.` }
     ] },
-    { sec: '9.3', title: 'Normal operators', pages: '259–263', later: true, cards: [] },
-    { sec: '9.4', title: 'Applications to operator theory in Euclidean space', pages: '263–271', later: true, cards: [] }
+    { sec: '9.3', title: 'Normal operators', pages: '259–263', cards: [
+      { title: 'Normal', html: `An operator is <b>normal</b> if it commutes with its adjoint:${rule(`${ADS}${OPA} = ${OPA}${ADS}`)}Three families always are:${cases([['self-adjoint', `${ADS} = ${OPA}. Also called Hermitian`], ['skew-Hermitian', `${ADS} = −${OPA}. Shilov says antiself-adjoint`], ['unitary', `${ADS} = ${INV(OPA)}`]])}` },
+      { title: 'Is it normal?', html: `In an orthonormal basis, compare ${IA}${ASTAR} with ${ASTAR}${IA}, entry by entry:${named([[IA, [[0, cx(0, 1)], [1, 0]]]])}${cases([['row 1, column 1', `|${II}|² = 1 and |1|² = 1`], ['row 1, column 2', '0 and 0'], ['row 2, column 2', '1 and 1']])}So this one is normal. With 2 in place of ${II}, the first line would read 4 and 1.` },
+      { title: 'The same eigenvectors', html: `If ${OPA} is normal, ${OPA} and ${ADS} share their eigenvectors, and the eigenvalues are conjugates:${rule(`${AEQ(BX, 'λ')} &nbsp;⟹&nbsp; ${ADS}${BX} = ${LMB}${BX}`)}${cases([['you know', `${OPA}(1, ${II}) = (2${II}, −2) = 2${II}·(1, ${II})`], ['so', `${ADS}(1, ${II}) = −2${II}·(1, ${II}) = (−2${II}, 2)`]])}` },
+      { title: 'Perpendicular axes', html: `This is the main theorem of the chapter, the <b>spectral theorem</b>:${rule('An operator on a unitary space is normal exactly when it has an orthonormal basis of eigenvectors.')}In that basis its matrix is diagonal. So a normal operator only multiplies: by one number along each of <i>n</i> perpendicular axes.` },
+      { title: 'Operators like numbers', html: `So each family can be told by its eigenvalues:${cases([['self-adjoint', 'λ is real'], ['skew-Hermitian', `λ is on the imaginary axis: 0, ${II}, −2${II}, …`], ['unitary', 'λ has size 1']])}For normal operators this works both ways. A self-adjoint operator behaves like a real number, a unitary one like a number of size 1.` },
+      { title: 'By hand', html: `${symH(hermOf([2, 3], [cx(1, -1)]))}The trace is 5 and the determinant 6 − |1 − ${II}|² = 4. So the eigenvalues are 4 and 1.${cases([['λ = 1', `${xi(0)} + (1 − ${II})${xi(1)} = 0: &nbsp;(−1 + ${II}, 1)`], ['λ = 4', `−2${xi(0)} + (1 − ${II})${xi(1)} = 0: &nbsp;(1 − ${II}, 2)`]])}Their product is (−1 + ${II})(1 + ${II}) + 2 = 0, a right angle.` },
+      { title: 'A lucky name', html: `David Hilbert called the set of all eigenvalues a <b>spectrum</b>, for reasons of mathematics alone. Some twenty years later quantum mechanics found that eigenvalues explain the spectra of atoms: the few colours of light each kind of atom gives off.${show('a spectrum of numbers &nbsp;→&nbsp; a spectrum of light')}Nobody had planned that.` },
+      { title: 'What can be measured', html: `In quantum mechanics a self-adjoint operator stands for something one can measure. Its eigenvalues are the values that can come out, so they must be real.${named([['', [[0, 1], [1, 0]]], ['', [[0, cx(0, -1)], [cx(0, 1), 0]]], ['', [[1, 0], [0, -1]]]]).replace(/<span> =<\/span>/g, '')}Wolfgang Pauli used these three in 1927 for the spin of an electron. Each has the eigenvalues 1 and −1.` },
+      { title: 'Two parts', html: `A complex number is <i>a</i> + <i>ib</i> with <i>a</i> and <i>b</i> real. In the same way:${rule(`${IA} = <i>H</i> + ${II}<i>K</i>, with <i>H</i> and <i>K</i> Hermitian`)}Then ${ASTAR} = <i>H</i> − ${II}<i>K</i>, so${cases([['<i>H</i>', `(${IA} + ${ASTAR})/2`], ['<i>K</i>', `(${IA} − ${ASTAR})/2${II}`]])}${IA} is normal exactly when <i>H</i> and <i>K</i> commute.` },
+      { title: 'Square roots', html: `A self-adjoint operator is <b>positive</b> if all its eigenvalues are positive. Keep the eigenvectors, take the positive root of each eigenvalue, and you have its one positive root ${OPB}, with ${OPB}² = ${OPA}.${rule(`For 2 × 2: &nbsp;<i>B</i> = (${IA} + <i>d</i>${IE})/<i>s</i>`)}Here <i>d</i> = det <i>B</i> = √det ${IA}, and <i>s</i> is the trace of <i>B</i>. Its square <i>s</i>² is the trace of ${IA} plus 2<i>d</i>.` },
+      { title: 'A root, worked out', html: `${named([[IA, [[5, 4], [4, 5]]]])}${cases([['<i>d</i>', '√(25 − 16) = 3'], ['<i>s</i>', '√(10 + 2·3) = 4'], ['<i>B</i>', matx([[2, 1], [1, 2]])]])}The eigenvalues were 9 and 1, and now they are 3 and 1. The rule is Hamilton–Cayley: <i>B</i>² − <i>s</i><i>B</i> + <i>d</i>${IE} = 0, solved for <i>B</i>.` },
+      { title: 'Size times direction', html: `A complex number is a size times a number of size 1. Every operator with an inverse splits like that:${rule(`${IA} = <i>S</i>${QM}, &nbsp;<i>S</i> positive, ${QM} unitary`)}${IA}${ASTAR} = <i>S</i>${QM}${QM}*<i>S</i> = <i>S</i>², so <i>S</i> is a positive root, and ${QM} = ${INV('<i>S</i>')}${IA}. This <b>polar decomposition</b> goes back to Léon Autonne, 1902.` },
+      { title: 'How far from normal?', html: `Any operator becomes triangular in some orthonormal basis. And the sum of all |<i>a<sub>ik</sub></i>|² is the same in every orthonormal basis, because it is the trace of ${ASTAR}${IA}.${named([[IA, [[1, 3], [-1, 5]]], ['→', [[4, TT], [0, 2]]]]).replace('→ =', '→')}${show(`1 + 9 + 1 + 25 = 16 + |${TT}|² + 4, &nbsp;so |${TT}| = 4`)}Only with ${TT} = 0 is the operator normal.` }
+    ] },
+    { sec: '9.4', title: 'Applications to operator theory in Euclidean space', pages: '263–271', cards: [
+      { title: 'Make room for i', html: `Real operators may lack real eigenvalues. So build a unitary space from a real one: take all ${XIY} with ${BX} and ${BY} real. Lengths fit together:${rule(`(${XIY}, ${XIY}) = ${LXn}² + ${LYn}²`)}In a product the ${II} of the second vector gets its bar:${show(`(${IBY}, ${II}${BV}) = ${II}·(−${II})${sp(BY, BV)} = ${sp(BY, BV)}`)}` },
+      { title: 'The same matrix', html: `An operator goes along: ${OPA}(${XIY}) = ${OAX} + ${II}${OPA}${BY}. Its matrix stays what it was, and so do its families:${cases([['symmetric', 'becomes self-adjoint'], ['antisymmetric', 'becomes skew-Hermitian'], ['isometric', 'becomes unitary'], ['normal', 'stays normal']])}So §9.3 tells us about real operators.` },
+      { title: 'A pair of roots, a real plane', html: `Take ${BZ} = ${XIY} with ${OPA}${BZ} = (${SIG} + ${II}${TAU})${BZ} and ${TAU} ≠ 0. Compare the parts, as in §6.6:${cases([[OAX, `${SIG}${BX} − ${TAU}${BY}`], [`${OPA}${BY}`, `${TAU}${BX} + ${SIG}${BY}`]])}${OPA} keeps the plane of ${BX} and ${BY}. New for a normal ${OPA}: these two are <b>orthogonal and equally long</b>.` },
+      { title: 'What happens in that plane', html: `${cases([['its matrix', matx([[SIG, TAU], [`−${TAU}`, SIG]])], [`is ${M9} times`, matx(turnM_9)]])}${rule(`${M9}² = ${SIG}² + ${TAU}²`)}It turns by the angle ${ALF} and stretches ${M9} times. For the roots 3 ± 4${II} the plane becomes 5 times as large in every direction.` },
+      { title: 'Every real normal operator', html: `${rule('It turns and stretches some planes, and only stretches the directions left over. All of them are perpendicular to each other.')}${cases([[`${SIG} ± ${II}${TAU}`, 'one plane'], ['a real root <i>r</i>', 'one direction, stretched by <i>r</i>']])}A root that counts twice gives two planes, or two directions. A negative <i>r</i> turns its direction round as well.` },
+      { title: 'All squares together', html: `The sum of the squares of all entries is the same in every orthonormal basis. So for a normal matrix of order 3:${rule(`sum of squares = <i>r</i>² + 2(${SIG}² + ${TAU}²)`)}${named([[IA, [[2, -2, 2], [2, 2, -1], [-2, 1, 2]]]])}Here it is 30. The roots are 2 and 2 ± 3${II}, and 4 + 2(4 + 9) = 30.` },
+      { title: 'Symmetric', html: `A self-adjoint operator has real eigenvalues only. So nothing turns:${rule('A symmetric operator stretches along <i>n</i> perpendicular axes.')}§8.9 found this by going from axis to axis. Here it falls out of one theorem, together with everything that follows.` },
+      { title: 'Antisymmetric', html: `Its roots are ±${II}${TAU} and 0:${rule(`Quarter turns, stretched ${TAU} times. The rest goes to ${ZV}.`)}${named([[IA, skewOf([1, 2, 2])]])}This one sends (1, 2, 2) to ${ZV}. The squares of its entries make 18 = 2${TAU}², so ${TAU} = 3. Two quarter turns make a half turn: ${IA}²${BX} = −9${BX} in the plane.` },
+      { title: 'The axis, read off', html: `Any matrix minus its transpose is antisymmetric. For a normal ${IA} of order 3 with one turning plane, both have the same axis. For the one on “All squares together”:${named([[ASA, skewOf([2, 4, 4])]])}The axis is (1, 2, 2). Why? ${IA} and ${IAT} stretch the axis by the same number, so ${ASA} sends it to ${ZV}.` },
+      { title: 'Isometric', html: `All its roots have size 1, so nothing is stretched: planes turn, and the other directions get 1 or −1. In ${RNh(3)} with determinant 1 there is one axis and one angle:${rule(`trace = 1 + 2 cos ${ALF}`)}With determinant −1 the axis is turned round too, and the trace is −1 + 2 cos ${ALF}.` },
+      { title: 'Going round', html: `Let an operator move axes: ${ev(0)} → ${ev(1)} → ${ev(2)} → ${ev(0)}. After three steps all is as before, so λ³ = 1:${cases([['λ = 1', 'one direction stays, (1, 1, 1)'], ['the other two', 'not real: one plane turns, by 120°']])}If ${ev(2)} goes to −${ev(0)} instead, then λ³ = −1. Its one real root is −1.` },
+      { title: 'Euler’s football', html: `However a ball is turned about its centre, two opposite points of it end where they began. So at kick-off of the second half, two points of a football lie just as they did at the first.${show('turn after turn after turn = one turn about one axis')}Leonhard Euler proved it in 1775.` }
+    ] }
   ];
 
   // =====================================================================
@@ -24182,7 +24817,52 @@
     'p92-unitary': { claim: `${OPU} keeps every length if ${USh}${OPU} = ${OPE}`,
       slip: [0, [`${sp(UXh, UYh)} = ${sp(BX, `${OPU}${UYh}`)}`, `${OPU} crosses over`], `Crossing over, ${OPU} becomes its adjoint ${USh}. It would stay ${OPU} only if it were self-adjoint.`] },
     'p92-halves': { claim: `if ${CSUB} is invariant under ${OPA}, its orthogonal complement is invariant under ${ADS}`, fix: P92H[3],
-      about: `For a symmetric operator of §8.9, ${ADS} = ${OPA}, so there the complement stayed invariant under ${OPA} itself.` }
+      about: `For a symmetric operator of §8.9, ${ADS} = ${OPA}, so there the complement stayed invariant under ${OPA} itself.` },
+    'c93-where': { more: [
+      { prompt: `Can −${II} be an eigenvalue of a self-adjoint operator?`, options: ['No: its eigenvalues are real', 'Yes, since its size is 1', 'Yes, in a complex space', `Only together with ${II}`], correct: 0, explain: `${ADS} = ${OPA} gives ${LMB} = λ, so λ is real. −${II} could belong to a unitary or a skew-Hermitian operator.` },
+      { prompt: 'Which number can be an eigenvalue of a skew-Hermitian operator?', options: [`3${II}`, '3', `3 + 3${II}`, '−1'], correct: 0, explain: `${ADS} = −${OPA} gives ${LMB} = −λ. So the real part of λ is 0.` }
+    ] },
+    'c93-diagonal': { more: [
+      { prompt: `A 2 × 2 matrix has the eigenvectors (1, ${II}) and (1, −${II}), in an orthonormal basis. What can you say?`, options: ['The operator is normal', 'The operator is self-adjoint', 'The operator is unitary', 'The operator isn’t normal'], correct: 0, explain: `Their product is 1·1 + ${II}·${II} = 0, with the bar on −${II}. An orthogonal basis of eigenvectors means normal. The eigenvalues would tell the family.` },
+      { prompt: `${IA} is normal, and all its eigenvalues are 0. What is ${IA}?`, options: ['0', 'Any matrix with trace 0', matx([[0, 1], [0, 0]]), 'That isn’t decided'], correct: 0, explain: `It is diagonal in some basis, with zeros there. ${matx([[0, 1], [0, 0]])} has only the eigenvalue 0 too, but it isn’t normal.` }
+    ] },
+    'c93-commute': { more: [
+      { prompt: `${OPA} and ${OPB} are self-adjoint. When is ${OPA}${OPB} self-adjoint?`, options: ['Exactly when they commute', 'Always', 'Never', 'Only if one of them is a number'], correct: 0, explain: `(${OPA}${OPB})* = ${OPB}*${OPA}* = ${OPB}${OPA}. So it is ${OPA}${OPB} again exactly when the order doesn’t count.` },
+      { prompt: `${OPA} and ${OPB} are unitary. Is ${OPA}${OPB} unitary?`, options: ['Yes, always', 'Only if they commute', 'Only if both are self-adjoint', 'Never'], correct: 0, explain: `Both keep every length, so one after the other does too. For self-adjoint operators this would need ${OPA}${OPB} = ${OPB}${OPA}.` }
+    ] },
+    'c93-unique': { more: [
+      { prompt: `How many <b>positive</b> operators ${OPB} on ${Cn9(2)} have ${OPB}² = ${OPE}?`, options: ['One', 'Two', 'Four', 'Infinitely many'], correct: 0, explain: `Each eigenvalue of ${OPB} squares to 1 and is positive, so it is 1. Then ${OPB} = ${OPE}.` },
+      { prompt: `${IA} has an inverse, and ${IA} = <i>S</i>${QM} with ${QM} unitary. If <i>S</i> need only be self-adjoint, how many such splittings are there?`, options: ['More than one', 'Exactly one', 'None', 'That depends on the determinant'], correct: 0, explain: `(−<i>S</i>)(−${QM}) is another. Only “<i>S</i> is positive” makes it unique, just as <i>z</i> = <i>r</i>·(a number of size 1) needs <i>r</i> &gt; 0.` }
+    ] },
+    'p93-star': { claim: `if ${OPA} is normal and ${AEQ(BX, 'λ')}, then ${ADS}${BX} = ${LMB}${BX}`,
+      slip: [0, [`Let ${OD9} = ${OPA} − λ${OPE}. Then ${OD9}* = ${ADS} − λ${OPE}`, `${OPE} is self-adjoint`], `(λ${OPE})* = ${LMB}${OPE}: the number gets a bar.`] },
+    'p93-orthogonal': { claim: `eigenvectors of a normal operator ${OPA} for different eigenvalues are orthogonal`,
+      slip: [3, [`(${OAX}, ${BY}) = (${BX}, ${ADS}${BY}) = ${MUB}${XY}`, `${OPA} crosses over, and ${MUB} comes out`], `From the second place a number comes out with a bar. So ${MUB} comes out as μ.`] },
+    'p93-positive': { claim: `the eigenvalues of ${AA9} are never negative`, fix: P93P[2], alts: [[0, 1, 2, 3], [0, 2, 1, 3]],
+      also: [{ lines: P93P.map((s, i) => (i === 1 ? [`(${AA9}${BX}, ${BX}) = ${LMB}${LXn}²`, 'λ comes out of the first place with a bar'] : s)), wrong: 1, explain: `Only the second place puts a bar on a number. From the first, λ comes out as it is.` }],
+      about: `So ${AA9} always has a root with no negative eigenvalues. That is why every operator has a size <i>S</i>.` },
+    'c94-odd': { more: [
+      { prompt: `An isometric operator on ${RNh(3)} has the determinant −1. Must some vector ${BX} ≠ ${ZV} go to −${BX}?`, options: ['Yes', 'No: it may have no real root', 'No: some vector stays, but none turns round', 'Only if it is a reflection'], correct: 0, explain: `Three roots, and a pair that isn’t real has the product 1. So a real root is left, 1 or −1. The determinant −1 asks for a −1 among them.` },
+      { prompt: `How many planes at most can an isometric operator on ${RNh(5)} turn at once?`, options: ['2', '1', '5', '3'], correct: 0, explain: 'The planes are perpendicular to each other, and each takes two dimensions. One direction is left over.' }
+    ] },
+    'c94-skew-odd': { more: [
+      { prompt: 'What can you say about the determinant of a real antisymmetric matrix of order 4?', options: ['It is never negative', 'It is always 0', 'It is never positive', 'It can be any number'], correct: 0, explain: `Its roots are ±${II}${tauH(0)} and ±${II}${tauH(1)}. Their product is ${tauH(0)}²${tauH(1)}² ≥ 0.` },
+      { prompt: `${IA} is real and antisymmetric. Does ${IE} + ${IA} have an inverse?`, options: ['Always', 'Never', `Only if ${IA} has an inverse`, 'Only for an even order'], correct: 0, explain: `It would fail only if −1 were a root of ${IA}. But the roots of ${IA} are ±${II}${TAU} and 0.` }
+    ] },
+    'c94-family': { more: [
+      fam94(`0 and ±3${II}`, 'antisymmetric', `The roots lie on the imaginary axis. The operator makes a quarter turn and stretches it 3 times, and sends one direction to ${ZV}.`),
+      fam94(`−1 and ±${II}`, 'isometric', `All three have size 1: |−1| = |${II}| = |−${II}| = 1. A quarter turn, with the axis turned round.`)
+    ] },
+    'c94-mirrors': { more: [
+      { prompt: `In ${RNh(3)} you make one rotation about a line through 0, and then another about a different line. What is the result?`, options: ['A rotation about one line', 'Two turns that can’t be made one', 'A reflection', 'A rotation only if the lines are perpendicular'], correct: 0, explain: 'The result is isometric with the determinant 1·1 = 1. And every such operator is a rotation about one axis.' },
+      { prompt: `Three reflections of ${RNh(3)}, one after another. Can the result be a rotation?`, options: ['No: its determinant is −1', 'Yes, always', 'Yes, if the planes are perpendicular', 'Yes, if all three planes are the same'], correct: 0, explain: `(−1)(−1)(−1) = −1, and a rotation has the determinant 1. For three perpendicular planes it is −${IE}.` }
+    ] },
+    'p94-plane': { claim: `if a real normal ${OPA} has ${OPA}${BZ} = λ${BZ} with ${BZ} = ${XIY} and λ not real, then ${BX} and ${BY} are orthogonal and equally long`,
+      slip: [2, [`${PX9} = ${LXn}² + ${LYn}²`, `work out (${XIY}, ${XMY})`], `That is (${BZ}, ${BZ}). In ${PX9} the second vector is ${XMY}, so the product is ${LXn}² − ${LYn}² + 2${II}${XY}.`] },
+    'p94-axis': { claim: `an orthogonal ${QM} of order 3 with det ${QM} = 1 leaves some ${BX} ≠ ${ZV} where it is`,
+      slip: [3, [`det(${EQ9}) = det(${QE9})`, 'a sign in front doesn’t change a determinant'], `Taking −1 out of each of three rows gives (−1)³ = −1. So the sign changes.`] },
+    'p94-skew': { claim: `the only real eigenvalue of a real antisymmetric ${OPA} can be 0`, fix: P94S[1], alts: [[0, 1, 2, 3], [1, 0, 2, 3]],
+      about: `It also shows that ${OAX} is orthogonal to ${BX} for every ${BX}.` }
   });
 
   /* Unit and Chapter reviews on the path. A chapter is cut into units; each ends with a Unit review, which opens
@@ -24226,7 +24906,9 @@
     { id: 'R8.2', ch: 8, type: 'unit', unit: 2, name: 'Dropping perpendiculars', after: '8.7', title: 'Unit review: §8.5–§8.7', covers: ['8.5', '8.6', '8.7'] },
     { id: 'R8.3', ch: 8, type: 'unit', unit: 3, name: 'Best fits and rigid motions', after: '8.9', title: 'Unit review: §8.8–§8.9', covers: ['8.8', '8.9'] },
     { id: 'R8.C', ch: 8, type: 'chapter', after: '8.9', needs: 'R8.3', title: 'Chapter review', covers: ['8.2', '8.3', '8.4', '8.5', '8.6', '8.7', '8.8', '8.9'] },
-    { id: 'R9.1', ch: 9, type: 'unit', unit: 1, name: 'One bar repairs lengths', after: '9.2', title: 'Unit review: §9.1–§9.2', covers: ['9.1', '9.2'] }
+    { id: 'R9.1', ch: 9, type: 'unit', unit: 1, name: 'One bar repairs lengths', after: '9.2', title: 'Unit review: §9.1–§9.2', covers: ['9.1', '9.2'] },
+    { id: 'R9.2', ch: 9, type: 'unit', unit: 2, name: 'What operators really do', after: '9.4', title: 'Unit review: §9.3–§9.4', covers: ['9.3', '9.4'] },
+    { id: 'R9.C', ch: 9, type: 'chapter', after: '9.4', needs: 'R9.2', title: 'Chapter review', covers: ['9.1', '9.2', '9.3', '9.4'] }
   ];
 
   /* The book's chapters, in order, as the Book home lists them. A chapter opens when it has a Lesson that is not
