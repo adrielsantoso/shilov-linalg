@@ -1,6 +1,6 @@
 # Chapter 6, The canonical form of the matrix of a linear operator: the plan
 
-Drafted on 2026-12-15 and enlarged to Chapter 1's size on 2026-12-18 (see *Filling out Chapter 6*). All three Units (§6.1–§6.8), their reviews `R6.1`–`R6.3` and the Chapter review `R6.C` are built. Written from the book itself (the scan in `library/math/Shilov_Linear_Algebra.pdf`, pp. 133–178, and its answers on pp. 367–368).
+Drafted on 2026-12-15 and enlarged to Chapter 1's size on 2026-12-18 (see *Filling out Chapter 6*). All three Units (§6.1–§6.8), their reviews `R6.1`–`R6.3` and the Chapter review `R6.C` are built. Written from the book itself (the scan in `library/math/linear-algebra-shilov.pdf`, pp. 133–178, and its answers on pp. 367–368).
 
 ## The chapter, from the book
 

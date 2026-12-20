@@ -1,6 +1,6 @@
 # Chapter 7, Bilinear and quadratic forms: the plan
 
-Drafted on 2026-12-19, at Chapter 1's size from the start. All three Units (§7.1–§7.9) and the Chapter review are built. Written from the book itself (the scan in `library/math/Shilov_Linear_Algebra.pdf`, pp. 179–213, and its answers on pp. 369–370).
+Drafted on 2026-12-19, at Chapter 1's size from the start. All three Units (§7.1–§7.9) and the Chapter review are built. Written from the book itself (the scan in `library/math/linear-algebra-shilov.pdf`, pp. 179–213, and its answers on pp. 369–370).
 
 ## The chapter, from the book
 

@@ -1,6 +1,6 @@
 # Chapter 8, Euclidean spaces: the plan
 
-Drafted on 2026-12-19, with Lessons of Chapter 1's size from the start. Units 1 and 2 (§8.2–§8.7) are built; Unit 3 and the Chapter review are still to come. Written from the book itself (the scan in `library/math/Shilov_Linear_Algebra.pdf`, pp. 214–246, and its answers on pp. 370–373).
+Drafted on 2026-12-19, with Lessons of Chapter 1's size from the start. Units 1 and 2 (§8.2–§8.7) are built; Unit 3 and the Chapter review are still to come. Written from the book itself (the scan in `library/math/linear-algebra-shilov.pdf`, pp. 214–246, and its answers on pp. 370–373).
 
 ## The chapter, from the book
 
