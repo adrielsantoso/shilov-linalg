@@ -183,7 +183,7 @@ Chapter 1 was the first chapter built, and the rules in `docs/plans/chapter-2.md
 
 ### §1.8 Minors of arbitrary order. Laplace's theorem (pp. 20–23)
 
-**Cards (5):** a minor of order *k* and its complementary minor; its cofactor; Laplace's theorem; choosing *k*; a block of zeros.
+**Cards (8):** one determinant of order 4 is worked through before the rule is stated. Two rows at a time; a minor and its complementary minor; the sign; every pair of columns; Laplace's theorem; how many products; letting zeros do the work; a block of zeros.
 
 | Kind | Level 1 | Level 2 | Level 3 | Level 4 |
 |---|---|---|---|---|

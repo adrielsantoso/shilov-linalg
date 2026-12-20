@@ -4133,3 +4133,14 @@ test('Chapter 9’s second Unit: the claims on its cards and in its Concepts hol
   eq7(sumSq9([[1, 3], [-1, 5]]), 36); eq7(O.bareissDet(minus9([[1, 3], [-1, 5]], 4)), 0); eq7(O.bareissDet(minus9([[1, 3], [-1, 5]], 2)), 0);
   for (let k = 1; k <= 200; k++) { const p = S.make('operator-root', 1, k), c = S.KINDS.find(x => x.id === 'c94-family').make(0, k); assert.ok(p.check(p.solution).ok && c.check(c.solution).ok); }
 });
+
+test('§1.8’s cards: the worked Laplace expansion is right, product by product', () => {
+  const M = [[1, 2, 0, 1], [3, 4, 1, 0], [1, 0, 1, 2], [0, 1, 1, 1]], d2 = (rs, cs) => M[rs[0]][cs[0]] * M[rs[1]][cs[1]] - M[rs[0]][cs[1]] * M[rs[1]][cs[0]];
+  const card = S.LESSONS.find(l => l.sec === '1.8').cards.find(c => c.title === 'Every pair of columns').html, num = v => String(v).replace('-', '−'), par = v => (v < 0 ? `(${num(v)})` : num(v));
+  let sum = 0;
+  for (let i = 0; i < 4; i++) for (let j = i + 1; j < 4; j++) {
+    const m = d2([0, 1], [i, j]), A = (i + j) % 2 ? d2([2, 3], [0, 1, 2, 3].filter(c => c !== i && c !== j)) : -d2([2, 3], [0, 1, 2, 3].filter(c => c !== i && c !== j));
+    sum += m * A; assert.ok(card.includes(`Columns ${i + 1}, ${j + 1}</div><div class="cv">${par(m)} · ${par(A)} = ${num(m * A)}<`), `columns ${i + 1}, ${j + 1}`);
+  }
+  assert.equal(sum, 12); assert.equal(O.bareissDet(M), 12); assert.equal(O.bareissDet([[1, 2, 0, 0], [3, 4, 0, 0], [5, 6, 2, 1], [7, 8, 1, 1]]), -2);
+});
