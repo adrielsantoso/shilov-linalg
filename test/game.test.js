@@ -2395,7 +2395,7 @@ test('Chapter 5’s Units 1 and 2 hold 66 stars each, and its Chapter review fol
   assert.equal(stars(['5.4', '5.5', '5.6']), 66);
   const built = S.KINDS.filter(k => S.LESSONS.some(l => l.sec === k.sec && !l.later));
   assert.equal(built.length, S.KINDS.length, 'no kind waits for a Lesson');
-  assert.equal(built.reduce((n, k) => n + k.levels, 0), 1322, 'the total in the comment above LADDER in js/ui.js');
+  assert.equal(built.reduce((n, k) => n + k.levels, 0), 1366, 'the total in the comment above LADDER in js/ui.js');
   assert.equal(S.byId['basis-change'].sec, '5.5', '§4.7’s old change of basis is §5.5’s, under its old id');
   assert.equal(S.byId['c47-similar'].sec, '5.5');
   for (const [id, u, covers] of [['R5.1', 1, ['5.1', '5.2', '5.3']], ['R5.2', 2, ['5.4', '5.5', '5.6']]]) {
@@ -3819,4 +3819,88 @@ test('§8.7: Gram determinants, areas and altitudes agree with minors and with b
   for (const id of ['gram', 'hadamard']) for (let l = 0; l < 3; l++) spread(id, l, p => p.solution);
   for (let l = 0; l < 3; l++) { spread('volume', l, p => p.solution, l ? 0.25 : 0.35); spread('altitude', l, p => p.solution, l ? 0.35 : 0.25); }
   for (const id of ['b87-shadow', 'b87-signs', 'b87-minors']) spread(id, 0, p => p.solution);
+});
+
+test('Chapter 8’s Unit 3 finishes the chapter: 176 stars, its Unit review and the Chapter review', () => {
+  const secs = [2, 3, 4, 5, 6, 7, 8, 9].map(i => `8.${i}`);
+  secs.forEach(sec => { eq7(S.KINDS.filter(k => k.sec === sec).reduce((n, k) => n + k.levels, 0), 22, sec); assert.ok(!S.LESSONS.find(l => l.sec === sec).later, sec); });
+  const r = S.REVIEWS.find(x => x.id === 'R8.3'), c = S.REVIEWS.find(x => x.id === 'R8.C');
+  eq7([r.ch, r.after, r.covers, r.name], [8, '8.9', ['8.8', '8.9'], 'Best fits and rigid motions']);
+  eq7([c.type, c.needs, c.after, c.covers], ['chapter', 'R8.3', '8.9', secs]);
+});
+
+// The smallest sum of squares, by Gram determinants: G(columns, b)/G(columns). And x reaches it, with no better neighbour.
+const best8 = (cols8, b, x, N) => {
+  const miss = z => b.map((v, i) => v - cols8.reduce((s, c, j) => s + z[j] * c[i], 0)), d = miss(x), got = dot8(d, d);
+  near8(got, G8([...cols8, b]) / G8(cols8)); if (N !== undefined) near8(got, N); assert.ok(got > 0, 'the system has no exact solution');
+  x.forEach((_, j) => [-1, 1].forEach(s => { const e = miss(x.map((v, k) => (k === j ? v + s / 4 : v))); assert.ok(dot8(e, e) > got, 'a better x'); }));
+};
+const ones8 = n => Array(n).fill(1), pows8 = (pts, d) => [...Array(d + 1)].map((_, k) => pts.map(t => t ** k));
+
+test('§8.8: the best answers reach the smallest sum of squares, found by Gram determinants', () => {
+  each2('least-one', (p, l) => {
+    const { a, b, x } = p.data, [v] = p.solution;
+    if (l === 0) return best8([a], b, [v]);
+    if (l === 1) return near8(v, G8([a, b]) / G8([a]));
+    best8([a], [...b, v], [x]);
+  });
+  each2('least-two', (p, l) => {
+    const { a, b } = p.data, s = p.solution;
+    if (l === 0) { eq7(s, [dot8(a[0], a[0]), dot8(a[0], a[1]), dot8(a[1], a[1]), dot8(a[0], b)]); assert.ok(p.prompt.includes(`= ${String(dot8(a[1], b)).replace('-', '−')}</div>`)); return; }
+    best8(a, b, s.slice(0, 2), s[2]);
+  });
+  each2('fit-line', (p, l) => {
+    const { pts, y, c } = p.data; if (l === 2) return best8(pows8(pts, 1), y.map(v => (typeof v === 'string' ? p.solution[0] : v)), c);
+    best8(pows8(pts, 1), y, p.solution); eq7(pts.reduce((s, t) => s + t, 0) === 0, l === 0);
+  });
+  each2('fit-poly', (p, l) => {
+    const { y } = p.data, P = pows8([-2, -1, 0, 1, 2], 2);
+    if (l === 0) return best8([ones8(y.length)], y, [p.solution[0]], p.solution[1]);
+    if (l === 2) return best8(P, y, p.solution);
+    const M = gram8(P), b = P.map(r => dot8(r, y)); near8(p.solution[0], O.bareissDet(M.map((r, i) => [r[0], r[1], b[i]])) / O.bareissDet(M));   // Cramer's rule
+  });
+  for (let s = 1; s <= 300; s++) {
+    const a = S.make('b88-four', 0, s); best8([ones8(4), ...a.data.a], a.data.b, a.solution.slice(0, 3), a.solution[3]);
+    const b = S.make('b88-gram', 0, s); typed8(b); near8(num8(b.solution[0]), G8([...b.data.a, b.data.b]) / G8(b.data.a));
+    const c = S.make('b88-parabola', 0, s), P = pows8([-2, -1, 0, 1, 2], 2), { y, at } = c.data; near8(c.solution[1], G8([...P, y]) / G8(P));
+    const M = gram8(P), r = P.map(q => dot8(q, y)), x = [0, 1, 2].map(j => O.bareissDet(M.map((w, i) => w.map((v, k) => (k === j ? r[i] : v)))) / O.bareissDet(M)); near8(c.solution[0], x[0] + x[1] * at + x[2] * at * at);
+  }
+  for (const id of ['least-one', 'least-two', 'fit-line', 'fit-poly']) for (let l = 0; l < 3; l++) spread(id, l, p => p.solution);
+  for (const id of ['b88-four', 'b88-gram', 'b88-parabola']) spread(id, 0, p => p.solution);
+});
+
+test('§8.9: orthogonal matrices, classes of operators, eigenvectors and rigid motions', () => {
+  const ap = (M, v) => M.map(r => dot8(r, v)), isQ = (M, L) => eq7(gram8(M), diag7(ones8(M.length).map(() => L * L)));
+  each2('orthogonal-matrix', (p, l) => {
+    const { L, M, C, b } = p.data;
+    if (l === 0) return onlyThese(p, p.solution, k => { const G = gram8(M.map(r => r.map(v => (typeof v === 'string' ? k : v)))); return G.every((r, i) => r.every((v, j) => v === (i === j ? L * L : 0))); });
+    if (l === 1) { isQ([...C, p.solution], L); eq7(p.check(p.solution.map(v => -v)).ok, true); return eq7(p.check(p.solution.map(v => 2 * v)).ok, false); }
+    isQ(M, L); eq7(ap(M, p.solution), b.map(v => v * L));
+  });
+  each2('operator-type', (p, l) => {
+    const { ask, list, A, p: m, q } = p.data, X = pts7(2), pr = (x, y) => dot8(x, y);
+    if (l === 0) return eq7(p.solution, list.map((B, i) => [B, i]).filter(([B]) => {                                  // by what the operator does to vectors
+      const T = tr7(B); return X.every(x => X.every(y => (ask === 'anti' ? pr(ap(B, x), y) === -pr(x, ap(B, y)) : ask === 'iso' ? pr(ap(B, x), ap(B, y)) === pr(x, y) : pr(ap(B, x), ap(B, y)) === pr(ap(T, x), ap(T, y))))); }).map(([, i]) => i));
+    if (l === 1) { let n = 0; for (let k = -12; k <= 12; k++) for (let w = -12; w <= 12; w++) { const B = A.map(r => r.map(v => (typeof v !== 'string' ? v : v.includes('k') ? k : w))), T = tr7(B); if (B[0][1] !== B[1][0] && String(mm6(T, B)) === String(mm6(B, T))) { n++; eq7([k, w], p.solution); } } return eq7(n, 1); }
+    const B = [[A[0][0], p.solution[0]], [p.solution[1], A[1][1]]], g = (x, y) => m * x[0] * y[0] + q * x[1] * y[1]; for (const x of X) for (const y of X) eq7(g(ap(A, x), y), g(x, ap(B, y)));
+  });
+  each2('sym-eigen', (p, l) => {
+    const { A, F, ls, x } = p.data, s = p.solution;
+    if (l === 0) { assert.ok(s[0] > s[1]); return s.forEach(v => eq7(O.bareissDet([[A[0][0] - v, A[0][1]], [A[1][0], A[1][1] - v]]), 0)); }
+    if (l === 1) { F.forEach(f => eq7(dot8(f, s), 0)); eq7(p.check(s.map(v => -3 * v)).ok, true); return eq7(p.check([0, 0, 0]).ok, false); }
+    F.forEach((f, i) => eq7(dot8(s, f), ls[i] * dot8(x, f)));                                                          // (Ax, f) = λ(x, f) for a symmetric A
+  });
+  each2('isometry-image', (p, l) => {
+    const { x, y, c, u, F, G } = p.data, s = p.solution;
+    if (l === 0) return eq7(s[0], c[0] ** 2 * dot8(x, x) + 2 * c[0] * c[1] * dot8(x, y) + c[1] ** 2 * dot8(y, y));
+    if (l === 1) { eq7(dot8(s, s), dot8(x, x)); eq7(dot8(s, u), -dot8(x, u)); return eq7(rk6([u, x.map((v, i) => v - s[i])]), 1); }
+    eq7(gram8(F), gram8(G)); eq7(dot8(s, s), dot8(x, x)); F.forEach((f, i) => eq7(dot8(s, G[i]), dot8(x, f))); eq7(rk6([...G, s]), 2);
+  });
+  for (let k = 1; k <= 300; k++) {
+    const a = S.make('b89-axes', 0, k), { A, F } = a.data, s = a.solution; eq7(A, tr7(A)); F.forEach((f, i) => eq7(ap(A, f), f.map(v => s[i] * v))); eq7(A[0][0] + A[1][1] + A[2][2], s[0] + s[1] + s[2]); eq7(O.bareissDet(A), s[0] * s[1] * s[2]);
+    const b = S.make('b89-match', 0, k), { x, y, c } = b.data, [pp, q, r, w] = b.solution, L = Math.sqrt(dot8(x, x)); eq7([L * pp, pp * pp + q * q], [dot8(x, y), dot8(y, y)]); assert.ok(q > 0); eq7(r * r + w * w, (v => dot8(v, v))(comb8(c, [x, y]))); eq7(r * L, dot8(comb8(c, [x, y]), x));
+    const d = S.make('b89-axis', 0, k), { L: R, M } = d.data; isQ(M, R); eq7(O.bareissDet(M), R ** 3); eq7(ap(M, d.solution), d.solution.map(v => R * v)); eq7(rk6(M.map((z, i) => z.map((v, j) => v - (i === j ? R : 0)))), 2); eq7(d.check(d.solution.map(v => -2 * v)).ok, true); eq7(d.check([0, 0, 0]).ok, false);
+  }
+  for (const id of ['orthogonal-matrix', 'operator-type', 'sym-eigen', 'isometry-image']) for (let l = 0; l < 3; l++) spread(id, l, p => p.solution);
+  for (const id of ['b89-axes', 'b89-match', 'b89-axis']) spread(id, 0, p => p.solution);
 });

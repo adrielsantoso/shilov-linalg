@@ -20231,6 +20231,552 @@
     }
   });
 
+  // =====================================================================
+  // §8.8 Incompatible systems and the method of least squares
+  // =====================================================================
+  const X88 = j => `<i>x</i><sub>${j + 1}</sub>`, IX88 = '<i>x</i>', D88 = 'δ²', IATA = `${IAT}${IA}`, ONE88 = n => Array(n).fill(1);
+  const sys88 = (A, b, nm = X88) => `<div class="sys">${A.map((r, i) => `<div>${lcN(r, r.map((_, j) => nm(j)))} = ${neg(b[i])}</div>`).join('')}</div>`;       // the equations, one under another
+  const cols88 = (cs, names = ['1', TT, tPow(2)]) => cs.map((c, j) => `${names[j]}: ${vecH(c)}`).join(', ');
+  const table88 = (pts, ys) => `<div class="sys">${pts.map((x, i) => `<div>${TT} = ${neg(x)}: ${typeof ys[i] === 'number' ? neg(ys[i]) : ys[i]}</div>`).join('')}</div>`;   // what was measured, and when
+  const normal88 = (cs, b, nm = X88) => `<div class="sys">${cs.map(c => `<div>${lcN(cs.map(d => dotV(c, d)), cs.map((_, j) => nm(j)))} = ${neg(dotV(c, b))}</div>`).join('')}</div>`;   // AᵀAx = Aᵀb written out
+  const sqSum = v => `${v.map(x => `${par(x)}²`).join(' + ')} = ${nsq(v)}`;
+  // Two columns that aren't orthogonal, the best numbers x, and a miss h orthogonal to both, so that b = a₁x₁ + a₂x₂ + h is whole.
+  const fit88 = (t, n) => { for (;;) {
+    const a = [nzRow(t, n, -2, 3), nzRow(t, n, -2, 3)], m = dotV(a[0], a[1]); if (!m || prop(...a) || !a.every(v => dense(v)) || nsq(a[0]) > 14 || nsq(a[1]) > 14) continue;
+    if (tr(a).some(isZero)) continue;
+    const g = t.pick([1, -1]), h = n === 3 ? prim(cross(a[0], a[1])).map(v => g * v) : orthoTo8(t, a, 3), x = [t.nz(-4, 4), t.nz(-4, 4)]; if (!h || big([h], 4) || !dense(h)) continue;
+    const y = fzV(lcV(x, a)), b = fzV(addV(y, h)); if (big([b], 15) || isZero(b)) continue;
+    return { a, A: tr(a), x, h: fzV(h), y, b };
+  } };
+  const CENTRED = [[-1, 0, 1], [-2, 0, 2], [-2, -1, 0, 1, 2], [-3, -1, 1, 3], [-2, -1, 1, 2], [-2, -1, 3], [-3, 1, 2]], LINE88 = `<i>a</i> + <i>b</i>${TT}`;
+  const line88 = (t, pts) => { const c = [t.int(-5, 6), t.nz(-4, 4)], h = orthoTo8(t, [ONE88(pts.length), pts], 4); return h && { c, h, y: fzV(pts.map((x, i) => c[0] + c[1] * x + h[i])) }; };
+  const CUB5 = [-1, 2, 0, -2, 1], QUA5 = [1, -4, 6, -4, 1];                                                   // over −2, …, 2 these are orthogonal to 1, t and t²
+  const para88 = t => { for (;;) { const p = t.int(-2, 2), q = t.int(-1, 1), c = [t.int(-4, 5), t.int(-3, 3), t.nz(-3, 3)], h = fzV(P5.map((_, i) => p * CUB5[i] + q * QUA5[i])), y = fzV(P5.map((x, i) => pAt(c, x) + h[i])); if (!isZero(h) && !big([y], 20)) return { c, h, y }; } };
+
+  kind({
+    id: 'least-one', sec: '8.8', type: 'gen', name: 'One unknown', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        const n = t.int(3, 4), a = nzRow(t, n, -3, 4), x = t.nz(-5, 5), h = orthoTo8(t, [a], 4); if (!h || a.includes(0) || !dense(h) || a.every(v => v === a[0])) continue;
+        const b = fzV(a.map((v, i) => v * x + h[i])), A2 = nsq(a), m = A2 * x; if (big([b], 18)) continue;
+        const miss = v => fzV(a.map((c, i) => b[i] - c * v)), col = `The column ${bv('a')} = ${vecH(a)} and the right sides ${bv('b')} = ${vecH(b)}`;
+        if (level < 2) return keypad({
+          data: { a, b }, prompt: `No ${IX88} solves all of these. ${level ? `Find <i>N</i> = ${D88}, the sum of the squared misses for the best ${IX88}.` : `Which ${IX88} makes the sum of the squared misses smallest?`}${sys88(a.map(v => [v]), b, () => IX88)}`,
+          fields: [level ? 'N' : 'x'], answer: [level ? nsq(h) : x], answerHTML: level ? `${D88} = ${nsq(h)}` : `${IX88} = ${neg(x)}`,
+          hint: `${level ? 'First the best ' + IX88 + ': ' : ''}${IX88} = ${sp(bv('a'), bv('b'))}/${sp(bv('a'), bv('a'))}, with ${bv('a')} for the column on the left and ${bv('b')} for the right sides.`,
+          diagnose: ans => (level ? (ans[0] === nsq(b) - nsq(h) ? `That is ${lenH(BY)}², the part that was reached. ${D88} is what is left of ${lenH(bv('b'))}².` : `The best ${IX88} is ${neg(x)}.`) : ans[0] === m ? `Divide by ${sp(bv('a'), bv('a'))} = ${A2}.` : `With ${IX88} = ${neg(ans[0])} the squared misses add up to ${nsq(miss(ans[0]))}. Less is possible.`),
+          walk: () => [{ html: `${col}.` }, { html: `${IX88} = ${neg(m)}/${A2} = ${neg(x)}.` }, { html: `The misses are ${vecH(h)}, and ${D88} = ${sqSum(h)}.` }]
+        });
+        const j = n - 1, rest = a.slice(0, j).reduce((s, v, i) => s + v * b[i], 0);
+        return keypad({
+          data: { a, b: b.slice(0, j), x }, prompt: `For which ${KK} is ${IX88} = ${neg(x)} the best answer here, with the smallest sum of squared misses?${`<div class="sys">${a.map((v, i) => `<div>${lcN([v], [IX88])} = ${i === j ? KK : neg(b[i])}</div>`).join('')}</div>`}`,
+          fields: ['k'], answer: [b[j]], answerHTML: `${KK} = ${neg(b[j])}`,
+          hint: `The misses must be orthogonal to the column ${vecH(a)}.`,
+          diagnose: ans => (ans[0] === a[j] * x ? `That makes the last equation exact. But the misses must be orthogonal to ${vecH(a)}, and then the last one isn’t 0.` : `The first misses are ${h.slice(0, j).map(neg).join(', ')}. Their products with the column add up to ${neg(rest - x * nsq(a.slice(0, j)))}.`),
+          walk: () => [{ html: `The misses at ${IX88} = ${neg(x)} are ${h.slice(0, j).map(neg).join(', ')} and ${KK} − ${par(a[j] * x)}.` }, { html: `Their products with the column: ${neg(rest - x * nsq(a.slice(0, j)))} + ${par(a[j])}(${KK} − ${par(a[j] * x)}) = 0.` }, { html: `So ${KK} = ${neg(b[j])}.` }]
+        });
+      }
+    }
+  });
+
+  kind({
+    id: 'least-two', sec: '8.8', type: 'gen', name: 'Two unknowns', levels: 3,
+    make(level, seed) {
+      const t = tools(seed), { a, A, x, h, y, b } = fit88(t, level === 0 ? t.int(3, 4) : level === 1 ? 3 : 4), [p, q, r] = [nsq(a[0]), dotV(a[0], a[1]), nsq(a[1])], u = dotV(a[0], b) + 0, v = dotV(a[1], b) + 0;
+      const colsH = `The columns are ${av(0)} = ${vecH(a[0])} and ${av(1)} = ${vecH(a[1])}`;
+      if (level === 0) return keypad({
+        data: { a, b }, prompt: `No ${X88(0)}, ${X88(1)} solve this system.${sys88(A, b)}Write the equations ${IATA}${BX} = ${IAT}${bv('b')} for the best ones. Find the missing numbers.<div class="sys"><div><i>p</i>${X88(0)} + <i>q</i>${X88(1)} = <i>s</i></div><div><i>q</i>${X88(0)} + <i>r</i>${X88(1)} = ${neg(v)}</div></div>`,
+        fields: ['p', 'q', 'r', 's'], answer: [p, q, r, u], answerHTML: `<i>p</i> = ${p}, <i>q</i> = ${neg(q)}, <i>r</i> = ${r}, <i>s</i> = ${neg(u)}`,
+        hint: `Every number is a product of two columns: ${av(0)} with ${av(0)}, ${av(0)} with ${av(1)}, and so on. The right sides are products with ${bv('b')}.`,
+        diagnose: ans => { const i = [p, q, r, u].findIndex((w, k) => w !== ans[k]); return `${colsH}. <i>${'pqrs'[i]}</i> = ${[sp(av(0), av(0)), sp(av(0), av(1)), sp(av(1), av(1)), sp(av(0), bv('b'))][i]}.`; },
+        walk: () => [{ html: `${colsH}.` }, { html: `<i>p</i> = ${sp(av(0), av(0))} = ${p}, <i>q</i> = ${sp(av(0), av(1))} = ${neg(q)}, <i>r</i> = ${sp(av(1), av(1))} = ${r}.` }, { html: `<i>s</i> = ${sp(av(0), bv('b'))} = ${sumH(a[0], b)} = ${neg(u)}.` }]
+      });
+      const N = nsq(h), two = level === 2;
+      return keypad({
+        data: { a, b }, prompt: `No ${X88(0)}, ${X88(1)} solve this system. Find the best ones${two ? `, and <i>N</i> = ${D88}, the sum of the squared misses` : ', with the smallest sum of squared misses'}.${sys88(A, b)}`,
+        fields: two ? ['x1', 'x2', 'N'] : ['x1', 'x2'], answer: two ? [...x, N] : x, answerHTML: `${X88(0)} = ${neg(x[0])}, ${X88(1)} = ${neg(x[1])}${two ? `, ${D88} = ${N}` : ''}`,
+        hint: 'Multiply every equation by its number in the first column and add them up. Then the same with the second column. That gives two equations.',
+        diagnose: ans => (ans[0] === x[0] && ans[1] === x[1] ? `The two numbers are right. With them the left sides are ${y.map(neg).join(', ')}.` : (w => `With these numbers the misses are ${vecH(w)}. Their products with the columns are ${neg(dotV(w, a[0]))} and ${neg(dotV(w, a[1]))}. Both must be 0.`)(fzV(subV(b, lcV(ans.slice(0, 2), a))))),
+        walk: () => [{ html: `The products of the columns give two equations.${normal88(a, b)}` }, { html: `So ${X88(0)} = ${neg(x[0])} and ${X88(1)} = ${neg(x[1])}.` }, { html: `The misses are ${vecH(h)}, orthogonal to both columns. ${D88} = ${sqSum(h)}.` }]
+      });
+    }
+  });
+
+  kind({
+    id: 'fit-line', sec: '8.8', type: 'gen', name: 'The best line', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        const pts = level === 0 ? t.pick(CENTRED) : t.shuffle([-1, 0, 1, 2, 3, 4, 5]).slice(0, t.int(3, 4)).sort((a, b) => a - b), n = pts.length, s = pts.reduce((z, x) => z + x, 0), g = line88(t, pts); if (!g || level && !s || big([g.y], 25)) continue;
+        const { c, h, y } = g, S2 = nsq(pts), Y0 = y.reduce((z, v) => z + v, 0), Y1 = dotV(pts, y) + 0, LN = `${IPp}(${TT}) = ${lcN(c, ['1', TT])}`;
+        if (level === 2) {
+          const j = t.int(0, n - 1), shown = y.map((v, i) => (i === j ? KK : v)), other = h.filter((_, i) => i !== j); if (!h[j]) continue;
+          return keypad({
+            data: { pts, y: shown, c }, prompt: `One measurement got lost, but the best line was kept: ${LN}. Find ${KK}.${table88(pts, shown)}`,
+            fields: ['k'], answer: [y[j]], answerHTML: `${KK} = ${neg(y[j])}`,
+            hint: 'The misses of a best line add up to 0.',
+            diagnose: ans => (ans[0] === y[j] - h[j] ? `That is the line’s own value at ${TT} = ${neg(pts[j])}. The measurement missed the line.` : `The other misses, measured minus line, are ${other.map(neg).join(', ')}.`),
+            walk: () => [{ html: `Measured minus line, at the other points: ${other.map(neg).join(', ')}. They add up to ${neg(-h[j])}.` }, { html: `So the last miss is ${neg(h[j])}. The line has ${neg(y[j] - h[j])} at ${TT} = ${neg(pts[j])}.` }, { html: `${KK} = ${neg(y[j] - h[j])} + ${par(h[j])} = ${neg(y[j])}.` }]
+          });
+        }
+        return keypad({
+          data: { pts, y }, prompt: `Find the line ${LINE88} that fits these measurements best.${table88(pts, y)}`,
+          fields: ['a', 'b'], answer: c, answerHTML: `<i>a</i> = ${neg(c[0])}, <i>b</i> = ${neg(c[1])}`,
+          hint: level ? `Two equations for <i>a</i> and <i>b</i>. Their numbers are the products of the columns 1 and ${TT}: ${n}, the sum of the ${TT}’s, and the sum of their squares.` : `The ${TT}’s add up to 0, so the columns 1 and ${TT} are orthogonal. Each number comes by itself.`,
+          diagnose: ans => (level ? (w => `With this line the misses are ${vecH(w)}. They must be orthogonal to ${vecH(ONE88(n))} and to ${vecH(pts)}.`)(fzV(y.map((v, i) => v - ans[0] - ans[1] * pts[i]))) : ans[0] !== c[0] ? `<i>a</i> is the average of the measured values. They add up to ${neg(Y0)}.` : `<i>b</i> is ${neg(Y1)} divided by ${S2}, the sum of the squares of the ${TT}’s.`),
+          walk: () => (level ? [{ html: `The columns are ${vecH(ONE88(n))} and ${vecH(pts)}.` }, { html: `The equations:${normal88([ONE88(n), pts], y, j => `<i>${'ab'[j]}</i>`)}` }, { html: `So <i>a</i> = ${neg(c[0])} and <i>b</i> = ${neg(c[1])}.` }] : [{ html: `<i>a</i> = ${neg(Y0)}/${n} = ${neg(c[0])}, the average.` }, { html: `<i>b</i> = (${sumH(pts, y)})/${S2} = ${neg(Y1)}/${S2} = ${neg(c[1])}.` }])
+        });
+      }
+    }
+  });
+
+  kind({
+    id: 'fit-poly', sec: '8.8', type: 'gen', name: 'The best polynomial', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      if (level === 0) for (;;) {
+        const n = t.int(3, 5), y = [...Array(n)].map(() => t.int(-6, 9)), s = y.reduce((a, b) => a + b, 0), m = s / n, h = y.map(v => v - m), N = nsq(h); if (!Number.isInteger(m) || !N || new Set(y).size < 3) continue;
+        return keypad({
+          data: { y }, prompt: `The same thing was measured ${n} times: ${y.map(neg).join(', ')}. Which constant <i>a</i> fits best? And what is <i>N</i> = ${D88}, the sum of the squared misses?`,
+          fields: ['a', 'N'], answer: [m + 0, N], answerHTML: `<i>a</i> = ${neg(m)}, ${D88} = ${N}`,
+          hint: `There is one column, ${vecH(ONE88(n))}. Project ${vecH(y)} onto it.`,
+          diagnose: ans => (ans[0] !== m ? `<i>a</i> = ${neg(s)}/${n}: the products with the column, divided.` : `<i>a</i> is right. The misses are ${h.map(neg).join(', ')}.`),
+          walk: () => [{ html: `<i>a</i> = ${neg(s)}/${n} = ${neg(m)}, the average.` }, { html: `The misses are ${h.map(neg).join(', ')}.` }, { html: `${D88} = ${sqSum(h)}.` }]
+        });
+      }
+      const { c, y } = para88(t), Q = P5.map(x => pAt(Q5[2], x)), M = [y.reduce((a, b) => a + b, 0), dotV(P5, y), dotV(Q, y)], k0 = M[0] / 5;
+      const w2 = { html: `The row of ${QN[2]} is ${vecH(Q)}, orthogonal to those of 1 and ${TT}. Its product with the values is ${neg(M[2])}.` }, w3 = { html: `So <i>c</i> = ${neg(M[2])}/14 = ${neg(c[2])}.` };
+      if (level === 1) return keypad({
+        data: { y }, prompt: `The parabola <i>a</i> + <i>b</i>${TT} + <i>c</i>${tPow(2)} fits these values best. Find only <i>c</i>.${table88(P5, y)}`,
+        fields: ['c'], answer: [c[2]], answerHTML: `<i>c</i> = ${neg(c[2])}`,
+        hint: `Use 1, ${TT} and ${QN[2]}, which are orthogonal over these points. Only the last one has a ${tPow(2)}.`,
+        diagnose: ans => (ans[0] === M[2] ? `Divide by ${sp(QN[2], QN[2])} = 14.` : `The row of ${QN[2]} is ${vecH(Q)}. Its product with the values is ${neg(M[2])}.`),
+        walk: () => [w2, w3]
+      });
+      return keypad({
+        data: { y }, prompt: `Find the parabola <i>a</i> + <i>b</i>${TT} + <i>c</i>${tPow(2)} that fits these values best.${table88(P5, y)}`,
+        fields: ['a', 'b', 'c'], answer: c, answerHTML: `<i>a</i> = ${neg(c[0])}, <i>b</i> = ${neg(c[1])}, <i>c</i> = ${neg(c[2])}`,
+        hint: `Project onto 1, ${TT} and ${QN[2]}, which are orthogonal over these points. Then open the brackets.`,
+        diagnose: ans => (ans[0] === k0 && ans[1] === c[1] && ans[2] === c[2] ? `You have ${neg(k0)} + … + <i>c</i>(${QN[2]}). Open the brackets: the −2 changes the constant.` : `The products of the values with 1, ${TT} and ${QN[2]} are ${M.map(neg).join(', ')}. Divide them by 5, 10 and 14.`),
+        walk: () => [{ html: `The products with 1, ${TT} and ${QN[2]} are ${M.map(neg).join(', ')}.` }, { html: `Divided by 5, 10 and 14: ${neg(k0)}, ${neg(c[1])}, ${neg(c[2])}.` }, { html: `${lcN([k0, c[1], c[2]], ['1', TT, `(${QN[2]})`])} = ${pT(c)}.` }]
+      });
+    }
+  });
+
+  const YB88 = BY, BB88 = bv('b'), BMY = `${BB88} − ${YB88}`, AX88 = `${IA}${BX}`;
+  concept({
+    id: 'c88-zero', sec: '8.8', name: 'Nothing left over',
+    prompt: `You look for the best answer of a system and find ${D88} = 0. What does that say?`,
+    options: ['The system has an exact solution', 'The system has no solution', `The best answer is ${BX} = ${ZV}`, 'The columns are dependent'],
+    correct: 0, explain: `${D88} is a sum of squares. It is 0 only if every miss is 0, so ${BB88} is itself a combination of the columns.`
+  });
+  concept({
+    id: 'c88-misses', sec: '8.8', name: 'Too high, too low',
+    prompt: `A best line ${LINE88} is fitted to some measurements. What do the misses add up to?`,
+    options: ['0', D88, 'It depends on the measurements', 'The number of measurements'],
+    correct: 0, explain: 'One column is (1, 1, …, 1), and the misses are orthogonal to every column. So their sum is 0: what lies above the line balances what lies below.'
+  });
+  concept({
+    id: 'c88-dependent', sec: '8.8', name: 'Dependent columns',
+    prompt: `The columns of ${IA} are dependent. What can you say about the best answers of ${AX88} = ${BB88}?`,
+    options: [`There are infinitely many ${BX}, but all give the same ${AX88}`, `There is no best ${BX}`, `There is exactly one ${BX}`, `There are infinitely many ${BX}, each with its own ${D88}`],
+    correct: 0, explain: `${BB88} has only one projection ${YB88} onto the span of the columns. But dependent columns reach ${YB88} in many ways.`
+  });
+  concept({
+    id: 'c88-through', sec: '8.8', name: 'Through every point',
+    prompt: `Five measurements at five different times ${TT}. You fit the best polynomial of degree at most 4. What is ${D88}?`,
+    options: ['0', 'It depends on the measurements', '1', 'Always more than 0'],
+    correct: 0, explain: 'The columns 1, <i>t</i>, …, <i>t</i><sup>4</sup> are five independent vectors in a space of five dimensions. They reach everything. Their determinant is a Vandermonde determinant, which isn’t 0.'
+  });
+
+  proofOrder({
+    id: 'p88-normal', sec: '8.8', name: 'Where the equations come from',
+    prompt: `Put the lines in order to prove that the best ${BX} solves ${IATA}${BX} = ${IAT}${BB88}.`,
+    steps: [
+      [`${AX88} is the projection of ${BB88} onto the span of the columns`, 'the foot is the nearest vector, §8.5'],
+      [`So ${BB88} − ${AX88} is orthogonal to every column`, 'that is the perpendicular'],
+      [`So ${IAT}(${BB88} − ${AX88}) = ${ZV}`, `the rows of ${IAT} are the columns of ${IA}`],
+      [`So ${IATA}${BX} = ${IAT}${BB88}`, 'open the brackets']
+    ],
+    hint: `Every ${AX88} is a combination of the columns. Which one is nearest to ${BB88}?`,
+    explain: 'One row for each unknown, however many measurements there are. They are called the normal equations: normal is another word for perpendicular.'
+  });
+  proofOrder({
+    id: 'p88-solvable', sec: '8.8', name: 'Exactly one answer',
+    prompt: `The columns of ${IA} are independent. Put the lines in order to prove that ${IATA}${BX} = ${IAT}${BB88} has exactly one solution.`,
+    steps: [
+      [`Let ${IATA}${BX} = ${ZV}`, 'take any vector of the kernel'],
+      [`Then ${sp(AX88, AX88)} = ${sp(BX, `${IATA}${BX}`)} = 0`, `${IA} moves across as ${IAT}`],
+      [`So ${AX88} = ${ZV}`, 'the fourth law'],
+      [`So ${BX} = ${ZV}`, 'the columns are independent'],
+      [`So ${IATA} has an inverse`, `it is square, and its kernel holds only ${ZV}`]
+    ],
+    hint: `Show first that only ${ZV} is sent to ${ZV}.`,
+    explain: `So det ${IATA} isn’t 0. It is the Gram determinant of the columns.`
+  });
+  const P88D = [
+    [`${YB88} is the projection of ${BB88}, so ${sp(BMY, YB88)} = 0`, `${BMY} is orthogonal to the subspace`],
+    [`So ${sp(BB88, YB88)} = ${lenH(YB88)}²`, 'open the first place'],
+    [`So ${D88} = ${lenH(BMY)}² = ${lenH(BB88)}² − 2${lenH(YB88)}² + ${lenH(YB88)}²`, 'open the square and put it in'],
+    [`So ${D88} = ${lenH(BB88)}² − ${lenH(YB88)}²`, 'add up']
+  ];
+  proofLine({
+    id: 'p88-deviation', sec: '8.8', name: 'What is left over',
+    prompt: `Claim: ${D88} = ${lenH(BB88)}² − ${lenH(YB88)}², where ${YB88} is the projection of ${BB88}. One line of this proof is wrong. Tap it.`,
+    lines: [P88D[0], [`So ${sp(BB88, YB88)} = 0`, 'open the first place'], P88D[2], P88D[3]], wrong: 1,
+    hint: `Which vector is orthogonal to ${YB88}: ${BB88} or ${BMY}?`,
+    explain: `${sp(BMY, YB88)} = ${sp(BB88, YB88)} − ${sp(YB88, YB88)}. That this is 0 makes the two products equal, not 0.`
+  });
+
+  kind({
+    id: 'b88-four', sec: '8.8', type: 'boss', name: 'Four measurements, three unknowns', levels: 1,
+    make(level, seed) {
+      const t = tools(seed), NM = ['<i>c</i>', X88(0), X88(1)], one = ONE88(4);
+      for (;;) {
+        const a = [nzRow(t, 4, -2, 3), nzRow(t, 4, -2, 3)]; if (a.some(v => dotV(v, one) || !dense(v)) || prop(...a) || !dotV(a[0], a[1])) continue;
+        const h = orthoTo8(t, [one, ...a], 3, 80), x = [t.int(-4, 5), t.nz(-3, 3), t.nz(-3, 3)]; if (!h) continue;
+        const b = fzV(lcV(x, [one, ...a]).map((v, i) => v + h[i])), N = nsq(h); if (big([b], 15)) continue;
+        return keypad({
+          data: { a, b }, prompt: `A quantity <i>b</i> should be <i>c</i> + ${X88(0)}<i>a</i><sub>1</sub> + ${X88(1)}<i>a</i><sub>2</sub>. Four measurements don’t quite agree. Find the best <i>c</i>, ${X88(0)}, ${X88(1)} and <i>N</i> = ${D88}.<div class="sys">${one.map((_, i) => `<div><i>a</i><sub>1</sub> = ${neg(a[0][i])}, <i>a</i><sub>2</sub> = ${neg(a[1][i])}: <i>b</i> = ${neg(b[i])}</div>`).join('')}</div>`,
+          fields: ['c', 'x1', 'x2', 'N'], answer: [...x, N], answerHTML: `<i>c</i> = ${neg(x[0])}, ${X88(0)} = ${neg(x[1])}, ${X88(1)} = ${neg(x[2])}, ${D88} = ${N}`,
+          hint: `There are three columns: 1, <i>a</i><sub>1</sub> and <i>a</i><sub>2</sub>. The first is orthogonal to the other two, so <i>c</i> comes by itself.`,
+          diagnose: ans => (ans[0] !== x[0] ? `The numbers <i>a</i><sub>1</sub> add up to 0, and so do the <i>a</i><sub>2</sub>. So <i>c</i> is the average of the <i>b</i>’s.` : ans[1] === x[1] && ans[2] === x[2] ? `<i>c</i>, ${X88(0)} and ${X88(1)} are right. The misses are ${vecH(h)}.` : `<i>c</i> is right. For ${X88(0)} and ${X88(1)} there are two equations:${normal88(a, b)}`),
+          walk: () => [{ html: `<i>c</i> is the average of the <i>b</i>’s: ${neg(4 * x[0])}/4 = ${neg(x[0])}.` }, { html: `The products of the other two columns give:${normal88(a, b)}` }, { html: `So ${X88(0)} = ${neg(x[1])} and ${X88(1)} = ${neg(x[2])}.` }, { html: `The misses are ${vecH(h)}, and ${D88} = ${sqSum(h)}.` }]
+        });
+      }
+    }
+  });
+  kind({
+    id: 'b88-gram', sec: '8.8', type: 'boss', name: 'How far off, without the answer', levels: 1,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        const a = [nzRow(t, 3, -2, 3), nzRow(t, 3, -2, 3)], b = nzRow(t, 3, -4, 6), w = cross(...a), G = nsq(w), D = dotV(w, b) + 0; if (prop(...a) || !D || !a.every(v => dense(v)) || tr(a).some(isZero) || G > 120 || Math.abs(D) > 30) continue;
+        const N = S.fr(D * D, G);
+        return keypad({
+          data: { a, b }, prompt: `You don’t need the best ${X88(0)} and ${X88(1)}. Find only <i>N</i> = ${D88}, the smallest possible sum of squared misses.${sys88(tr(a), b)}`,
+          fraction: true, fields: ['N'], answer: [N], answerHTML: `${D88} = ${frH(N)}`,
+          hint: `${D88} is the square of an altitude: ${Gof(av(0), av(1), BB88)}/${Gof(av(0), av(1))}. With three vectors in three dimensions, the one on top is det².`,
+          diagnose: ans => (S.sameAnswer(ans[0], S.fr(Math.abs(D), G)) ? `Square the determinant: ${D88} is a squared length.` : `The columns and ${BB88} have the determinant ${neg(D)}, and ${Gof(av(0), av(1))} = ${G}.`),
+          walk: () => [{ html: `The columns are ${av(0)} = ${vecH(a[0])} and ${av(1)} = ${vecH(a[1])}. With ${BB88} = ${vecH(b)} they have the determinant ${neg(D)}.` }, { html: `So ${Gof(av(0), av(1), BB88)} = ${par(D)}² = ${D * D}.` }, { html: `${Gof(av(0), av(1))} = ${nsq(a[0])}·${nsq(a[1])} − ${par(dotV(...a))}² = ${G}.` }, { html: `${D88} = ${D * D}/${G}${N.d === G ? '' : ` = ${frH(N)}`}.` }]
+        });
+      }
+    }
+  });
+  kind({
+    id: 'b88-parabola', sec: '8.8', type: 'boss', name: 'Look ahead', levels: 1,
+    make(level, seed) {
+      const t = tools(seed), { c, h, y } = para88(t), at = t.pick([3, -3, 4]), v = pAt(c, at) + 0, N = nsq(h), M = [y.reduce((a, b) => a + b, 0), dotV(P5, y) + 0, dotV(P5.map(x => pAt(Q5[2], x)), y) + 0];
+      return keypad({
+        data: { y, at }, prompt: `Fit the best parabola ${IPp} to these five values. What does it say for ${TT} = ${neg(at)}? Find <i>v</i> = ${IPp}(${neg(at)}), and <i>N</i> = ${D88}.${table88(P5, y)}`,
+        fields: ['v', 'N'], answer: [v, N], answerHTML: `<i>v</i> = ${neg(v)}, ${D88} = ${N}`,
+        hint: `Project onto 1, ${TT} and ${QN[2]}. Their squared lengths over these points are 5, 10 and 14.`,
+        diagnose: ans => (ans[0] === v ? `<i>v</i> is right. The misses are ${vecH(h)}.` : `The products of the values with 1, ${TT} and ${QN[2]} are ${M.map(neg).join(', ')}.`),
+        walk: () => [{ html: `The products with 1, ${TT} and ${QN[2]} are ${M.map(neg).join(', ')}. Divided by 5, 10 and 14: ${[M[0] / 5, c[1], c[2]].map(neg).join(', ')}.` }, { html: `${IPp} = ${pT(c)}, and ${IPp}(${neg(at)}) = ${neg(v)}.` }, { html: `The misses at the five points are ${vecH(h)}.` }, { html: `${D88} = ${sqSum(h)}.` }]
+      });
+    }
+  });
+
+  // =====================================================================
+  // §8.9 Adjoint operators and isometry
+  // =====================================================================
+  const QM = IQ, QT89 = `${QM}ᵀ`, O2X = `${OPQ}${BX}`, O2Y = `${OPQ}${BY}`, OXN = 'in an orthonormal basis', LQ = (L, n = QM) => `${L}${n}`;
+  const withK9 = (M, i, j, s = KK) => M.map((r, a) => r.map((v, b) => (a === i && b === j ? s : v)));
+  const symOn = (F, ls) => { const n = F.length, A = [...Array(n)].map((_, i) => [...Array(n)].map((_, j) => F.reduce((s, f, k) => s + ls[k] * f[i] * f[j] / nsq(f), 0))); return A.map(r => r.map(v => (Math.abs(v - Math.round(v)) < 1e-9 ? Math.round(v) + 0 : NaN))); };   // Σ λ f fᵀ/|f|², or NaN where it isn't whole
+  const whole = M => M.flat().every(v => Number.isInteger(v)), isSym89 = M => M.every((r, i) => r.every((v, j) => v === M[j][i]));
+  const eig89 = (f, l, nm) => `${OPA}${nm} = ${lcH([l], [nm])}`;
+
+  kind({
+    id: 'orthogonal-matrix', sec: '8.9', type: 'gen', name: 'Orthogonal matrices', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        const L = t.pick([3, 7, 9]), M = frame3(t, L), C = tr(M);
+        if (level === 0) {
+          const i = t.int(0, 2), j = t.int(0, 2), o = [0, 1, 2].filter(b => b !== j).map(b => ({ b, s: [0, 1, 2].reduce((s, a) => s + (a === i ? 0 : M[a][b] * M[a][j]), 0) }))[0], rest = [0, 1, 2].filter(a => a !== i).map(a => M[a][j]);
+          return keypad({
+            data: { L, M: withK9(M, i, j) }, prompt: `${QM} is an orthogonal matrix. Find ${KK}.${named([[LQ(L), withK9(M, i, j)]])}`,
+            fields: ['k'], answer: [M[i][j]], answerHTML: `${KK} = ${neg(M[i][j])}`,
+            hint: `Two columns of ${LQ(L)} are orthogonal, and so are two rows. That gives an equation for ${KK}.`,
+            diagnose: ans => (ans[0] === -M[i][j] ? `The length is right, but the sign isn’t: column ${j + 1} must be orthogonal to column ${o.b + 1}.` : `Every column of ${LQ(L)} has the length ${L}, so ${KK}² = ${L * L} − ${nsq(rest)}.`),
+            walk: () => [{ html: `Column ${j + 1} times column ${o.b + 1}: ${neg(o.s)} + ${par(M[i][o.b])}${KK} = 0.` }, { html: `So ${KK} = ${neg(M[i][j])}.` }, { html: `Check the length: ${M.map((r, a) => r[j] * r[j]).join(' + ')} = ${L * L} = ${L}².` }]
+          });
+        }
+        if (level === 1) {
+          const j = t.int(0, 2), o = [0, 1, 2].filter(b => b !== j), w = C[j], shown = M.map((r, a) => r.map((v, b) => (b === j ? `<i>g</i><sub>${a + 1}</sub>` : v)));
+          return keypad({
+            data: { L, C: o.map(b => C[b]) }, prompt: `${QM} is an orthogonal matrix, but a column is missing. Find it. Two answers are right, and one is enough.${named([[LQ(L), shown]])}`,
+            fields: GF(3), answer: w, answerHTML: `${vecH(w)} or ${vecH(w.map(v => -v + 0))}`,
+            test: ans => (o.some(b => dotV(ans, C[b])) ? { ok: false, why: `Its products with the other columns are ${o.map(b => neg(dotV(ans, C[b]))).join(' and ')}. Both must be 0.` } : nsq(ans) !== L * L ? { ok: false, why: `It is orthogonal to the others, but the squares must add up to ${L * L}, not ${nsq(ans)}.` } : { ok: true, why: '' }),
+            hint: `It is orthogonal to both other columns, and it has the length ${L} like them.`,
+            walk: () => [{ html: `Orthogonal to both: ${eq0(C[o[0]], a => `<i>g</i><sub>${a + 1}</sub>`)} and ${eq0(C[o[1]], a => `<i>g</i><sub>${a + 1}</sub>`)}.` }, { html: `The solutions are the multiples of ${vecH(prim(w))}.` }, { html: `The length must be ${L}: ${vecH(w)} or its opposite.` }]
+          });
+        }
+        const x = nzRow(t, 3, -5, 5), y = M.map(r => dotV(r, x)); if (y.some(v => v % L) || !dense(x)) continue;
+        const b = fzV(y.map(v => v / L)), z = fzV(x.map(v => v * L));
+        return keypad({
+          data: { L, M, b }, prompt: `${QM} is an orthogonal matrix. Solve ${QM}${BX} = ${bv('b')} for ${bv('b')} = ${vecH(b)}.${named([[LQ(L), M]])}`,
+          fields: ['x1', 'x2', 'x3'], answer: x, answerHTML: `${BX} = ${vecH(x)}`,
+          hint: `No elimination. The inverse of ${QM} is ${QT89}.`,
+          diagnose: ans => (same(ans, z) ? `Divide by ${L}: the matrix shown is ${LQ(L)}, not ${QM}.` : same(ans, b.map((_, i) => dotV(M[i], b) / L)) ? `That is ${QM}${bv('b')}. Multiply by the columns instead of the rows.` : `${BX} = ${QT89}${bv('b')}: each number is a column of ${QM} times ${bv('b')}.`),
+          walk: () => [{ html: `${BX} = ${QT89}${bv('b')}: multiply ${bv('b')} by the columns.` }, { html: `<i>x</i><sub>1</sub> = (${sumH(C[0], b)})/${L} = ${neg(z[0])}/${L} = ${neg(x[0])}.` }, { html: `The others in the same way: ${BX} = ${vecH(x)}.` }]
+        });
+      }
+    }
+  });
+
+  kind({
+    id: 'operator-type', sec: '8.9', type: 'gen', name: 'Which class?', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        if (level === 0) {
+          const ask = t.pick(['anti', 'iso', 'normal']), rnd = () => [[t.int(-3, 3), t.int(-3, 3)], [t.int(-3, 3), t.int(-3, 3)]];
+          const list = [0, 1, 2, 3].map(() => {
+            const w = t.int(0, 5), a = t.int(-3, 3), b = t.nz(-3, 3), A = w === 0 ? [[a, b], [b, t.int(-3, 3)]] : w === 1 ? [[0, b], [-b, 0]] : w === 2 ? t.pick([[[0, 1], [-1, 0]], [[0, -1], [1, 0]], [[0, 1], [1, 0]], [[1, 0], [0, -1]], [[0, -1], [-1, 0]]]) : w === 3 ? [[a, b], [-b, a]] : w === 4 ? [[1, b], [0, 1]] : rnd();
+            const C = tr(A), iso = nsq(C[0]) === 1 && nsq(C[1]) === 1 && !dotV(...C), anti = !A[0][0] && !A[1][1] && A[0][1] === -A[1][0], sym = A[0][1] === A[1][0];
+            const P = mulMM(C, A), R = mulMM(A, C), normal = P.every((r, i) => same(r, R[i]));
+            const why = ask === 'anti' ? (anti ? 'transposing changes every sign' : `the transpose is ${matx(C)}, and that isn’t −${IA}`) : ask === 'iso' ? (iso ? 'the columns have length 1 and are orthogonal' : dotV(...C) ? `the columns have the product ${neg(dotV(...C))}, not 0` : `the columns have the squared lengths ${nsq(C[0])} and ${nsq(C[1])}`) : normal ? (sym ? 'it is symmetric' : anti ? 'it is antisymmetric' : `both products are ${matx(P)}`) : `one product is ${matx(P)}, the other ${matx(R)}`;
+            return { A, f: { anti, iso, normal }[ask], s: matx(A), why };
+          });
+          const n = list.filter(x => x.f).length; if (n < 1 || n > 3 || new Set(list.map(x => String(x.A))).size < 4 || list.some(x => isZero(x.A.flat()))) continue;
+          const word = { anti: `antisymmetric: ${ADJ} = −${OPA}`, iso: 'isometric: they keep every length', normal: `normal: ${ADJ}${OPA} = ${OPA}${ADJ}` }[ask];
+          return choice({
+            data: { ask, list: list.map(x => x.A) }, prompt: `These are matrices of operators ${OXN}. Which operators are ${word}? Pick every one.`, multi: true, fixed: true,
+            options: list.map(x => x.s), correct: list.map((x, i) => (x.f ? i : -1)).filter(i => i >= 0),
+            hint: { anti: 'Compare the matrix with its transpose. What must the diagonal be?', iso: 'The columns are the images of the basis vectors. Check their lengths and their product.', normal: `The adjoint has the transposed matrix. Work out ${IAT}${IA} and ${IA}${IAT}.` }[ask],
+            diagnose: p => { const x = list.find((y, j) => y.f !== p.includes(j)); return x ? `${x.s}: ${x.f ? 'yes' : 'no'}, ${x.why}.` : ''; },
+            walk: () => list.map(x => ({ html: `${x.s}: ${x.f ? 'yes' : 'no'}, ${x.why}.` }))
+          }, seed);
+        }
+        if (level === 1) {
+          const a = t.int(-5, 5), b = t.nz(-5, 5), up = t.int(0, 1), left = t.int(0, 1), A = [[a, b], [-b, a]], shown = withK9(withK9(A, up ? 0 : 1, up ? 1 : 0), left ? 0 : 1, left ? 0 : 1, '<i>m</i>'), k = up ? b : -b;
+          return keypad({
+            data: { A: shown }, prompt: `An operator has this matrix ${OXN}. It is normal but not symmetric. Find ${KK} and <i>m</i>.${named([[IA, shown]])}`,
+            fields: ['k', 'm'], answer: [k, a], answerHTML: `${KK} = ${neg(k)}, <i>m</i> = ${neg(a)}`,
+            hint: `Compare the entries of ${IAT}${IA} and ${IA}${IAT}. The first diagonal entry gives ${KK}² = ${b * b}.`,
+            diagnose: ans => (ans[0] === -k ? `Then the matrix is symmetric. The puzzle asks for the other case.` : ans[0] !== k ? `The first diagonal entries of ${IAT}${IA} and ${IA}${IAT} are equal only for ${KK}² = ${b * b}.` : `${KK} is right. Now compare the entries beside the diagonal: they give <i>m</i>.`),
+            walk: () => [{ html: `The first diagonal entries of ${IAT}${IA} and ${IA}${IAT} differ only in ${KK}² and ${b * b}. So ${KK} = ±${Math.abs(b)}.` }, { html: `${KK} = ${neg(-k)} would make the matrix symmetric. So ${KK} = ${neg(k)}.` }, { html: `The entries beside the diagonal are then opposite in the two products unless the diagonal is constant: <i>m</i> = ${neg(a)}.` }]
+          });
+        }
+        const [p, q] = t.shuffle([1, 2, 3, 4, 6]).slice(0, 2), A = [[t.int(-4, 4), t.nz(-12, 12)], [t.nz(-12, 12), t.int(-4, 4)]], b12 = A[1][0] * q / p, b21 = A[0][1] * p / q; if (!Number.isInteger(b12) || !Number.isInteger(b21) || b12 === A[1][0] && b21 === A[0][1] || Math.max(Math.abs(b12), Math.abs(b21)) > 24) continue;
+        return keypad({
+          data: { A, p, q }, prompt: `${fv(0)} and ${fv(1)} are orthogonal, with ${lenH(fv(0))}² = ${p} and ${lenH(fv(1))}² = ${q}. In this basis ${OPA} has the matrix ${IA}, with the images in its columns. Find the missing entries of the matrix <i>B</i> of its adjoint ${ADJ}.${named([[IA, A], ['<i>B</i>', [[A[0][0], '<i>b</i><sub>12</sub>'], ['<i>b</i><sub>21</sub>', A[1][1]]]]])}`,
+          fields: ['b12', 'b21'], answer: [b12, b21], answerHTML: `<i>b</i><sub>12</sub> = ${neg(b12)}, <i>b</i><sub>21</sub> = ${neg(b21)}`,
+          hint: `The basis isn’t orthonormal, so ${IAT} is wrong. Use ${sp(`${OPA}${fv(0)}`, fv(1))} = ${sp(fv(0), `${ADJ}${fv(1)}`)}.`,
+          diagnose: ans => (ans[0] === A[1][0] && ans[1] === A[0][1] ? `That is ${IAT}, which is right only for an orthonormal basis.` : `${sp(`${OPA}${fv(0)}`, fv(1))} = ${par(A[1][0])}·${q}, and ${sp(fv(0), `${ADJ}${fv(1)}`)} = <i>b</i><sub>12</sub>·${p}.`),
+          walk: () => [{ html: `${sp(`${OPA}${fv(0)}`, fv(1))} = ${par(A[1][0])}·${q}, since only the ${fv(1)} part counts.` }, { html: `${sp(fv(0), `${ADJ}${fv(1)}`)} = <i>b</i><sub>12</sub>·${p}. So <i>b</i><sub>12</sub> = ${neg(A[1][0] * q)}/${p} = ${neg(b12)}.` }, { html: `In the same way ${par(A[0][1])}·${p} = <i>b</i><sub>21</sub>·${q}, so <i>b</i><sub>21</sub> = ${neg(b21)}.` }]
+        });
+      }
+    }
+  });
+
+  kind({
+    id: 'sym-eigen', sec: '8.9', type: 'gen', name: 'Symmetric operators', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        if (level === 0) {
+          const a = t.int(-5, 7), b = t.nz(-6, 6), d = t.int(-5, 7), D = (a - d) ** 2 + 4 * b * b, s = Math.sqrt(D), l = [(a + d + s) / 2, (a + d - s) / 2].map(v => v + 0); if (!Number.isInteger(s) || a === d && t.int(0, 3)) continue;
+          return keypad({
+            data: { A: [[a, b], [b, d]] }, prompt: `Find the eigenvalues λ<sub>1</sub> &gt; λ<sub>2</sub> of this symmetric matrix.${named([[IA, [[a, b], [b, d]]]])}`,
+            fields: ['l1', 'l2'], answer: l, answerHTML: `λ<sub>1</sub> = ${neg(l[0])}, λ<sub>2</sub> = ${neg(l[1])}`,
+            hint: 'Their sum is the trace, and their product is the determinant.',
+            diagnose: ans => (ans[0] === l[1] && ans[1] === l[0] ? 'Put the larger one first.' : `The sum must be ${neg(a + d)} and the product ${neg(a * d - b * b)}.`),
+            walk: () => [{ html: `The sum is ${neg(a)} + ${par(d)} = ${neg(a + d)}, and the product ${par(a)}·${par(d)} − ${par(b)}² = ${neg(a * d - b * b)}.` }, { html: `The discriminant is (${neg(a)} − ${par(d)})² + 4·${par(b)}² = ${D} = ${s}².` }, { html: `λ<sub>1</sub> = (${neg(a + d)} + ${s})/2 = ${neg(l[0])} and λ<sub>2</sub> = (${neg(a + d)} − ${s})/2 = ${neg(l[1])}.` }]
+          });
+        }
+        const F = orth3(t), ls = t.shuffle([-4, -3, -2, -1, 1, 2, 3, 4, 5]).slice(0, 3);
+        if (level === 1) {
+          const w = F[2]; if (F.slice(0, 2).some(v => !dense(v))) continue;
+          return keypad({
+            data: { F: F.slice(0, 2) }, prompt: `A symmetric operator of ${RNh(3)} has three different eigenvalues. ${fv(0)} = ${vecH(F[0])} and ${fv(1)} = ${vecH(F[1])} are eigenvectors for two of them. Find an eigenvector for the third. Any multiple is right.`,
+            fields: CO3, answer: w, answerHTML: `${vecH(w)}, or any multiple`,
+            test: ans => (isZero(ans) ? { ok: false, why: `${ZV} is never an eigenvector.` } : F.slice(0, 2).some(v => dotV(v, ans)) ? { ok: false, why: `Its products with ${fv(0)} and ${fv(1)} are ${neg(dotV(ans, F[0]))} and ${neg(dotV(ans, F[1]))}. Both must be 0.` } : { ok: true, why: '' }),
+            hint: 'You don’t need the operator. How do the eigenvectors of a symmetric operator lie to each other?',
+            walk: () => [{ html: 'Eigenvectors of a symmetric operator for different eigenvalues are orthogonal.' }, { html: `So solve ${eq0(F[0])} and ${eq0(F[1])}.` }, { html: `The solutions are the multiples of ${vecH(w)}.` }]
+          });
+        }
+        const c = [t.int(-3, 3), t.nz(-3, 3), t.nz(-3, 3)], x = fzV(lcV(c, F)), y = fzV(lcV(c.map((v, i) => v * ls[i]), F)); if (big([x], 12) || big([y], 30) || isZero(y) || prop(x, y)) continue;
+        return keypad({
+          data: { F, ls, x }, prompt: `${OPA} is symmetric, with ${[0, 1, 2].map(i => eig89(F[i], ls[i], fv(i))).join(', ')}. Find ${OPA}${BX} for ${BX} = ${vecH(x)}.${vecList(F, fv)}`,
+          fields: ['y1', 'y2', 'y3'], answer: y, answerHTML: `${OPA}${BX} = ${vecH(y)}`,
+          hint: `The three eigenvectors are orthogonal. So the components of ${BX} come for free: ${compH(BX, fv(0))}, and so on.`,
+          diagnose: ans => `${BX} = ${lcH(c, [0, 1, 2].map(fv))}. Now multiply each part by its eigenvalue.`,
+          walk: () => [{ html: `The components are ${F.map((f, i) => `${neg(dotV(x, f))}/${nsq(f)} = ${neg(c[i])}`).join(', ')}.` }, { html: `${OPA}${BX} = ${lcH(c.map((v, i) => v * ls[i]), [0, 1, 2].map(fv))}.` }, { html: `= ${vecH(y)}.` }]
+        });
+      }
+    }
+  });
+
+  const Q89 = t => { const L = t.pick([1, 1, 3, 3, 7]), M = L === 1 ? turned8(t, [[1, 0, 0], [0, 1, 0], [0, 0, 1]]) : frame3(t, L); return v => { const w = M.map(r => dotV(r, v) / L + 0); return w.every(x => Number.isInteger(x)) ? w : null; }; }; // a rigid motion, or null where it leaves the whole numbers
+  kind({
+    id: 'isometry-image', sec: '8.9', type: 'gen', name: 'Rigid motions', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        if (level === 0) {
+          const x = nzRow(t, 3, -3, 4), y = nzRow(t, 3, -3, 4), c = [t.nz(-3, 3), t.nz(-3, 3)], v = fzV(lcV(c, [x, y])), N = nsq(v); if (prop(x, y) || !dotV(x, y) || !N || !dense(x) || !dense(y)) continue;
+          const W = lcH(c, [O2X, O2Y]), V = lcH(c, [BX, BY]);
+          return keypad({
+            data: { x, y, c }, prompt: `${OPQ} is isometric, but you aren’t told what it does. Find <i>N</i> = ${lenH(W)}² for ${BX} = ${vecH(x)} and ${BY} = ${vecH(y)}.`,
+            fields: ['N'], answer: [N], answerHTML: `<i>N</i> = ${N}`,
+            hint: `${W} = ${OPQ}(${V}), and ${OPQ} keeps lengths.`,
+            diagnose: ans => (ans[0] === nsq(x) * c[0] ** 2 + nsq(y) * c[1] ** 2 ? `${BX} and ${BY} aren’t orthogonal, so Pythagoras doesn’t help.` : `${V} = ${vecH(v)}.`),
+            walk: () => [{ html: `${W} = ${OPQ}(${V}), so it is as long as ${V}.` }, { html: `${V} = ${vecH(v)}.` }, { html: `<i>N</i> = ${sqSum(v)}.` }]
+          });
+        }
+        if (level === 1) {
+          const u = nzRow(t, 3, -2, 3), x = nzRow(t, 3, -6, 6), p = nsq(u), m = dotV(x, u), k = 2 * m / p; if (!dense(u) || !dense(x) || !k || !Number.isInteger(k) || gcdOf(u) > 1 || prop(x, u)) continue;
+          const g = fzV(x.map((v, i) => v - k * u[i])), half = fzV(x.map((v, i) => v - k * u[i] / 2)); if (big([g], 14)) continue;
+          return keypad({
+            data: { u, x }, prompt: `A mirror stands in the plane through ${ZV} orthogonal to ${BU} = ${vecH(u)}. Find the mirror image of ${BX} = ${vecH(x)}.`,
+            fields: CO3, answer: g, answerHTML: vecH(g),
+            hint: `Take from ${BX} its part along ${BU}. That brings you to the mirror. Take it off once more, and you are behind it.`,
+            diagnose: ans => (same(ans, half) ? 'That is the point on the mirror. The image is just as far behind it.' : nsq(ans) !== nsq(x) ? `A mirror keeps lengths: the squares must add up to ${nsq(x)}, and yours give ${nsq(ans)}.` : `${BX} minus its image must be a multiple of ${vecH(u)}.`),
+            walk: () => [{ html: `The part along ${BU} is ${neg(m)}/${p} times ${BU}.` }, { html: `Taken off twice: ${BX} ${k < 0 ? '+' : '−'} ${Math.abs(k) === 1 ? '' : Math.abs(k)}${BU} = ${vecH(g)}.` }, { html: `Check: both have the squared length ${nsq(x)}.` }]
+          });
+        }
+        const F = orth3(t), Q = Q89(t), G = F.slice(0, 2).map(Q), c = [t.nz(-3, 4), t.nz(-3, 4)]; if (G.some(g => !g) || G.every((g, i) => same(g, F[i]))) continue;
+        const x = fzV(lcV(c, F.slice(0, 2))), y = fzV(lcV(c, G)); if (big([x, y], 15)) continue;
+        return keypad({
+          data: { F: F.slice(0, 2), G, x }, prompt: `${OPQ} is isometric. Two orthogonal vectors and their images are given. Find ${O2X} for ${BX} = ${vecH(x)}, which lies in their plane.<div class="sys">${F.slice(0, 2).map((f, i) => `<div>${OPQ}${vecH(f)} = ${vecH(G[i])}</div>`).join('')}</div>`,
+          fields: ['y1', 'y2', 'y3'], answer: y, answerHTML: `${O2X} = ${vecH(y)}`,
+          hint: `Write ${BX} with the two vectors. They are orthogonal, so each number is a product divided by a squared length.`,
+          diagnose: ans => (nsq(ans) !== nsq(x) ? `${O2X} must be as long as ${BX}: the squares add up to ${nsq(x)}, and yours give ${nsq(ans)}.` : `${BX} = ${lcH(c, F.slice(0, 2).map(vecH))}. ${OPQ} keeps these two numbers.`),
+          walk: () => [{ html: `The numbers are ${F.slice(0, 2).map((f, i) => `${neg(dotV(x, f))}/${nsq(f)} = ${neg(c[i])}`).join(' and ')}.` }, { html: `So ${O2X} = ${lcH(c, G.map(vecH))}.` }, { html: `= ${vecH(y)}.` }]
+        });
+      }
+    }
+  });
+
+  const QIK = '<i>q<sub>ik</sub></i>', OAX = `${OPA}${BX}`;
+  concept({
+    id: 'c89-transpose', sec: '8.9', name: 'An entry and its cofactor',
+    prompt: `${QM} is an orthogonal matrix with det ${QM} = 1. What is the cofactor of its entry ${QIK}?`,
+    options: [QIK, `−${QIK}`, '1', `1/${QIK}`],
+    correct: 0, explain: `The inverse is made of the cofactors, transposed and divided by the determinant 1. But the inverse is also ${QT89}. So each cofactor is the entry itself.`
+  });
+  concept({
+    id: 'c89-range', sec: '8.9', name: 'What can be reached',
+    prompt: `${OPA} acts in ${RNh(5)}, and the kernel of its adjoint ${ADJ} has dimension 2. What is the dimension of the image of ${OPA}?`,
+    options: ['3', '2', '5', 'The kernel of the adjoint doesn’t tell'],
+    correct: 0, explain: `${sp(OAX, BY)} = ${sp(BX, `${ADJ}${BY}`)}. So ${BY} is orthogonal to the whole image exactly when ${ADJ}${BY} = ${ZV}. The two are orthogonal complements, and 5 − 2 = 3.`
+  });
+  concept({
+    id: 'c89-right', sec: '8.9', name: 'Right angles stay right',
+    prompt: `Which operators send orthogonal vectors to orthogonal vectors, always?`,
+    options: ['A number times an isometric operator', 'Only the isometric operators', 'All symmetric operators', 'All operators with determinant 1 or −1'],
+    correct: 0, explain: `If ${ev(0)} and ${ev(1)} have length 1, ${ev(0)} + ${ev(1)} and ${ev(0)} − ${ev(1)} are orthogonal. So their images are too, and that makes the images of ${ev(0)} and ${ev(1)} equally long. Every length is multiplied by the same number.`
+  });
+  const SHEAR = [[1, 1, 0], [0, 1, 0], [0, 0, 1]];
+  concept({
+    id: 'c89-volume', sec: '8.9', name: 'Volumes aren’t enough',
+    prompt: `Which of these matrices keeps every volume in ${RNh(3)} but isn’t orthogonal?`,
+    options: [matx(SHEAR), matx([[0, 1, 0], [1, 0, 0], [0, 0, 1]]), matx([[2, 0, 0], [0, 1, 0], [0, 0, 1]]), matx([[1, 0, 0], [0, 0, -1], [0, 1, 0]])],
+    correct: 0, explain: `It has the determinant 1, but its second column has the length √2. The box is pushed aslant: base and altitude stay, the edges don’t.`
+  });
+
+  const QXY = `${OPQ}(${BX} + ${BY})`;
+  proofOrder({
+    id: 'p89-lengths', sec: '8.9', name: 'Lengths are enough',
+    prompt: `${OPQ} is linear and keeps every length. Put the lines in order to prove that it keeps every scalar product too.`,
+    steps: [
+      [`${lenH(QXY)}² = ${lenH(`${BX} + ${BY}`)}²`, `${OPQ} keeps every length`],
+      [`So ${lenH(O2X)}² + 2${sp(O2X, O2Y)} + ${lenH(O2Y)}² = ${LXn}² + 2${XY} + ${LYn}²`, 'open both squares'],
+      [`${lenH(O2X)} = ${LXn} and ${lenH(O2Y)} = ${LYn}`, `${OPQ} keeps these lengths too`],
+      [`So 2${sp(O2X, O2Y)} = 2${XY}`, 'the squares cancel'],
+      [`So ${sp(O2X, O2Y)} = ${XY}`, 'divide by 2']
+    ],
+    alts: [[0, 1, 2, 3, 4], [0, 2, 1, 3, 4], [2, 0, 1, 3, 4]],
+    hint: `Look at the length of ${BX} + ${BY}.`,
+    explain: 'So whoever keeps lengths keeps angles as well. Two triangles with equal sides have equal angles: it is the old rule from school.'
+  });
+  proofOrder({
+    id: 'p89-halves', sec: '8.9', name: 'The other half stays too',
+    prompt: `${OPA} is symmetric, and the subspace ${RSUB} is invariant. Put the lines in order to prove that the orthogonal complement of ${RSUB} is invariant too.`,
+    steps: [
+      [`Let ${BZ} be orthogonal to ${RSUB}, and let ${BX} lie in ${RSUB}`, 'a vector of each half'],
+      [`${sp(`${OPA}${BZ}`, BX)} = ${sp(BZ, OAX)}`, `${OPA} is symmetric`],
+      [`${OAX} lies in ${RSUB}`, `${RSUB} is invariant`],
+      [`So ${sp(`${OPA}${BZ}`, BX)} = 0`, `${BZ} is orthogonal to all of ${RSUB}`],
+      [`So ${OPA}${BZ} is orthogonal to ${RSUB}`, `${BX} was any vector of ${RSUB}`]
+    ],
+    alts: [[0, 1, 2, 3, 4], [0, 2, 1, 3, 4]],
+    hint: `You want to know how ${OPA}${BZ} lies to ${RSUB}. Multiply it by a vector of ${RSUB}.`,
+    explain: 'This is how the orthogonal basis is built. Find one eigenvector, go to its complement, and start again there, one dimension lower.'
+  });
+  const A11 = '<i>a</i><sub>11</sub>', A22 = '<i>a</i><sub>22</sub>', A12 = '<i>a</i><sub>12</sub>', P89P = [
+    [`λ² − (${A11} + ${A22})λ + ${A11}${A22} − ${A12}² = 0`, `the characteristic equation, with ${A12} twice`],
+    [`Its discriminant is (${A11} + ${A22})² − 4(${A11}${A22} − ${A12}²)`, 'from the quadratic formula'],
+    [`= (${A11} − ${A22})² + 4${A12}²`, 'open the brackets'],
+    ['This is at least 0', 'both terms are squares'],
+    ['So there is a real root λ, and an eigenvector for it', `${IA} − λ${IE} has determinant 0`]
+  ];
+  proofLine({
+    id: 'p89-plane', sec: '8.9', name: 'A first eigenvector',
+    prompt: `Claim: every symmetric operator of the plane has an eigenvector. One line of this proof is wrong. Tap it.`,
+    lines: [P89P[0], P89P[1], [`= (${A11} + ${A22})² + 4${A12}²`, 'open the brackets'], P89P[3], P89P[4]], wrong: 2,
+    hint: `Open the brackets yourself. What becomes of 2${A11}${A22} − 4${A11}${A22}?`,
+    explain: `2${A11}${A22} − 4${A11}${A22} = −2${A11}${A22}, so the square is that of the difference. It is still at least 0.`
+  });
+
+  kind({
+    id: 'b89-axes', sec: '8.9', type: 'boss', name: 'Three axes', levels: 1,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        const F = t.int(0, 1) ? orth3(t) : frame3(t, 3), ls = [t.int(-6, 6), t.int(-6, 6), t.int(-6, 6)]; if (new Set(ls).size < 3) continue;
+        const A = symOn(F, ls); if (!whole(A) || big(A, 9) || A.flat().filter(v => !v).length > 3 || F.slice(0, 2).some(v => !dense(v))) continue;
+        const T = A[0][0] + A[1][1] + A[2][2];
+        return keypad({
+          data: { A, F: F.slice(0, 2) }, prompt: `${fv(0)} = ${vecH(F[0])} and ${fv(1)} = ${vecH(F[1])} are eigenvectors of this symmetric matrix. Find their eigenvalues λ<sub>1</sub> and λ<sub>2</sub>, and the third one, λ<sub>3</sub>.${named([[IA, A]])}`,
+          fields: ['l1', 'l2', 'l3'], answer: ls, answerHTML: ls.map((v, i) => `λ<sub>${i + 1}</sub> = ${neg(v)}`).join(', '),
+          hint: `Multiply ${IA} by ${fv(0)} and by ${fv(1)}. The third eigenvector is orthogonal to both. Or use the trace.`,
+          diagnose: ans => { const i = ls.findIndex((v, k) => v !== ans[k]); return i < 2 ? `${IA}${fv(i)} = ${vecH(mulMV(A, F[i]))}. Which multiple of ${fv(i)} is that?` : `The three eigenvalues add up to the trace, ${neg(T)}.`; },
+          walk: () => [{ html: `${IA}${fv(0)} = ${vecH(mulMV(A, F[0]))}, so λ<sub>1</sub> = ${neg(ls[0])}. ${IA}${fv(1)} = ${vecH(mulMV(A, F[1]))}, so λ<sub>2</sub> = ${neg(ls[1])}.` }, { html: `The third eigenvector is orthogonal to both: ${vecH(F[2])}. ${IA} sends it to ${vecH(mulMV(A, F[2]))}, so λ<sub>3</sub> = ${neg(ls[2])}.` }, { html: `Check with the trace: ${ls.map(par).join(' + ')} = ${neg(T)}.` }]
+        });
+      }
+    }
+  });
+  kind({
+    id: 'b89-match', sec: '8.9', type: 'boss', name: 'Where do they go?', levels: 1,
+    make(level, seed) {
+      const t = tools(seed), P = '<i>p</i>', Q = '<i>q</i>';
+      for (;;) {
+        const x = wholeLen(t, 3, 6), L = sqrtN(nsq(x)), y = nzRow(t, 3, -4, 4), m = dotV(x, y), p = m / L, q2 = nsq(y) - p * p, q = Math.sqrt(q2), c = [t.nz(-3, 3), t.nz(-3, 3)]; if (!Number.isInteger(p) || !p || !q || !Number.isInteger(q) || !dense(x) || !dense(y)) continue;
+        const r = c[0] * L + c[1] * p + 0, s = c[1] * q;
+        return keypad({
+          data: { x, y, c }, prompt: `An isometric ${OPQ} sends ${x8(0)} = ${vecH(x)} to (${L}, 0, 0) and ${x8(1)} = ${vecH(y)} to (${P}, ${Q}, 0), with ${Q} &gt; 0. Find ${P} and ${Q}. Then find ${OPQ}(${lcH(c, [x8(0), x8(1)])}) = (<i>r</i>, <i>s</i>, 0).`,
+          fields: ['p', 'q', 'r', 's'], answer: [p, q, r, s], answerHTML: `${P} = ${neg(p)}, ${Q} = ${q}, <i>r</i> = ${neg(r)}, <i>s</i> = ${neg(s)}`,
+          hint: `The product of the two vectors stays, and so does the length of ${x8(1)}.`,
+          diagnose: ans => (ans[0] !== p ? `${sp(x8(0), x8(1))} = ${neg(m)}, and the product of the images is ${L}${P}.` : ans[1] === -q ? `${Q} must be positive.` : ans[1] !== q ? `${P} is right. ${lenH(x8(1))}² = ${nsq(y)} = ${P}² + ${Q}².` : `${P} and ${Q} are right. ${OPQ} is linear: use the same combination of the images.`),
+          walk: () => [{ html: `${sp(x8(0), x8(1))} = ${neg(m)} must be ${L}${P}, so ${P} = ${neg(p)}.` }, { html: `${lenH(x8(1))}² = ${nsq(y)} must be ${P}² + ${Q}², so ${Q}² = ${q2} and ${Q} = ${q}.` }, { html: `${lcH(c, [`(${L}, 0, 0)`, `(${neg(p)}, ${q}, 0)`])} = (${neg(r)}, ${neg(s)}, 0).` }]
+        });
+      }
+    }
+  });
+  kind({
+    id: 'b89-axis', sec: '8.9', type: 'boss', name: 'The axis of a turn', levels: 1,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        const L = t.pick([3, 7, 9]), M = frame3(t, L); if (det(M) < 0) continue;
+        const w0 = [M[2][1] - M[1][2], M[0][2] - M[2][0], M[1][0] - M[0][1]]; if (isZero(w0)) continue;
+        const w = prim(w0); if (big([w], 6) || w.filter(v => v).length < 2) continue;
+        const E1 = M.map((r, i) => r.map((v, j) => v - (i === j ? L : 0) + 0));
+        return keypad({
+          data: { L, M }, prompt: `${QM} is an orthogonal matrix with determinant 1, a rotation of ${RNh(3)}. Some vectors stay where they are. Find one that isn’t ${ZV}. Any multiple is right.${named([[LQ(L), M]])}`,
+          fields: CO3, answer: w, answerHTML: `${vecH(w)}, or any multiple`,
+          test: ans => (isZero(ans) ? { ok: false, why: `Find one that isn’t ${ZV}.` } : E1.some(r => dotV(r, ans)) ? { ok: false, why: `${LQ(L)} sends it to ${vecH(mulMV(M, ans))}. That should be ${L} times your vector, ${vecH(fzV(ans.map(v => v * L)))}.` } : { ok: true, why: '' }),
+          hint: `${QM}${BX} = ${BX} says ${LQ(L)}${BX} = ${L}${BX}. So take ${L} off the diagonal and solve.`,
+          walk: () => [{ html: `${LQ(L)}${BX} = ${L}${BX}. With ${L} taken off the diagonal:<div class="sys">${E1.map(r => `<div>${eq0(r)}</div>`).join('')}</div>` }, { html: `The solutions are the multiples of ${vecH(w)}.` }, { html: 'This line is the axis. Every rotation of three-dimensional space has one. Leonhard Euler proved it in the 1770s.' }]
+        });
+      }
+    }
+  });
+
   const LESSONS = [
     { sec: '1.1', title: 'Number fields', pages: '1–3', cards: [
       { title: 'What a field is', html: `A <b>number field</b> is a set <i>K</i> where +, −, × and ÷ always give an answer back in <i>K</i>. You never divide by 0.${rule('Nine rules, the <b>axioms</b>, make this exact. The next card lists them.')}` },
@@ -21037,8 +21583,28 @@
       { title: 'As many vectors as dimensions', html: `Then there is only one minor:${rule(`${VOL} = |det|`)}So an operator ${OPA} multiplies every volume by the same number, |det ${IA}|.` },
       { title: 'Hadamard’s inequality', html: `A box with given edges is largest when they are orthogonal:${rule(`det²${IA} ≤ the product of the squared lengths of its rows`)}Jacques Hadamard proved it in 1893 and asked: if all entries are 1 or −1, how large can det ${IA} be? For many sizes nobody knows yet.` }
     ] },
-    { sec: '8.8', title: 'Incompatible systems and the method of least squares', pages: '234–237', later: true, cards: [] },
-    { sec: '8.9', title: 'Adjoint operators and isometry', pages: '237–241', later: true, cards: [] }
+    { sec: '8.8', title: 'Incompatible systems and the method of least squares', pages: '234–237', cards: [
+      { title: 'No solution, so come close', html: `Three people measure one length: 1, 2 and 6. No ${IX88} is all three. With ${IX88} = 3 the misses are small:${cases([['misses', '1 − 3 = −2, &nbsp;2 − 3 = −1, &nbsp;6 − 3 = 3'], [D88, '4 + 1 + 9 = 14']])}${D88} is the <b>sum of the squared misses</b>. No other ${IX88} makes it smaller. Shilov says mean square deviation.` },
+      { title: 'A planet, lost and found', html: `${cases([['1801', 'Giuseppe Piazzi finds Ceres and follows it for 40 days. Then it is lost in the light of the Sun. Carl Friedrich Gauss, 24, works out from the few measurements where it must come back, and it is there'], ['1805', 'Adrien-Marie Legendre is the first to publish the method'], ['1809', 'Gauss publishes it too, and says he has used it since 1795']])}Legendre was hurt, and fought for years to be named as the first. The method is called <b>least squares</b>.` },
+      { title: 'Columns are vectors', html: `Read a system by its columns:${sys88([[1, 0], [1, 1], [1, 2]], [1, 0, 5])}${show(`${X88(0)}(1, 1, 1) + ${X88(1)}(0, 1, 2) = (1, 0, 5)`)}The left side can be any vector ${YB88} of a plane. ${BB88} = (1, 0, 5) isn’t in it. So we want the ${YB88} nearest to ${BB88}.` },
+      { title: 'So project', html: `The nearest vector is the foot of the perpendicular:${rule('The misses must be orthogonal to every column.')}With one column ${av(0)} that gives ${IX88} = ${sp(av(0), BB88)}/${sp(av(0), av(0))}. For the column (1, 1, 1) and (1, 2, 6) it is 9/3 = 3, the average.` },
+      { title: 'The normal equations', html: `Orthogonal to every column, all at once:${rule(`${IATA}${BX} = ${IAT}${BB88}`)}One equation for each unknown, however many measurements. For the three equations in ${X88(0)} and ${X88(1)}:${normal88([[1, 1, 1], [0, 1, 2]], [1, 0, 5])}So ${X88(0)} = 0 and ${X88(1)} = 2. “Normal” here means perpendicular.` },
+      { title: 'How far off', html: `Pythagoras gives what is left over:${rule(`${D88} = ${lenH(BB88)}² − ${lenH(YB88)}²`)}Here ${YB88} = (0, 2, 4), so ${D88} = 26 − 20 = 6. It is also the square of an altitude:${show(`${D88} = ${Gof(av(0), av(1), BB88)}/${Gof(av(0), av(1))}`)}` },
+      { title: 'Fitting a line', html: `Measure at some times ${TT}, and look for ${IPp}(${TT}) = ${LINE88}. Every measurement is one equation, so the columns are always the same two:${cases([['for <i>a</i>', '1, 1, 1, …'], ['for <i>b</i>', `the ${TT}’s`]])}` },
+      { title: 'Centre the times', html: `If the ${TT}’s add up to 0, the two columns are orthogonal, and each number comes by itself:${table88([-1, 0, 1], [1, 0, 5])}${cases([['<i>a</i>', '(1 + 0 + 5)/3 = 2, the average'], ['<i>b</i>', '(−1 + 0 + 5)/2 = 2']])}` },
+      { title: 'Parabolas', html: `One more column, the ${tPow(2)}’s. Over ${TT} = ${ptsH(P5)} use 1, ${TT} and ${QN[2]}, and it stays orthogonal. For the values 5, 2, 1, 2, 5:${show(`<i>c</i> = (10 − 2 − 2 − 2 + 10)/14 = 1`)}${show(`3 + 0·${TT} + 1·(${QN[2]}) = 1 + ${tPow(2)}`)}Here every value is hit, so ${D88} = 0.` }
+    ] },
+    { sec: '8.9', title: 'Adjoint operators and isometry', pages: '237–241', cards: [
+      { title: 'The adjoint again', html: `§7.6 moved an operator across a form. Now the form is the scalar product:${rule(`${sp(OAX, BY)} = ${sp(BX, `${ADJ}${BY}`)}`)}In an <b>orthonormal</b> basis the adjoint ${ADJ} has the matrix ${IAT}. In other bases it usually hasn’t.` },
+      { title: 'Three classes', html: `${cases([[`${ADJ} = ${OPA}`, '<b>symmetric</b>'], [`${ADJ} = −${OPA}`, '<b>antisymmetric</b>'], [`${ADJ}${OPA} = ${OPA}${ADJ}`, '<b>normal</b>: the first two are, and so are others']])}${named([['symmetric', [[1, 2], [2, 5]]], ['antisymmetric', [[0, 2], [-2, 0]]]])}Today the first is often called <b>self-adjoint</b>, and the second skew-symmetric.` },
+      { title: 'Rigid motions', html: `An operator ${OPQ} is <b>isometric</b> if it keeps every scalar product:${rule(`${sp(O2X, O2Y)} = ${XY}`)}Then all lengths and angles stay. Keeping lengths is already enough. Turns and mirrors do it. The word is Greek: <i>isos</i>, equal, and <i>metron</i>, measure.` },
+      { title: 'Orthogonal matrices', html: `${OXN[0].toUpperCase() + OXN.slice(1)}, the matrix of an isometric operator is called <b>orthogonal</b>. Its columns are the images of the basis:${rule('Every column has length 1, and any two are orthogonal.')}${named([[LQ(3), [[1, 2, 2], [2, 1, -2], [2, -2, 1]]]])}Then the rows do the same. Mind the name: orthogonal columns alone aren’t enough.` },
+      { title: 'The free inverse', html: `${QT89}${QM} multiplies every column by every column. So it is ${IE}:${rule(`${INV(QM)} = ${QT89}`)}${QM}${BX} = ${bv('b')} is solved by ${BX} = ${QT89}${bv('b')}, with no elimination. The same holds for changing from one orthonormal basis to another.` },
+      { title: 'Finish the matrix', html: `Some orthonormal columns can always be completed. Add any independent vectors, orthogonalize them, and divide by the lengths.${show('(1, 2, 2)/3, &nbsp;(2, 1, −2)/3, &nbsp;then ±(2, −2, 1)/3')}For the last column only the sign is free.` },
+      { title: 'Symmetric operators', html: `If a symmetric operator keeps a subspace, it keeps its orthogonal complement too. So it splits into smaller and smaller pieces:${rule('A symmetric operator always has an orthogonal basis of eigenvectors, and all its eigenvalues are real.')}This is the <b>spectral theorem</b>.` },
+      { title: 'Spinning tops', html: `Take any solid body, however crooked. Through its centre of gravity run three axes, at right angles to each other, about which it can spin without wobbling. Johann Andreas Segner showed this in 1755.${show('three axes = three eigenvectors')}They belong to a symmetric matrix. <i>Eigen</i> is German for “own”. David Hilbert used the word this way in 1904.` },
+      { title: 'Why it helps', html: `With an orthogonal basis of eigenvectors you don’t need the matrix. Split ${BX}, and stretch each part by its own number:${rule(`${OAX} = λ<sub>1</sub>ξ<sub>1</sub>${fv(0)} + ⋯ + λ<sub><i>n</i></sub>ξ<sub><i>n</i></sub>${bv('f')}<sub><i>n</i></sub>`)}Eigenvalues 3 and 1 for (1, 1) and (1, −1):${show('(3, 1) = 2(1, 1) + (1, −1) goes to 6(1, 1) + (1, −1) = (7, 5)')}` }
+    ] }
   ];
 
   // =====================================================================
@@ -22863,7 +23429,51 @@
     'p87-area': { claim: `|${XY}| ≤ ${LXn}${LYn}, from ${Gof(BX, BY)} ≥ 0`,
       slip: [0, [`${Gof(BX, BY)} = ${LXn}²${LYn}² + ${XY}²`, 'open the 2 × 2 determinant'], 'The second diagonal of a determinant is subtracted.'] },
     'p87-hadamard': { claim: `the square of det ${IA} is at most the product of the squared lengths of its rows`, fix: P87H[3],
-      about: 'Equality holds exactly when nothing is taken off: for orthogonal rows, or if a row is ' + ZV + '.' }
+      about: 'Equality holds exactly when nothing is taken off: for orthogonal rows, or if a row is ' + ZV + '.' },
+    'c88-zero': { more: [
+      { prompt: `${D88} is more than 0 for the best answer of a system. What does that say?`, options: ['The system has no exact solution', 'A better answer exists', 'The columns are dependent', 'The equations contain a mistake in arithmetic'], correct: 0, explain: `If an exact solution existed, its ${D88} would be 0, and that would be better.` },
+      { prompt: `${BB88} is orthogonal to every column of ${IA}, and the columns are independent. What is the best ${BX} for ${AX88} = ${BB88}?`, options: [ZV, BB88, 'There is none', `Any ${BX} will do`], correct: 0, explain: `The projection of ${BB88} onto the span of the columns is ${ZV}. So nothing can be reached, and ${D88} = ${lenH(BB88)}².` }
+    ] },
+    'c88-misses': { more: [
+      { prompt: `A best line is fitted. To which vectors are the misses orthogonal?`, options: [`(1, 1, …, 1) and the row of the ${TT}’s`, 'Only (1, 1, …, 1)', 'The row of the measured values', 'Every vector'], correct: 0, explain: `These two are the columns of the system. So the misses add up to 0, and so do the misses times ${TT}.` },
+      { prompt: `A best line ${LINE88} goes through the point of the averages: the average ${TT} and the average value. Why?`, options: ['Because the misses add up to 0', 'Because one measurement lies there', 'Because <i>b</i> is never 0', `It does so only if the ${TT}’s add up to 0`], correct: 0, explain: 'If the misses add up to 0, the line’s values and the measured values have the same average. And a line’s average value is its value at the average time.' }
+    ] },
+    'c88-dependent': { more: [
+      { prompt: `You fit ${IX88}·<i>a</i> + ${IYn}·2<i>a</i> = <i>b</i> to some measurements of <i>a</i> and <i>b</i>. What happens?`, options: [`Only ${IX88} + 2${IYn} is decided`, `${IX88} and ${IYn} are both decided`, 'There is no best fit', `${D88} is 0`], correct: 0, explain: 'The second column is twice the first, so the two point the same way. Many pairs give the same left sides.' },
+      { prompt: `When is det ${IATA} = 0?`, options: [`When the columns of ${IA} are dependent`, `When ${AX88} = ${BB88} has no solution`, `When ${IA} isn’t square`, 'Never'], correct: 0, explain: `${IATA} holds the products of the columns, so its determinant is their Gram determinant. It is 0 exactly for dependent vectors.` }
+    ] },
+    'c88-through': { more: [
+      { prompt: `You fit first a line, then a parabola to the same measurements. What can ${D88} do?`, options: ['Get smaller or stay the same', 'Get larger or stay the same', 'Only get smaller', 'Either way'], correct: 0, explain: 'A line is a parabola with <i>c</i> = 0. So the larger space holds everything the smaller one does, and its nearest vector can’t be farther away.' },
+      { prompt: `Four measurements lie exactly on a line. You fit the best parabola ${LINE88} + <i>c</i>${tPow(2)}. What is <i>c</i>?`, options: ['0', '1', 'It depends on the times', 'It can’t be found'], correct: 0, explain: `The line itself has ${D88} = 0, so it is the best. And with four different times the three columns are independent, so there is no second best parabola.` }
+    ] },
+    'p88-normal': { claim: `the best ${BX} solves ${IATA}${BX} = ${IAT}${BB88}`,
+      slip: [1, [`So ${AX88} is orthogonal to every column`, 'that is the perpendicular'], `The perpendicular is ${BB88} − ${AX88}. ${AX88} itself is made of the columns.`] },
+    'p88-solvable': { claim: `${IATA}${BX} = ${IAT}${BB88} has exactly one solution if the columns of ${IA} are independent`,
+      slip: [2, [`So every entry of ${IA} is 0`, 'the fourth law'], `The law says only that the vector ${AX88} is ${ZV}. ${IA} itself can have any independent columns.`] },
+    'p88-deviation': { claim: `${D88} = ${lenH(BB88)}² − ${lenH(YB88)}², where ${YB88} is the projection of ${BB88}`, fix: P88D[1],
+      about: `It is Pythagoras, read backwards: ${lenH(BB88)}² = ${lenH(YB88)}² + ${D88}. So you can find ${D88} without the misses.` },
+    'c89-transpose': { more: [
+      { prompt: `${QM} is an orthogonal matrix with det ${QM} = −1. What is the cofactor of its entry ${QIK}?`, options: [`−${QIK}`, QIK, '−1', '0'], correct: 0, explain: `${INV(QM)} = ${QT89} is made of the cofactors divided by −1. So each cofactor is minus the entry.` },
+      { prompt: `Take two rows of an orthogonal matrix and all 2 × 2 minors in them. What do the squares of these minors add up to?`, options: ['1', '2', 'It depends on the matrix', '0'], correct: 0, explain: 'The sum is the Gram determinant of the two rows. They are orthogonal and have length 1, so it is 1·1 − 0² = 1.' }
+    ] },
+    'c89-range': { more: [
+      { prompt: `When can ${OAX} = ${BB88} be solved?`, options: [`When ${BB88} is orthogonal to the kernel of ${ADJ}`, `When ${BB88} is orthogonal to the kernel of ${OPA}`, `When ${BB88} is in the kernel of ${ADJ}`, 'Always'], correct: 0, explain: `The image of ${OPA} is the orthogonal complement of the kernel of ${ADJ}. ${BB88} must lie in the image.` },
+      { prompt: `${OPA} is symmetric. How do its kernel and its image lie to each other?`, options: ['They are orthogonal complements', 'They are equal', 'They can overlap in a line', 'The kernel lies in the image'], correct: 0, explain: `The image is the complement of the kernel of ${ADJ}, and here ${ADJ} = ${OPA}.` }
+    ] },
+    'c89-right': { more: [
+      { prompt: `What does ${matx([[3, -4], [4, 3]])} do to the plane, with its usual scalar product?`, options: ['It keeps every angle and makes every length 5 times as long', 'It keeps every length', 'It keeps lengths but not angles', 'It keeps only right angles between basis vectors'], correct: 0, explain: 'The columns are orthogonal and both have the length 5. So it is 5 times an orthogonal matrix.' },
+      { prompt: `${OPA} keeps all right angles in ${RNh(3)}, and it makes ${ev(0)} twice as long. What is |det ${IA}|?`, options: ['8', '2', '6', 'That isn’t decided'], correct: 0, explain: `${OPA} is a number times an isometric operator, and the number is 2. All three edges of a box get twice as long: 2³ = 8.` }
+    ] },
+    'c89-volume': { more: [
+      { prompt: `An operator of ${RNh(3)} keeps the area of every parallelogram. What follows?`, options: ['It is isometric', 'It keeps volumes, but perhaps not lengths', 'It is the unit operator', 'It keeps only angles'], correct: 0, explain: `It can stretch no direction without squeezing all those orthogonal to it, and squeezing two orthogonal ones makes their area smaller. In the plane it is different: there an area is a whole volume.` },
+      { prompt: `${OPQ} is isometric, and (${OPQ} − ${OPE})³ = 0. What is ${OPQ}?`, options: [OPE, `${OPE} or −${OPE}`, 'Any turn', 'A mirror'], correct: 0, explain: `Otherwise some ${BX} has ${O2X} = ${BX} + ${BY} and ${OPQ}${BY} = ${BY} with ${BY} ≠ ${ZV}. Repeating ${OPQ} gives ${BX} + ${BY}, ${BX} + 2${BY}, ${BX} + 3${BY}, …, and these get longer and longer.` }
+    ] },
+    'p89-lengths': { claim: 'a linear operator that keeps every length keeps every scalar product',
+      slip: [0, [`${QXY} = ${BX} + ${BY}`, `${OPQ} keeps every length`], `${OPQ} may turn the vector. Only its length is the same.`] },
+    'p89-halves': { claim: `if a symmetric operator ${OPA} keeps ${RSUB}, it keeps its orthogonal complement`,
+      slip: [2, [`${OAX} is a multiple of ${BX}`, `${RSUB} is invariant`], `Invariant says only that ${OAX} stays in ${RSUB}. It may point elsewhere in there.`] },
+    'p89-plane': { claim: 'every symmetric operator of the plane has an eigenvector', fix: P89P[2],
+      about: 'A turn by 90° has no eigenvector in the plane. Its matrix is antisymmetric, and the discriminant is negative.' }
   });
 
   /* Unit and Chapter reviews on the path. A chapter is cut into units; each ends with a Unit review, which opens
@@ -22904,7 +23514,9 @@
     { id: 'R7.3', ch: 7, type: 'unit', unit: 3, name: 'What a form keeps', after: '7.9', title: 'Unit review: §7.7–§7.9', covers: ['7.7', '7.8', '7.9'] },
     { id: 'R7.C', ch: 7, type: 'chapter', after: '7.9', needs: 'R7.3', title: 'Chapter review', covers: ['7.1', '7.2', '7.3', '7.4', '7.5', '7.6', '7.7', '7.8', '7.9'] },
     { id: 'R8.1', ch: 8, type: 'unit', unit: 1, name: 'Lengths and angles', after: '8.4', title: 'Unit review: §8.2–§8.4', covers: ['8.2', '8.3', '8.4'] },
-    { id: 'R8.2', ch: 8, type: 'unit', unit: 2, name: 'Dropping perpendiculars', after: '8.7', title: 'Unit review: §8.5–§8.7', covers: ['8.5', '8.6', '8.7'] }
+    { id: 'R8.2', ch: 8, type: 'unit', unit: 2, name: 'Dropping perpendiculars', after: '8.7', title: 'Unit review: §8.5–§8.7', covers: ['8.5', '8.6', '8.7'] },
+    { id: 'R8.3', ch: 8, type: 'unit', unit: 3, name: 'Best fits and rigid motions', after: '8.9', title: 'Unit review: §8.8–§8.9', covers: ['8.8', '8.9'] },
+    { id: 'R8.C', ch: 8, type: 'chapter', after: '8.9', needs: 'R8.3', title: 'Chapter review', covers: ['8.2', '8.3', '8.4', '8.5', '8.6', '8.7', '8.8', '8.9'] }
   ];
 
   /* The book's chapters, in order, as the Book home lists them. A chapter opens when it has a Lesson that is not

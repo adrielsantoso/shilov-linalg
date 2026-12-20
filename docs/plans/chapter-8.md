@@ -1,6 +1,6 @@
 # Chapter 8, Euclidean spaces: the plan
 
-Drafted on 2026-12-19, with Lessons of Chapter 1's size from the start. Units 1 and 2 (§8.2–§8.7) are built; Unit 3 and the Chapter review are still to come. Written from the book itself (the scan in `library/math/linear-algebra-shilov.pdf`, pp. 214–246, and its answers on pp. 370–373).
+Drafted on 2026-12-19, with Lessons of Chapter 1's size from the start. All three Units and the Chapter review are built. Written from the book itself (the scan in `library/math/linear-algebra-shilov.pdf`, pp. 214–246, and its answers on pp. 370–373).
 
 ## The chapter, from the book
 
@@ -307,7 +307,7 @@ The book: *G*(*x*<sub>1</sub>, …, *x<sub>k</sub>*) = |*y*<sub>1</sub>|²⋯|*y
 
 The book: when a system has no solution, look for the numbers that miss by least, measured by δ² = Σ(γ<sub>*j*</sub> − *b<sub>j</sub>*)² (8.81). The columns span a subspace, and the answer is the projection of *b* onto it (8.82). δ² = *G*(*a*<sub>1</sub>, …, *a<sub>m</sub>*, *b*)/*G*(*a*<sub>1</sub>, …, *a<sub>m</sub>*) (8.83). Fitting polynomials to values at given points (8.84).
 
-**Cards (8)**
+**Cards (9)**, with one more on Ceres, Legendre and Gauss:
 
 1. **No solution, so come close.** *x* = 1, *x* = 2, *x* = 6. The misses at *x* = 3 are 2, 1, −3, and δ² = 4 + 1 + 9 = 14, the least possible.
 2. **Columns are vectors.** The left sides make ξ<sub>1</sub>*a*<sub>1</sub> + ξ<sub>2</sub>*a*<sub>2</sub>, a vector of a plane. We want the one nearest *b*.
@@ -323,7 +323,7 @@ The book: when a system has no solution, look for the numbers that miss by least
 | Kind | Level 1 | Level 2 | Level 3 (deeper) |
 |---|---|---|---|
 | `least-one`: One unknown | the best *x* for equations *a<sub>j</sub>x* = *b<sub>j</sub>* | δ² for it | the *b*<sub>3</sub> that makes a given *x* the best |
-| `least-two`: Two unknowns | the four numbers of *A*ᵀ*Ax* = *A*ᵀ*b* (the two equal ones asked once) | the best *x*, 3 × 2 | the best *x* and δ², 4 × 2 |
+| `least-two`: Two unknowns | four of the numbers in *A*ᵀ*Ax* = *A*ᵀ*b* (the last right side is given) | the best *x*, 3 × 2 | the best *x* and δ², 4 × 2 |
 | `fit-line`: The best line | centred *t*'s | any *t*'s | a missing measurement, from the line that fits best |
 | `fit-poly`: The best polynomial | the best constant, and δ² | the parabola's *t*² term, over five points | the whole parabola |
 
@@ -333,10 +333,10 @@ The book: when a system has no solution, look for the numbers that miss by least
 - **Concept** `c88-through`: five points, and a polynomial of degree 4. What is δ²?
 - **Proof** `p88-normal` (`proofOrder`, 4 lines): the best *x* solves *A*ᵀ*Ax* = *A*ᵀ*b*.
 - **Proof** `p88-solvable` (`proofOrder`, 5 lines): *A*ᵀ*Ax* = 0 only when *Ax* = 0, because (*Ax*, *Ax*) = 0. So independent columns give one answer.
-- **Proof** `p88-deviation` (`proofLine`, 4 lines): δ² = |*b*|² − |*y*|². The wrong line uses |*b* − *y*|² = |*b*|² − 2|*y*|² + |*y*|² with a wrong (*b*, *y*).
-- **Boss** `b88-four`, 8.81's example: *b* = ξ<sub>1</sub>*a*<sub>1</sub> + ξ<sub>2</sub>*a*<sub>2</sub> from four measurements. With (*a*<sub>1</sub>, *a*<sub>2</sub>) = (1, 0), (0, 1), (1, 1), (1, −1) and *b* = 4, 2, 3, −1: 2, 2 and δ² = 6.
+- **Proof** `p88-deviation` (`proofLine`, 4 lines): δ² = |*b*|² − |*y*|². The wrong line says (*b*, *y*) = 0 in place of |*y*|².
+- **Boss** `b88-four`, 8.81's example with a constant added, so that it isn't `least-two` again: *b* = *c* + *x*<sub>1</sub>*a*<sub>1</sub> + *x*<sub>2</sub>*a*<sub>2</sub> from four measurements, where the *a*<sub>1</sub> and the *a*<sub>2</sub> add up to 0, so *c* comes by itself.
 - **Boss** `b88-gram`: δ² without the solution, for 3 equations in 2 unknowns: det² over *G*. For columns (1, 1, 0), (0, 1, 1) and *b* = (1, 2, 4): 9/3 = 3.
-- **Boss** `b88-parabola`, 8.84: values 1, 2, 0, 0, 7 at −2, …, 2. The parabola *t*² + *t* and δ² = 10.
+- **Boss** `b88-parabola`, 8.84: values 1, 2, 0, 0, 7 at −2, …, 2. The parabola *t*² + *t* and δ² = 10. The Boss asks for the parabola's value at another *t*, and δ².
 
 ### §8.9 Adjoint Operators and Isometry (pp. 237–241)
 
@@ -359,18 +359,18 @@ The book: in an orthonormal basis the adjoint's matrix is the transpose (8.91). 
 | Kind | Level 1 | Level 2 | Level 3 (deeper) |
 |---|---|---|---|
 | `orthogonal-matrix`: Orthogonal matrices | a missing entry of 3*Q* or 7*Q* | a missing column (both signs) | *x* from *Qx* = *b* |
-| `operator-type`: Which class? | symmetric, antisymmetric, isometric or none | the *k* that makes a 2 × 2 normal, not symmetric | **A**′ in a basis that is orthogonal but not orthonormal |
+| `operator-type`: Which class? | pick the antisymmetric, isometric or normal ones among four | the *k* and *m* that make a 2 × 2 normal, not symmetric | **A**′ in a basis that is orthogonal but not orthonormal |
 | `sym-eigen`: Symmetric operators | both eigenvalues, 2 × 2 | the third eigenvector from the other two (any multiple) | **A***x* from the eigenvectors and eigenvalues, no matrix given |
-| `isometry-image`: Rigid motions | \|**Q***x* + **Q***y*\|² from *x* and *y* | the mirror image of *x* in the plane orthogonal to *u* | **Q***x* from the images of two orthogonal vectors of a plane |
+| `isometry-image`: Rigid motions | \|α**Q***x* + β**Q***y*\|² from *x* and *y* | the mirror image of *x* in the plane orthogonal to *u* | **Q***x* from the images of two orthogonal vectors of a plane |
 
 - **Concept** `c89-transpose`, **Problem 28**: in an orthogonal matrix of determinant 1, which number equals the cofactor of *a<sub>ik</sub>*? *a<sub>ik</sub>* itself. Other version, **Problem 29**: the squares of the 2 × 2 minors in two rows add up to 1.
 - **Concept** `c89-range`, **Problem 27**: the image of **A** is the complement of the kernel of **A**′. Asked as dimensions, and as "when can **A***x* = *b* be solved?".
 - **Concept** `c89-right`, **Problem 31**: which matrices keep every right angle? A number times an orthogonal matrix.
 - **Concept** `c89-volume`, **Problems 32 and 33**: in *R*<sub>3</sub>, keeping every area makes **Q** isometric; keeping every volume doesn't: ‖1 1 0; 0 1 0; 0 0 1‖. Other version, **Problem 43**: if (**Q** − **E**)³ = 0 and **Q** is isometric, then **Q** = **E**.
 - **Proof** `p89-lengths`, **Problem 30** (`proofOrder`, 5 lines): an operator that keeps every length is isometric.
-- **Proof** `p89-halves` (`proofOrder`, 4 lines): card 7.
+- **Proof** `p89-halves` (`proofOrder`, 5 lines): card 7.
 - **Proof** `p89-plane` (`proofLine`, 5 lines, 8.96b): a symmetric operator in the plane has an eigenvector. The wrong line has (*a*<sub>11</sub> + *a*<sub>22</sub>)² in place of (*a*<sub>11</sub> − *a*<sub>22</sub>)².
-- **Boss** `b89-axes`: a symmetric 3 × 3 and two of its eigenvectors. Find the third vector and all three eigenvalues in two steps. For ‖2 2 0; 2 1 2; 0 2 0‖: (2, 2, 1), (−2, 1, 2), (1, −2, 2) with 4, 1, −2.
+- **Boss** `b89-axes`: a symmetric 3 × 3 and two of its eigenvectors. Find all three eigenvalues, the last from the third eigenvector or the trace. For ‖2 2 0; 2 1 2; 0 2 0‖ with (2, 2, 1) and (−2, 1, 2): 4, 1, −2.
 - **Boss** `b89-match`, **Problem 34**: an isometric **Q** takes *x*<sub>1</sub> = (1, 2, 2) to (3, 0, 0) and *x*<sub>2</sub> = (1, 0, 1) to (*p*, *q*, 0) with *q* > 0. Find *p* and *q*, from the scalar products: 1 and 1. Then **Q**(2*x*<sub>1</sub> − 3*x*<sub>2</sub>): (3, −3, 0).
 - **Boss** `b89-axis`, a classic: a rotation of *R*<sub>3</sub> keeps one line. Find a vector on it. For ⅓‖2 −1 2; 2 2 −1; −1 2 2‖: (1, 1, 1). Any multiple is accepted.
 

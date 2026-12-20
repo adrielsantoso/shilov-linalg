@@ -17,7 +17,7 @@ The home screen lists all eleven chapters. Each one opens once its Path is built
 | 5 | Coordinate transformations | Playable: Lessons §5.1–§5.6, two Unit reviews and the Chapter review | [plan](docs/plans/chapter-5.md) |
 | 6 | The canonical form of the matrix of a linear operator | Playable: Lessons §6.1–§6.8, three Unit reviews and a Chapter review | [plan](docs/plans/chapter-6.md) |
 | 7 | Bilinear and quadratic forms | Playable: Lessons §7.1–§7.9, three Unit reviews and a Chapter review | [plan](docs/plans/chapter-7.md) |
-| 8 | Euclidean spaces | Partly playable: Lessons §8.2–§8.7 and two Unit reviews; §8.8–§8.9 planned | [plan](docs/plans/chapter-8.md) |
+| 8 | Euclidean spaces | Playable: Lessons §8.2–§8.9, three Unit reviews and the Chapter review | [plan](docs/plans/chapter-8.md) |
 | 9 | Unitary spaces | Not built yet | — |
 | 10 | Quadratic forms in Euclidean and unitary spaces | Not built yet | — |
 | 11 | Finite-dimensional algebras and their representations | Not built yet | — |
