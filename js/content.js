@@ -1956,8 +1956,6 @@
   const lapSign = (rs, cs) => (lapSum(rs, cs) % 2 ? -1 : 1);
   const crossCells = (rs, cs) => rs.flatMap(r => cs.map(c => [r, c]));
   function subsets(n, k, from = 0) { if (k === 0) return [[]]; const out = []; for (let i = from; i <= n - k; i++) for (const s of subsets(n, k - 1, i + 1)) out.push([i, ...s]); return out; }
-  // The two determinants the §1.8 cards work through.
-  const LAP18 = [[1, 2, 0, 1], [3, 4, 1, 0], [1, 0, 1, 2], [0, 1, 1, 1]], BLK18 = [[1, 2, 0, 0], [3, 4, 0, 0], [5, 6, 2, 1], [7, 8, 1, 1]];
   const pick = (t, n, k) => sortN(t.shuffle([...Array(n).keys()]).slice(0, k));
 
   kind({
@@ -22114,38 +22112,11 @@
       { title: 'When D = 0', html: `${rule('If <i>D</i> = 0, the rule says nothing: the system has no solution or infinitely many.')}A later chapter shows how to tell which.` }
     ] },
     { sec: '1.8', title: 'Minors of arbitrary order. Laplace’s theorem', pages: '20–23', cards: [
-      { title: 'Two rows at a time', html: `Expanding along one row, you multiply each element by what’s left after crossing out its row and column. <b>Laplace’s theorem</b> does the same with bigger pieces. For order 4:${cases([
-        ['One row', 'a single element, times a 3 × 3 determinant'],
-        ['Two rows', 'a 2 × 2 determinant, times a 2 × 2 determinant']])}${rule('The next cards work one example through, along rows 1 and 2.')}` },
-      { title: 'A piece, and what’s left', html: `Take rows 1 and 2, and pick two columns: say 1 and 3.${cases([
-        ['The piece', `Where they cross, circled below, is a <b>minor</b> of order 2:<div class="pair"><span><i>M</i> =</span>${mini(subM(LAP18, [0, 1], [0, 2]))}<span>= 1</span></div>`],
-        ['What’s left', `Cross out those rows and columns. The rest is its <b>complementary minor</b>:<div class="pair"><span>${MB} =</span>${mini(subM(LAP18, [2, 3], [1, 3]))}<span>= −2</span></div>`]])}`, board: numBoard(LAP18, { bars: 'det', circles: crossCells([0, 1], [0, 2]) }) },
-      { title: 'The sign', html: `Add up the numbers of the rows and columns you picked. Even gives +, odd gives −.${cases([
-        ['Rows', '1 + 2 = 3'],
-        ['Columns', '1 + 3 = 4'],
-        ['Together', '3 + 4 = 7, odd, so −']])}${MB} with this sign is the <b>cofactor</b> <i>A</i>:${show(`<i>A</i> = −${MB} = −(−2) = 2`)}${rule('This pair of columns gives the product <i>M</i> · <i>A</i> = 1 · 2 = 2.')}` },
-      { title: 'Every pair of columns', html: `Keep rows 1 and 2, and do the same for all six pairs of columns. Each gives its minor times its cofactor, <i>M</i> · <i>A</i>:${cases([
-        ['Columns 1, 2', '(−2) · (−1) = 2'],
-        ['Columns 1, 3', '1 · 2 = 2'],
-        ['Columns 1, 4', '(−3) · (−1) = 3'],
-        ['Columns 2, 3', '2 · 1 = 2'],
-        ['Columns 2, 4', '(−4) · (−1) = 4'],
-        ['Columns 3, 4', '(−1) · 1 = −1']])}${rule('Add them up: <i>D</i> = 2 + 2 + 3 + 2 + 4 − 1 = 12.')}` },
-      { title: 'Laplace’s theorem', html: `It works for any number of rows. Call that number <i>k</i>; in the example it was 2.${cases([
-        ['Choose', 'any <i>k</i> rows, and keep them'],
-        ['Multiply', 'for each choice of <i>k</i> columns, the minor <i>M</i> by its cofactor <i>A</i>'],
-        ['Add', 'all the products: the sum is <i>D</i>']])}${rule('With <i>k</i> = 1 each minor is a single element, and this is the row expansion you know.')}` },
-      { title: 'How many products?', html: `One for each choice of <i>k</i> columns. For order 4:${cases([
-        ['<i>k</i> = 1', '4 products: columns 1, 2, 3, 4'],
-        ['<i>k</i> = 2', '6 products: the six pairs'],
-        ['<i>k</i> = 3', '4 products: leave out one column each time']])}${rule('So taking more rows doesn’t always save work. It pays off when there are zeros.')}` },
-      { title: 'Let zeros do the work', html: `Expand along rows 1 and 2 again. Below, they hold only zeros in columns 3 and 4.${cases([
-        ['Columns 1, 2', 'the circled minor: 1 · 4 − 3 · 2 = −2'],
-        ['Other pairs', 'include column 3 or 4, a column of zeros, so the minor is 0']])}${rule('Five of the six products are 0. Look for rows whose other elements fit in as few columns as possible.')}`, board: numBoard(BLK18, { bars: 'det', circles: crossCells([0, 1], [0, 1]) }) },
-      { title: 'A block of zeros', html: `Finish that example. One product is left:${cases([
-        ['The minor', `<div class="pair">${mini(subM(BLK18, [0, 1], [0, 1]))}<span>= −2</span></div>`],
-        ['What’s left', `<div class="pair">${mini(subM(BLK18, [2, 3], [2, 3]))}<span>= 1</span></div>`],
-        ['The sign', '1 + 2 + 1 + 2 = 6, even, so +']])}${show('<i>D</i> = (−2) · 1 = −2')}${rule('When a corner block is all zeros like this, <i>D</i> is the product of the two corner determinants.')}` }
+      { title: 'A minor of order k', html: `Choose <i>k</i> rows and <i>k</i> columns: where they cross is a minor <i>M</i>. Cross them all out, and what’s left is its <b>complementary minor</b> ${MB}. Here: rows 1, 3 and columns 2, 3.`, board: symBoard(4, { circles: crossCells([0, 2], [1, 2]) }) },
+      { title: 'Its cofactor', html: `${show(`<i>A</i> = (−1)<sup><i>i</i>+<i>j</i></sup>${MB}`)}Here <i>i</i> adds the chosen row numbers and <i>j</i> the column numbers. Above, 1 + 3 + 2 + 3 = 9 is odd, so <i>A</i> = −${MB}.` },
+      { title: 'Laplace’s theorem', html: `Fix any <i>k</i> rows.${rule('<i>D</i> is the sum, over every choice of <i>k</i> columns, of the minor there times its cofactor.')}With <i>k</i> = 1 it is the row expansion from §1.5.` },
+      { title: 'Choosing k', html: `One term per choice of <i>k</i> columns. With no zeros, <i>k</i> = 1 or <i>n</i> − 1 gives the fewest. For <i>n</i> = 4:${cases([['<i>k</i> = 1', '4 terms'], ['<i>k</i> = 2', '6 terms'], ['<i>k</i> = 3', '4 terms']])}${rule('With zeros, pick <i>k</i> rows whose nonzero entries lie in just <i>k</i> columns. Every other minor is 0, so one term is left. Here: rows 1, 2.')}`, board: numBoard([[1, 2, 0, 0], [3, 4, 0, 0], [5, 6, 2, 1], [7, 8, 1, 1]], { bars: 'det', circles: crossCells([0, 1], [0, 1]) }) },
+      { title: 'A block of zeros', html: `If a corner block is all zeros, one product is left: the two corner determinants.<div class="pair">${mini([[1, 2, 0, 0], [3, 4, 0, 0], [5, 6, 2, 1], [7, 8, 1, 1]])}<span>= (−2) · 1 = −2</span></div>` }
     ] },
     { sec: '1.9', title: 'Linear dependence between columns', pages: '23–28', cards: [
       { title: 'A linear combination', html: `A column is a <b>linear combination</b> of others if it is a sum of multiples of them:<div class="pair">${colv([5, 7])}<span>= 1 ·</span>${colv([1, 1])}<span>+ 2 ·</span>${colv([2, 3])}</div>` },
