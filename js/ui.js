@@ -327,7 +327,7 @@
     const m = /^x(\d)$/.exec(f);
     if (m) return `<i>x</i><sub>${m[1]}</sub>`;
     // Chapter 2: components ξ and η (and Chapter 5's τ), coefficients α, β, γ, and any letter with a number, such as w₁ or k₂.
-    const greek = { la: 'λ', al: 'α', be: 'β', ga: 'γ', xi: 'ξ', mu: 'μ', si: 'σ', ta: 'τ' }[f];
+    const greek = { la: 'λ', al: 'α', be: 'β', ga: 'γ', xi: 'ξ', mu: 'μ', si: 'σ', ta: 'τ', del: 'δ', Del: 'Δ' }[f];
     if (f === 'dim') return 'dim';
     if (greek) return greek;
     const gd = /^(al|be|de|ep)(\d)(u2)?$/.exec(f); // α₁ in Jacobi’s method (Chapter 7), β₁ in a projection (Chapter 8), a corner minor δ₁, or ε₁; al1u2 is α₁²
@@ -372,7 +372,7 @@
   /* Prestige: the colour of all your stars, set by how many you have in the whole book. A fixed ladder whose steps
      widen as it climbs. The gems go once round the colour wheel: deep red, coral red, yellow, green, ice blue, deep
      blue, violet; then Rainbow, every colour at once, at 2,000: about all the stars the whole book holds (Chapter 1's
-     198 × 11 chapters). Built so far: 1520 stars, Chapter 1's 198, Chapter 2's 154, Chapter 3's 134, Chapter 4's 198, Chapter 5's 132, Chapter 6's 176, Chapter 7's 198, Chapter 8's 176, Chapter 9's 88 and Chapter 10's first 66. Rainbow is the goal, so the stars in How stars work are drawn in it too. */
+     198 × 11 chapters). Built so far: 1586 stars, Chapter 1's 198, Chapter 2's 154, Chapter 3's 134, Chapter 4's 198, Chapter 5's 132, Chapter 6's 176, Chapter 7's 198, Chapter 8's 176, Chapter 9's 88 and Chapter 10's first 132. Rainbow is the goal, so the stars in How stars work are drawn in it too. */
   const LADDER = [['Stone', 0], ['Ruby', 100], ['Topaz', 200], ['Citrine', 400], ['Jade', 700], ['Diamond', 1000],
     ['Sapphire', 1300], ['Amethyst', 1600], ['Rainbow', 2000]];
   const prestiges = () => LADDER.map(([name, at]) => ({ name, at, id: name.toLowerCase() }));

@@ -2395,7 +2395,7 @@ test('Chapter 5’s Units 1 and 2 hold 66 stars each, and its Chapter review fol
   assert.equal(stars(['5.4', '5.5', '5.6']), 66);
   const built = S.KINDS.filter(k => S.LESSONS.some(l => l.sec === k.sec && !l.later));
   assert.equal(built.length, S.KINDS.length, 'no kind waits for a Lesson');
-  assert.equal(built.reduce((n, k) => n + k.levels, 0), 1520, 'the total in the comment above LADDER in js/ui.js');
+  assert.equal(built.reduce((n, k) => n + k.levels, 0), 1586, 'the total in the comment above LADDER in js/ui.js');
   assert.equal(S.byId['basis-change'].sec, '5.5', '§4.7’s old change of basis is §5.5’s, under its old id');
   assert.equal(S.byId['c47-similar'].sec, '5.5');
   for (const [id, u, covers] of [['R5.1', 1, ['5.1', '5.2', '5.3']], ['R5.2', 2, ['5.4', '5.5', '5.6']]]) {
@@ -4146,10 +4146,11 @@ const eig10 = (A, x, l) => { assert.ok(x.some(v => v)); eq7(mv(A, x), x.map(v =>
 // Every root of a symmetric matrix with whole entries, from −60 to 60, each counted as often as it repeats.
 const spec10 = A => { const out = []; for (let l = 60; l >= -60; l--) { const k = A.length - O.bigRank(sub10(A, l)); for (let i = 0; i < k; i++) out.push(l); } return out; };
 
-test('Chapter 10’s Unit 1 holds 66 stars, and its Unit review opens after §10.3', () => {
-  for (const sec of ['10.1', '10.2', '10.3']) { eq7(S.KINDS.filter(k => k.sec === sec).reduce((n, k) => n + k.levels, 0), 22, sec); assert.ok(!S.LESSONS.find(l => l.sec === sec).later); }
-  for (const sec of ['10.4', '10.5', '10.6', '10.7']) assert.ok(S.LESSONS.find(l => l.sec === sec).later, sec);
+test('Chapter 10’s first two Units hold 132 stars, and their Unit reviews open after §10.3 and §10.6', () => {
+  for (const sec of ['10.1', '10.2', '10.3', '10.4', '10.5', '10.6']) { eq7(S.KINDS.filter(k => k.sec === sec).reduce((n, k) => n + k.levels, 0), 22, sec); assert.ok(!S.LESSONS.find(l => l.sec === sec).later); }
+  assert.ok(S.LESSONS.find(l => l.sec === '10.7').later);
   const r = S.REVIEWS.find(x => x.id === 'R10.1'); eq7([r.ch, r.unit, r.after, r.covers, r.name], [10, 1, '10.3', ['10.1', '10.2', '10.3'], 'Axes that fit a form']);
+  const r2 = S.REVIEWS.find(x => x.id === 'R10.2'); eq7([r2.ch, r2.unit, r2.after, r2.covers, r2.name], [10, 2, '10.6', ['10.4', '10.5', '10.6'], 'Quadric surfaces']);
 });
 
 test('Chapter 10: cards, prompts, walkthroughs and wrong-answer notes never show NaN, undefined or a hyphen for a minus', () => {
@@ -4285,4 +4286,123 @@ test('Chapter 10’s first Unit: the claims on its cards and in its Concepts hol
   eq7(spec10([[2, -1], [-1, 2]]), [3, 1]);                                                                        // two equal masses, three equal springs
   for (const [la, nu] of [[[2, 6], [1, 3]], [[3, -4], [1, 2]]]) eq7(la.map((v, i) => v / nu[i]), la.map((v, i) => v / nu[i]));
   eq7([2 * 4, 2 * 1], [8, 2]);
+});
+
+// The oracle for Chapter 10's second Unit: centers by Cramer's rule, constants by putting the center in, Δ and the
+// bordered minors by O.bareissDet, and shapes from signs by a table of its own.
+const solve10 = (A, r) => { const d = O.bareissDet(A); return A.map((_, j) => O.bareissDet(A.map((row, i) => row.map((v, k) => (k === j ? r[i] : v)))) / d); };
+const eqAt10 = (A, b, c, x) => at10(A, x) + 2 * dot8(b, x) + c;
+const bord10 = (A, b, c) => [...A.map((r, i) => [...r, b[i]]), [...b, c]];
+const alpha10 = (A, b, c, k) => { const n = A.length, B = bord10(A, b, c); let t = 0; for (let m = 0; m < 1 << n; m++) { const ix = [...Array(n).keys()].filter(i => m >> i & 1); if (ix.length === k - 1) t += O.bareissDet([...ix, n].map(i => [...ix, n].map(j => B[i][j]))); } return t; };
+const cen10 = (A, b, c) => { const x = solve10(A, b.map(v => -v)); return { x, k: eqAt10(A, b, c, x) }; };
+// Σλη² = K, or a paraboloid when a root is 0 and a linear term is left.
+const name10 = (ls, K) => { const p = ls.filter(l => l * K > 0).length; if (!K) return ls.every(l => l > 0) || ls.every(l => l < 0) ? 'a single point' : 'a cone'; return ['no points at all', 'a hyperboloid of two sheets', 'a hyperboloid of one sheet', 'an ellipsoid'][p]; };
+const curve10 = (ls, K) => { const p = ls.filter(l => l * K > 0).length; if (!K) return ls[0] * ls[1] > 0 ? 'a single point' : 'a pair of crossing lines'; return ['no points at all', 'a hyperbola', 'an ellipse'][p]; };
+const pick10 = p => p.input.options[p.solution];
+const sym10 = A => A.every((r, i) => r.every((v, j) => v === A[j][i]));
+
+test('§10.4: centers, completed squares and canonical equations agree with Cramer’s rule and determinants', () => {
+  each2('quadric-center', (p, l) => {
+    const { A, b, c } = p.data; assert.ok(sym10(A));
+    if (l < 2) return eq7(p.solution, cen10(A, b, c).x);
+    eq7(mv(A, p.data.x0), b.map(v => -v + 0)); eq7(p.solution, [eqAt10(A, b, c, p.data.x0)]);
+  });
+  each2('quadric-shift', (p, l) => {
+    if (l === 0) { const { l: a, s } = p.data, [ss, k] = p.solution; for (const x of [-2, 0, 1, 3]) eq7(a * (x + ss) ** 2 + k, a * x * x + 2 * a * s * x); return; }
+    const { ls, b, c } = p.data, A = ls.map((v, i) => ls.map((_, j) => (i === j ? v : 0))); eq7(p.solution, [cen10(A, b, c).k]);
+  });
+  each2('quadric-reduce', (p, l) => {
+    const { A, b, c } = p.data, n = A.length;
+    allRoots10(A, p.solution.slice(0, n), 'quadric-reduce');
+    if (l > 0) eq7(p.solution[n], cen10(A, b, c).k);
+    if (l === 2) p.data.R.forEach(r => assert.ok(O.bigRank(sub10(A, at10(A, r) / dot8(r, r))) < 3));
+  });
+  each2('quadric-parabolic', (p, l) => {
+    const { A, b, c } = p.data;
+    if (l === 0) { const z = p.data.ls.indexOf(0); return eq7(pick10(p).includes('None'), b[z] === 0); }
+    eq7(O.bareissDet(A), 0);
+    if (l === 1) { const [la, M] = p.solution; eq7(la, tr10(A)); return eq7(M * M, -O.bareissDet(bord10(A, b, c)) / la); }
+    const sp = spec10(A), [l1, l2, M] = p.solution; eq7(sp.filter(v => v), [l1, l2]); eq7(M * M, -O.bareissDet(bord10(A, b, c)) / (l1 * l2));
+  });
+  each2('b104-ten-a', p => { const { A, b, c } = p.data; allRoots10(A, p.solution.slice(0, 3), 'b104-ten-a'); eq7(p.solution[3], -cen10(A, b, c).k); });
+  each2('b104-ten-c', p => { const { A, b, c } = p.data, [la, M] = p.solution; eq7(spec10(A), [la, 0, 0].sort((x, y) => y - x)); eq7(M * M, -alpha10(A, b, c, 3) / la); });
+  each2('b104-conic', p => { const { A, b, c } = p.data, { x, k } = cen10(A, b, c); eq7(p.solution.slice(0, 2), x); eq7(p.solution.slice(2), spec10(A).map(v => -k / v).sort((u, w) => w - u)); });
+  for (const id of ['quadric-center', 'quadric-shift', 'quadric-reduce']) for (let l = 0; l < 3; l++) spread(id, l, p => p.solution);
+  spread('quadric-parabolic', 1, p => p.solution, 0.3); spread('quadric-parabolic', 2, p => p.solution);
+  for (const id of ['b104-ten-a', 'b104-ten-c', 'b104-conic']) spread(id, 0, p => p.solution);
+});
+
+test('§10.5: shapes, semiaxes, kinds and slices agree with a table of signs', () => {
+  each2('quadric-name', (p, l) => {
+    if (l === 1) return eq7(pick10(p), name10(p.data.ls, -p.data.c));
+    if (l === 2) { const { A, b, c } = p.data; return eq7(pick10(p), name10(spec10(A), -cen10(A, b, c).k)); }
+  });
+  each2('semiaxes', (p, l) => {
+    if (l === 0) return p.data.ls.forEach((v, i) => eq7(Math.abs(v) * p.solution[i], p.data.K));
+    if (l === 1) return p.data.ls.forEach((v, i) => eq7(Math.abs(v) * p.solution[i], Math.abs(p.data.c)));
+    const { ls, K, C } = p.data; p.solution.forEach((v, i) => eq7(ls[i] * v, K - ls[2] * C * C));
+  });
+  each2('quadric-kinds', (p, l) => {
+    const n = p.data.n, kinds = new Set();
+    if (l === 0) for (let m = 0; m < n; m++) kinds.add(m);
+    if (l === 1) for (let m = 1; m < n; m++) kinds.add(Math.min(m, n - m));
+    if (l === 2) for (let m = 0; m < n; m++) kinds.add(Math.min(m, n - 1 - m));
+    eq7(p.solution, [kinds.size]);
+  });
+  each2('quadric-slice', (p, l) => {
+    const { ls, K } = p.data;
+    if (l === 0) { const { j, C } = p.data, rest = [0, 1, 2].filter(i => i !== j); return eq7(pick10(p), curve10(rest.map(i => ls[i]), K - ls[j] * C * C)); }
+    if (l === 1) { const j = p.data.j, m = p.solution[0]; return eq7(ls[j] * m * m, K); }
+    eq7(ls[0] * p.solution[0] ** 2, K - ls[2] * p.data.C ** 2);
+  });
+  each2('b105-axes', p => { const { A, b, c } = p.data, k = cen10(A, b, c).k; eq7(p.solution, spec10(A).map(v => -k / v).sort((u, w) => w - u)); });
+  each2('b105-diametral', p => {                                                                  // f(m) = eq(m + y) − eq(m − y) must be a multiple of the plane
+    const { A, b, c, y } = p.data, f = m => eqAt10(A, b, c, m.map((v, i) => v + y[i])) - eqAt10(A, b, c, m.map((v, i) => v - y[i])), pl = m => dot8(p.solution.slice(0, 3), m) + p.solution[3];
+    const pts = [[0, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0, 1], [2, -1, 3]], r = pts.map(f), q = pts.map(pl);
+    r.forEach((v, i) => r.forEach((w, j) => eq7(v * q[j], w * q[i])));
+  });
+  for (const id of ['semiaxes', 'quadric-kinds']) for (let l = 0; l < 3; l++) spread(id, l, p => p.solution);
+  spread('quadric-slice', 1, p => p.solution); spread('quadric-slice', 2, p => p.solution);
+  spread('b105-axes', 0, p => p.solution);
+});
+
+test('§10.6: Δ, δ and the bordered minors read the same answers as turning and shifting', () => {
+  each2('bordered-det', p => { const { A, b, c } = p.data; eq7(p.solution, [O.bareissDet(bord10(A, b, c))]); });
+  each2('invariant-c', (p, l) => {
+    if (l < 2) { const { A, b, c } = p.data; return eq7(p.solution, [cen10(A, b, c).k]); }
+    const { ls, D } = p.data, k = D / ls.reduce((q, v) => q * v, 1); assert.ok(k < 0); eq7(p.solution, ls.map(v => -k / v));
+  });
+  each2('bordered-minors', (p, l) => {
+    const { A, b, c } = p.data;
+    if (l < 2) return eq7(p.solution, [alpha10(A, b, c, l + 2)]);
+    const D = O.bareissDet(bord10(A, b, c)), sp = spec10(A).filter(v => v); eq7(p.solution[0], D); eq7(p.solution[1] ** 2, -D / (sp[0] * sp[1]));
+  });
+  each2('type-by-signs', (p, l) => {
+    if (l === 0) { const { d, D, T } = p.data, want = d > 0 ? (D ? (D * T < 0 ? 'an ellipse' : 'no points at all') : 'a single point') : d < 0 ? (D ? 'a hyperbola' : 'a pair of crossing lines') : 'a parabola'; return eq7(pick10(p), want); }
+    const { ls, D } = p.data, nz = ls.filter(v => v);
+    eq7(pick10(p), nz.length === 3 ? name10(ls, -D / (ls[0] * ls[1] * ls[2])) : nz[0] * nz[1] > 0 ? 'an elliptic paraboloid' : 'a hyperbolic paraboloid');
+  });
+  each2('b106-ten-a', p => { const { A, b, c } = p.data, d = O.bareissDet(A), D = O.bareissDet(bord10(A, b, c)); eq7(p.solution, [d, D, D / d]); eq7(D / d, cen10(A, b, c).k); });
+  each2('b106-ten-c', p => { const { A, b, c } = p.data, a3 = alpha10(A, b, c, 3); eq7(p.solution[0], a3); eq7(p.solution[1] ** 2, -a3 / tr10(A)); });
+  each2('b106-name', p => {
+    const { A, b, c } = p.data, sp = spec10(A), D = O.bareissDet(bord10(A, b, c));
+    const nz = sp.filter(v => v); eq7(pick10(p), sp.includes(0) ? (nz[0] * nz[1] > 0 ? 'an elliptic paraboloid' : 'a hyperbolic paraboloid') : name10(sp, -D / O.bareissDet(A)));
+    if (sp.includes(0)) assert.ok(D !== 0);
+  });
+  for (const id of ['bordered-det', 'invariant-c', 'bordered-minors']) for (let l = 0; l < 3; l++) spread(id, l, p => p.solution);
+  for (const id of ['b106-ten-a', 'b106-ten-c']) spread(id, 0, p => p.solution);
+});
+
+test('Chapter 10’s second Unit: the claims on its cards and in its Concepts hold for actual numbers', () => {
+  const A = [[5, -2, 0], [-2, 6, 2], [0, 2, 7]], b = [-5, 4, 7], c = -6;                                     // Problem 10a
+  eq7(spec10(A), [9, 6, 3]); const { x, k } = cen10(A, b, c); eq7(x, [1, 0, -1]); eq7(k, -18);
+  eq7(O.bareissDet(A), 162); eq7(O.bareissDet(bord10(A, b, c)), -2916);
+  const C = [[4, -2, 4], [-2, 1, -2], [4, -2, 4]], bc = [-6, -6, 3];                                        // Problem 10c
+  eq7(spec10(C), [9, 0, 0]); eq7(alpha10(C, bc, 0, 3), -729); eq7(dot8(bc, bc) - dot8(bc, [2, -1, 2]) ** 2 / 9, 81);
+  eq7(name10([1, 2, 3], 6), 'an ellipsoid'); eq7(name10([1 / 4, -1 / 9, 1], 1), 'a hyperboloid of one sheet');   // Problem 9a
+  eq7(name10([1 / 4, -1 / 9, -1], -1), 'a hyperboloid of one sheet'); eq7(name10([-1, -1, -1], 1), 'no points at all');
+  for (const [n, kc, kp] of [[2, 1, 1], [3, 1, 2], [4, 2, 2]]) { eq7(Math.floor(n / 2), kc); eq7(Math.ceil(n / 2), kp); }
+  eq7([1, 4, 9].map(t => 1 + t - t), [1, 1, 1]);                                                          // (1, t, ±t) lies on x² + y² − z² = 1
+  eq7(curve10([1 / 4, 1 / 9], 1 + 4), 'an ellipse');
+  for (const s of [2, 3, -1]) { eq7(O.bareissDet(bord10(A.map(r => r.map(v => s * v)), b.map(v => s * v), s * c)), s ** 4 * -2916); }
 });

@@ -22897,6 +22897,916 @@
     }
   });
 
+  // =====================================================================
+  // §10.4 Reduction of the general equation of a quadric surface
+  // An equation A(x, x) + 2(b, x) + c = 0 is made backwards: a symmetric A, a whole center x₀ and the constant k it has
+  // there give b = −Ax₀ and c = k + A(x₀, x₀). The printed coefficients of x, y, z are 2b.
+  // =====================================================================
+  const xyzQ = j => `<i>${'xyz'[j]}</i>`;
+  const eqLHS = (A, b, c) => { const qs = qPairs(A.length); return lcH([...coefsOf(A), ...b.map(v => 2 * v + 0), c], [...qs.map(([i, k]) => qTerm(i, k, xyzQ)), ...b.map((_, j) => xyzQ(j)), '1']); };
+  const eqQ = (A, b, c) => `${eqLHS(A, b, c)}&nbsp;= 0`, eqBig = (A, b, c) => `<div class="big">${eqQ(A, b, c)}</div>`;
+  const quadricQ = (A, x0, k) => ({ A, x0, k, b: mulMV(A, x0).map(v => -v + 0), c: k + at10(A, x0) });
+  const P10A = { A: [[5, -2, 0], [-2, 6, 2], [0, 2, 7]], b: [-5, 4, 7], c: -6 }, P10C = { A: [[4, -2, 4], [-2, 1, -2], [4, -2, 4]], b: [-6, -6, 3], c: 0 };   // Problems 10a and 10c
+  const AXXq = `${FA}(<b>x</b>, <b>x</b>) + 2(<b>b</b>, <b>x</b>) + <i>c</i> = 0`;
+  const sysQ = rows => `<div class="sys">${rows.map(r => `<div>${r}</div>`).join('')}</div>`;
+  const halfRows = (A, b) => A.map((r, i) => `${linX(r, xyzQ)} = ${neg(-b[i] + 0)}`);                       // Ax = −b, row by row
+  const pointQ = v => vecH(v);
+  // A symmetric matrix with whole entries and det ≠ 0, not diagonal.
+  const symR = (t, n, lim = 3) => {
+    for (;;) {
+      const A = idM(n).map(r => r.map(() => 0));
+      for (let i = 0; i < n; i++) for (let j = i; j < n; j++) A[i][j] = A[j][i] = i === j ? t.nz(-5, 7) : t.int(-lim, lim);
+      if (det(A) && A.flat().filter(v => !v).length <= n - 1 && A.some((r, i) => r.some((v, j) => v && i !== j))) return A;
+    }
+  };
+  const cenWalk = q => [{ html: `The center solves <i>A</i><b>x</b> = −<b>b</b>: half of each linear coefficient, with the sign changed, on the right.${sysQ(halfRows(q.A, q.b))}` }, { html: `Its solution: ${pointQ(q.x0)}.` }];
+
+  kind({
+    id: 'quadric-center', sec: '10.4', type: 'gen', name: 'The center', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        const n = level === 0 ? 2 : level === 1 ? 3 : t.int(2, 3), A = symR(t, n), x0 = [...Array(n)].map(() => t.int(-3, 3)), q = quadricQ(A, x0, t.int(-9, 9));
+        if (isZero(x0) || Math.abs(q.c) > 40 || q.b.some(v => Math.abs(v) > 12) || !q.c) continue;
+        const what = n === 2 ? 'conic' : 'quadric surface', F = n === 2 ? ['x', 'y'] : ['x', 'y', 'z'];
+        if (level < 2) {
+          return keypad({
+            data: { A, b: q.b, c: q.c }, prompt: `Find the center ${n === 2 ? '(<i>x</i>, <i>y</i>)' : '(<i>x</i>, <i>y</i>, <i>z</i>)'} of this ${what}: the point the surface is symmetric about.${eqBig(A, q.b, q.c)}`,
+            fields: F, answer: x0, answerHTML: pointQ(x0),
+            hint: `Write the equation as ${AXXq}. The center solves <i>A</i><b>x</b> = −<b>b</b>, where <b>b</b> is half the linear coefficients. That is half of each partial derivative set to 0.`,
+            diagnose: ans => (same(ans, x0.map(v => -v)) ? 'The sign is off: the center solves <i>A</i><b>x</b> = −<b>b</b>.' : same(ans, mulMV(A, x0).map(v => -2 * v)) ? 'Take half of each linear coefficient.' : `At ${pointQ(ans)}, <i>A</i><b>x</b> = ${pointQ(mulMV(A, ans))}, but −<b>b</b> = ${pointQ(q.b.map(v => -v + 0))}.`),
+            walk: () => [{ html: `<i>A</i> = ${matx(A)}, <b>b</b> = ${pointQ(q.b)}, half the linear coefficients.` }, ...cenWalk(q)]
+          });
+        }
+        return keypad({
+          data: { A, b: q.b, c: q.c, x0 }, prompt: `This ${what} has its center at ${pointQ(x0)}. Moving the origin there leaves ${FA}(<b>x</b>′, <b>x</b>′) + <i>k</i> = 0. Find the constant <i>k</i>.${eqBig(A, q.b, q.c)}`,
+          fields: ['k'], answer: [q.k], answerHTML: `<i>k</i> = ${neg(q.k)}`,
+          hint: 'The linear terms go, the quadratic part stays. The constant is what the left side is worth at the center.',
+          diagnose: ans => (ans[0] === q.c ? 'The constant changes too: put the center into the left side.' : ans[0] === q.c - dotV(q.b, x0) ? 'The sign: <i>k</i> = <i>c</i> + (<b>b</b>, <b>x</b><sub>0</sub>).' : `Put ${pointQ(x0)} into the left side.`),
+          walk: () => [{ html: `Put ${pointQ(x0)} in: the quadratic part gives ${neg(at10(A, x0))}, the linear terms ${neg(2 * dotV(q.b, x0) + 0)}, the constant ${neg(q.c)}.` }, { html: `<i>k</i> = ${neg(at10(A, x0))} ${minus10(-2 * dotV(q.b, x0) + 0)} ${minus10(-q.c)} = ${neg(q.k)}. A shortcut: <i>k</i> = <i>c</i> + (<b>b</b>, <b>x</b><sub>0</sub>) = ${neg(q.c)} ${minus10(-dotV(q.b, x0) + 0)} = ${neg(q.k)}.` }]
+        });
+      }
+    }
+  });
+
+  kind({
+    id: 'quadric-shift', sec: '10.4', type: 'gen', name: 'Complete the square', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      if (level === 0) {
+        const l = t.nz(-5, 5), s = t.nz(-5, 5), k = -l * s * s, X = xyzQ(0);
+        return keypad({
+          data: { l, s }, prompt: `Write ${lcH([l, 2 * l * s], [`${X}²`, X])} as ${kc(l)}(${X} + <i>s</i>)² + <i>k</i>.`,
+          fields: ['s', 'k'], answer: [s, k], answerHTML: `${lcH([l, 2 * l * s], [`${X}²`, X])} = ${kc(l)}(${lcH([1, s], [X, '1'])})² ${minus10(-k)}`,
+          hint: `${Math.abs(l) === 1 ? '' : `Take ${neg(l)} out: ${kc(l)}(${X}² ${minus10(-2 * s)}${X}). `}Half of the coefficient of ${X} inside the bracket is <i>s</i>; then take away what the square added.`,
+          diagnose: ans => (ans[0] === 2 * s ? 'Take half of the coefficient inside the bracket.' : ans[0] === -s ? 'The sign of <i>s</i> is the sign of the coefficient of ' + X + ' inside the bracket.' : ans[0] === s ? `Expand ${kc(l)}(${X} + ${par(s)})²: it adds ${neg(l * s * s)}, which <i>k</i> must take away.` : 'Expand your answer and compare.'),
+          walk: () => [...(Math.abs(l) === 1 ? [] : [{ html: `${lcH([l, 2 * l * s], [`${X}²`, X])} = ${kc(l)}(${X}² ${minus10(-2 * s)}${X}).` }]), { html: `${kc(l)}(${lcH([1, s], [X, '1'])})² = ${lcH([l, 2 * l * s, l * s * s], [`${X}²`, X, '1'])}.` }, { html: `So take away ${neg(l * s * s)}: <i>s</i> = ${neg(s)}, <i>k</i> = ${neg(k)}.` }]
+        });
+      }
+      for (;;) {
+        const n = level === 1 ? 2 : 3, ls = [...Array(n)].map(() => t.nz(-5, 6)), x0 = [...Array(n)].map(() => t.nz(-3, 3)), q = quadricQ(diagM(ls), x0, t.int(-12, 12));
+        if (Math.abs(q.c) > 60 || ls.every(v => v < 0)) continue;
+        const nv = n === 2 ? `${kc(ls[0])}${xyzQ(0)}′² ${minus10(-ls[1], `${xyzQ(1)}′²`)}` : lcH(ls, [0, 1, 2].map(j => `${xyzQ(j)}′²`));
+        return keypad({
+          data: { ls, b: q.b, c: q.c }, prompt: `Completing the squares turns this ${n === 2 ? 'conic' : 'quadric surface'} into ${nv} + <i>k</i> = 0. Find <i>k</i>.${eqBig(diagM(ls), q.b, q.c)}`,
+          fields: ['k'], answer: [q.k], answerHTML: `<i>k</i> = ${neg(q.k)}`,
+          hint: `Complete each square on its own: λ${xyzQ(0)}² + 2<i>l</i>${xyzQ(0)} = λ(${xyzQ(0)} + <i>l</i>/λ)² − <i>l</i>²/λ. Then gather the constants.`,
+          diagnose: ans => (ans[0] === q.c ? 'Each completed square leaves a constant behind.' : ans[0] === q.c + ls.reduce((s, l, i) => s + l * x0[i] * x0[i], 0) ? 'Each square adds a constant, which must be taken away.' : `The squares leave ${ls.map((l, i) => neg(-l * x0[i] * x0[i])).join(', ')}, and the constant was ${neg(q.c)}.`),
+          walk: () => [...ls.map((l, i) => ({ html: `${lcH([l, 2 * q.b[i]], [`${xyzQ(i)}²`, xyzQ(i)])} = ${kc(l)}(${lcH([1, -x0[i]], [xyzQ(i), '1'])})² ${minus10(l * x0[i] * x0[i])}` })), { html: `<i>k</i> = ${neg(q.c)} ${ls.map((l, i) => minus10(l * x0[i] * x0[i])).join(' ')} = ${neg(q.k)}.` }]
+        });
+      }
+    }
+  });
+
+  kind({
+    id: 'quadric-reduce', sec: '10.4', type: 'gen', name: 'Turn, then shift', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      if (level < 2) {
+        for (;;) {
+          const { A, l } = sym2(t, -5, 8, 10), w = descN(l); if (!l[0] || !l[1]) continue;
+          const x0 = [t.int(-2, 2), t.int(-2, 2)], q = quadricQ(A, x0, t.int(-12, 12)); if (isZero(x0) || Math.abs(q.c) > 50 || q.b.some(v => Math.abs(v) > 14)) continue;
+          if (level === 0) {
+            return keypad({
+              data: { A, b: q.b, c: q.c }, prompt: `An orthogonal change of variables takes this conic’s quadratic part to λ<sub>1</sub>${eta(0)}² + λ<sub>2</sub>${eta(1)}². Find λ<sub>1</sub> &gt; λ<sub>2</sub>.${eqBig(A, q.b, q.c)}`,
+              fields: ['l1', 'l2'], answer: w, answerHTML: `λ<sub>1</sub> = ${neg(w[0])}, λ<sub>2</sub> = ${neg(w[1])}`,
+              hint: 'Only the quadratic part counts: the linear terms and the constant don’t change the λ’s. They are the eigenvalues of its matrix.',
+              diagnose: ans => (ans[0] === w[1] && ans[1] === w[0] ? 'Put the larger one first.' : `They must add up to the trace, ${neg(trA(A))}, and multiply to the determinant, ${neg(det(A))}.`),
+              walk: () => [{ html: `The quadratic part has the matrix ${matx(A)}.` }, { html: `Trace ${neg(trA(A))}, determinant ${neg(det(A))}: λ = ${lamL10(w)}.` }]
+            });
+          }
+          return keypad({
+            data: { A, b: q.b, c: q.c }, prompt: `Turn and shift this conic to λ<sub>1</sub>${eta(0)}² + λ<sub>2</sub>${eta(1)}² + <i>k</i> = 0, with λ<sub>1</sub> &gt; λ<sub>2</sub>. Find λ<sub>1</sub>, λ<sub>2</sub> and <i>k</i>.${eqBig(A, q.b, q.c)}`,
+            fields: ['l1', 'l2', 'k'], answer: [...w, q.k], answerHTML: `${lcH(w, [`${eta(0)}²`, `${eta(1)}²`])} ${minus10(-q.k)} = 0`,
+            hint: 'The λ’s are the eigenvalues of the quadratic part. The constant <i>k</i> is the left side’s value at the center, where <i>A</i><b>x</b> = −<b>b</b>.',
+            diagnose: ans => (ans[0] !== w[0] || ans[1] !== w[1] ? `The λ’s add up to ${neg(trA(A))} and multiply to ${neg(det(A))}.` : `The center is ${pointQ(x0)}. Put it into the left side.`),
+            walk: () => [{ html: `${showA(A)}λ = ${lamL10(w)}, from the trace ${neg(trA(A))} and determinant ${neg(det(A))}.` }, ...cenWalk(q), { html: `The left side at ${pointQ(x0)}: <i>k</i> = ${neg(q.k)}.` }]
+          });
+        }
+      }
+      for (;;) {
+        const { R, ls, A } = frame10(t); if (ls.includes(0)) continue;
+        const x0 = [t.int(-2, 2), t.int(-2, 2), t.int(-2, 2)], q = quadricQ(A, x0, t.int(-18, 18)), w = descN(ls);
+        if (isZero(x0) || Math.abs(q.c) > 60 || q.b.some(v => Math.abs(v) > 15) || !q.k) continue;
+        return keypad({
+          data: { A, b: q.b, c: q.c, R }, prompt: `The principal axes of this quadric surface’s quadratic part are below. Turn and shift it to λ<sub>1</sub>${eta(0)}² + λ<sub>2</sub>${eta(1)}² + λ<sub>3</sub>${eta(2)}² + <i>k</i> = 0, with λ<sub>1</sub> &gt; λ<sub>2</sub> &gt; λ<sub>3</sub>.${eqBig(A, q.b, q.c)}${axesOver(R)}`,
+          fields: ['l1', 'l2', 'l3', 'k'], answer: [...w, q.k], answerHTML: `${etaSq(w)} ${minus10(-q.k)} = 0`,
+          hint: `Each λ is <i>A</i>(<b>f</b>, <b>f</b>) for its unit axis <b>f</b>: apply <i>A</i> to an axis and see what it is multiplied by. Then <i>k</i> is the left side at the center.`,
+          diagnose: ans => (w.some((v, i) => ans[i] !== v) ? `<i>A</i> multiplies the three axes by ${ls.map(neg).join(', ')}.` : `The center is ${pointQ(x0)}. Put it into the left side.`),
+          walk: () => [{ html: `${showA(A)}<i>A</i> multiplies ${R.map(vecH).join(', ')} by ${ls.map(neg).join(', ')}.` }, ...cenWalk(q), { html: `The left side at ${pointQ(x0)}: <i>k</i> = ${neg(q.k)}.` }]
+        });
+      }
+    }
+  });
+
+  // A parabola in the plane: its quadratic part is (3x + 4y)² up to order and signs, so its axes are (3, 4)/5 and (−4, 3)/5.
+  const U345 = [[3, 4], [4, 3], [3, -4], [4, -3]];
+  const conicP = t => {
+    for (;;) {
+      const u = t.pick(U345), v = [-u[1], u[0]], s = t.pick([1, -1]), A = [[s * u[0] * u[0], s * u[0] * u[1]], [s * u[0] * u[1], s * u[1] * u[1]]];
+      const a = t.int(-2, 2), m = t.nz(-3, 3), b = [a * u[0] + m * v[0], a * u[1] + m * v[1]], c = t.int(-15, 15);
+      if (b.some(x => Math.abs(x) > 14)) continue;
+      return { A, b, c, u, v, lam: 25 * s, l1: 5 * a, l2: 5 * m, M: 5 * Math.abs(m) };
+    }
+  };
+  // A paraboloid in space: two nonzero roots on whole axes r/3, the third root 0, and M = |m| along r₃/3 (m a multiple of 3).
+  const parab3 = t => {
+    for (;;) {
+      const R = frame3(t, 3), l1 = t.nz(-9, 9), l2 = t.nz(-9, 9); if (l1 === l2) continue;
+      const A = symOn(R, [l1, l2, 0]); if (!whole(A) || big(A, 10)) continue;
+      const x0 = [t.int(-2, 2), t.int(-2, 2), t.int(-2, 2)], m = 3 * t.nz(-3, 3), Ax = mulMV(A, x0), b = Ax.map((v, i) => -v - m * R[2][i] / 3), c = at10(A, x0) + 2 * m * dotV(R[2], x0) / 3;
+      if (!b.every(Number.isInteger) || !Number.isInteger(c) || b.some(x => Math.abs(x) > 15) || Math.abs(c) > 60) continue;
+      return { A, b: b.map(v => v + 0), c: c + 0, R, ls: [l1, l2], M: Math.abs(m) };
+    }
+  };
+
+  kind({
+    id: 'quadric-parabolic', sec: '10.4', type: 'gen', name: 'A zero root', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      if (level === 0) {
+        for (;;) {
+          const z = t.int(0, 2), ls = [0, 1, 2].map(j => (j === z ? 0 : t.nz(-5, 6))), cyl = t.int(0, 3) === 0, x0 = [0, 1, 2].map(j => (j === z ? 0 : t.int(-3, 3)));
+          const q = quadricQ(diagM(ls), x0, t.int(-9, 9)); q.b[z] = cyl ? 0 : t.nz(-4, 4); if (Math.abs(q.c) > 40 || q.b.filter(v => v).length < 2) continue;
+          const others = [0, 1, 2].filter(j => j !== z).map(j => xyzQ(j)), none = 'None: every linear term can be shifted away';
+          return choice({
+            data: { ls, b: q.b, c: q.c }, prompt: `Completing the squares in this equation, which variable keeps a linear term that no shift of the origin removes?${eqBig(diagM(ls), q.b, q.c)}`,
+            options: cyl ? [none, xyzQ(z), ...others] : [xyzQ(z), ...others, none], correct: 0,
+            hint: 'A shift removes a linear term only by completing a square. A variable with no square can’t do that.',
+            diagnose: () => (cyl ? `${xyzQ(z)} has no square, but it has no linear term either: it is simply missing.` : `${xyzQ(z)} has no square, so its linear term ${neg(2 * q.b[z])}${xyzQ(z)} stays.`),
+            walk: () => [{ html: `${others.join(' and ')} have squares, so their linear terms go into completed squares.` }, { html: cyl ? `${xyzQ(z)} has no square and no linear term: the surface is a cylinder along the ${xyzQ(z)}-axis.` : `${xyzQ(z)} has no square, so ${neg(2 * q.b[z])}${xyzQ(z)} stays. The surface has no center.` }]
+          }, seed);
+        }
+      }
+      if (level === 1) {
+        const p = conicP(t), w = p.lam;
+        return keypad({
+          data: { A: p.A, b: p.b, c: p.c }, prompt: `This conic’s quadratic part is a perfect square, so one root is 0. Turn and shift it to λ${eta(0)}² = 2<i>M</i>${eta(1)} with <i>M</i> &gt; 0. Find λ and <i>M</i>.${eqBig(p.A, p.b, p.c)}`,
+          fields: ['la', 'M'], answer: [w, p.M], answerHTML: `${neg(w)}${eta(0)}² = 2·${p.M}${eta(1)}`,
+          hint: `The axes are (${p.u.map(neg).join(", ")})/5 and (${p.v.map(neg).join(', ')})/5, a 3, 4, 5 triangle. Write the linear terms in the new variables; the one for the zero root gives <i>M</i>.`,
+          diagnose: ans => (ans[0] !== w ? `λ is the trace, ${neg(trA(p.A))}, since the other root is 0.` : ans[1] === 2 * p.M ? 'The linear term is 2<i>M</i>η, so <i>M</i> is half its coefficient.' : `In the new variables the linear terms are ${neg(2 * p.l1)}${eta(0)} and ${neg(2 * p.l2)}${eta(1)}.`),
+          walk: () => [{ html: `${showA(p.A)}λ = trace = ${neg(w)}, and the other root is 0.` }, { html: `${eta(0)} = (${linX(p.u, xyzQ)})/5, ${eta(1)} = (${linX(p.v, xyzQ)})/5. So ${xyzQ(0)} = (${linX([p.u[0], p.v[0]], eta)})/5, ${xyzQ(1)} = (${linX([p.u[1], p.v[1]], eta)})/5.` }, { html: `The linear terms become ${lcH([2 * p.l1, 2 * p.l2], [eta(0), eta(1)])}. Completing the square takes the first; the second is 2·${neg(p.l2)}${eta(1)}, so <i>M</i> = ${p.M}.` }]
+        });
+      }
+      const p = parab3(t), w = descN(p.ls);
+      return keypad({
+        data: { A: p.A, b: p.b, c: p.c, R: p.R }, prompt: `Its quadratic part has the principal axes below, one with root 0. Turn and shift it to λ<sub>1</sub>${eta(0)}² + λ<sub>2</sub>${eta(1)}² = 2<i>M</i>${eta(2)}, with λ<sub>1</sub> &gt; λ<sub>2</sub> and <i>M</i> &gt; 0.${eqBig(p.A, p.b, p.c)}${axesOver(p.R)}`,
+        fields: ['l1', 'l2', 'M'], answer: [...w, p.M], answerHTML: `${etaSq(w)} = 2·${p.M}${eta(2)}`,
+        hint: `<i>M</i> comes from the axis with root 0: it is the size of (<b>b</b>, <b>f</b>) for that unit axis <b>f</b>, where <b>b</b> is half the linear coefficients.`,
+        diagnose: ans => (ans[0] !== w[0] || ans[1] !== w[1] ? `<i>A</i> multiplies the axes by ${[...p.ls, 0].map(neg).join(', ')}.` : ans[2] === 2 * p.M ? '<i>M</i> is half the coefficient of the lone linear term.' : `(<b>b</b>, <b>f</b>) = ${neg(dotV(p.b, p.R[2]) / 3)} for the axis with root 0.`),
+        walk: () => [{ html: `${showA(p.A)}<i>A</i> multiplies ${p.R.map(vecH).join(', ')} by ${[...p.ls, 0].map(neg).join(', ')}.` }, { html: `<b>b</b> = ${pointQ(p.b)}. For the third axis, (<b>b</b>, ${vecH(p.R[2])}/3) = ${neg(dotV(p.b, p.R[2]) / 3)}.` }, { html: `The other two linear terms go into completed squares, and a shift along the third takes the constant. Left: ${etaSq(w)} = 2·${p.M}${eta(2)}, up to the direction of ${eta(2)}.` }]
+      });
+    }
+  });
+
+  concept({
+    id: 'c104-order', sec: '10.4', name: 'Why turn first?',
+    prompt: `To bring ${xyzQ(0)}² + 4${xyzQ(0)}${xyzQ(1)} + ${xyzQ(1)}² + 6${xyzQ(0)} − 2 = 0 to canonical form by completing squares, why turn the axes first?`,
+    options: ['A square can be completed only when it stands alone, with no cross term', 'Turning removes the linear terms', 'A shift would change the λ’s', 'There is no reason: shifting first by completing squares works as well'], correct: 0,
+    explain: `With 4${xyzQ(0)}${xyzQ(1)} there, no single square holds all the ${xyzQ(0)}’s. After the turn each new variable has its own square, and each can be completed. Solving <i>A</i><b>x</b> = −<b>b</b> for the center is the other way round.`
+  });
+  concept({
+    id: 'c104-zero', sec: '10.4', name: 'A root of 0',
+    prompt: `After the turn, an equation reads 4${eta(0)}² + 9${eta(1)}² + 6${eta(2)} − 5 = 0. Does the surface have a center?`,
+    options: [`No: nothing can shift 6${eta(2)} away`, `Yes: shift ${eta(0)} and ${eta(1)}`, 'Yes: every quadric surface has one', 'Only if the constant is 0'], correct: 0,
+    explain: `${eta(2)} has no square to complete, so its linear term stays. A shift along ${eta(2)} takes away the constant instead: 4${eta(0)}² + 9${eta(1)}² = −6${eta(2)}′, a paraboloid.`
+  });
+  concept({
+    id: 'c104-count', sec: '10.4', name: 'How many centers?',
+    prompt: `In space, ${xyzQ(0)}² + 2${xyzQ(1)}² − 8 = 0 has no ${xyzQ(2)} at all. Where are its centers?`,
+    options: [`A whole line of them: the ${xyzQ(2)}-axis`, 'Only the origin', 'There are none', 'Every point of space'], correct: 0,
+    explain: `<i>A</i><b>x</b> = −<b>b</b> reads ${xyzQ(0)} = 0, ${xyzQ(1)} = 0, with ${xyzQ(2)} free. The surface is an elliptic cylinder, symmetric about every point of its axis.`
+  });
+  concept({
+    id: 'c104-same', sec: '10.4', name: 'Different axes, same result?',
+    prompt: 'Two people bring one central quadric surface to canonical form, each with their own orthonormal axes. How can their answers differ?',
+    options: ['Only in the order of the terms', 'In the coefficients too', 'In the constant', 'They can’t differ at all, even in order'], correct: 0,
+    explain: 'The λ’s are the eigenvalues of the quadratic part, and the constant is the value at the center. Neither depends on the axes. Only their order, and the axes’ directions, which squares hide, are free.'
+  });
+
+  proofOrder({
+    id: 'p104-shift', sec: '10.4', name: 'Completing one square',
+    prompt: 'Put the lines in order to show how a shift removes the linear term of λη² + 2<i>l</i>η, with λ ≠ 0.',
+    steps: [
+      ['λη² + 2<i>l</i>η', 'one variable’s terms, after the turn'],
+      ['= λ(η² + 2(<i>l</i>/λ)η)', 'take λ out; λ ≠ 0'],
+      ['= λ(η + <i>l</i>/λ)² − <i>l</i>²/λ', '(η + <i>l</i>/λ)² adds (<i>l</i>/λ)², which is taken away'],
+      ['So η′ = η + <i>l</i>/λ leaves λη′² and a constant', 'a shift of the origin along this axis']
+    ],
+    hint: 'Start from the two terms, then take λ out.',
+    explain: 'Each variable with a square is handled on its own, which is why the turn comes first. The constants gather into one.'
+  });
+  proofOrder({
+    id: 'p104-center', sec: '10.4', name: 'Where the center is',
+    prompt: `Put the lines in order to prove that a point <b>x</b><sub>0</sub> is a center of ${AXXq} exactly when <i>A</i><b>x</b><sub>0</sub> + <b>b</b> = ${ZV}.`,
+    steps: [
+      [`Put <b>x</b> = <b>x</b><sub>0</sub> + <b>y</b>: ${FA}(<b>y</b>, <b>y</b>) + 2(<i>A</i><b>x</b><sub>0</sub> + <b>b</b>, <b>y</b>) + <i>k</i> = 0`, 'expand; <i>A</i> is symmetric, and <i>k</i> is the left side at <b>x</b><sub>0</sub>'],
+      ['Changing <b>y</b> to −<b>y</b> changes only the middle term', `${FA}(−<b>y</b>, −<b>y</b>) = ${FA}(<b>y</b>, <b>y</b>)`],
+      ['So the surface is symmetric about <b>x</b><sub>0</sub> exactly when that term is 0 for every <b>y</b>', 'a center is a point of symmetry'],
+      [`Take <b>y</b> = <i>A</i><b>x</b><sub>0</sub> + <b>b</b>: then |<i>A</i><b>x</b><sub>0</sub> + <b>b</b>|² = 0`, 'the middle term at that <b>y</b>'],
+      [`So <i>A</i><b>x</b><sub>0</sub> + <b>b</b> = ${ZV}`, 'only the zero vector has length 0']
+    ],
+    hint: 'Move the origin to the point and see which term breaks the symmetry.',
+    explain: 'So the centers are the solutions of <i>A</i><b>x</b> = −<b>b</b>: one point when det <i>A</i> ≠ 0, a line or plane of them or none when det <i>A</i> = 0.'
+  });
+  proofLine({
+    id: 'p104-M', sec: '10.4', name: 'Gathering the linear terms',
+    prompt: 'These lines should show what <i>M</i> is when the roots λ<sub><i>r</i>+1</sub>, …, λ<sub><i>n</i></sub> are 0. One line is wrong. Tap it.',
+    lines: [
+      ['The linear terms left are 2<i>l</i><sub><i>r</i>+1</sub>η<sub><i>r</i>+1</sub> + ⋯ + 2<i>l<sub>n</sub></i>η<sub><i>n</i></sub>', 'their squares are missing'],
+      ['That is 2(<b>l</b>, η) for <b>l</b> = (<i>l</i><sub><i>r</i>+1</sub>, …, <i>l<sub>n</sub></i>)', 'a scalar product in these variables'],
+      ['Turn these variables so the first new axis points along <b>l</b>: (<b>l</b>, η) = |<b>l</b>|η′<sub><i>r</i>+1</sub>', 'one more orthogonal change'],
+      ['So <i>M</i> = <i>l</i><sub><i>r</i>+1</sub> + ⋯ + <i>l<sub>n</sub></i>', 'what multiplies 2η′<sub><i>r</i>+1</sub>']
+    ], wrong: 3,
+    hint: 'What multiplies 2η′ is the length of <b>l</b>.',
+    explain: '<i>M</i> = |<b>l</b>|, so <i>M</i>² = <i>l</i><sub><i>r</i>+1</sub>² + ⋯ + <i>l<sub>n</sub></i>². With 3 and 4, <i>M</i> is 5, not 7.'
+  });
+
+  kind({
+    id: 'b104-ten-a', sec: '10.4', type: 'boss', name: 'A central surface', levels: 1,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        const { ls, A } = frame10(t); if (ls.includes(0)) continue;
+        const x0 = [t.int(-2, 2), t.int(-2, 2), t.int(-2, 2)], q = quadricQ(A, x0, t.int(-20, 20)), w = descN(ls);
+        if (x0.filter(v => v).length < 2 || Math.abs(q.c) > 60 || q.b.some(v => Math.abs(v) > 15) || !q.k) continue;
+        return keypad({
+          data: { A, b: q.b, c: q.c }, prompt: `Problem 10a, with other numbers. Bring this surface to λ<sub>1</sub>${eta(0)}² + λ<sub>2</sub>${eta(1)}² + λ<sub>3</sub>${eta(2)}² = <i>K</i>, with λ<sub>1</sub> &gt; λ<sub>2</sub> &gt; λ<sub>3</sub>. The roots are whole.${eqBig(A, q.b, q.c)}`,
+          fields: ['l1', 'l2', 'l3', 'K'], answer: [...w, -q.k], answerHTML: `${etaSq(w)} = ${neg(-q.k)}`,
+          hint: 'The λ’s are the roots of det(<i>A</i> − λ<i>E</i>) = 0. Find the center from <i>A</i><b>x</b> = −<b>b</b>; <i>K</i> is minus the left side there.',
+          diagnose: ans => (w.some((v, i) => ans[i] !== v) ? `det(λ<i>E</i> − <i>A</i>) = ${charP10(A)}.` : ans[3] === q.k ? '<i>K</i> is on the right side, so it is minus the constant.' : `The center is ${pointQ(x0)}.`),
+          walk: () => [{ html: `${showA(A)}det(λ<i>E</i> − <i>A</i>) = ${charP10(A)}, with roots ${lamL10(w)}.` }, ...cenWalk(q), { html: `The left side at the center is ${neg(q.k)}, so <i>K</i> = ${neg(-q.k)}.` }]
+        });
+      }
+    }
+  });
+  kind({
+    id: 'b104-ten-c', sec: '10.4', type: 'boss', name: 'One root, two zeros', levels: 1,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        const R = frame3(t, 3), u = R[0], s = t.pick([1, 1, 2, -1]), A = u.map(a => u.map(b => s * a * b));
+        const [bb, gg] = t.pick([[1, 0], [0, 1], [2, 0], [0, 2], [3, 0], [0, 3], [3, 4], [4, 3]]).map(v => v * t.pick([1, -1])), al = t.int(-1, 1);
+        const b = [0, 1, 2].map(i => al * u[i] + bb * R[1][i] + gg * R[2][i]), c = t.int(-12, 12), M = 3 * Math.sqrt(bb * bb + gg * gg);
+        if (b.some(v => Math.abs(v) > 12) || big(A, 8)) continue;
+        return keypad({
+          data: { A, b, c }, prompt: `Problem 10c, with other numbers. The quadratic part has roots λ, 0, 0. Bring the surface to λ${eta(0)}² = 2<i>M</i>${eta(1)} with <i>M</i> &gt; 0: find λ and <i>M</i>.${eqBig(A, b, c)}`,
+          fields: ['la', 'M'], answer: [9 * s, M], answerHTML: `${neg(9 * s)}${eta(0)}² = 2·${M}${eta(1)}`,
+          hint: `λ is the trace. Its axis is ${vecH(u)}/3. Split <b>b</b>, half the linear coefficients, into its part along that axis and the rest: <i>M</i> is the length of the rest.`,
+          diagnose: ans => (ans[0] !== 9 * s ? `The other roots are 0, so λ is the trace, ${neg(9 * s)}.` : ans[1] === 2 * M ? '<i>M</i> is half the coefficient of the lone linear term.' : `|<b>b</b>|² = ${nsq(b)} and (<b>b</b>, <b>f</b><sub>1</sub>)² = ${(3 * al) ** 2}: <i>M</i>² is the difference.`),
+          walk: () => [{ html: `${showA(A)}It is ${s === 1 ? '' : neg(s)}<b>u</b><b>u</b>ᵀ with <b>u</b> = ${vecH(u)}, so λ = ${neg(9 * s)} on <b>f</b><sub>1</sub> = <b>u</b>/3, and 0, 0 across it.` }, { html: `<b>b</b> = ${pointQ(b)}: (<b>b</b>, <b>f</b><sub>1</sub>) = ${neg(3 * al)} goes into the square. The rest has <i>M</i>² = |<b>b</b>|² − ${(3 * al) ** 2} = ${nsq(b)} − ${(3 * al) ** 2} = ${M * M}.` }, { html: `So ${neg(9 * s)}${eta(0)}² = 2·${M}${eta(1)}, after turning the two zero-root variables to put <b>b</b>’s rest along one, and a shift.` }]
+        });
+      }
+    }
+  });
+  kind({
+    id: 'b104-conic', sec: '10.4', type: 'boss', name: 'A conic from scratch', levels: 1,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        const { A, l } = sym2(t, -5, 8, 10), w = descN(l); if (!l[0] || !l[1]) continue;
+        const L = (Math.abs(l[0] * l[1])) / gcdOf(l), K = L * t.pick([1, 1, -1, 2]), sv = descN(l.map(v => K / v)); if (L > 30 || sv[0] < 0) continue;
+        const x0 = [t.nz(-3, 3), t.nz(-3, 3)], q = quadricQ(A, x0, -K); if (Math.abs(q.c) > 60 || q.b.some(v => Math.abs(v) > 16)) continue;
+        return keypad({
+          data: { A, b: q.b, c: q.c }, prompt: `Find this conic’s center (<i>x</i>, <i>y</i>), and write it as ${eta(0)}²/<i>s</i><sub>1</sub> + ${eta(1)}²/<i>s</i><sub>2</sub> = 1 with <i>s</i><sub>1</sub> &gt; <i>s</i><sub>2</sub>. A negative <i>s</i> is a minus sign.${eqBig(A, q.b, q.c)}`,
+          fields: ['x', 'y', 's1', 's2'], answer: [...x0, ...sv], answerHTML: `center ${pointQ(x0)}; ${eta(0)}²/${par(sv[0])} + ${eta(1)}²/${par(sv[1])} = 1`,
+          hint: 'Three steps: the center from <i>A</i><b>x</b> = −<b>b</b>; the λ’s from the trace and determinant; the left side <i>k</i> at the center. Then <i>s</i> = −<i>k</i>/λ.',
+          diagnose: ans => (!same(ans.slice(0, 2), x0) ? `At ${pointQ(ans.slice(0, 2))}, <i>A</i><b>x</b> = ${pointQ(mulMV(A, ans.slice(0, 2)))}, not −<b>b</b> = ${pointQ(q.b.map(v => -v + 0))}.` : `The λ’s are ${lamL10(w)}, and the left side at ${pointQ(x0)} is ${neg(-K)}.`),
+          walk: () => [...cenWalk(q), { html: `${showA(A)}λ = ${lamL10(w)}, from the trace ${neg(trA(A))} and determinant ${neg(det(A))}.` }, { html: `The left side at ${pointQ(x0)} is ${neg(-K)}, so ${lcH(w, [`${eta(0)}²`, `${eta(1)}²`])} = ${neg(K)}.` }, { html: `Divide by ${neg(K)}: <i>s</i> = ${sv.map(neg).join(', ')}.` }]
+        });
+      }
+    }
+  });
+
+  // =====================================================================
+  // §10.5 Geometric properties of a quadric surface
+  // Shapes are named from signs alone: in Σλᵢηᵢ² = K, the number of λ's with the sign of K says which central surface it is.
+  // =====================================================================
+  const SHAPES = { ell: 'an ellipsoid', one: 'a hyperboloid of one sheet', two: 'a hyperboloid of two sheets', cone: 'a cone', pt: 'a single point', none: 'no points at all', ep: 'an elliptic paraboloid', hp: 'a hyperbolic paraboloid', ec: 'an elliptic cylinder', hc: 'a hyperbolic cylinder', pc: 'a parabolic cylinder', planes: 'a pair of crossing planes' };
+  const CURVES = { el: 'an ellipse', hy: 'a hyperbola', pa: 'a parabola', lines: 'a pair of crossing lines', pt: 'a single point', none: 'no points at all' };
+  const centralQ = (ls, K) => (K ? ['none', 'two', 'one', 'ell'][ls.filter(l => l * K > 0).length] : ls.every(l => l > 0) || ls.every(l => l < 0) ? 'pt' : 'cone');   // Σλη² = K, three λ ≠ 0
+  const conicQ = (ls, K) => (K ? ['none', 'hy', 'el'][ls.filter(l => l * K > 0).length] : ls[0] * ls[1] > 0 ? 'pt' : 'lines');                            // λ₁x² + λ₂y² = K
+  const itIs = (pool, key) => (key === 'none' ? 'No point satisfies it.' : `It is ${pool[key]}.`);
+  const optsQ = (t, pool, key, avoid = []) => [pool[key], ...t.shuffle(Object.keys(pool).filter(k => k !== key && !avoid.includes(k))).slice(0, 3).map(k => pool[k])];
+  const sqTerm = (a2, j) => (a2 === 1 ? `${xyzQ(j)}²` : `${xyzQ(j)}²/${a2}`);
+  const signedSum = (sg, a2, js) => js.map((j, i) => `${i ? (sg[i] < 0 ? ' − ' : ' + ') : sg[i] < 0 ? '−' : ''}${sqTerm(a2[i], j)}`).join('');   // x²/4 − y²/9 + z²
+  const intEq = (ls, K) => `${lcH(ls, [0, 1, 2].map(j => `${xyzQ(j)}²`))} = ${neg(K)}`;                          // 4x² − 9y² + 36z² = 36
+  const A2S = [1, 4, 9, 2, 3, 16, 25];
+  const whyCentral = (ls, K) => { const p = ls.filter(l => l * K > 0).length; return K ? `${Math.abs(K) === 1 ? (K < 0 ? 'Multiply by −1' : 'The right side is already positive') : `Divide by ${neg(K)}`}: with 1 on the right, ${['no term is', 'one term is', 'two terms are', 'all three terms are'][p]} positive.` : 'The right side is 0: a cone if the signs are mixed, only the center if not.'; };
+  const nameWalk = key => ({ ell: '+++ with 1 on the right: bounded, an ellipsoid.', one: '++− with 1 on the right: one sheet, around the axis of the minus sign.', two: '+−− with 1 on the right: two sheets, along the axis of the plus sign.', none: '−−− with 1 on the right: no point satisfies it.', cone: '0 on the right and mixed signs: lines through the center, a cone.', pt: '0 on the right and one sign: only the center.' }[key]);
+
+  kind({
+    id: 'quadric-name', sec: '10.5', type: 'gen', name: 'What shape?', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      if (level === 0) {
+        const kindN = t.int(0, 7), j3 = t.perm(3), a2 = t.shuffle(A2S).slice(0, 3);
+        let eq, key, why;
+        if (kindN < 4) {
+          const sg = [1, 1, 1].map(() => t.pick([1, -1])), K = kindN === 3 ? 0 : t.pick([1, 1, -1]); if (sg.every(v => v < 0)) sg[t.int(0, 2)] = 1;
+          eq = `${signedSum(sg, a2, [0, 1, 2])} = ${K}`.replace('= -1', '= −1'); key = centralQ(sg, K); why = whyCentral(sg, K);
+        } else if (kindN < 6) {
+          const sg = [1, t.pick([1, -1])], [x, y, z] = j3; eq = `${xyzQ(z)} = ${signedSum(sg, a2, [x, y])}`; key = sg[1] > 0 ? 'ep' : 'hp';
+          why = sg[1] > 0 ? `Both squares have one sign: ${xyzQ(z)} only grows away from 0, a bowl.` : `The squares have opposite signs: ${xyzQ(z)} rises one way and falls the other, a saddle.`;
+        } else {
+          const [x, y, z] = j3, w = t.int(0, 2);
+          if (w === 2) { eq = `${xyzQ(y)} = ${sqTerm(a2[0], x)}`; key = 'pc'; why = `${xyzQ(z)} is missing, so the parabola ${eq} is stretched along the ${xyzQ(z)}-axis.`; } else { const sg = [1, w ? -1 : 1]; eq = `${signedSum(sg, a2, [x, y])} = 1`; key = w ? 'hc' : 'ec'; why = `${xyzQ(z)} is missing, so the ${w ? 'hyperbola' : 'ellipse'} in the ${xyzQ(x)}${xyzQ(y)}-plane is stretched along the ${xyzQ(z)}-axis.`; }
+        }
+        return choice({
+          data: { eq }, prompt: `What surface in space is this?<div class="big">${eq}</div>`,
+          options: optsQ(t, SHAPES, key), correct: 0,
+          hint: 'Count the squares and their signs, and look at the right side. A variable that is missing, or appears only to the first power, matters too.',
+          diagnose: () => why,
+          walk: () => [{ html: why }, { html: itIs(SHAPES, key) }]
+        }, seed);
+      }
+      if (level === 1) {
+        for (;;) {
+          const ls = [1, 1, 1].map(() => t.pick([1, -1])), c = t.pick([1, -1, 1, -1, 0]), key = centralQ(ls, -c); if (key === 'pt' && t.int(0, 1)) continue;
+          const sgn = v => (v > 0 ? '&gt; 0' : v < 0 ? '&lt; 0' : '= 0');
+          return choice({
+            data: { ls, c }, prompt: `A surface is λ<sub>1</sub>${eta(0)}² + λ<sub>2</sub>${eta(1)}² + λ<sub>3</sub>${eta(2)}² + <i>c</i> = 0, with ${ls.map((l, i) => `${lamj(i)} ${sgn(l)}`).join(', ')} and <i>c</i> ${sgn(c)}. What is it?`,
+            options: optsQ(t, SHAPES, key, ['ep', 'hp', 'pc']), correct: 0,
+            hint: 'Move <i>c</i> to the right and divide by it, so the right side is 1. Then count the plus signs.',
+            diagnose: () => whyCentral(ls, -c),
+            walk: () => [{ html: c ? `Move <i>c</i> across: the right side −<i>c</i> is ${c < 0 ? 'positive' : 'negative'}.` : 'The right side is 0.' }, { html: whyCentral(ls, -c) }, { html: nameWalk(key) }]
+          }, seed);
+        }
+      }
+      for (;;) {
+        const { ls, A } = frame10(t); if (ls.includes(0)) continue;
+        const x0 = [t.int(-2, 2), t.int(-2, 2), t.int(-2, 2)], q = quadricQ(A, x0, t.pick([t.int(-20, 20), 0, t.int(-20, 20)])), key = centralQ(ls, -q.k);
+        if (Math.abs(q.c) > 60 || q.b.some(v => Math.abs(v) > 15) || key === 'pt' || isZero(x0)) continue;
+        return choice({
+          data: { A, b: q.b, c: q.c }, prompt: `What surface is this? Its quadratic part has whole roots.${eqBig(A, q.b, q.c)}`,
+          options: optsQ(t, SHAPES, key), correct: 0,
+          hint: 'Only the signs matter: the signs of the roots of det(<i>A</i> − λ<i>E</i>) = 0, and of the constant at the center.',
+          diagnose: () => `The roots are ${lamL10(descN(ls))}, and the center is ${pointQ(x0)}, where the left side is ${neg(q.k)}.`,
+          walk: () => [{ html: `${showA(A)}det(λ<i>E</i> − <i>A</i>) = ${charP10(A)}: roots ${lamL10(descN(ls))}.` }, ...cenWalk(q), { html: `There the left side is ${neg(q.k)}, so ${etaSq(descN(ls))} = ${neg(-q.k)}. ${whyCentral(ls, -q.k)}` }, { html: itIs(SHAPES, key) }]
+        }, seed);
+      }
+    }
+  });
+
+  // λ₁x² + λ₂y² + λ₃z² = K with every K/λᵢ whole: K is a multiple of each |λᵢ|.
+  const semiEq = (t, signs) => {
+    for (;;) {
+      const a2 = [0, 1, 2].map(() => t.pick([1, 2, 3, 4, 6, 9, 12])), L = a2.reduce((m, a) => (m * a) / gcdOf([m, a]), 1), K = L * t.int(1, 3);
+      if (K > 72 || new Set(a2).size < 2) continue;
+      const sg = signs(), ls = a2.map((a, i) => sg[i] * K / a);
+      if (!ls.every(Number.isInteger) || ls.some(l => Math.abs(l) > 36)) continue;
+      return { a2, sg, ls, K };
+    }
+  };
+  kind({
+    id: 'semiaxes', sec: '10.5', type: 'gen', name: 'Semiaxes', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      const signs = () => t.pick([[1, 1, 1], [1, 1, 1], [1, 1, -1], [1, -1, 1], [-1, 1, 1], [1, -1, -1], [-1, 1, -1]]);
+      if (level === 0) {
+        const { a2, sg, ls, K } = semiEq(t, signs);
+        return keypad({
+          data: { ls, K }, prompt: `Write this surface as ${signedSum(sg, ['<i>a</i>²', '<i>b</i>²', '<i>c</i>²'], [0, 1, 2])} = 1. Find <i>a</i>², <i>b</i>² and <i>c</i>².<div class="big">${intEq(ls, K)}</div>`,
+          fields: ['au2', 'bu2', 'cu2'], answer: a2, answerHTML: `${signedSum(sg, a2, [0, 1, 2])} = 1`,
+          hint: `Divide both sides by ${K}. Each term ${'<i>λ</i>'}${xyzQ(0)}² becomes ${xyzQ(0)}²/(${K}/λ).`,
+          diagnose: ans => (ans.some((v, i) => v === Math.abs(ls[i])) ? `The squares are ${K} divided by the coefficients, not the coefficients.` : ans.some(v => v < 0) ? 'The minus signs stay in the equation; <i>a</i>², <i>b</i>², <i>c</i>² are positive.' : `${K} divided by ${ls.map(l => Math.abs(l)).join(', ')}.`),
+          walk: () => [{ html: `Divide by ${K}: ${signedSum(sg, a2, [0, 1, 2])} = 1.` }, { html: `<i>a</i>² = ${a2[0]}, <i>b</i>² = ${a2[1]}, <i>c</i>² = ${a2[2]}: the semiaxes are their square roots.` }]
+        });
+      }
+      if (level === 1) {
+        const { a2, sg, ls, K } = semiEq(t, signs), c = -K;
+        return keypad({
+          data: { ls, c }, prompt: `A surface λ<sub>1</sub>${eta(0)}² + λ<sub>2</sub>${eta(1)}² + λ<sub>3</sub>${eta(2)}² + <i>c</i> = 0 has λ’s ${ls.map(neg).join(', ')} and <i>c</i> = ${neg(c)}. Find the squares of its semiaxes, <i>a<sub>i</sub></i>² = |<i>c</i>/λ<sub><i>i</i></sub>|.`,
+          fields: ['a1u2', 'a2u2', 'a3u2'], answer: a2, answerHTML: a2.map((v, i) => `<i>a</i><sub>${i + 1}</sub>² = ${v}`).join(', '),
+          hint: `Move <i>c</i> across and divide by −<i>c</i> = ${neg(-c)}. The term λ${eta(0)}² becomes ${eta(0)}²/(−<i>c</i>/λ).`,
+          diagnose: ans => (ans.some((v, i) => v === Math.abs(ls[i])) ? 'Divide −<i>c</i> by each λ, not the other way round.' : `${neg(-c)} divided by ${ls.map(neg).join(', ')}, without the signs.`),
+          walk: () => [{ html: `${etaSq(ls)} = ${neg(-c)}.` }, { html: `Divide by ${neg(-c)}: ${signedSum(sg, a2, [0, 1, 2]).replace(/<i>x<\/i>/g, eta(0)).replace(/<i>y<\/i>/g, eta(1)).replace(/<i>z<\/i>/g, eta(2))} = 1.` }, { html: `So <i>a<sub>i</sub></i>² = ${a2.join(', ')}.${sg.some(v => v < 0) ? ' A minus sign stays in front of its term.' : ''}` }]
+        });
+      }
+      for (;;) {
+        const l1 = t.int(1, 6), l2 = t.int(1, 6), l3 = t.nz(-6, 6), C = t.nz(-3, 3), L = (l1 * l2) / gcdOf([l1, l2]), Kp = L * t.int(1, 4), K = Kp + l3 * C * C;
+        if (l1 === l2 || K <= 0 || K > 80 || (l3 > 0 && Kp <= 0)) continue;
+        const ls = [l1, l2, l3], b = [Kp / l1, Kp / l2], z = xyzQ(2);
+        return keypad({
+          data: { ls, K, C }, prompt: `The plane ${z} = ${neg(C)} cuts this surface in an ellipse. Find the squares of its semiaxes along ${xyzQ(0)} and along ${xyzQ(1)}.<div class="big">${intEq(ls, K)}</div>`,
+          fields: ['b1u2', 'b2u2'], answer: b, answerHTML: `<i>b</i><sub>1</sub>² = ${b[0]}, <i>b</i><sub>2</sub>² = ${b[1]}`,
+          hint: `Put ${z} = ${neg(C)} in and move the number across. What is left is an ellipse in ${xyzQ(0)}, ${xyzQ(1)}; divide to make its right side 1.`,
+          diagnose: ans => (ans[0] === K / l1 ? `${z} = ${neg(C)} changes the right side: ${K} ${minus10(l3 * C * C)} = ${Kp}.` : `The slice is ${lcH([l1, l2], [`${xyzQ(0)}²`, `${xyzQ(1)}²`])} = ${Kp}.`),
+          walk: () => [{ html: `${z} = ${neg(C)}: ${lcH([l1, l2], [`${xyzQ(0)}²`, `${xyzQ(1)}²`])} = ${K} ${minus10(l3 * C * C)} = ${Kp}.` }, { html: `Divide by ${Kp}: ${sqTerm(b[0], 0)} + ${sqTerm(b[1], 1)} = 1.` }]
+        });
+      }
+    }
+  });
+
+  kind({
+    id: 'quadric-kinds', sec: '10.5', type: 'gen', name: 'Counting kinds', levels: 3,
+    make(level, seed) {
+      const t = tools(seed), n = level === 0 ? t.int(2, 9) : t.int(2, 11), R = `<i>R</i><sub>${n}</sub>`, list = ks => ks.map(k => `<div>${k}</div>`).join('');
+      const pm = (p, m) => `${'+'.repeat(p)}${'−'.repeat(m)}`;                                               // ++−: the signs of the squares
+      if (level === 0) {
+        const ks = [...Array(n).keys()].map(m => `${pm(n - m, m)} = 1`);
+        return keypad({
+          data: { n }, prompt: `A proper central surface in ${R} is Σ ±η<sub><i>i</i></sub>²/<i>a<sub>i</sub></i>² = 1, with every η there and at least one plus sign. Turning the axes and changing the <i>a</i>’s give the same kind. How many kinds are there in ${R}?`,
+          fields: ['N'], answer: [n], answerHTML: `<i>N</i> = ${n}`,
+          hint: 'Only the number of minus signs matters. How many can there be?',
+          diagnose: ans => (ans[0] === n + 1 ? `All ${n} minus signs leave no points at all.` : `From 0 up to ${n - 1} minus signs.`),
+          walk: () => [{ html: `The sign patterns, up to order:<div class="sys">${list(ks)}</div>` }, { html: `${n} of them${n === 3 ? ': the ellipsoid and the hyperboloids of one and two sheets' : n === 2 ? ': the ellipse and the hyperbola' : ''}.` }]
+        });
+      }
+      if (level === 1) {
+        const h = Math.floor(n / 2), ks = [...Array(h).keys()].map(m => `${pm(n - m - 1, m + 1)} = 0`);
+        return keypad({
+          data: { n }, prompt: `A cone in ${R} is Σ ±η<sub><i>i</i></sub>²/<i>a<sub>i</sub></i>² = 0, with every η there and both signs present. Turning the axes, changing the <i>a</i>’s and multiplying by −1 give the same kind. How many kinds of cone are there in ${R}?`,
+          fields: ['N'], answer: [h], answerHTML: `<i>N</i> = ${h}`,
+          hint: 'Count the minus signs, from 1 to n − 1. Multiplying by −1 swaps m minus signs with n − m.',
+          diagnose: ans => (ans[0] === n - 1 ? `Multiplying by −1 makes m minus signs the same as ${n} − m.` : `Pairs m and ${n} − m count once.`),
+          walk: () => [{ html: `Take at most half the signs as minus:<div class="sys">${list(ks)}</div>` }, { html: `${h} kind${h > 1 ? 's' : ''}: ⌊${n}/2⌋.${n === 3 ? ' In space, one cone.' : ''}` }]
+        });
+      }
+      const h = Math.ceil(n / 2), ks = [...Array(h).keys()].map(m => `${pm(n - 1 - m, m)} = 2η<sub>${n}</sub>`);
+      return keypad({
+        data: { n }, prompt: `A paraboloid in ${R} is Σ ±η<sub><i>i</i></sub>²/<i>a<sub>i</sub></i>² = 2η<sub><i>n</i></sub>, the sum running over the first ${n - 1} variables. Turning the axes, changing the <i>a</i>’s and multiplying by −1 (with η<sub><i>n</i></sub> turned round) give the same kind. How many kinds of paraboloid are there in ${R}?`,
+        fields: ['N'], answer: [h], answerHTML: `<i>N</i> = ${h}`,
+        hint: `There are ${n - 1} squares. Count minus signs, from 0 to ${n - 1}; m and ${n - 1} − m give one kind.`,
+        diagnose: ans => (ans[0] === n ? `m and ${n - 1} − m minus signs are the same kind.` : `From 0 to ${n - 1} minus signs, counting m and ${n - 1} − m once.`),
+        walk: () => [{ html: `At most half the ${n - 1} signs minus:<div class="sys">${list(ks)}</div>` }, { html: `${h} kind${h > 1 ? 's' : ''}: ⌈${n}/2⌉.${n === 3 ? ' In space, the elliptic and the hyperbolic paraboloid.' : ''}` }]
+      });
+    }
+  });
+
+  kind({
+    id: 'quadric-slice', sec: '10.5', type: 'gen', name: 'Slices', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      if (level === 0) {
+        for (;;) {
+          const ls = [0, 1, 2].map(() => t.nz(-4, 4) * t.pick([1, 1, 2, 3])), K = t.pick([0, 12, 36, -36, 36]), j = t.int(0, 2), C = t.pick([0, 0, 1, -1, 2]);
+          const rest = [0, 1, 2].filter(i => i !== j), K2 = K - ls[j] * C * C, key = conicQ(rest.map(i => ls[i]), K2), whole3 = centralQ(ls, K);
+          if (['none', 'pt'].includes(whole3)) continue;
+          return choice({
+            data: { ls, K, j, C }, prompt: `What does the plane ${xyzQ(j)} = ${neg(C)} cut out of this surface?<div class="big">${intEq(ls, K)}</div>`,
+            options: optsQ(t, CURVES, key), correct: 0,
+            hint: `Put ${xyzQ(j)} = ${neg(C)} into the equation and name the curve that is left in the other two variables.`,
+            diagnose: () => `What is left is ${lcH(rest.map(i => ls[i]), rest.map(i => `${xyzQ(i)}²`))} = ${neg(K2)}.`,
+            walk: () => [{ html: `${xyzQ(j)} = ${neg(C)} leaves ${lcH(rest.map(i => ls[i]), rest.map(i => `${xyzQ(i)}²`))} = ${neg(K2)}.` }, { html: K2 ? `Divide by ${neg(K2)}: ${['no term is', 'one term is', 'both terms are'][rest.filter(i => ls[i] * K2 > 0).length]} positive. ${itIs(CURVES, key)}` : `The right side is 0. ${itIs(CURVES, key)}` }]
+          }, seed);
+        }
+      }
+      if (level === 1) {
+        for (;;) {
+          const m = t.int(1, 5), l3 = t.int(1, 4), K = l3 * m * m, two = t.int(0, 1), l1 = t.int(1, 9), l2 = t.int(1, 9), j = t.int(0, 2);
+          if (K > 80) continue;
+          const ls = [0, 0, 0]; const o = [0, 1, 2].filter(i => i !== j); ls[j] = l3; ls[o[0]] = two ? -l1 : l1; ls[o[1]] = two ? -l2 : l2;
+          return keypad({
+            data: { ls, K, j }, prompt: `The plane ${xyzQ(j)} = <i>C</i> misses this ${two ? 'hyperboloid of two sheets' : 'ellipsoid'} exactly when |<i>C</i>| ${two ? '&lt;' : '&gt;'} <i>m</i>. Find <i>m</i>.<div class="big">${intEq(ls, K)}</div>`,
+            fields: ['m'], answer: [m], answerHTML: `<i>m</i> = ${m}`,
+            hint: `Put ${xyzQ(j)} = <i>C</i> in and move ${l3 === 1 ? '' : l3}<i>C</i>² across. The slice is empty when the other side has the wrong sign.`,
+            diagnose: ans => (ans[0] === K ? `That is <i>m</i>²·${l3}. Solve ${l3 === 1 ? '' : l3}<i>C</i>² = ${K}.` : ans[0] === m * m ? 'That is <i>m</i>²; take its square root.' : `The other side is ${two ? `${l3 === 1 ? '' : l3}<i>C</i>² − ${K}` : `${K} − ${l3 === 1 ? '' : l3}<i>C</i>²`}.`),
+            walk: () => [{ html: `${xyzQ(j)} = <i>C</i> leaves ${lcH(o.map(i => ls[i]), o.map(i => `${xyzQ(i)}²`))} = ${two ? `${l3 === 1 ? '' : l3}<i>C</i>² − ${K}` : `${K} − ${l3 === 1 ? '' : l3}<i>C</i>²`}.` }, { html: `The left side is ${two ? 'never positive' : 'never negative'}, so the slice is empty when ${l3 === 1 ? '' : l3}<i>C</i>² ${two ? '&lt;' : '&gt;'} ${K}, that is |<i>C</i>| ${two ? '&lt;' : '&gt;'} ${m}.` }]
+          });
+        }
+      }
+      for (;;) {
+        const p = t.int(1, 6), l1 = t.int(1, 6), l2 = t.int(1, 9), l3 = t.nz(-6, 6), C = t.nz(-3, 3), K = l1 * p * p + l3 * C * C;
+        if (K <= 0 || K > 120 || l1 === l2) continue;
+        const ls = [l1, l2, l3], z = xyzQ(2);
+        return keypad({
+          data: { ls, K, C }, prompt: `The slice ${z} = ${neg(C)} of this surface is an ellipse. Its vertices on the plane ${xyzQ(1)} = 0 are at ${xyzQ(0)} = ±<i>p</i>. Find <i>p</i>.<div class="big">${intEq(ls, K)}</div>`,
+          fields: ['p'], answer: [p], answerHTML: `<i>p</i> = ${p}`,
+          hint: `Put ${z} = ${neg(C)} and ${xyzQ(1)} = 0 in, then solve for ${xyzQ(0)}.`,
+          diagnose: ans => (ans[0] === p * p ? `That is <i>p</i>²; take its square root.` : `${kc(l1)}${xyzQ(0)}² = ${K} ${minus10(l3 * C * C)} = ${l1 * p * p}.`),
+          walk: () => [{ html: `${z} = ${neg(C)}, ${xyzQ(1)} = 0: ${kc(l1)}${xyzQ(0)}² = ${K} ${minus10(l3 * C * C)} = ${l1 * p * p}.` }, { html: `${xyzQ(0)}² = ${p * p}, so ${xyzQ(0)} = ±${p}.` }]
+        });
+      }
+    }
+  });
+
+  concept({
+    id: 'c105-sheets', sec: '10.5', name: 'A loop that can’t shrink',
+    prompt: 'On which surface is there a closed loop that can’t be shrunk to a point without leaving the surface?',
+    options: ['A hyperboloid of one sheet', 'A hyperboloid of two sheets', 'An ellipsoid', 'An elliptic paraboloid'], correct: 0,
+    explain: 'The loop around its waist can slide along the surface, but never past the hole in the middle. On the other three every loop shrinks.'
+  });
+  concept({
+    id: 'c105-saddle', sec: '10.5', name: 'Lines in a saddle',
+    prompt: `Is ${xyzQ(2)} = ${xyzQ(0)}${xyzQ(1)}, a hyperbolic paraboloid, made of straight lines?`,
+    options: ['Yes: two lines through every point lie in it', 'No: it curves in every direction', 'Only the two axes lie in it', 'Only the lines through the origin'], correct: 0,
+    explain: `Fix ${xyzQ(0)} = <i>a</i>: then ${xyzQ(2)} = <i>a</i>${xyzQ(1)}, a line. Fixing ${xyzQ(1)} gives the other family. Each point lies on one line of each.`
+  });
+  concept({
+    id: 'c105-center', sec: '10.5', name: 'Midpoints of parallel chords',
+    prompt: 'On a sphere, take all chords parallel to one vector <b>y</b>. Where do their midpoints lie?',
+    options: ['On the plane through the center perpendicular to <b>y</b>', 'On a plane parallel to <b>y</b>', 'On the line through the center along <b>y</b>', 'On the sphere itself'], correct: 0,
+    explain: 'Each chord is cut in half by the plane through the center perpendicular to it. For any quadric surface the midpoints lie on a plane too, the diametral plane conjugate to <b>y</b>, which need not be perpendicular.'
+  });
+  concept({
+    id: 'c105-sign', sec: '10.5', name: 'All minus',
+    prompt: `What does −${xyzQ(0)}² − ${xyzQ(1)}² − ${xyzQ(2)}² = 1 draw?`,
+    options: ['Nothing: no point satisfies it', 'A sphere of radius 1', 'A hyperboloid of two sheets', 'A single point'], correct: 0,
+    explain: 'The left side is never positive, so no real point satisfies it. One sometimes says it defines an “imaginary” surface, an ellipsoid in complex coordinates only.'
+  });
+
+  proofOrder({
+    id: 'p105-center', sec: '10.5', name: 'One center only',
+    prompt: 'Put the lines in order to prove that λ<sub>1</sub>η<sub>1</sub>² + ⋯ + λ<sub><i>n</i></sub>η<sub><i>n</i></sub>² + <i>c</i> = 0, with no λ equal to 0, has the origin as its only center.',
+    steps: [
+      ['A center solves <i>A</i><b>x</b> + <b>b</b> = <b>0</b>', 'where the center is (§10.4)'],
+      ['Here <i>A</i> is diagonal, with λ<sub>1</sub>, …, λ<sub><i>n</i></sub>, and <b>b</b> = <b>0</b>', 'there are no cross terms and no linear terms'],
+      ['So λ<sub><i>i</i></sub>η<sub><i>i</i></sub> = 0 for every <i>i</i>', 'row <i>i</i> of <i>A</i><b>x</b> = <b>0</b>'],
+      ['So η<sub><i>i</i></sub> = 0 for every <i>i</i>', 'no λ<sub><i>i</i></sub> is 0']
+    ],
+    hint: 'Start from the equation every center satisfies.',
+    explain: 'With a root 0, its row of <i>A</i><b>x</b> = <b>0</b> says nothing, and a line of centers appears, as on a cylinder.'
+  });
+  proofOrder({
+    id: 'p105-noncentral', sec: '10.5', name: 'A paraboloid has no center',
+    prompt: 'Put the lines in order to prove that λ<sub>1</sub>η<sub>1</sub>² + ⋯ + λ<sub><i>r</i></sub>η<sub><i>r</i></sub>² = 2<i>M</i>η<sub><i>r</i>+1</sub>, with <i>M</i> ≠ 0, has no center.',
+    steps: [
+      ['A center solves <i>A</i><b>x</b> + <b>b</b> = <b>0</b>', 'where the center is (§10.4)'],
+      ['Here <b>b</b> has −<i>M</i> in place <i>r</i> + 1 and 0 elsewhere', 'the only linear term is −2<i>M</i>η<sub><i>r</i>+1</sub>'],
+      ['Row <i>r</i> + 1 of <i>A</i> is all 0, so that row reads 0 = <i>M</i>', 'λ<sub><i>r</i>+1</sub> = 0, and there are no cross terms'],
+      ['<i>M</i> ≠ 0, so there is no solution and no center', 'the equation can’t hold']
+    ],
+    hint: 'Look at the row of the equation for the variable that has no square.',
+    explain: 'A paraboloid runs off to infinity on one side only, so nothing can be its point of symmetry.'
+  });
+  proofLine({
+    id: 'p105-chords', sec: '10.5', name: 'The diametral plane',
+    prompt: `These lines should prove that the midpoints <b>m</b> of chords along <b>y</b> of ${AXXq} lie on a plane. One line is wrong. Tap it.`,
+    lines: [
+      ['The chord’s ends are <b>m</b> + <i>t</i><b>y</b> and <b>m</b> − <i>t</i><b>y</b>, with <i>t</i> ≠ 0', '<b>m</b> is its midpoint'],
+      [`${FA}(<b>m</b> ± <i>t</i><b>y</b>, <b>m</b> ± <i>t</i><b>y</b>) + 2(<b>b</b>, <b>m</b> ± <i>t</i><b>y</b>) + <i>c</i> = 0`, 'both ends lie on the surface'],
+      [`Subtract the two: 4<i>t</i>[${FA}(<b>m</b>, <b>y</b>) + (<b>b</b>, <b>y</b>)] = 0`, 'everything even in <i>t</i> cancels'],
+      [`So ${FA}(<b>m</b>, <b>m</b>) + (<b>b</b>, <b>y</b>) = 0`, '<i>t</i> ≠ 0']
+    ], wrong: 3,
+    hint: 'Which term survived the subtraction?',
+    explain: `What is left is ${FA}(<b>m</b>, <b>y</b>) + (<b>b</b>, <b>y</b>) = 0, that is (<i>A</i><b>y</b>, <b>m</b>) + (<b>b</b>, <b>y</b>) = 0: linear in <b>m</b>, so a plane. ${FA}(<b>m</b>, <b>m</b>) would make it a quadric again.`
+  });
+
+  // Problem 9's five kinds: one sheet, the same written with −1, a circular paraboloid, one moved up, and a saddle.
+  kind({
+    id: 'b105-nine', sec: '10.5', type: 'boss', name: 'Five surfaces', levels: 1,
+    make(level, seed) {
+      const t = tools(seed), [x, y, z] = t.perm(3), a2 = t.shuffle([1, 4, 9, 2, 3]).slice(0, 3), v = t.int(0, 4), ax = j => `along the ${xyzQ(j)}-axis`;
+      let eq, right, wrong, why;
+      if (v < 2) {
+        const rhs = v ? -1 : 1, sg = v ? t.shuffle(t.pick([[1, -1, -1], [1, 1, -1]])) : t.shuffle([1, 1, -1]);
+        const js = [x, y, z], s3 = sg.map(s => s * rhs), neg3 = js.filter((_, i) => s3[i] < 0), pos3 = js.filter((_, i) => s3[i] > 0), one = neg3.length === 1;
+        eq = `${signedSum(sg, a2, js)} = ${neg(rhs)}`; const axis = one ? neg3[0] : pos3[0];
+        right = `${one ? SHAPES.one : SHAPES.two} ${ax(axis)}`; wrong = [`${one ? SHAPES.two : SHAPES.one} ${ax(axis)}`, `${one ? SHAPES.one : SHAPES.two} ${ax(js.find(j => j !== axis))}`, `${SHAPES.cone} ${ax(axis)}`];
+        why = `${rhs < 0 ? 'Multiply by −1 first. ' : ''}With 1 on the right there ${one ? 'is one minus sign' : 'are two minus signs'}, on ${neg3.map(xyzQ).join(' and ')}: ${one ? 'one sheet, around that axis' : `two sheets, along ${xyzQ(axis)}`}.`;
+      } else if (v < 4) {
+        const eqC = a2[0] === a2[1] || t.int(0, 1), b2 = eqC ? [a2[0], a2[0]] : a2.slice(0, 2), up = v === 3 ? t.nz(-3, 3) : 0;
+        eq = `${xyzQ(x)} = ${signedSum([1, 1], b2, [y, z])}${up ? ` ${minus10(-up)}` : ''}`; const nm = b2[0] === b2[1] ? 'a circular paraboloid' : SHAPES.ep;
+        right = `${nm} ${ax(x)}${up ? `, its vertex moved to ${xyzQ(x)} = ${neg(up)}` : ''}`; wrong = [`${nm} ${ax(y)}${up ? `, its vertex moved to ${xyzQ(y)} = ${neg(up)}` : ''}`, `${SHAPES.hp}`, `${SHAPES.ec} ${ax(x)}`];
+        why = `${xyzQ(x)} appears to the first power and the two squares have one sign: a bowl opening along ${xyzQ(x)}${b2[0] === b2[1] ? ', with circular slices since the squares have equal coefficients' : ''}.${up ? ` The ${minus10(-up)} lifts its vertex to ${xyzQ(x)} = ${neg(up)}.` : ''}`;
+      } else {
+        eq = `${xyzQ(x)} = ${t.pick(['', '2', '3'])}${xyzQ(y)}${xyzQ(z)}`; right = SHAPES.hp; wrong = [`${SHAPES.ep} ${ax(x)}`, `${SHAPES.cone} ${ax(x)}`, `${SHAPES.one} ${ax(x)}`];
+        why = `Turn the ${xyzQ(y)}${xyzQ(z)}-plane by 45°: ${xyzQ(y)}${xyzQ(z)} = (<i>u</i>² − <i>v</i>²)/2, squares of opposite signs. A saddle.`;
+      }
+      return choice({
+        data: { eq }, prompt: `Problem 9, with other numbers. What surface is this, and how does it lie?<div class="big">${eq}</div>`,
+        options: [right, ...wrong], correct: 0,
+        hint: 'Bring it to a form with 1 on the right, or with one variable to the first power. Then the signs name it, and the odd one out gives its axis.',
+        diagnose: () => why,
+        walk: () => [{ html: why }, { html: `It is ${right}.` }]
+      }, seed);
+    }
+  });
+  kind({
+    id: 'b105-axes', sec: '10.5', type: 'boss', name: 'Kind and semiaxes', levels: 1,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        const { ls, A } = frame10(t); if (ls.includes(0)) continue;
+        const L = ls.reduce((a, l) => (a * Math.abs(l)) / gcdOf([a, Math.abs(l)]), 1); if (L > 60) continue;
+        const K = L * t.pick([1, -1, 1, 2]), sv = ls.map(l => K / l); if (sv.every(v => v < 0)) continue;
+        const x0 = [t.int(-2, 2), t.int(-2, 2), t.int(-2, 2)], q = quadricQ(A, x0, -K); if (Math.abs(q.c) > 80 || q.b.some(v => Math.abs(v) > 16) || isZero(x0)) continue;
+        const w = descN(sv), key = centralQ(ls, K);
+        return keypad({
+          data: { A, b: q.b, c: q.c }, prompt: `Write this surface as ${eta(0)}²/<i>s</i><sub>1</sub> + ${eta(1)}²/<i>s</i><sub>2</sub> + ${eta(2)}²/<i>s</i><sub>3</sub> = 1, with <i>s</i><sub>1</sub> &gt; <i>s</i><sub>2</sub> &gt; <i>s</i><sub>3</sub>. A negative <i>s</i> is a minus sign: <i>s</i> = −<i>a</i>². The roots are whole.${eqBig(A, q.b, q.c)}`,
+          fields: ['s1', 's2', 's3'], answer: w, answerHTML: `${w.map((v, i) => `<i>s</i><sub>${i + 1}</sub> = ${neg(v)}`).join(', ')}: ${SHAPES[key]}`,
+          hint: 'Find the roots λ and the constant at the center. Then <i>s<sub>i</sub></i> = −<i>k</i>/λ<sub><i>i</i></sub>.',
+          diagnose: ans => (ans.every((v, i) => v === -w[2 - i]) || ans.every((v, i) => v === -w[i]) ? 'The sign: move <i>k</i> to the right, then divide.' : `The roots are ${lamL10(descN(ls))} and the center is ${pointQ(x0)}, where the left side is ${neg(-K)}.`),
+          walk: () => [{ html: `det(λ<i>E</i> − <i>A</i>) = ${charP10(A)}: roots ${lamL10(descN(ls))}.` }, ...cenWalk(q), { html: `There the left side is ${neg(-K)}, so ${etaSq(ls)} = ${neg(K)}.` }, { html: `Divide by ${neg(K)}: <i>s</i> = ${w.map(neg).join(', ')}. ${itIs(SHAPES, key)}` }]
+        });
+      }
+    }
+  });
+  kind({
+    id: 'b105-diametral', sec: '10.5', type: 'boss', name: 'The diametral plane', levels: 1,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        const A = symR(t, 3), b = [t.int(-4, 4), t.int(-4, 4), t.int(-4, 4)], c = t.int(-9, 9), y = prim(nzRow(t, 3, -2, 2)), Ay = mulMV(A, y), s = dotV(b, y) + 0;
+        if (isZero(Ay) || y.filter(v => !v).length > 1 || Ay.filter(v => !v).length > 1) continue;
+        const g = gcdOf([...Ay, s]) || 1, ans0 = [...Ay, s].map(v => v / g + 0);
+        return keypad({
+          data: { A, b, c, y }, prompt: `Problem 8, with numbers. The midpoints of the chords of this surface parallel to <b>y</b> = ${vecH(y)} lie on a plane <i>p</i>${xyzQ(0)} + <i>q</i>${xyzQ(1)} + <i>r</i>${xyzQ(2)} + <i>s</i> = 0. Find one such <i>p</i>, <i>q</i>, <i>r</i>, <i>s</i>.${eqBig(A, b, c)}`,
+          fields: ['p', 'q', 'r', 's'], answer: ans0, answerHTML: `${lcH(ans0, [...[0, 1, 2].map(xyzQ), '1'])} = 0, or any multiple`,
+          test: ans => (isZero(ans) ? { ok: false, why: 'All four can’t be 0.' } : ans.every((v, i) => ans0.every((w, j) => v * w === ans[j] * ans0[i])) ? { ok: true, why: '' } : { ok: false, why: `The plane is (<i>A</i><b>y</b>, <b>m</b>) + (<b>b</b>, <b>y</b>) = 0, with <i>A</i><b>y</b> = ${vecH(Ay)}.` }),
+          hint: `A midpoint <b>m</b> satisfies ${FA}(<b>m</b>, <b>y</b>) + (<b>b</b>, <b>y</b>) = 0, where <b>b</b> is half the linear coefficients. ${FA}(<b>m</b>, <b>y</b>) = (<i>A</i><b>y</b>, <b>m</b>).`,
+          walk: () => [{ html: `${showA(A)}<b>b</b> = ${pointQ(b)}, half the linear coefficients.` }, { html: `<i>A</i><b>y</b> = ${vecH(Ay)} and (<b>b</b>, <b>y</b>) = ${neg(s)}.` }, { html: `The plane: ${lcH([...Ay, s], [...[0, 1, 2].map(xyzQ), '1'])} = 0${g > 1 ? `, or divided by ${g}, ${lcH(ans0, [...[0, 1, 2].map(xyzQ), '1'])} = 0` : ''}.` }]
+        });
+      }
+    }
+  });
+
+  // =====================================================================
+  // §10.6 Analysis of a quadric surface from its general equation
+  // The bordered matrix ‖A b; bᵀ c‖ keeps its determinant Δ under turns and shifts, as δ = det A does, so the canonical
+  // equation can be read without finding any axis: c = Δ/δ for a central surface, M² = −α_{r+2}/A_r for a paraboloid.
+  // =====================================================================
+  const bigM = (A, b, c) => [...A.map((r, i) => [...r, b[i]]), [...b, c]];
+  const brdSum = (A, b, c, k) => { const n = A.length, B = bigM(A, b, c), go = (from, ix) => (ix.length === k - 1 ? det(subA(B, [...ix, n])) : [...Array(n - from).keys()].reduce((s, d) => s + go(from + d + 1, [...ix, from + d]), 0)); return go(0, []) + 0; };   // α_k: bordered minors of order k
+  const DEL = 'Δ', SDEL = 'δ';
+  const bigH = (A, b, c) => named([['', bigM(A, b, c)]]).replace('<span> =</span>', '');
+  const symB = (t, n) => { for (;;) { const A = symR(t, n), b = [...Array(n)].map(() => t.int(-4, 4)), c = t.int(-9, 9); if (!isZero(b)) return { A, b, c }; } };
+  const tableQ = (ls, D) => {                                                                                  // the shape from the roots and Δ
+    const nz = ls.filter(l => l), d = nz.reduce((p, l) => p * l, 1);
+    if (nz.length === 3) return centralQ(ls, -D / d);
+    return D ? (nz[0] * nz[1] > 0 ? 'ep' : 'hp') : null;
+  };
+  const conicName = (A, b, c) => { const d = det(A), D = det(bigM(A, b, c)), T = trA(A); if (d > 0) return D ? (D * T < 0 ? 'el' : 'none') : 'pt'; if (d < 0) return D ? 'hy' : 'lines'; return D ? 'pa' : null; };
+
+  kind({
+    id: 'bordered-det', sec: '10.6', type: 'gen', name: 'The big determinant', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      if (level === 1) {
+        for (;;) {
+          const A = symR(t, 3), x0 = [t.int(-2, 2), t.int(-2, 2), t.int(-2, 2)], q = quadricQ(A, x0, t.nz(-6, 6)), D = det(bigM(A, q.b, q.c));
+          if (Math.abs(q.c) > 40 || q.b.some(v => Math.abs(v) > 12) || isZero(x0)) continue;
+          return keypad({
+            data: { A, b: q.b, c: q.c }, prompt: `Find ${DEL}, the determinant of the 4 × 4 bordered matrix ‖<i>A</i> <b>b</b>; <b>b</b>ᵀ <i>c</i>‖ of this surface.${eqBig(A, q.b, q.c)}`,
+            fields: ['Del'], answer: [D], answerHTML: `${DEL} = ${neg(D)}`,
+            hint: `Write <i>A</i>, then half the linear coefficients as the last column and row, and <i>c</i> in the corner. A shortcut: shifting to the center doesn’t change ${DEL}, and there it is ${SDEL}·<i>k</i>.`,
+            diagnose: ans => (ans[0] === det(bigM(A, q.b.map(v => 2 * v), q.c)) ? 'The border takes half of each linear coefficient.' : `${SDEL} = det <i>A</i> = ${neg(det(A))}, and the center is ${pointQ(x0)}, where the left side is ${neg(q.k)}.`),
+            walk: () => [{ html: `The bordered matrix: ${bigH(A, q.b, q.c)}` }, { html: `Shift to the center ${pointQ(x0)}: the border becomes 0 there, and the corner becomes ${neg(q.k)}, the left side at the center.` }, { html: `${DEL} = ${SDEL}·<i>k</i> = ${neg(det(A))}·${par(q.k)} = ${neg(D)}.` }]
+          });
+        }
+      }
+      for (;;) {
+        const { A, b, c } = symB(t, 2), D = det(bigM(A, b, c)); if (!D || Math.abs(D) > 200) continue;
+        if (level === 0) {
+          return keypad({
+            data: { A, b, c }, prompt: `Find ${DEL}, the determinant of the 3 × 3 bordered matrix ‖<i>A</i> <b>b</b>; <b>b</b>ᵀ <i>c</i>‖ of this conic.${eqBig(A, b, c)}`,
+            fields: ['Del'], answer: [D], answerHTML: `${DEL} = ${neg(D)}`,
+            hint: 'Write <i>A</i>, put half the linear coefficients as a third column and a third row, and the constant in the corner. Then expand.',
+            diagnose: ans => (ans[0] === det(bigM(A, b.map(v => 2 * v), c)) ? 'The border takes half of each linear coefficient.' : ans[0] === -D ? 'Check the signs in the expansion.' : `The matrix is ${matx(bigM(A, b, c))}.`),
+            walk: () => [{ html: `The bordered matrix: ${bigH(A, b, c)}` }, { html: `${DEL} = ${neg(D)}.` }]
+          });
+        }
+        const p = [t.nz(-2, 2), t.int(-2, 2)], b2 = mulMV(A, p).map((v, i) => v + b[i]), c2 = at10(A, p) + 2 * dotV(b, p) + c;
+        if (Math.abs(c2) > 50 || b2.some(v => Math.abs(v) > 12)) continue;
+        return keypad({
+          data: { A, b, c, p }, prompt: `Its ${DEL} is ${neg(D)}. Move the origin to ${pointQ(p)}: ${xyzQ(0)} = ${xyzQ(0)}′ ${minus10(-p[0])}, ${xyzQ(1)} = ${xyzQ(1)}′ ${minus10(-p[1])}. Find ${DEL} for the new equation.${eqBig(A, b, c)}`.replace(/′ [+−] 0,/g, '′,').replace(/′ [+−] 0\./g, '′.'),
+          fields: ['Del'], answer: [D], answerHTML: `${DEL} = ${neg(D)}, unchanged`,
+          hint: 'What does a shift do to the bordered matrix? It adds multiples of the first rows to the last row, and of the first columns to the last column.',
+          diagnose: () => `The new equation is ${eqQ(A, b2, c2)}, with the same ${DEL}.`,
+          walk: () => [{ html: `The new equation: ${eqQ(A, b2, c2)}.` }, { html: `Its bordered matrix ${bigH(A, b2, c2)} comes from the old one by adding multiples of rows and columns to the last ones.` }, { html: `Such additions don’t change a determinant: ${DEL} = ${neg(D)}.` }]
+        });
+      }
+    }
+  });
+
+  kind({
+    id: 'invariant-c', sec: '10.6', type: 'gen', name: 'The constant, read off', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      if (level < 2) {
+        for (;;) {
+          const n = level ? 3 : 2, A = symR(t, n), x0 = [...Array(n)].map(() => t.int(-3, 3)), q = quadricQ(A, x0, t.nz(-12, 12)), d = det(A), D = det(bigM(A, q.b, q.c));
+          if (Math.abs(q.c) > 50 || q.b.some(v => Math.abs(v) > 14) || x0.filter(v => v).length < n - 1 || Math.abs(d) > 60) continue;
+          return keypad({
+            data: { A, b: q.b, c: q.c }, prompt: `Without finding the center or the axes, find the constant <i>k</i> of its canonical equation ${n === 2 ? `λ<sub>1</sub>${eta(0)}² + λ<sub>2</sub>${eta(1)}²` : `λ<sub>1</sub>${eta(0)}² + λ<sub>2</sub>${eta(1)}² + λ<sub>3</sub>${eta(2)}²`} + <i>k</i> = 0. Use ${SDEL} = det <i>A</i> and ${DEL}.${eqBig(A, q.b, q.c)}`,
+            fields: ['k'], answer: [q.k], answerHTML: `<i>k</i> = ${DEL}/${SDEL} = ${neg(D)}/${par(d)} = ${neg(q.k)}`,
+            hint: `In canonical form the bordered matrix is diagonal, so ${DEL} = λ<sub>1</sub>⋯λ<sub><i>n</i></sub>·<i>k</i> = ${SDEL}·<i>k</i>. Neither changes on the way there.`,
+            diagnose: ans => (ans[0] === -q.k ? 'The sign: <i>k</i> = Δ/δ.' : `${SDEL} = ${neg(d)} and ${DEL} = ${neg(D)}.`),
+            walk: () => [{ html: `${SDEL} = det ${matx(A)} = ${neg(d)}.` }, { html: `${DEL} = det ${bigH(A, q.b, q.c)} = ${neg(D)}.` }, { html: `<i>k</i> = ${DEL}/${SDEL} = ${neg(D)}/${par(d)} = ${neg(q.k)}.` }]
+          });
+        }
+      }
+      for (;;) {
+        const ls = descN(t.shuffle([1, 2, 3, 4, 6, 8, 9, 12]).slice(0, 3)), L = ls.reduce((m, a) => (m * a) / gcdOf([m, a]), 1), k = -L * t.int(1, 2), d = ls[0] * ls[1] * ls[2], D = d * k;
+        if (L > 36) continue;
+        const a2 = ls.map(l => -k / l);
+        return keypad({
+          data: { ls, D }, prompt: `An ellipsoid’s quadratic part has the roots ${lamL10(ls)}, and its bordered determinant is ${DEL} = ${neg(D)}. Find the squares of its semiaxes, in the same order as the roots.`,
+          fields: ['a1u2', 'a2u2', 'a3u2'], answer: a2, answerHTML: a2.map((v, i) => `<i>a</i><sub>${i + 1}</sub>² = ${v}`).join(', '),
+          hint: `${SDEL} is the product of the roots, and the constant is <i>k</i> = ${DEL}/${SDEL}. Then λ${eta(0)}² + ⋯ = −<i>k</i> gives <i>a</i>² = −<i>k</i>/λ.`,
+          diagnose: ans => (ans.every((v, i) => v === a2[2 - i]) ? 'The largest root goes with the smallest semiaxis.' : `${SDEL} = ${d}, so <i>k</i> = ${neg(D)}/${d} = ${neg(k)}.`),
+          walk: () => [{ html: `${SDEL} = ${ls.join('·')} = ${d}.` }, { html: `<i>k</i> = ${DEL}/${SDEL} = ${neg(D)}/${d} = ${neg(k)}: ${etaSq(ls)} = ${-k}.` }, { html: `<i>a</i>² = ${-k}/λ: ${a2.join(', ')}.` }]
+        });
+      }
+    }
+  });
+
+  kind({
+    id: 'bordered-minors', sec: '10.6', type: 'gen', name: 'Bordered minors', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      if (level < 2) {
+        const { A, b, c } = symB(t, 3), k = level + 2, S2 = brdSum(A, b, c, k), ix = level ? [[0, 1], [0, 2], [1, 2]] : [[0], [1], [2]];
+        const parts = ix.map(I => det(subA(bigM(A, b, c), [...I, 3])));
+        return keypad({
+          data: { A, b, c }, prompt: `A bordered minor of order ${k} keeps the last row and column of ‖<i>A</i> <b>b</b>; <b>b</b>ᵀ <i>c</i>‖ and ${k > 2 ? 'two matching rows and columns' : 'one matching row and column'} of <i>A</i>. Find α<sub>${k}</sub>, the sum of all of them, for this surface.${eqBig(A, b, c)}`,
+          fields: [`al${k}`], answer: [S2], answerHTML: `α<sub>${k}</sub> = ${parts.map(neg).join(' + ').replace(/\+ −/g, '− ')} = ${neg(S2)}`,
+          hint: `There are three of them: one for each ${level ? 'pair of variables' : 'variable'}. ${level ? 'Each is a 3 × 3 determinant.' : `Each is <i>a<sub>ii</sub>c</i> − <i>b<sub>i</sub></i>².`}`,
+          diagnose: ans => (ans[0] === brdSum(A, b.map(v => 2 * v), c, k) ? 'The border takes half of each linear coefficient.' : `The three minors are ${parts.map(neg).join(', ')}.`),
+          walk: () => [{ html: `The bordered matrix: ${bigH(A, b, c)}` }, ...ix.map((I, j) => ({ html: `Rows and columns ${[...I.map(i => i + 1), 4].join(', ')}: ${matx(subA(bigM(A, b, c), [...I, 3]))} = ${neg(parts[j])}` })), { html: `α<sub>${k}</sub> = ${neg(S2)}.` }]
+        });
+      }
+      const p = parab3(t), D = det(bigM(p.A, p.b, p.c)), A2 = minorSum(p.A, 2);
+      return keypad({
+        data: { A: p.A, b: p.b, c: p.c }, prompt: `This surface has ${SDEL} = 0, and the sum of the 2 × 2 principal minors of <i>A</i> is <i>A</i><sub>2</sub> = λ<sub>1</sub>λ<sub>2</sub> = ${neg(A2)}. Find ${DEL}, then <i>M</i> &gt; 0 in its canonical equation λ<sub>1</sub>${eta(0)}² + λ<sub>2</sub>${eta(1)}² = 2<i>M</i>${eta(2)}.${eqBig(p.A, p.b, p.c)}`,
+        fields: ['Del', 'M'], answer: [D, p.M], answerHTML: `${DEL} = ${neg(D)}; <i>M</i>² = −${DEL}/<i>A</i><sub>2</sub> = ${p.M * p.M}, <i>M</i> = ${p.M}`,
+        hint: `In canonical form the bordered matrix has λ<sub>1</sub>, λ<sub>2</sub>, 0, 0 on its diagonal and −<i>M</i> where the border meets ${eta(2)}. Expand it: ${DEL} = −λ<sub>1</sub>λ<sub>2</sub><i>M</i>².`,
+        diagnose: ans => (ans[0] !== D ? 'The border takes half of each linear coefficient, and the corner is <i>c</i>.' : ans[1] === p.M * p.M ? 'That is <i>M</i>²; take its square root.' : `<i>M</i>² = −${DEL}/<i>A</i><sub>2</sub> = ${neg(-D)}/${par(A2)}.`),
+        walk: () => [{ html: `${DEL} = det ${bigH(p.A, p.b, p.c)} = ${neg(D)}.` }, { html: `Canonically the bordered matrix is ${bigH(diagM([...descN(p.ls), 0]), [0, 0, '−<i>M</i>'], 0)} Its determinant is −λ<sub>1</sub>λ<sub>2</sub><i>M</i>², and it is still ${DEL}.` }, { html: `<i>M</i>² = ${neg(-D)}/${par(A2)} = ${p.M * p.M}, so <i>M</i> = ${p.M}.` }]
+      });
+    }
+  });
+
+  kind({
+    id: 'type-by-signs', sec: '10.6', type: 'gen', name: 'Name it by signs', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      if (level === 0) {
+        for (;;) {
+          const { A, b, c } = symB(t, 2), key = conicName(A, b, c), d = det(A), D = det(bigM(A, b, c)), T = trA(A);
+          if (!key || (key === 'pt' && t.int(0, 2)) || (key === 'lines' && t.int(0, 1))) continue;
+          return choice({
+            data: { d, D, T }, prompt: `A conic has ${SDEL} = ${neg(d)}, ${DEL} = ${neg(D)} and <i>a</i><sub>11</sub> + <i>a</i><sub>22</sub> = ${neg(T)}. What is it?`,
+            options: optsQ(t, CURVES, key), correct: 0,
+            hint: `${SDEL} = λ<sub>1</sub>λ<sub>2</sub> says whether the roots share a sign, and the trace which sign. If ${SDEL} ≠ 0 the constant is ${DEL}/${SDEL}.`,
+            diagnose: () => (d ? `The roots ${d > 0 ? `share the sign of ${neg(T)}` : 'have opposite signs'}, and the constant is ${DEL}/${SDEL} = ${frH(S.fr(D, d))}.` : `${SDEL} = 0: one root is 0, and ${DEL} ≠ 0 means a linear term is left.`),
+            walk: () => [{ html: d ? `${SDEL} ${d > 0 ? '&gt;' : '&lt;'} 0: the roots ${d > 0 ? `have one sign, that of the trace ${neg(T)}` : 'have opposite signs'}.` : `${SDEL} = 0: a root is 0.` }, { html: d ? `The constant is ${DEL}/${SDEL} = ${frH(S.fr(D, d))}${D ? `, so the right side ${frH(S.fr(-D, d))} is ${-D * d > 0 ? 'positive' : 'negative'}` : ''}.` : `${DEL} ≠ 0: the linear term can’t be shifted away.` }, { html: itIs(CURVES, key) }]
+          }, seed);
+        }
+      }
+      for (;;) {
+        const para = level === 2 && t.int(0, 1), ls = para ? [t.nz(-6, 6), t.nz(-6, 6), 0] : [t.nz(-6, 6), t.nz(-6, 6), t.nz(-6, 6)];
+        const D = para ? -ls[0] * ls[1] * t.int(1, 4) ** 2 : ls[0] * ls[1] * ls[2] * t.pick([1, -1, 2, -2, 3, 0, -1]);
+        const key = tableQ(ls, D); if (!key || key === 'pt') continue;
+        const show = t.shuffle(ls);
+        return choice({
+          data: { ls, D }, prompt: `A quadric surface’s quadratic part has the roots ${lamL10(show)}, and its bordered determinant is ${DEL} = ${neg(D)}. What is it?`,
+          options: optsQ(t, SHAPES, key, level === 1 ? ['ep', 'hp', 'pc', 'ec', 'hc', 'planes'] : ['pc', 'ec', 'hc', 'planes']), correct: 0,
+          hint: para ? `A root is 0, so ${SDEL} = 0. With ${DEL} ≠ 0 a linear term is left: the other two roots say which paraboloid.` : `No root is 0, so the constant is <i>k</i> = ${DEL}/${SDEL}, ${SDEL} being the product of the roots. Then count signs.`,
+          diagnose: () => (para ? `${DEL} ≠ 0 with a root 0: a paraboloid, ${ls[0] * ls[1] > 0 ? 'the other roots sharing a sign' : 'the other roots of opposite signs'}.` : `${SDEL} = ${ls[0] * ls[1] * ls[2]}, so <i>k</i> = ${neg(D / (ls[0] * ls[1] * ls[2]))}.`),
+          walk: () => (para ? [{ html: `${SDEL} = 0 and ${DEL} ≠ 0: no center, a paraboloid.` }, { html: `The nonzero roots ${neg(ls[0])} and ${neg(ls[1])} have ${ls[0] * ls[1] > 0 ? 'one sign: elliptic' : 'opposite signs: hyperbolic'}.` }] : [{ html: `${SDEL} = ${ls.map(par).join('·')} = ${neg(ls[0] * ls[1] * ls[2])}, so <i>k</i> = ${DEL}/${SDEL} = ${neg(D / (ls[0] * ls[1] * ls[2]))}.` }, { html: `${etaSq(show)} = ${neg(-D / (ls[0] * ls[1] * ls[2]))}. ${whyCentral(ls, -D / (ls[0] * ls[1] * ls[2]))}` }, { html: itIs(SHAPES, key) }])
+        }, seed);
+      }
+    }
+  });
+
+  concept({
+    id: 'c106-zero', sec: '10.6', name: 'Δ = 0, δ ≠ 0',
+    prompt: `A quadric surface has ${SDEL} ≠ 0 but ${DEL} = 0. What can it be?`,
+    options: ['A cone, or only its center if the form is definite', 'An ellipsoid', 'A paraboloid', 'A cylinder'], correct: 0,
+    explain: `${SDEL} ≠ 0 means a center and no zero root, and then the constant is ${DEL}/${SDEL} = 0. So Σλ<sub><i>i</i></sub>η<sub><i>i</i></sub>² = 0: a cone if the signs are mixed.`
+  });
+  concept({
+    id: 'c106-shift', sec: '10.6', name: 'Does Δ move?',
+    prompt: `Move the origin to another point. What happens to ${DEL}?`,
+    options: ['Nothing', 'It changes by the constant at the new origin', 'It changes sign', 'It becomes 0 at the center'], correct: 0,
+    explain: 'A shift adds multiples of the first rows to the last row, and of the first columns to the last column. That doesn’t change a determinant.'
+  });
+  concept({
+    id: 'c106-scale', sec: '10.6', name: 'Doubling the equation',
+    prompt: `Multiply the whole equation of a quadric surface in space by 2. It draws the same surface. What becomes of ${DEL}?`,
+    options: [`16${DEL}`, `2${DEL}`, `8${DEL}`, `It stays ${DEL}`], correct: 0,
+    explain: `Every entry of the 4 × 4 bordered matrix doubles, so ${DEL} gains 2⁴ = 16. ${SDEL} gains 2³ = 8, so <i>k</i> = ${DEL}/${SDEL} doubles, as it should.`
+  });
+  concept({
+    id: 'c106-paraboloid', sec: '10.6', name: 'δ = 0, Δ ≠ 0',
+    prompt: `A quadric surface in space has ${SDEL} = 0 but ${DEL} ≠ 0. Does it have a center?`,
+    options: ['No: it is a paraboloid', 'Yes: a line of them', 'Yes: exactly one', 'It depends on <i>c</i>'], correct: 0,
+    explain: `If it had a center, shifting there would leave Σλ<sub><i>i</i></sub>η<sub><i>i</i></sub>² + <i>k</i> = 0 with a zero λ, and a diagonal bordered matrix with a 0 on it: ${DEL} = 0. So no center, and a linear term is left.`
+  });
+
+  proofOrder({
+    id: 'p106-invariant', sec: '10.6', name: 'Δ survives a turn',
+    prompt: `Put the lines in order to prove that ${DEL} doesn’t change under an orthogonal change of variables <b>x</b> = <i>Q</i><b>x</b>′.`,
+    steps: [
+      [`Write the equation as (<i>B</i>x̂, x̂) = 0, with x̂ = (<b>x</b>, 1)`, '<i>B</i> = ‖<i>A</i> <b>b</b>; <b>b</b>ᵀ <i>c</i>‖'],
+      ['<b>x</b> = <i>Q</i><b>x</b>′ means x̂ = <i>P</i>x̂′, with <i>P</i> = ‖<i>Q</i> <b>0</b>; <b>0</b>ᵀ 1‖', 'the last coordinate stays 1'],
+      ['The new bordered matrix is <i>P</i>ᵀ<i>BP</i>', 'put x̂ = <i>P</i>x̂′ in'],
+      ['det <i>P</i> = det <i>Q</i> = ±1', 'expand along the last row; <i>Q</i> is orthogonal'],
+      [`So ${DEL}′ = (det <i>P</i>)²${DEL} = ${DEL}`, 'the determinant of a product']
+    ],
+    hint: 'Add a coordinate 1 to <b>x</b>, so the whole equation is one quadratic form.',
+    explain: `The same argument with det <i>Q</i> ≠ ±1 would multiply ${DEL} by (det <i>Q</i>)²: only orthogonal changes, and shifts, keep it.`
+  });
+  proofOrder({
+    id: 'p106-c', sec: '10.6', name: 'The constant is Δ/δ',
+    prompt: `Put the lines in order to prove that a surface with ${SDEL} ≠ 0 has the canonical constant <i>k</i> = ${DEL}/${SDEL}.`,
+    steps: [
+      ['Turn and shift to Σλ<sub><i>i</i></sub>η<sub><i>i</i></sub>² + <i>k</i> = 0', `${SDEL} ≠ 0: no root is 0 (§10.4)`],
+      ['Its bordered matrix is diagonal, with λ<sub>1</sub>, …, λ<sub><i>n</i></sub>, <i>k</i>', 'no cross terms, no linear terms'],
+      [`So ${DEL} = λ<sub>1</sub>⋯λ<sub><i>n</i></sub><i>k</i> = ${SDEL}<i>k</i>`, `neither ${DEL} nor ${SDEL} changed on the way`],
+      [`So <i>k</i> = ${DEL}/${SDEL}`, `${SDEL} ≠ 0`]
+    ],
+    hint: 'Compute both determinants where they are easiest: in canonical form.',
+    explain: 'So the whole canonical equation comes from the roots and two determinants, without finding the center or any axis.'
+  });
+  proofLine({
+    id: 'p106-shift', sec: '10.6', name: 'Δ survives a shift',
+    prompt: `These lines should prove that a shift <b>x</b> = <b>x</b>′ + <b>x</b><sub>0</sub> doesn’t change ${DEL}. One line is wrong. Tap it.`,
+    lines: [
+      ['The shift means x̂ = <i>S</i>x̂′, with <i>S</i> = ‖<i>E</i> <b>x</b><sub>0</sub>; <b>0</b>ᵀ 1‖', 'the last coordinate stays 1'],
+      ['The new bordered matrix is <i>S</i>ᵀ<i>BS</i>', 'as for a turn'],
+      ['<i>S</i> adds multiples of the first columns to the last column, and leaves the rows alone', 'what <i>S</i> and <i>S</i>ᵀ do'],
+      [`Such additions don’t change a determinant, so ${DEL}′ = ${DEL}`, 'det <i>S</i> = 1']
+    ], wrong: 2,
+    hint: 'There are two factors, <i>S</i> on the right and <i>S</i>ᵀ on the left.',
+    explain: '<i>BS</i> adds multiples of the first columns to the last column; <i>S</i>ᵀ on the left does the same with rows. Both keep the determinant.'
+  });
+
+  kind({
+    id: 'b106-ten-a', sec: '10.6', type: 'boss', name: 'By invariants', levels: 1,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        const { ls, A } = frame10(t); if (ls.includes(0)) continue;
+        const x0 = [t.int(-2, 2), t.int(-2, 2), t.int(-2, 2)], q = quadricQ(A, x0, t.nz(-20, 20)), d = det(A), D = det(bigM(A, q.b, q.c));
+        if (x0.filter(v => v).length < 2 || Math.abs(q.c) > 60 || q.b.some(v => Math.abs(v) > 15) || Math.abs(d) > 200) continue;
+        return keypad({
+          data: { A, b: q.b, c: q.c }, prompt: `Problem 10a by invariants, with other numbers. Find ${SDEL} = det <i>A</i>, ${DEL} and the canonical constant <i>k</i>, without finding any axis or the center.${eqBig(A, q.b, q.c)}`,
+          fields: ['del', 'Del', 'k'], answer: [d, D, q.k], answerHTML: `${SDEL} = ${neg(d)}, ${DEL} = ${neg(D)}, <i>k</i> = ${neg(q.k)}`,
+          hint: `${SDEL} is a 3 × 3 determinant, ${DEL} a 4 × 4 one with half the linear coefficients as its border. Then <i>k</i> = ${DEL}/${SDEL}.`,
+          diagnose: ans => (ans[0] !== d ? `${SDEL} = det ${matx(A)}.` : ans[1] !== D ? 'The border takes half of each linear coefficient, and the corner is <i>c</i>.' : `<i>k</i> = ${neg(D)}/${par(d)}.`),
+          walk: () => [{ html: `${SDEL} = det ${matx(A)} = ${neg(d)}.` }, { html: `${DEL} = det ${bigH(A, q.b, q.c)} = ${neg(D)}.` }, { html: `<i>k</i> = ${DEL}/${SDEL} = ${neg(q.k)}: ${etaSq(descN(ls))} ${minus10(-q.k)} = 0.` }]
+        });
+      }
+    }
+  });
+  kind({
+    id: 'b106-ten-c', sec: '10.6', type: 'boss', name: 'A zero pair, by invariants', levels: 1,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        const R = frame3(t, 3), u = R[0], s = t.pick([1, 1, 2, -1]), A = u.map(a => u.map(b => s * a * b));
+        const [bb, gg] = t.pick([[1, 0], [0, 1], [2, 0], [0, 2], [3, 0], [0, 3], [3, 4], [4, 3]]).map(v => v * t.pick([1, -1])), al = t.int(-1, 1);
+        const b = [0, 1, 2].map(i => al * u[i] + bb * R[1][i] + gg * R[2][i]), c = t.int(-12, 12), M = 3 * Math.sqrt(bb * bb + gg * gg), a3 = brdSum(A, b, c, 3);
+        if (b.some(v => Math.abs(v) > 12) || big(A, 8)) continue;
+        return keypad({
+          data: { A, b, c }, prompt: `Problem 10c by invariants, with other numbers. Its quadratic part has roots λ, 0, 0. Find α<sub>3</sub>, the sum of the bordered minors of order 3, and then <i>M</i> &gt; 0 in λ${eta(0)}² = 2<i>M</i>${eta(1)}.${eqBig(A, b, c)}`,
+          fields: ['al3', 'M'], answer: [a3, M], answerHTML: `α<sub>3</sub> = ${neg(a3)}, <i>M</i>² = −α<sub>3</sub>/λ = ${M * M}, <i>M</i> = ${M}`,
+          hint: `In canonical form, only the minor on λ, the zero variable that carries −<i>M</i>, and the border is nonzero: it is −λ<i>M</i>². And λ is the trace.`,
+          diagnose: ans => (ans[0] !== a3 ? 'There are three minors, one for each pair of variables, each 3 × 3 with the border.' : ans[1] === M * M ? 'That is <i>M</i>²; take its square root.' : `<i>M</i>² = −α<sub>3</sub>/λ = ${neg(-a3)}/${par(9 * s)}.`),
+          walk: () => [{ html: `The bordered matrix: ${bigH(A, b, c)}` }, ...[[0, 1], [0, 2], [1, 2]].map(I => ({ html: `Rows and columns ${[...I.map(i => i + 1), 4].join(', ')}: ${neg(det(subA(bigM(A, b, c), [...I, 3])))}` })), { html: `α<sub>3</sub> = ${neg(a3)}, and λ = trace = ${neg(9 * s)}. So <i>M</i>² = ${neg(-a3)}/${par(9 * s)} = ${M * M}, <i>M</i> = ${M}.` }]
+        });
+      }
+    }
+  });
+  kind({
+    id: 'b106-name', sec: '10.6', type: 'boss', name: 'Name it by invariants', levels: 1,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        let A, b, c, key, info;
+        if (t.int(0, 2)) {
+          const f = frame10(t); if (f.ls.includes(0)) continue;
+          const x0 = [t.int(-2, 2), t.int(-2, 2), t.int(-2, 2)], q = quadricQ(f.A, x0, t.pick([0, t.nz(-15, 15), t.nz(-15, 15)])); if (Math.abs(q.c) > 60 || q.b.some(v => Math.abs(v) > 15) || isZero(x0)) continue;
+          ({ A, b, c } = q); key = centralQ(f.ls, -q.k); if (key === 'pt') continue;
+          info = `The roots are ${lamL10(descN(f.ls))}, so ${SDEL} = ${neg(det(A))}; ${DEL} = ${neg(det(bigM(A, b, c)))}, so <i>k</i> = ${neg(q.k)}.`;
+        } else {
+          const p = parab3(t); ({ A, b, c } = p); key = p.ls[0] * p.ls[1] > 0 ? 'ep' : 'hp';
+          info = `${SDEL} = 0, and ${DEL} = ${neg(det(bigM(A, b, c)))} ≠ 0: a paraboloid. The other roots are ${lamL10(descN(p.ls))}.`;
+        }
+        return choice({
+          data: { A, b, c }, prompt: `Name this surface from ${SDEL}, ${DEL} and the signs of the roots, without finding its axes. The roots are whole.${eqBig(A, b, c)}`,
+          options: optsQ(t, SHAPES, key, ['pc', 'planes']), correct: 0,
+          hint: `If ${SDEL} ≠ 0, the constant is ${DEL}/${SDEL}. If ${SDEL} = 0 and ${DEL} ≠ 0, it is a paraboloid.`,
+          diagnose: () => info,
+          walk: () => [{ html: `${showA(A)}det(λ<i>E</i> − <i>A</i>) = ${charP10(A)}.` }, { html: info }, { html: itIs(SHAPES, key) }]
+        }, seed);
+      }
+    }
+  });
+
   const LESSONS = [
     { sec: '1.1', title: 'Number fields', pages: '1–3', cards: [
       { title: 'What a field is', html: `A <b>number field</b> is a set <i>K</i> where +, −, × and ÷ always give an answer back in <i>K</i>. You never divide by 0.${rule('Nine rules, the <b>axioms</b>, make this exact. The next card lists them.')}` },
@@ -23819,9 +24729,42 @@
       { title: 'Vibrations', html: `Kinetic energy is a positive definite form in the velocities, potential energy a form in the positions. Their common axes are the <b>normal modes</b>, and the μ’s their squared frequencies ω².${show('two equal masses, three equal springs: ω² = 3 and 1')}` },
       { title: 'Who', html: `Lagrange used two forms at once for small oscillations. Karl Weierstrass showed in 1858 that when one of them is positive definite the roots are always real, even when they repeat.` }
     ] },
-    { sec: '10.4', title: 'Reduction of the general equation of a quadric surface', pages: '287–289', later: true, cards: [] },
-    { sec: '10.5', title: 'Geometric properties of a quadric surface', pages: '289–300', later: true, cards: [] },
-    { sec: '10.6', title: 'Analysis of a quadric surface from its general equation', pages: '300–308', later: true, cards: [] },
+    { sec: '10.4', title: 'Reduction of the general equation of a quadric surface', pages: '287–289', cards: [
+      { title: 'Points, not vectors', html: `Now <b>x</b> is a point, and the equation draws every point that satisfies it:${rule(AXXq)}In space this is a <b>quadric surface</b>, in the plane a <b>conic</b>. Shilov writes the linear part 2(<b>b</b>, <b>x</b>) as 2<i>L</i>(<b>x</b>).` },
+      { title: 'The parts', html: `Problem 10a: ${eqBig(P10A.A, P10A.b, P10A.c)}${cases([['quadratic part', `<i>A</i> = ${matx(P10A.A)}`], ['linear part', `<b>b</b> = ${vecH(P10A.b)}, half of −10, 8, 14`], ['number', '<i>c</i> = −6']])}` },
+      { title: 'Turn first', html: `The principal axes of the quadratic part (§10.1) remove its cross terms. Here the roots are 3, 6 and 9:${rule(`3${eta(0)}² + 6${eta(1)}² + 9${eta(2)}² + 2(<i>l</i><sub>1</sub>${eta(0)} + <i>l</i><sub>2</sub>${eta(1)} + <i>l</i><sub>3</sub>${eta(2)}) − 6 = 0`)}The linear terms stay, written in the new variables.` },
+      { title: 'Then shift', html: `Each variable with a square takes its linear term into a completed square:${rule('λη² + 2<i>l</i>η = λ(η + <i>l</i>/λ)² − <i>l</i>²/λ')}Moving the origin to η = −<i>l</i>/λ leaves λη′² and a constant.` },
+      { title: 'Or find the center at once', html: `The center solves <i>A</i><b>x</b> = −<b>b</b>:${sysQ(halfRows(P10A.A, P10A.b))}Its solution is (1, 0, −1). The left side there is the new constant, −18.` },
+      { title: 'Central', html: `So Problem 10a becomes${rule(`3${eta(0)}² + 6${eta(1)}² + 9${eta(2)}² = 18`)}or, divided by 3, ${eta(0)}² + 2${eta(1)}² + 3${eta(2)}² = 6, the book’s answer. A surface with one center is <b>central</b>.` },
+      { title: 'When a root is 0', html: `A variable with no square can’t take its linear term into a square. Several such terms are gathered into one by another turn:${rule('2<i>l</i><sub><i>r</i>+1</sub>η<sub><i>r</i>+1</sub> + ⋯ + 2<i>l<sub>n</sub></i>η<sub><i>n</i></sub> = 2<i>M</i>η′, with <i>M</i>² = <i>l</i><sub><i>r</i>+1</sub>² + ⋯ + <i>l<sub>n</sub></i>²')}A shift along η′ then takes the constant away.` },
+      { title: 'Noncentral', html: `Problem 10c: ${eqBig(P10C.A, P10C.b, P10C.c)}Its quadratic part is (2${xyzQ(0)} − ${xyzQ(1)} + 2${xyzQ(2)})², with roots 9, 0, 0. The linear terms gather into <i>M</i> = 9:${rule(`9${eta(0)}² = 18${eta(1)}`)}or ${eta(0)}² = 2${eta(1)}, the book’s answer. It has no center: it is <b>noncentral</b>.` },
+      { title: 'Degenerate', html: `If a zero root has no linear term left, its variable is simply missing. In space,${rule(`${xyzQ(0)}² + 2${xyzQ(1)}² = 8`)}is the same at every height ${xyzQ(2)}: a cylinder. Such surfaces are called <b>degenerate</b>.` }
+    ] },
+    { sec: '10.5', title: 'Geometric properties of a quadric surface', pages: '289–300', cards: [
+      { title: 'Semiaxes', html: `Divide a central equation by its right side, so the right side is 1:${rule(`${eta(0)}² + 2${eta(1)}² + 3${eta(2)}² = 6 ⇔ ${eta(0)}²/6 + ${eta(1)}²/3 + ${eta(2)}²/2 = 1`)}The square roots of 6, 3 and 2 are the <b>semiaxes</b>, the half-lengths along the axes. A term with a minus sign keeps it: −${eta(0)}²/<i>a</i>².` },
+      { title: 'In the plane', html: cases([[`${xyzQ(0)}²/<i>a</i>² + ${xyzQ(1)}²/<i>b</i>² = 1`, 'an <b>ellipse</b>'], [`${xyzQ(0)}²/<i>a</i>² − ${xyzQ(1)}²/<i>b</i>² = 1`, 'a <b>hyperbola</b>'], [`${xyzQ(1)}² = 2<i>p</i>${xyzQ(0)}`, 'a <b>parabola</b>, the noncentral one']]) },
+      { title: 'Where the names come from', html: `Tradition credits Apollonius of Perga, about 200 BC, with the three names. Each compares an area with another one:${cases([['ellipse', '<i>elleipsis</i>, “falling short”'], ['parabola', '<i>parabolē</i>, “placing beside”'], ['hyperbola', '<i>hyperbolē</i>, “going beyond”']])}The words live on in grammar: an ellipsis leaves words out, and a hyperbole overstates.` },
+      { title: 'Three in space', html: `With 1 on the right, count the plus signs:${cases([['three', 'an <b>ellipsoid</b>'], ['two', 'a <b>hyperboloid of one sheet</b>, around the axis of the minus sign'], ['one', 'a <b>hyperboloid of two sheets</b>, along the axis of the plus sign'], ['none', 'no points at all']])}` },
+      { title: 'Slices', html: `Cut by ${xyzQ(2)} = <i>C</i>:${cases([[`${xyzQ(0)}²/4 + ${xyzQ(1)}²/9 − ${xyzQ(2)}² = 1`, `${xyzQ(0)}²/4 + ${xyzQ(1)}²/9 = 1 + <i>C</i>²: ellipses that grow, one sheet`], [`−${xyzQ(0)}²/4 − ${xyzQ(1)}²/9 + ${xyzQ(2)}² = 1`, `${xyzQ(0)}²/4 + ${xyzQ(1)}²/9 = <i>C</i>² − 1: nothing while |<i>C</i>| &lt; 1, two sheets`]])}` },
+      { title: 'Telling them apart without pictures', html: `${cases([['two sheets', 'two points that no path on the surface joins'], ['one sheet', 'a loop around the waist that can’t shrink to a point'], ['ellipsoid', 'every loop shrinks']])}These hold in any number of dimensions, where pictures fail. The book carries them on: the subject is topology.` },
+      { title: 'Cones', html: `With 0 on the right and mixed signs, every point lies on a line through the center:${rule(`${xyzQ(0)}²/<i>a</i>² + ${xyzQ(1)}²/<i>b</i>² − ${xyzQ(2)}²/<i>c</i>² = 0`)}In space there is one kind of <b>cone</b>. With one sign only, the center is all there is.` },
+      { title: 'Paraboloids', html: cases([[`${eta(0)}²/<i>a</i>² + ${eta(1)}²/<i>b</i>² = 2${eta(2)}`, 'an <b>elliptic paraboloid</b>, a bowl'], [`${eta(0)}²/<i>a</i>² − ${eta(1)}²/<i>b</i>² = 2${eta(2)}`, 'a <b>hyperbolic paraboloid</b>, a saddle']]) },
+      { title: 'Cylinders and planes', html: `A missing variable stretches a curve along its axis:${cases([[`${xyzQ(0)}²/4 + ${xyzQ(1)}²/9 = 1`, 'an elliptic <b>cylinder</b>'], [`${xyzQ(0)}² − ${xyzQ(1)}² = 1`, 'a hyperbolic cylinder'], [`${xyzQ(1)}² = 2${xyzQ(0)}`, 'a parabolic cylinder'], [`${xyzQ(0)}² − ${xyzQ(1)}² = 0`, 'a pair of crossing planes']])}` },
+      { title: 'The center, if any', html: cases([['central surfaces', 'one center, the origin of the canonical form'], ['paraboloids', 'none'], ['cylinders', 'a whole line of them, the axis']]) },
+      { title: 'Counting kinds', html: `In <i>R<sub>n</sub></i>, only the signs tell kinds apart:${cases([['<i>n</i> = 2', '2 central, 1 cone (two lines), 1 paraboloid'], ['<i>n</i> = 3', '3 central, 1 cone, 2 paraboloids'], ['<i>n</i> = 4', '4 central, 2 cones, 2 paraboloids']])}In general: <i>n</i>, ⌊<i>n</i>/2⌋ and ⌈<i>n</i>/2⌉.` },
+      { title: 'Problem 9, worked', html: `${rule(`${xyzQ(0)}²/4 − ${xyzQ(1)}²/9 + ${xyzQ(2)}² = 1`)}1 on the right, and one minus sign, on ${xyzQ(1)}: a hyperboloid of one sheet around the ${xyzQ(1)}-axis.` }
+    ] },
+    { sec: '10.6', title: 'Analysis of a quadric surface from its general equation', pages: '300–308', cards: [
+      { title: 'One big matrix', html: `Put <b>b</b> around <i>A</i> and <i>c</i> in the corner. For Problem 10a:${named([['<i>B</i>', bigM(P10A.A, P10A.b, P10A.c)]])}Its determinant is Δ; δ is det <i>A</i>. <i>B</i> is the <b>bordered</b> matrix.` },
+      { title: 'It doesn’t change', html: `Add a coordinate 1: x̂ = (<b>x</b>, 1). The equation is (<i>B</i>x̂, x̂) = 0, and a turn <b>x</b> = <i>Q</i><b>x</b>′ is${rule('x̂ = <i>P</i>x̂′, <i>P</i> = ‖<i>Q</i> <b>0</b>; <b>0</b>ᵀ 1‖, det <i>P</i> = ±1')}So <i>B</i> becomes <i>P</i>ᵀ<i>BP</i>, with the same determinant.` },
+      { title: 'Shifts don’t change it either', html: 'A shift adds multiples of the first rows to the last row, and of the first columns to the last column. Such additions keep a determinant (§1.4).' },
+      { title: 'So in canonical form', html: `The bordered matrix is diagonal, with λ<sub>1</sub>, …, λ<sub><i>n</i></sub> and <i>k</i>:${rule('Δ = λ<sub>1</sub>⋯λ<sub><i>n</i></sub><i>k</i> = δ<i>k</i>')}And δ, the product of the roots, didn’t change either.` },
+      { title: 'Read off the constant', html: `${rule('<i>k</i> = Δ/δ')}Problem 10a: δ = 162, Δ = −2916, so <i>k</i> = −18. No center and no axis needed.` },
+      { title: 'Bordered minors', html: `A <b>bordered minor</b> is a principal minor of <i>B</i> that keeps its last row and column. Of order 2:${rule('‖<i>a<sub>ii</sub></i> <i>b<sub>i</sub></i>; <i>b<sub>i</sub></i> <i>c</i>‖')}Their sums α<sub>2</sub>, α<sub>3</sub>, … don’t change under turns and shifts either.` },
+      { title: 'A paraboloid', html: `δ = 0 and Δ ≠ 0. In canonical form the border holds only −<i>M</i>, so${cases([['roots λ<sub>1</sub>, λ<sub>2</sub>, 0', 'Δ = −λ<sub>1</sub>λ<sub>2</sub><i>M</i>²'], ['roots λ, 0, 0', 'α<sub>3</sub> = −λ<i>M</i>²']])}Problem 10c: λ = 9 and α<sub>3</sub> = −729, so <i>M</i>² = 81.` },
+      { title: 'The table', html: cases([['δ ≠ 0', 'central: <i>k</i> = Δ/δ'], ['δ = 0, Δ ≠ 0', 'a paraboloid: <i>M</i>² = −Δ/(λ<sub>1</sub>λ<sub>2</sub>)'], ['δ = 0, Δ = 0', 'a cylinder, a pair of planes, or a parabolic cylinder: the bordered minors decide']]) },
+      { title: 'Why bother', html: `Naming a surface needs only signs. Problem 10a: the roots 3, 6, 9 are positive and <i>k</i> = Δ/δ = −18 is negative, so${rule(`3${eta(0)}² + 6${eta(1)}² + 9${eta(2)}² = 18`)}is an ellipsoid, found without a single axis.` }
+    ] },
     { sec: '10.7', title: 'Hermitian quadratic forms', pages: '308–310', later: true, cards: [] }
   ];
 
@@ -25844,7 +26787,70 @@
       slip: [3, [`Orthonormal for ${FB} means ${FA} = Ση<sub><i>i</i></sub>²`, `${FB}(${EI('<i>i</i>')}, ${EI('<i>k</i>')}) is 1 or 0`], `Orthonormal is a statement about the scalar product, which is ${FB}. It says ${FB} = Ση², and nothing about ${FA}.`] },
     'p103-coefficient': { claim: `${FA}(<b>e</b>, <b>e</b>) = μ when (<i>A</i> − μ<i>B</i>)<b>e</b> = ${ZV} and ${FB}(<b>e</b>, <b>e</b>) = 1`,
       slip: [2, [`${FA}(<b>e</b>, <b>e</b>) + μ${FB}(<b>e</b>, <b>e</b>) = 0`, 'the double sums are the two forms'], 'The equations have −μ<i>b<sub>ik</sub></i>, so the sum is <b>A</b> − μ<b>B</b>, with a minus.'] },
-    'p103-hyperbolas': { claim: `${xi(0)}² − ${xi(1)}² and 2${xi(0)}${xi(1)} share no canonical basis`, fix: [`Conjugate for 2${xi(0)}${xi(1)}: sin(${PH(1)} + ${PH(2)}) = 0, so ${PH(1)} + ${PH(2)} is 0° or 180°`, `cos ${PH(1)} sin ${PH(2)} + sin ${PH(1)} cos ${PH(2)} = 0`] }
+    'p103-hyperbolas': { claim: `${xi(0)}² − ${xi(1)}² and 2${xi(0)}${xi(1)} share no canonical basis`, fix: [`Conjugate for 2${xi(0)}${xi(1)}: sin(${PH(1)} + ${PH(2)}) = 0, so ${PH(1)} + ${PH(2)} is 0° or 180°`, `cos ${PH(1)} sin ${PH(2)} + sin ${PH(1)} cos ${PH(2)} = 0`] },
+    'c104-order': { more: [
+      { prompt: `${xyzQ(0)}² + 2${xyzQ(1)}² − 4${xyzQ(0)} + 8${xyzQ(1)} = 0 has no cross term. Is a turn needed before completing squares?`, options: ['No: each square already stands alone', 'Yes: always turn first', 'Yes: the linear terms must go first', 'No: a shift is never needed'], correct: 0, explain: `The axes are already principal. Complete both squares: (${xyzQ(0)} − 2)² + 2(${xyzQ(1)} + 2)² = 12.` },
+      { prompt: 'Which step changes the λ’s of the quadratic part?', options: ['Neither the turn nor the shift', 'The turn', 'The shift', 'Both'], correct: 0, explain: 'The λ’s are the eigenvalues of <i>A</i>. A turn gives <i>Q</i>ᵀ<i>AQ</i>, with the same eigenvalues, and a shift leaves the quadratic part alone.' }
+    ] },
+    'c104-zero': { more: [
+      { prompt: `After the turn: 4${eta(0)}² − 9${eta(1)}² + 6${eta(1)} + 2 = 0 in the plane. Central?`, options: [`Yes: ${eta(1)} has a square, so its linear term goes`, 'No: a linear term is there', 'No: the λ’s have opposite signs', 'Only if the constant is 0'], correct: 0, explain: `Both variables have squares, so both linear terms go into completed squares. Only a variable without a square keeps its linear term.` },
+      { prompt: `After the turn: 5${eta(0)}² + 3${eta(2)} = 0 in space. How many linear terms can a shift remove?`, options: ['None: the only one belongs to a variable without a square', 'One', 'Two', 'All of them'], correct: 0, explain: `${eta(2)} has no square, so 3${eta(2)} stays. A shift along ${eta(2)} could only remove a constant, and there is none.` }
+    ] },
+    'c104-count': { more: [
+      { prompt: `How many centers has ${xyzQ(0)}² + ${xyzQ(1)}² + ${xyzQ(2)}² − 2${xyzQ(0)} = 3?`, options: ['One: (1, 0, 0)', 'None', 'A line of them', 'Infinitely many, on the sphere'], correct: 0, explain: '<i>A</i> = <i>E</i>, so <i>A</i><b>x</b> = −<b>b</b> has one solution, (1, 0, 0). It is the sphere (<i>x</i> − 1)² + <i>y</i>² + <i>z</i>² = 4.' },
+      { prompt: `How many centers has ${xyzQ(0)}² − 4 = 0, in space?`, options: [`A whole plane of them: ${xyzQ(0)} = 0`, 'One', 'A line of them', 'None'], correct: 0, explain: `It is the pair of planes ${xyzQ(0)} = ±2. <i>A</i><b>x</b> = −<b>b</b> reads ${xyzQ(0)} = 0 only, with ${xyzQ(1)} and ${xyzQ(2)} free.` }
+    ] },
+    'c104-same': { more: [
+      { prompt: `Two people find the canonical equation of one paraboloid with different axes. One gets 2${eta(0)}² + 3${eta(1)}² = 4${eta(2)}. What can the other get?`, options: [`3${eta(0)}² + 2${eta(1)}² = −4${eta(2)}`, `2${eta(0)}² + 3${eta(1)}² = 8${eta(2)}`, `${eta(0)}² + 6${eta(1)}² = 4${eta(2)}`, `4${eta(0)}² + 6${eta(1)}² = 4${eta(2)}`], correct: 0, explain: 'The λ’s are fixed, up to order. Turning η₃ round flips the sign of <i>M</i>, but not its size.' },
+      { prompt: 'Is the constant of a central canonical equation fixed?', options: ['Yes: it is the left side’s value at the center', 'No: it depends on the axes', 'No: it depends on where the origin was', 'Only its sign is fixed'], correct: 0, explain: 'Turning the axes doesn’t move the center, and the left side’s value at a point doesn’t depend on the coordinates.' }
+    ] },
+    'p104-shift': { claim: 'a shift removes the linear term of λη² + 2<i>l</i>η when λ ≠ 0',
+      slip: [2, ['= λ(η + 2<i>l</i>/λ)² − 4<i>l</i>²/λ', '(η + 2<i>l</i>/λ)² adds 4<i>l</i>²/λ², which is taken away'], 'The bracket holds η² + 2(<i>l</i>/λ)η, which is the start of (η + <i>l</i>/λ)², not of (η + 2<i>l</i>/λ)².'] },
+    'p104-center': { claim: 'the centers of a quadric surface are the solutions of <i>A</i><b>x</b> = −<b>b</b>',
+      slip: [1, ['Changing <b>y</b> to −<b>y</b> changes only the constant', `${FA}(−<b>y</b>, −<b>y</b>) = ${FA}(<b>y</b>, <b>y</b>)`], 'The constant <i>k</i> has no <b>y</b> in it. The term that changes sign is the middle one, 2(<i>A</i><b>x</b><sub>0</sub> + <b>b</b>, <b>y</b>).'] },
+    'p104-M': { claim: '<i>M</i>² = <i>l</i><sub><i>r</i>+1</sub>² + ⋯ + <i>l<sub>n</sub></i>² when the roots λ<sub><i>r</i>+1</sub>, …, λ<sub><i>n</i></sub> are 0', fix: ['So <i>M</i> = |<b>l</b>|, and <i>M</i>² = <i>l</i><sub><i>r</i>+1</sub>² + ⋯ + <i>l<sub>n</sub></i>²', 'what multiplies 2η′<sub><i>r</i>+1</sub>'] },
+    'c105-sheets': { more: [
+      { prompt: 'On which surface can two points fail to be joined by any path on it?', options: ['A hyperboloid of two sheets', 'A hyperboloid of one sheet', 'An ellipsoid', 'A cone'], correct: 0, explain: 'Its two sheets never meet, so a point on one can’t reach a point on the other.' },
+      { prompt: 'On an ellipsoid, can every closed loop be shrunk to a point without leaving it?', options: ['Yes', 'No: the loop around the middle can’t', 'Only loops through the vertices', 'Only small loops'], correct: 0, explain: 'An ellipsoid is a stretched sphere, and on a sphere every loop slides off to a point.' }
+    ] },
+    'c105-saddle': { more: [
+      { prompt: `Is the hyperboloid of one sheet ${xyzQ(0)}² + ${xyzQ(1)}² − ${xyzQ(2)}² = 1 made of straight lines too?`, options: ['Yes: two lines through every point', 'No: only cones and cylinders are', 'Only along its waist', 'Only one line through each point'], correct: 0, explain: `Through (1, 0, 0) run the lines (1, <i>t</i>, <i>t</i>) and (1, <i>t</i>, −<i>t</i>): put them in and 1 + <i>t</i>² − <i>t</i>² = 1.` },
+      { prompt: 'Does an ellipsoid hold any straight line?', options: ['No: it is bounded, and a line is not', 'Yes: two through every point', 'Only its axes', 'Only when two semiaxes are equal'], correct: 0, explain: 'A line runs off to infinity, and an ellipsoid stays within a box. So no line lies in it.' }
+    ] },
+    'c105-center': { more: [
+      { prompt: `For the ellipse ${xyzQ(0)}²/4 + ${xyzQ(1)}² = 1, where do the midpoints of the horizontal chords lie?`, options: [`On the ${xyzQ(1)}-axis`, `On the ${xyzQ(0)}-axis`, `On the line ${xyzQ(1)} = ${xyzQ(0)}`, 'On the ellipse'], correct: 0, explain: `A horizontal chord runs from (−<i>p</i>, <i>q</i>) to (<i>p</i>, <i>q</i>), since only ${xyzQ(0)}² appears. Its midpoint is (0, <i>q</i>).` },
+      { prompt: 'Do the midpoints of parallel chords of a parabola lie on a line?', options: ['Yes: on a line parallel to its axis', 'No: on another parabola', 'Yes: on the tangent at the vertex', 'Only for chords across the axis'], correct: 0, explain: 'Problem 8 holds for every quadric. For a parabola the line is parallel to its axis, since there is no center for it to pass through.' }
+    ] },
+    'c105-sign': { more: [
+      { prompt: `What does ${xyzQ(0)}² + ${xyzQ(1)}² + ${xyzQ(2)}² = 0 draw?`, options: ['A single point, the origin', 'Nothing', 'A cone', 'A sphere of radius 0 and its center'], correct: 0, explain: 'A sum of squares is 0 only when every square is 0.' },
+      { prompt: `What does −${xyzQ(0)}² − ${xyzQ(1)}² + ${xyzQ(2)}² = 1 draw?`, options: ['A hyperboloid of two sheets', 'Nothing', 'A hyperboloid of one sheet', 'A cone'], correct: 0, explain: `One plus sign with 1 on the right: two sheets, along the ${xyzQ(2)}-axis, with nothing for |${xyzQ(2)}| &lt; 1.` }
+    ] },
+    'p105-center': { claim: 'a central canonical equation with no zero root has the origin as its only center',
+      slip: [2, ['So λ<sub><i>i</i></sub> + η<sub><i>i</i></sub> = 0 for every <i>i</i>', 'row <i>i</i> of <i>A</i><b>x</b> = <b>0</b>'], 'Row <i>i</i> of a diagonal matrix times <b>x</b> is the product λ<sub><i>i</i></sub>η<sub><i>i</i></sub>, not a sum.'] },
+    'p105-noncentral': { claim: 'a paraboloid has no center',
+      slip: [2, ['Row <i>r</i> + 1 of <i>A</i> is all 0, so that row reads η<sub><i>r</i>+1</sub> = <i>M</i>', 'λ<sub><i>r</i>+1</sub> = 0'], 'With row <i>r</i> + 1 of <i>A</i> all 0, the unknowns drop out of that row entirely. What is left is 0 = <i>M</i>.'] },
+    'p105-chords': { claim: 'the midpoints of chords along <b>y</b> lie on a plane', fix: [`So ${FA}(<b>m</b>, <b>y</b>) + (<b>b</b>, <b>y</b>) = 0`, '<i>t</i> ≠ 0'] },
+    'c106-zero': { more: [
+      { prompt: 'A conic has δ ≠ 0 and Δ = 0. What can it be?', options: ['Two crossing lines, or a single point', 'An ellipse', 'A parabola', 'Two parallel lines'], correct: 0, explain: 'δ ≠ 0 gives a center, and <i>k</i> = Δ/δ = 0: λ<sub>1</sub>η<sub>1</sub>² + λ<sub>2</sub>η<sub>2</sub>² = 0. Mixed signs give two lines, one sign only the center.' },
+      { prompt: `${xyzQ(0)}² + ${xyzQ(1)}² − ${xyzQ(2)}² = 0. What is Δ?`, options: ['0', '1', '−1', 'It can’t be found'], correct: 0, explain: 'The bordered matrix is diagonal, with 1, 1, −1 and the constant 0 in the corner.' }
+    ] },
+    'c106-shift': { more: [
+      { prompt: 'Turn the axes. What happens to δ = det <i>A</i>?', options: ['Nothing', 'It changes sign', 'It becomes the product of the diagonal', 'It is multiplied by det <i>Q</i>'], correct: 0, explain: 'δ = det(<i>Q</i>ᵀ<i>AQ</i>) = (det <i>Q</i>)² det <i>A</i> = det <i>A</i>.' },
+      { prompt: 'Which of these does a shift of the origin change?', options: ['The linear terms and the constant', 'Δ', 'δ', 'The roots λ'], correct: 0, explain: 'The quadratic part stays, so δ and the λ’s do. Δ stays too. Only <b>b</b> and <i>c</i> move.' }
+    ] },
+    'c106-scale': { more: [
+      { prompt: 'Multiply a conic’s equation by 3. What becomes of Δ?', options: ['27Δ', '3Δ', '9Δ', 'It stays Δ'], correct: 0, explain: 'The bordered matrix is 3 × 3, and each entry triples: 3³ = 27.' },
+      { prompt: 'Multiply a quadric’s equation by −1. What becomes of Δ?', options: ['It stays Δ', '−Δ', '0', 'It depends on <i>c</i>'], correct: 0, explain: 'The 4 × 4 bordered matrix changes sign: (−1)⁴ = 1. And δ becomes −δ, so <i>k</i> = Δ/δ changes sign, as it should.' }
+    ] },
+    'c106-paraboloid': { more: [
+      { prompt: 'A conic has δ = 0 and Δ ≠ 0. What is it?', options: ['A parabola', 'An ellipse', 'Two lines', 'A hyperbola'], correct: 0, explain: 'One root is 0 and a linear term is left: the noncentral conic.' },
+      { prompt: 'A quadric has roots 2, −3, 0 and Δ ≠ 0. What is it?', options: ['A hyperbolic paraboloid', 'An elliptic paraboloid', 'A hyperbolic cylinder', 'A cone'], correct: 0, explain: 'δ = 0 and Δ ≠ 0: a paraboloid. The other roots have opposite signs, so it is a saddle.' }
+    ] },
+    'p106-invariant': { claim: 'Δ doesn’t change under an orthogonal change of variables',
+      slip: [3, ['det <i>P</i> = 1', 'the last entry of <i>P</i> is 1'], 'det <i>P</i> = det <i>Q</i>, which is ±1 for an orthogonal <i>Q</i>. Either sign works, as it is squared next.'] },
+    'p106-c': { claim: 'the canonical constant of a surface with δ ≠ 0 is Δ/δ',
+      slip: [2, ['So Δ = <i>k</i>', 'the corner entry is <i>k</i>'], 'Δ is the whole determinant, the product of the diagonal: λ<sub>1</sub>⋯λ<sub><i>n</i></sub><i>k</i> = δ<i>k</i>.'] },
+    'p106-shift': { claim: 'a shift of the origin doesn’t change Δ', fix: ['<i>S</i> adds multiples of the first columns to the last column, and <i>S</i>ᵀ the same with rows', 'what <i>S</i> and <i>S</i>ᵀ do'] }
   });
 
   /* Unit and Chapter reviews on the path. A chapter is cut into units; each ends with a Unit review, which opens
@@ -25891,7 +26897,8 @@
     { id: 'R9.1', ch: 9, type: 'unit', unit: 1, name: 'One bar repairs lengths', after: '9.2', title: 'Unit review: §9.1–§9.2', covers: ['9.1', '9.2'] },
     { id: 'R9.2', ch: 9, type: 'unit', unit: 2, name: 'What operators really do', after: '9.4', title: 'Unit review: §9.3–§9.4', covers: ['9.3', '9.4'] },
     { id: 'R9.C', ch: 9, type: 'chapter', after: '9.4', needs: 'R9.2', title: 'Chapter review', covers: ['9.1', '9.2', '9.3', '9.4'] },
-    { id: 'R10.1', ch: 10, type: 'unit', unit: 1, name: 'Axes that fit a form', after: '10.3', title: 'Unit review: §10.1–§10.3', covers: ['10.1', '10.2', '10.3'] }
+    { id: 'R10.1', ch: 10, type: 'unit', unit: 1, name: 'Axes that fit a form', after: '10.3', title: 'Unit review: §10.1–§10.3', covers: ['10.1', '10.2', '10.3'] },
+    { id: 'R10.2', ch: 10, type: 'unit', unit: 2, name: 'Quadric surfaces', after: '10.6', title: 'Unit review: §10.4–§10.6', covers: ['10.4', '10.5', '10.6'] }
   ];
 
   /* The book's chapters, in order, as the Book home lists them. A chapter opens when it has a Lesson that is not

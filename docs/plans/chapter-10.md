@@ -204,9 +204,9 @@ The book: *A*(*x*, *x*) + 2*L*(*x*) + *c* = 0. Rotate to the principal axes; the
 | Kind | Level 1 | Level 2 | Level 3 (deeper) |
 |---|---|---|---|
 | `quadric-center`: The center | of a conic | of a quadric in *R*<sub>3</sub> | the new constant at the center |
-| `quadric-shift`: Complete the square | the shift *l*/λ and the new constant, one variable | the canonical λ's and constant of a conic | of a quadric whose quadratic part is diagonal |
+| `quadric-shift`: Complete the square | the shift *l*/λ and the new constant, one variable | the new constant of a conic with no cross term | of a quadric with no cross terms |
 | `quadric-reduce`: Turn, then shift | the λ's of a conic's quadratic part | the canonical equation of a central conic | of a central quadric, axes given |
-| `quadric-parabolic`: A zero root | which variable stays linear | *M* for a parabola, by 3, 4, 5 | *M* for a paraboloid |
+| `quadric-parabolic`: A zero root | which variable stays linear (or none, for a cylinder) | λ and *M* for a parabola, by 3, 4, 5 | λ<sub>1</sub>, λ<sub>2</sub> and *M* for a paraboloid, axes given |
 
 - **Concept** `c104-order`: why turn before shifting? The shift needs each square alone.
 - **Concept** `c104-zero`: a root 0 with a linear term left: central or not? Not.
@@ -215,9 +215,9 @@ The book: *A*(*x*, *x*) + 2*L*(*x*) + *c* = 0. Rotate to the principal axes; the
 - **Proof** `p104-shift` (`proofOrder`, 4 lines): card 4.
 - **Proof** `p104-center` (`proofOrder`, 5 lines): a center solves *Ax* + *b* = 0.
 - **Proof** `p104-M` (`proofLine`, 4 lines): *M*² = *l*<sub>*r*+1</sub>² + ⋯ + *l<sub>n</sub>*². The wrong line drops the squares.
-- **Boss** `b104-ten-a`, **Problem 10a**: the canonical equation, η<sub>1</sub>² + 2η<sub>2</sub>² + 3η<sub>3</sub>² = 6, as three coefficients and the constant.
-- **Boss** `b104-ten-c`, **Problem 10c**: the root 9, *M*, and the canonical equation.
-- **Boss** `b104-conic`: a conic with cross term and linear terms, made backwards; the canonical equation.
+- **Boss** `b104-ten-a`, **Problem 10a**, with other numbers: λ<sub>1</sub>η<sub>1</sub>² + λ<sub>2</sub>η<sub>2</sub>² + λ<sub>3</sub>η<sub>3</sub>² = *K*, as three coefficients and *K*. The book's numbers are worked on the cards.
+- **Boss** `b104-ten-c`, **Problem 10c**, with other numbers: λ and *M* in λη<sub>1</sub>² = 2*M*η<sub>2</sub>.
+- **Boss** `b104-conic`: a conic with cross term and linear terms, made backwards; its center, and *s*<sub>1</sub>, *s*<sub>2</sub> in η<sub>1</sub>²/*s*<sub>1</sub> + η<sub>2</sub>²/*s*<sub>2</sub> = 1 (four boxes at most).
 
 ### §10.5 Geometric Properties of a Quadric Surface (pp. 289–300)
 
@@ -243,9 +243,9 @@ The book: centers (10.51); proper central surfaces, with semiaxes, ellipse and h
 | Kind | Level 1 | Level 2 | Level 3 (deeper) |
 |---|---|---|---|
 | `quadric-name`: What shape? | from a canonical equation in *R*<sub>3</sub> | from the signs of the λ's and *c* | from a non-canonical equation, by its λ's |
-| `semiaxes`: Semiaxes | *a<sub>i</sub>*² from a canonical equation | from the λ's and *c* | the semiaxes² of a slice η<sub>3</sub> = *C* |
+| `semiaxes`: Semiaxes | *a<sub>i</sub>*² from an equation λ<sub>1</sub>*x*² + λ<sub>2</sub>*y*² + λ<sub>3</sub>*z*² = *K* | from the λ's and *c* | the semiaxes² of a slice *z* = *C* |
 | `quadric-kinds`: Counting kinds | how many proper central kinds in *R<sub>n</sub>* | how many cones | how many paraboloids |
-| `quadric-slice`: Slices | the curve cut by a coordinate plane | for which *C* a slice is empty | where its vertices are |
+| `quadric-slice`: Slices | the curve cut by a plane *x<sub>j</sub>* = *C* | for which *C* a slice is empty | where a slice meets a coordinate plane |
 
 - **Concept** `c105-sheets`: which hyperboloid has a loop that can't shrink? One sheet. Other version: which is in two pieces?
 - **Concept** `c105-saddle`: the hyperbolic paraboloid is made of straight lines through every point. True. Other version: the hyperboloid of one sheet too.
@@ -254,8 +254,8 @@ The book: centers (10.51); proper central surfaces, with semiaxes, ellipse and h
 - **Proof** `p105-center` (`proofOrder`, 5 lines): 10.51, the center of Σλη² + *c* = 0 is only the origin.
 - **Proof** `p105-noncentral` (`proofOrder`, 4 lines): 10.54d, a paraboloid has no center.
 - **Proof** `p105-chords`, **Problem 8** (`proofLine`, 4 lines): the midpoints *m* of chords along *y* satisfy **A**(*m*, *y*) + *L*(*y*) = 0. The wrong line has **A**(*m*, *m*).
-- **Boss** `b105-nine`, **Problem 9**: five equations, each to name: the shape, and the axis it lies along.
-- **Boss** `b105-axes`: a quadric with cross terms; its kind, and its semiaxes².
+- **Boss** `b105-nine`, **Problem 9**, with other numbers: one of its five kinds of equation per seed, to name with its axis.
+- **Boss** `b105-axes`: a quadric with cross terms, as η<sub>1</sub>²/*s*<sub>1</sub> + η<sub>2</sub>²/*s*<sub>2</sub> + η<sub>3</sub>²/*s*<sub>3</sub> = 1, a negative *s* being −*a*²: the signs give the kind.
 - **Boss** `b105-diametral`, **Problem 8**: the diametral plane conjugate to a given direction, as its equation.
 
 ### \*§10.6 Analysis of a Quadric Surface from Its General Equation (pp. 300–308)
@@ -278,10 +278,10 @@ The book: the canonical equation can be read without turning anything. Two thing
 
 | Kind | Level 1 | Level 2 | Level 3 (deeper) |
 |---|---|---|---|
-| `bordered-det`: The big determinant | Δ of a conic | Δ of a quadric | Δ after a given shift, unchanged |
+| `bordered-det`: The big determinant | Δ of a conic | Δ of a quadric | Δ of a conic after a given shift, unchanged |
 | `invariant-c`: The constant, read off | *c* = Δ/δ for a conic | for a quadric | the semiaxes² from δ, Δ and the roots |
-| `bordered-minors`: Bordered minors | the bordered 2 × 2 minors' sum | the order-3 sum | *M*² for a paraboloid |
-| `type-by-signs`: Name it by signs | ellipse, hyperbola or neither, from δ and Δ of a conic | ellipsoid or not, from the roots' signs and Δ | the full name from the table |
+| `bordered-minors`: Bordered minors | the bordered 2 × 2 minors' sum | the order-3 sum | Δ, then *M* for a paraboloid |
+| `type-by-signs`: Name it by signs | a conic's name, from δ, Δ and the trace | a central surface's name, from the roots and Δ | the full name, paraboloids too, from the roots and Δ |
 
 - **Concept** `c106-zero`: Δ = 0 and δ ≠ 0. What kind? A cone (or a pair of lines).
 - **Concept** `c106-shift`: does Δ change when the origin moves? No.
@@ -290,9 +290,9 @@ The book: the canonical equation can be read without turning anything. Two thing
 - **Proof** `p106-invariant`, 10.62 (`proofOrder`, 5 lines): card 2.
 - **Proof** `p106-c`, 10.64 (`proofOrder`, 4 lines).
 - **Proof** `p106-shift` (`proofLine`, 4 lines): card 3. The wrong line changes only the last row, not the column.
-- **Boss** `b106-ten-a`, **Problem 10a** by invariants: δ = 162, Δ = −2916, so *c* = −18, without finding any axis.
-- **Boss** `b106-ten-c`, **Problem 10c** by invariants: *M* from the bordered minors.
-- **Boss** `b106-name`: a quadric with all terms. Its δ, Δ and kind.
+- **Boss** `b106-ten-a`, **Problem 10a** by invariants, with other numbers: δ, Δ and *k* = Δ/δ, without finding any axis. The book's δ = 162, Δ = −2916 and *k* = −18 are on a card.
+- **Boss** `b106-ten-c`, **Problem 10c** by invariants, with other numbers: α<sub>3</sub>, then *M* from *M*² = −α<sub>3</sub>/λ.
+- **Boss** `b106-name`: a quadric with all terms, central or a paraboloid; its name, from δ, Δ and the roots' signs.
 
 ---
 

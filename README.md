@@ -19,7 +19,7 @@ The home screen lists all eleven chapters. Each one opens once its Path is built
 | 7 | Bilinear and quadratic forms | Playable: Lessons §7.1–§7.9, three Unit reviews and a Chapter review | [plan](docs/plans/chapter-7.md) |
 | 8 | Euclidean spaces | Playable: Lessons §8.2–§8.9, three Unit reviews and the Chapter review | [plan](docs/plans/chapter-8.md) |
 | 9 | Unitary spaces | Playable: Lessons §9.1–§9.4, two Unit reviews and the Chapter review | [plan](docs/plans/chapter-9.md) |
-| 10 | Quadratic forms in Euclidean and unitary spaces | Partly playable: Lessons §10.1–§10.3 and a Unit review; §10.4–§10.7 planned | [plan](docs/plans/chapter-10.md) |
+| 10 | Quadratic forms in Euclidean and unitary spaces | Partly playable: Lessons §10.1–§10.6 and two Unit reviews; §10.7 planned | [plan](docs/plans/chapter-10.md) |
 | 11 | Finite-dimensional algebras and their representations | Not built yet | — |
 
 A new chapter follows the same pattern as Chapter 1. Its Lessons (sections N.1, N.2, …) and puzzle kinds go in `js/content.js`, each puzzle's answer is checked against `test/oracle.js`, and its Path takes Unit reviews and a Chapter review, each marked with the chapter (`ch: N`) and numbered from Unit 1. The chapter opens on the home screen, at `#/chapter/N`, as soon as it has a Lesson; nothing else in `js/ui.js` or `js/route.js` changes.
