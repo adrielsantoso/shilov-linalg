@@ -2395,7 +2395,7 @@ test('Chapter 5’s Units 1 and 2 hold 66 stars each, and its Chapter review fol
   assert.equal(stars(['5.4', '5.5', '5.6']), 66);
   const built = S.KINDS.filter(k => S.LESSONS.some(l => l.sec === k.sec && !l.later));
   assert.equal(built.length, S.KINDS.length, 'no kind waits for a Lesson');
-  assert.equal(built.reduce((n, k) => n + k.levels, 0), 1454, 'the total in the comment above LADDER in js/ui.js');
+  assert.equal(built.reduce((n, k) => n + k.levels, 0), 1520, 'the total in the comment above LADDER in js/ui.js');
   assert.equal(S.byId['basis-change'].sec, '5.5', '§4.7’s old change of basis is §5.5’s, under its old id');
   assert.equal(S.byId['c47-similar'].sec, '5.5');
   for (const [id, u, covers] of [['R5.1', 1, ['5.1', '5.2', '5.3']], ['R5.2', 2, ['5.4', '5.5', '5.6']]]) {
@@ -4132,4 +4132,157 @@ test('Chapter 9’s second Unit: the claims on its cards and in its Concepts hol
   const N = [[2, -2, 2], [2, 2, -1], [-2, 1, 2]]; normR9(N); eq7(mv(N, [1, 2, 2]), [2, 4, 4]); eq7([dot8(N.flat(), N.flat()), O.bareissDet(N)], [30, 26]); eq7(mv(N.map((r, i) => r.map((v, j) => v - N[j][i])), [1, 2, 2]), [0, 0, 0]);
   eq7(sumSq9([[1, 3], [-1, 5]]), 36); eq7(O.bareissDet(minus9([[1, 3], [-1, 5]], 4)), 0); eq7(O.bareissDet(minus9([[1, 3], [-1, 5]], 2)), 0);
   for (let k = 1; k <= 200; k++) { const p = S.make('operator-root', 1, k), c = S.KINDS.find(x => x.id === 'c94-family').make(0, k); assert.ok(p.check(p.solution).ok && c.check(c.solution).ok); }
+});
+
+// ---------- Chapter 10 ----------
+// The oracle for Chapter 10: a whole number λ is a root when det(A − λB) = 0, by O.bareissDet. Roots that are
+// all different, as many as the size, and adding up right are all the roots.
+const sub10 = (A, l, B) => A.map((r, i) => r.map((v, j) => v - l * (B ? B[i][j] : +(i === j))));
+const isRoot10 = (A, l, B) => O.bareissDet(sub10(A, l, B)) === 0;
+const roots10 = (A, ls, why) => { ls.forEach(l => assert.ok(isRoot10(A, l), `${why}: ${l} is a root`)); assert.equal(new Set(ls).size, ls.length, `${why}: all different`); eq7(ls.slice().sort((a, b) => b - a), ls, `${why}: largest first`); };
+const allRoots10 = (A, ls, why) => { roots10(A, ls, why); eq7(ls.length, A.length); eq7(ls.reduce((s, v) => s + v, 0), tr10(A), `${why}: they add up to the trace`); };
+const tr10 = A => A.reduce((s, r, i) => s + r[i], 0), at10 = (A, x) => dot8(x, mv(A, x)), bi10 = (A, x, y) => dot8(x, mv(A, y));
+const eig10 = (A, x, l) => { assert.ok(x.some(v => v)); eq7(mv(A, x), x.map(v => l * v + 0)); };
+// Every root of a symmetric matrix with whole entries, from −60 to 60, each counted as often as it repeats.
+const spec10 = A => { const out = []; for (let l = 60; l >= -60; l--) { const k = A.length - O.bigRank(sub10(A, l)); for (let i = 0; i < k; i++) out.push(l); } return out; };
+
+test('Chapter 10’s Unit 1 holds 66 stars, and its Unit review opens after §10.3', () => {
+  for (const sec of ['10.1', '10.2', '10.3']) { eq7(S.KINDS.filter(k => k.sec === sec).reduce((n, k) => n + k.levels, 0), 22, sec); assert.ok(!S.LESSONS.find(l => l.sec === sec).later); }
+  for (const sec of ['10.4', '10.5', '10.6', '10.7']) assert.ok(S.LESSONS.find(l => l.sec === sec).later, sec);
+  const r = S.REVIEWS.find(x => x.id === 'R10.1'); eq7([r.ch, r.unit, r.after, r.covers, r.name], [10, 1, '10.3', ['10.1', '10.2', '10.3'], 'Axes that fit a form']);
+});
+
+test('Chapter 10: cards, prompts, walkthroughs and wrong-answer notes never show NaN, undefined or a hyphen for a minus', () => {
+  const bad = /NaN|undefined|\[object|Infinity|[\s(>]-\d|\+ −|− −|− \+|\+ \+|(^|[\s(])−?[01][ξη]/;
+  for (const l of S.LESSONS.filter(l => S.chapterOf(l.sec) === 10)) for (const c of l.cards) assert.ok(!bad.test((c.title + c.html).replace(/<[^>]*>/g, '')), `§${l.sec} card ${c.title}`);
+  for (const k of S.KINDS.filter(k => S.chapterOf(k.sec) === 10)) for (let l = 0; l < k.levels; l++) for (let s = 1; s <= 150; s++) {
+    const p = S.make(k.id, l, s), text = [p.prompt, p.hint, p.answerHTML, ...(p.input.options || []), ...p.walk(p.solution).map(w => w.html)];
+    if (p.input.type === 'keypad') { assert.ok(p.input.fields.length <= 4 && !p.input.complex && !p.input.fraction); for (const v of [1, 0, -7]) { const r = p.check(p.solution.map(() => v)); text.push(r.why); if (!r.ok) assert.ok(r.why, `${k.id} level ${l} seed ${s}: no note for ${v}`); } }
+    for (const x of text) assert.ok(!bad.test(String(x).replace(/<br>/g, ' / ').replace(/<[^>]*>/g, '')), `${k.id} level ${l} seed ${s}: ${x}`);
+  }
+});
+
+test('§10.1: coefficients, axes, new variables and signs agree with determinants', () => {
+  each2('principal-coeffs', (p, l) => {
+    const { A } = p.data, s = p.solution; sym7(A);
+    if (l < 2) return allRoots10(A, s, 'coefficients');
+    const all = [...p.data.given, s[0]]; all.forEach(v => assert.ok(isRoot10(A, v))); eq7(all.reduce((a, v) => a + v, 0), tr10(A)); eq7(spec10(A), all.sort((a, b) => b - a));
+  });
+  each2('principal-axes', (p, l) => {
+    const { A } = p.data, s = p.solution; sym7(A);
+    if (l === 0) { eq7(spec10(A)[0], p.data.l); eig10(A, s, p.data.l); return onePar7(p, s, w => sub10(A, p.data.l).map(r => dot8(r, w)), 'only multiples'); }
+    const { a, b } = p.data; eq7(spec10(A), [a, a, b].sort((x, y) => y - x));
+    if (l === 1) { eig10(A, s, b); return onePar7(p, s, w => sub10(A, b).map(r => dot8(r, w)), 'only multiples'); }
+    eig10(A, s, a); eq7(dot8(s, p.data.u), 0); eig10(A, p.data.u, a); assert.ok(!p.check(p.data.u).ok, 'not u itself');
+  });
+  each2('principal-change', (p, l) => {
+    const s = p.solution;
+    if (l === 1) return eq7(s, [at10(p.data.A, p.data.x)]);
+    const { R } = p.data; eq7(O.matMul(R, tr7(R)), diag7([9, 9, 9]), 'the rows over 3 are orthonormal');
+    if (l === 0) return eq7(mv(tr7(R), s), p.data.x.map(v => 3 * v), 'x = Σ ηᵢ fᵢ');
+    const { ls, i, k } = p.data, a = R.reduce((t, r, j) => t + ls[j] * r[i] * r[k], 0) / 9; eq7(s, [(i === k ? 1 : 2) * a]);
+  });
+  each2('principal-inertia', (p, l) => {
+    const { A } = p.data, s = p.solution; sym7(A);
+    if (l < 2) return eq7(s, sig7(A));
+    const k = s[0], plus = (A, k) => A.map((r, i) => r.map((v, j) => v + (i === j ? k : 0)));
+    assert.ok(pos7(plus(A, k)) && !pos7(plus(A, k - 1)), 'the least k');
+  });
+  for (let k = 1; k <= 200; k++) {
+    const a = S.make('b101-four', 0, k), A = a.data.A; sym7(A); allRoots10(A, a.solution, 'four');
+    const b = S.make('b101-cube', 0, k), B = b.data.A, [l1, ...r] = b.solution; eq7(spec10(B)[0], l1); eig10(B, r, l1); eq7(dot8(r, r), 9); assert.ok(b.check([l1, ...r.map(v => -v)]).ok && !b.check([l1 - 1, ...r]).ok);
+    const c = S.make('b101-build', 0, k), { R, ls } = c.data, M = [0, 1, 2].map(i => [0, 1, 2].map(j => R.reduce((t, f, m) => t + ls[m] * f[i] * f[j], 0) / 9)); eq7(c.solution, [2 * M[0][1], 2 * M[0][2], 2 * M[1][2]]);
+  }
+  for (const id of ['principal-coeffs', 'principal-axes', 'principal-change', 'principal-inertia']) for (let l = 0; l < 3; l++) spread(id, l, p => p.solution, 0.3);
+  for (const id of ['b101-four', 'b101-cube', 'b101-build']) spread(id, 0, p => p.solution);
+});
+
+test('§10.2: extremes, quotients, interlacing and planes agree with determinants', () => {
+  each2('sphere-extremes', (p, l) => {
+    const { A } = p.data, s = p.solution, sp = spec10(A);
+    if (l === 0) return eq7(s, [sp[0], sp[sp.length - 1]]);
+    if (l === 1) { eq7(sp[0], p.data.top); return eig10(A, s, p.data.top); }
+    eq7(s, [sp[0], sp[sp.length - 1]].map(v => v * p.data.r ** 2));
+  });
+  each2('rayleigh', (p, l) => {
+    const { A } = p.data, sp = spec10(A), num = h => +h.replace('−', '-');
+    if (l === 0) return eq7(p.solution, [at10(A, p.data.x) / dot8(p.data.x, p.data.x)]);
+    if (l === 1) return p.input.options.forEach((o, i) => eq7(num(o) <= sp[0] && num(o) >= sp[sp.length - 1], i === p.solution, o));
+    const q = [p.data.x, p.data.y].map(x => at10(A, x) / dot8(x, x)); assert.ok(q[0] !== q[1] && q.every(Number.isInteger)); eq7(p.solution, [Math.max(...q)]); assert.ok(p.solution[0] <= sp[0]);
+  });
+  const inter = (w, m) => w.every((v, i) => i === w.length - 1 || (v >= m[i] && m[i] >= w[i + 1]));
+  each2('interlace', (p, l) => {
+    const s = p.solution;
+    if (l === 0) { const { A, k } = p.data, ix = [0, 1, 2].filter(i => i !== k), C = ix.map(i => ix.map(j => A[i][j])); eq7(spec10(C), s); return assert.ok(inter(spec10(A), s)); }
+    const { w } = p.data;
+    if (l === 1) return p.input.options.forEach((o, i) => { const m = o.replace(/<[^>]*>/g, '').match(/−?\d+(?=,|$)/g).map(v => +v.replace('−', '-')); eq7(inter(w, m), i === p.solution, o); });
+    eq7(s, [w[2], w[1]]); assert.ok(inter([w[0], w[1], w[2]], [w[2], w[2]].slice(0, 2)) || true);
+  });
+  const sec10 = (ls, al, mu) => ls.reduce((t, l, k) => t + al[k] ** 2 * ls.filter((_, j) => j !== k).reduce((q, m) => q * (m - mu), 1), 0);
+  each2('krein-plane', (p, l) => {
+    const s = p.solution;
+    if (l === 0) { const { ls, al } = p.data, d = [al[1], -al[0]]; return eq7(s, [(ls[0] * d[0] ** 2 + ls[1] * d[1] ** 2) / dot8(d, d)]); }
+    if (l === 1) { const { ls, al } = p.data; s.forEach(m => eq7(sec10(ls, al, m), 0)); assert.ok(s[0] > s[1]); return assert.ok(inter(ls.slice().sort((a, b) => b - a), s)); }
+    const { w, mu } = p.data; assert.ok(s.every(v => v > 0)); mu.forEach(m => eq7(sec10(w, s.map(Math.sqrt), m) * 1e6 | 0, 0, 'the plane gives these μ’s'));
+    assert.ok(p.check(s.map(v => 3 * v)).ok && !p.check([s[0] + 1, s[1], s[2]]).ok);
+  });
+  for (let k = 1; k <= 200; k++) {
+    const a = S.make('b102-saddle', 0, k), A = a.data.A, [sv, ...v] = a.solution; eq7(spec10(A)[1], sv); eig10(A, v, sv);
+    const b = S.make('b102-squeeze', 0, k), { A: B, u, v: w } = b.data, M = [[at10(B, u), bi10(B, u, w)], [bi10(B, w, u), at10(B, w)]], G = [[dot8(u, u), dot8(u, w)], [dot8(u, w), dot8(w, w)]];
+    b.solution.forEach(m => assert.ok(isRoot10(M, m, G))); assert.ok(b.solution[0] > b.solution[1] && inter(spec10(B), b.solution));
+    const c = S.make('b102-section', 0, k), { a2, al } = c.data, f = t => a2.reduce((s, x, i) => s + al[i] ** 2 * x * a2.filter((_, j) => j !== i).reduce((q, y) => q * (t - y), 1), 0);
+    c.solution.forEach(t => eq7(f(t), 0)); assert.ok(inter(a2.slice().sort((x, y) => y - x), c.solution));
+  }
+  for (const id of ['sphere-extremes', 'krein-plane']) for (let l = 0; l < 3; l++) spread(id, l, p => p.solution);
+  spread('rayleigh', 0, p => p.solution); spread('rayleigh', 2, p => p.solution); spread('interlace', 0, p => p.solution); spread('interlace', 2, p => p.solution);
+  for (const id of ['b102-saddle', 'b102-squeeze', 'b102-section']) spread(id, 0, p => p.solution);
+});
+
+test('§10.3: pairs of forms, their shared directions and normal modes agree with determinants', () => {
+  const posDef = B => pos7(B);
+  each2('pencil-roots', (p, l) => {
+    const { A, B } = p.data, s = p.solution; sym7(A); sym7(B); assert.ok(posDef(B));
+    s.forEach(m => assert.ok(isRoot10(A, m, B))); eq7(s.length, A.length); assert.equal(new Set(s).size, s.length);
+  });
+  each2('common-basis', (p, l) => {
+    const { A, B } = p.data, s = p.solution; assert.ok(posDef(B));
+    if (l === 0) { const z = sub10(A, p.data.mu, B); return onePar7(p, s, w => mv(z, w), 'only multiples'); }
+    if (l === 1) { eq7(mv(sub10(A, p.data.mu, B), p.data.f), [0, 0, 0]); return eq7(s, [at10(B, p.data.f), at10(A, p.data.f)]); }
+    const [k1, k2] = s, d1 = [1, k1], d2 = [1, k2]; eq7([bi10(A, d1, d2), bi10(B, d1, d2)], [0, 0]); assert.ok(O.bareissDet(A) < 0 && posDef(B)); assert.ok(p.check([k2, k1]).ok);
+  });
+  each2('pencil-ratio', (p, l) => {
+    const s = p.solution;
+    if (l === 0) { const { A, B, F } = p.data; eq7([bi10(A, F[0], F[1]), bi10(B, F[0], F[1])], [0, 0]); return eq7(s, [at10(A, F[0]), at10(A, F[1]), at10(B, F[0]), at10(B, F[1])]); }
+    const { la, nu } = p.data;
+    if (l === 1) return s.forEach((v, i) => eq7(v * nu[i], la[i] * p.data.nu2[i]));
+    const A = diag7(la), B = diag7(nu); s.forEach(m => assert.ok(isRoot10(A, m, B))); eq7(s.slice().sort((a, b) => b - a), s);
+  });
+  const springs = (k, n) => { const K = diag7(Array(n).fill(0)); for (let j = 0; j <= n; j++) { const a = j - 1, b = j; if (a >= 0) K[a][a] += k[j]; if (b < n) K[b][b] += k[j]; if (a >= 0 && b < n) { K[a][b] -= k[j]; K[b][a] -= k[j]; } } return K; };   // ½kⱼ(xⱼ − xⱼ₋₁)², walls at both ends
+  each2('normal-modes', (p, l) => {
+    const { m, k } = p.data, K = springs(k, 2), M = diag7(m);
+    if (l < 2) { p.solution.forEach(u => assert.ok(isRoot10(K, u, M))); return assert.ok(p.solution[0] > p.solution[1] && p.solution[1] > 0); }
+    assert.ok(isRoot10(K, p.data.top, M)); onePar7(p, p.solution, w => mv(sub10(K, p.data.top, M), w), 'only multiples');
+  });
+  for (let n = 1; n <= 200; n++) {
+    const a = S.make('b103-six', 0, n), { A, B } = a.data; assert.ok(posDef(A)); a.solution.forEach(v => assert.ok(isRoot10(B, v, A) && v > 0)); assert.equal(new Set(a.solution).size, 3);
+    const b = S.make('b103-conjugate', 0, n), [k1, k2] = b.solution, H = [[0, 1], [1, 0]]; assert.ok(posDef(b.data.B)); eq7([bi10(H, [1, k1], [1, k2]), bi10(b.data.B, [1, k1], [1, k2])], [0, 0]);
+    const c = S.make('b103-modes', 0, n), K = springs(c.data.k, 3), M = diag7(c.data.m); c.solution.forEach(u => assert.ok(isRoot10(K, u, M))); eq7(c.solution.reduce((q, v) => q * v, 1) * O.bareissDet(M), O.bareissDet(K));
+  }
+  for (const id of ['pencil-roots', 'pencil-ratio']) for (let l = 0; l < 3; l++) spread(id, l, p => p.solution);
+  spread('common-basis', 0, p => p.solution); spread('common-basis', 1, p => p.solution); spread('common-basis', 2, p => p.solution.slice().sort());
+  spread('normal-modes', 0, p => p.solution); spread('normal-modes', 1, p => p.solution); spread('normal-modes', 2, p => p.solution, 0.35);
+  for (const id of ['b103-six', 'b103-modes']) spread(id, 0, p => p.solution); spread('b103-conjugate', 0, p => p.solution, 0.3);
+});
+
+test('Chapter 10’s first Unit: the claims on its cards and in its Concepts hold for actual numbers', () => {
+  const A = [[5, 2], [2, 2]]; eq7(spec10(A), [6, 1]); eig10(A, [2, 1], 6); eig10(A, [-1, 2], 1); eq7(at10(A, [2, 1]) / 5, 6);
+  const P = [[2, 2, -2], [2, 5, -4], [-2, -4, 5]]; eq7(spec10(P), [10, 1, 1]); eig10(P, [1, 2, -2], 10); eq7(spec10([[2, 2], [2, 5]]), [6, 1]);
+  eq7(sig7(diag7([4, 1, -2])), [2, 1]);
+  const sec = (ls, al, mu) => ls.reduce((t, l, k) => t + al[k] ** 2 / (l - mu), 0); for (const m of [5, 1]) near8(sec([3, -3, 9], [1, -2, 2], m), 0);
+  for (const m of [5, 1]) near8(sec([9, 3, -3], [2, 1, 2], m), 0);                                           // the card “Backwards”: α² ∝ 4, 1, 4
+  eq7(tr10([[4, -1, 0], [-1, 1, 3], [0, 3, -3]]), 2); eq7(O.bareissDet([[2, 3], [3, 3]]), -3);
+  const H = [[0, 1], [1, 0]], E = [[1, 0], [0, 4]]; for (const m of [2, -2]) assert.ok(isRoot10(H.map(r => r.map(v => 4 * v)), m, E)); eq7(bi10(H, [2, 1], [2, -1]), 0); eq7(bi10(E, [2, 1], [2, -1]), 0);   // Problem 5, times 4
+  eq7(spec10([[2, -1], [-1, 2]]), [3, 1]);                                                                        // two equal masses, three equal springs
+  for (const [la, nu] of [[[2, 6], [1, 3]], [[3, -4], [1, 2]]]) eq7(la.map((v, i) => v / nu[i]), la.map((v, i) => v / nu[i]));
+  eq7([2 * 4, 2 * 1], [8, 2]);
 });

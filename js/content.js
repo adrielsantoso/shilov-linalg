@@ -22018,6 +22018,885 @@
     }
   });
 
+  // =====================================================================
+  // Chapter 10: quadratic forms in Euclidean and unitary spaces (docs/plans/chapter-10.md).
+  // Symmetric matrices are made from whole eigenvalues and orthogonal axes (symOn), so coefficients, axes and values
+  // stay whole. Coordinates are orthonormal throughout, so a form and its symmetric operator share one matrix.
+  // =====================================================================
+  const formQ = (A, name = xi) => quadH(coefsOf(A), A.length, name);                                         // 5ξ₁² + 4ξ₁ξ₂ + 2ξ₂²
+  const formBig = A => bigForm(formQ(A));
+  const descN = v => v.slice().sort((a, b) => b - a), trA = A => A.reduce((s, r, i) => s + r[i], 0);
+  const subA = (A, ix) => ix.map(i => ix.map(j => A[i][j]));
+  const minorSum = (A, k) => { const n = A.length, go = (from, ix) => (ix.length === k ? det(subA(A, ix)) : [...Array(n - from).keys()].reduce((s, d) => s + go(from + d + 1, [...ix, from + d]), 0)); return go(0, []) + 0; };   // the sum of all k × k principal minors
+  const charCo = A => [...Array(A.length + 1).keys()].map(k => (k ? minorSum(A, k) : 1));                     // 1, trace, …, det: λⁿ − c₁λⁿ⁻¹ + c₂λⁿ⁻² − ⋯
+  const charP10 = A => { const c = charCo(A), n = A.length; return pL([...Array(n + 1).keys()].map(j => (n - j) % 2 ? -c[n - j] : c[n - j])); };   // det(λE − A), written out
+  const lamj = j => `λ<sub>${j + 1}</sub>`, lamL10 = ls => ls.map(neg).join(', ');
+  const at10 = (A, x) => dotV(x, mulMV(A, x)) + 0;
+  // A symmetric 2 × 2 with whole, different eigenvalues and an axis (p, q) that isn't a coordinate axis.
+  const U10 = [[1, 1], [1, -1], [1, 2], [1, -2], [2, 1], [2, -1], [1, 3], [1, -3], [3, 1], [3, -1]];
+  const sym2 = (t, lo = -5, hi = 8, lim = 12) => {
+    for (;;) {
+      const u = t.pick(U10), v = [-u[1], u[0]], m = nsq(u), b = t.int(lo, hi), l = [b + m * t.pick([1, -1]) * (m === 2 ? t.int(1, 3) : 1), b];
+      const A = symOn([u, v], l); if (l[0] < lo || l[0] > hi || big(A, lim)) continue;
+      return { A, F: [u, v], l };
+    }
+  };
+  // A symmetric 3 × 3 from orthogonal axes and eigenvalues drawn by pick(); frame: the axes are r/3 with whole r.
+  const sym3 = (t, pick, frame) => {
+    for (;;) {
+      const F = frame || t.int(0, 1) ? frame3(t, 3) : orth3(t), ls = pick(); const A = symOn(F, ls);
+      if (!whole(A) || big(A, 9) || A.flat().filter(v => !v).length > 3) continue;
+      return { A, F, ls };
+    }
+  };
+  const three10 = (t, lo = -4, hi = 7) => () => { let ls; do ls = [t.int(lo, hi), t.int(lo, hi), t.int(lo, hi)]; while (new Set(ls).size < 3); return ls; };
+  // A form with a repeated coefficient a and a single one b, along f: aE + (b − a)ffᵀ/|f|².
+  const rep3 = t => {
+    for (;;) {
+      const f = prim(nzRow(t, 3, -2, 2)), s = nsq(f), a = t.int(-3, 5), b = a + t.pick([1, -1]) * s * t.pick([1, 1, 2]); if (!dense(f, 1) || Math.abs(b) > 12 || !b && !a) continue;
+      const A = idM(3).map((r, i) => r.map((v, j) => a * v + (b - a) * f[i] * f[j] / s + 0)); if (!whole(A)) continue;
+      return { A, f, a, b };
+    }
+  };
+  const QT10 = `<i>Q</i>ᵀ`, axisTest = (A, l) => ans => (isZero(ans) ? { ok: false, why: `${ZV} is never an axis.` } : same(mulMV(A, ans), ans.map(v => l * v)) ? { ok: true, why: '' } : { ok: false, why: `${IA} sends it to ${vecH(mulMV(A, ans))}, which isn’t ${neg(l)} times it.` });
+  const shift10 = l => (l ? `${IA} ${l < 0 ? '+' : '−'} ${Math.abs(l)}${IE}` : IA);                         // A − 3E, A + 2E
+  const minus10 = (v, x = '') => (v < 0 ? `+ ${Math.abs(v) === 1 && x ? '' : -v}${x}` : `− ${v === 1 && x ? '' : v}${x}`);         // − 3, + 2: a term taken away
+  const pencil10 = (mu, a = '<i>A</i>', b = '<i>B</i>') => (mu ? `${a} ${minus10(mu, b)}` : a);                  // A − 2B, A + B
+  const halfNote = 'Each cross term is split in half between the two places beside the diagonal.';
+  const showA = A => `${named([[IA, A]])}`;
+
+  // =====================================================================
+  // §10.1 Basic theorem on quadratic forms in a Euclidean space
+  // =====================================================================
+  kind({
+    id: 'principal-coeffs', sec: '10.1', type: 'gen', name: 'The fixed coefficients', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      if (level === 0) {
+        const { A, l } = sym2(t), w = descN(l), T = trA(A), D = det(A);
+        return keypad({
+          data: { A }, prompt: `An orthogonal change of variables turns this form into λ<sub>1</sub>${eta(0)}² + λ<sub>2</sub>${eta(1)}². Find λ<sub>1</sub> &gt; λ<sub>2</sub>.${formBig(A)}`,
+          fields: ['l1', 'l2'], answer: w, answerHTML: `λ<sub>1</sub> = ${neg(w[0])}, λ<sub>2</sub> = ${neg(w[1])}`,
+          hint: `Write the symmetric matrix first. ${halfNote} The coefficients are its eigenvalues: their sum is the trace, their product the determinant.`,
+          diagnose: ans => (ans[0] === w[1] && ans[1] === w[0] ? 'Put the larger one first.' : ans[0] + ans[1] === A[0][0] + A[1][1] + A[0][1] ? `${halfNote}` : `They must add up to ${neg(T)} and multiply to ${neg(D)}.`),
+          walk: () => [{ html: `The matrix: ${matx(A)}. ${halfNote}` }, { html: `Trace ${neg(T)}, determinant ${par(A[0][0])}·${par(A[1][1])} − ${par(A[0][1])}² = ${neg(D)}.` }, { html: `Two numbers with sum ${neg(T)} and product ${neg(D)}: ${neg(w[0])} and ${neg(w[1])}.` }]
+        });
+      }
+      if (level === 1) {
+        const { A, F, ls } = sym3(t, three10(t)), k = t.int(0, 2), w = descN(ls), o = ls.filter((_, i) => i !== k), T = trA(A), M2 = minorSum(A, 2);
+        return keypad({
+          data: { A, f: F[k] }, prompt: `${fv(0)} = ${vecH(F[k])} is one of the principal axes of this form. Find its three coefficients λ<sub>1</sub> &gt; λ<sub>2</sub> &gt; λ<sub>3</sub>.${formBig(A)}`,
+          fields: ['l1', 'l2', 'l3'], answer: w, answerHTML: w.map((v, i) => `${lamj(i)} = ${neg(v)}`).join(', '),
+          hint: `${IA}${fv(0)} is a multiple of ${fv(0)}: that is one coefficient. The trace gives the sum of the other two, and the 2 × 2 corner minors on the diagonal give their products.`,
+          diagnose: ans => (ans.reduce((s, v) => s + v, 0) !== T ? `The three must add up to the trace, ${neg(T)}.` : !ans.includes(ls[k]) ? `${IA}${fv(0)} = ${vecH(mulMV(A, F[k]))} = ${neg(ls[k])}${fv(0)}, so ${neg(ls[k])} is one of them.` : 'Put them in order, the largest first, and check the products of pairs.'),
+          walk: () => [{ html: `${showA(A)}${IA}${fv(0)} = ${vecH(mulMV(A, F[k]))} = ${neg(ls[k])}·${fv(0)}. So one coefficient is ${neg(ls[k])}.` }, { html: `The trace is ${neg(T)}, so the other two add up to ${neg(T - ls[k])}. The three 2 × 2 minors on the diagonal add up to ${neg(M2)} = λ<sub>1</sub>λ<sub>2</sub> + λ<sub>1</sub>λ<sub>3</sub> + λ<sub>2</sub>λ<sub>3</sub>, so their product is ${neg(M2)} − ${par(ls[k])}·${par(T - ls[k])} = ${neg(o[0] * o[1])}.` }, { html: `Sum ${neg(T - ls[k])}, product ${neg(o[0] * o[1])}: ${neg(o[0])} and ${neg(o[1])}. In order: ${lamL10(w)}.` }]
+        });
+      }
+      for (;;) {
+        const R = orth4(t), L = nsq(R[0]); if (R.flat().filter(v => v).length < 10) continue;
+        const ls = [0, 0, 0, 0].map(() => t.int(-3, 6)), A = symOn(R, ls); if (!whole(A) || big(A, 9) || new Set(ls).size < 3) continue;
+        const k = t.int(0, 3), given = ls.filter((_, i) => i !== k), T = trA(A);
+        return keypad({
+          data: { A, given }, prompt: `In some orthonormal basis this form becomes a sum of four squares. Three of the coefficients are ${lamL10(descN(given))}. Find the fourth.${formBig(A)}`,
+          fields: ['la'], answer: [ls[k]], answerHTML: `λ = ${neg(ls[k])}`,
+          hint: 'The coefficients are the eigenvalues of the matrix. What does their sum have to be?',
+          diagnose: ans => (ans[0] === T ? 'That is the sum of all four. Take the three you know away from it.' : `The four add up to the trace, ${neg(T)}.`),
+          walk: () => [{ html: `The coefficients are the eigenvalues, and they add up to the trace: the coefficients of the squares, ${A.map((r, i) => par(r[i])).join(' + ')} = ${neg(T)}.` }, { html: `${neg(T)} − (${given.map(neg).join(' + ').replace(/\+ −/g, '− ')}) = ${neg(ls[k])}.` }]
+        });
+      }
+    }
+  });
+
+  kind({
+    id: 'principal-axes', sec: '10.1', type: 'gen', name: 'The new axes', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      if (level === 0) {
+        const { A, F, l } = sym2(t), j = l[0] > l[1] ? 0 : 1, top = l[j];
+        return keypad({
+          data: { A, l: top }, prompt: `Its larger coefficient is ${neg(top)}. Find a principal axis for it. Any multiple is right.${formBig(A)}`,
+          fields: ['c1', 'c2'], answer: F[j], answerHTML: `${vecH(F[j])}, or any multiple`, test: axisTest(A, top),
+          hint: `An axis for ${neg(top)} is an eigenvector: solve (${shift10(top)})${BX} = ${ZV}.`,
+          walk: () => [{ html: `${showA(A)}${shift10(top)} = ${matx(A.map((r, i) => r.map((v, c) => v - (i === c ? top : 0) + 0)))}.` }, { html: `Its rows are proportional. The first says ${eq0([A[0][0] - top, A[0][1]])}.` }, { html: `So ${vecH(F[j])}, or any multiple.` }]
+        });
+      }
+      const { A, f, a, b } = rep3(t);
+      if (level === 1) {
+        const D = A.map((r, i) => r.map((v, c) => v - (i === c ? a : 0) + 0)), row = D.find(r => !isZero(r));
+        return keypad({
+          data: { A, a, b }, prompt: `This form has the coefficients ${neg(a)}, ${neg(a)} and ${neg(b)}. Find the principal axis for ${neg(b)}. Any multiple is right.${formBig(A)}`,
+          fields: CO3, answer: f, answerHTML: `${vecH(f)}, or any multiple`, test: axisTest(A, b),
+          hint: `${shift10(a)} has rank 1, because ${neg(a)} comes twice. Its rows are all multiples of the axis you want.`,
+          walk: () => [{ html: `${showA(A)}${shift10(a)} = ${matx(D)}.` }, { html: `Every row is a multiple of ${vecH(prim(row))}, and ${shift10(a)} is ${neg(b - a)} times the projection onto the axis.` }, { html: `So the axis is ${vecH(f)}. Check: ${IA}${vecH(f)} = ${vecH(mulMV(A, f))}.` }]
+        });
+      }
+      let u, w; do { u = prim(cross(f, nzRow(t, 3, -2, 2))); w = prim(cross(f, u)); } while (isZero(u) || !dense(u, 1) || big([u], 4) || big([w], 5));
+      return keypad({
+        data: { A, a, b, u }, prompt: `This form has the coefficients ${neg(a)}, ${neg(a)} and ${neg(b)}. ${BU} = ${vecH(u)} is a principal axis for ${neg(a)}. Find a second axis for ${neg(a)}, orthogonal to ${BU}. Any multiple is right.${formBig(A)}`,
+        fields: CO3, answer: w, answerHTML: `${vecH(w)}, or any multiple`,
+        test: ans => (isZero(ans) ? { ok: false, why: `${ZV} is never an axis.` } : dotV(ans, u) ? { ok: false, why: `Its product with ${BU} is ${neg(dotV(ans, u))}, not 0.` } : axisTest(A, a)(ans)),
+        hint: `First find the axis for ${neg(b)}. The axes for ${neg(a)} are all orthogonal to it, so the one you want is orthogonal to both.`,
+        walk: () => [{ html: `The axis for ${neg(b)} is ${vecH(f)}: the rows of ${shift10(a)} are multiples of it.` }, { html: `The axes for ${neg(a)} fill the plane orthogonal to ${vecH(f)}. Every vector in that plane is an axis for ${neg(a)}.` }, { html: `Orthogonal to ${vecH(f)} and ${vecH(u)}: ${vecH(w)}.` }]
+      });
+    }
+  });
+
+  // An orthonormal basis r/3 with whole r, and whole eigenvalues that keep the matrix whole.
+  const frame10 = t => { for (;;) { const R = frame3(t, 3), ls = three10(t, -7, 8)(), A = symOn(R, ls); if (whole(A) && !big(A, 10)) return { R, ls, A }; } };
+  const etaSq = ls => lcH(ls, ls.map((_, i) => `${eta(i)}²`));                                            // 6η₁² − η₂²
+  const axesOver = R => listOver(R, 3, fv);
+  kind({
+    id: 'principal-change', sec: '10.1', type: 'gen', name: 'The change of variables', levels: 3,
+    make(level, seed) {
+      const t = tools(seed), { R, ls, A } = frame10(t), lsH = etaSq(ls);
+      const intro = `In the orthonormal basis below, this form becomes ${lsH}.${formBig(A)}${axesOver(R)}`;
+      if (level < 2) {
+        let h, x; do { h = [t.int(-3, 3), t.int(-3, 3), t.int(-3, 3)]; x = lcV(h, R).map(v => v / 3); } while (isZero(h) || !x.every(Number.isInteger) || big([x], 6) || !dense(h, 1));
+        x = fzV(x); const v = ls.reduce((s, l, i) => s + l * h[i] * h[i], 0);
+        if (level === 0) return keypad({
+          data: { R, x }, prompt: `${intro}Find the new coordinates η<sub>1</sub>, η<sub>2</sub>, η<sub>3</sub> of the point ${BX} = ${vecH(x)}.`,
+          fields: ['h1', 'h2', 'h3'], answer: h, answerHTML: h.map((c, i) => `${eta(i)} = ${neg(c)}`).join(', '),
+          hint: `The basis is orthonormal, so η<sub><i>i</i></sub> = (${BX}, ${fv(0).replace('1', '<i>i</i>')}). That is η = ${QT10}ξ.`,
+          diagnose: ans => (ans.every((c, i) => c === 3 * h[i]) ? `Each ${fv(0).replace('1', '<i>i</i>')} has a /3: divide by 3.` : `η<sub>1</sub> = ${vecH(x)}·${vecH(R[0])}/3 = ${neg(h[0])}.`),
+          walk: () => [{ html: `η<sub><i>i</i></sub> = (${BX}, ${fv(0).replace('1', '<i>i</i>')}): the product with each basis vector.` }, { html: R.map((r, i) => `${eta(i)} = ${sumH(x, r)}, over 3: ${neg(h[i])}`).join('<br>') }]
+        });
+        return keypad({
+          data: { A, x }, prompt: `${intro}Find the value of the form at ${BX} = ${vecH(x)}.`,
+          fields: ['v'], answer: [v], answerHTML: `${AXX} = ${neg(v)}`,
+          hint: `Either put ${BX} into the form, or find its new coordinates η<sub><i>i</i></sub> = (${BX}, ${fv(0).replace('1', '<i>i</i>')}) and use the squares.`,
+          diagnose: () => `The new coordinates are ${vecH(h)}.`,
+          walk: () => [{ html: `New coordinates: ${R.map((r, i) => `${eta(i)} = ${neg(h[i])}`).join(', ')}.` }, { html: `${ls.map((l, i) => `${par(l)}·${par(h[i])}²`).join(' + ')} = ${neg(v)}.` }, { html: `Putting ${BX} into the form gives the same: ${neg(at10(A, x))}.` }]
+        });
+      }
+      const ps = [[0, 0], [1, 1], [2, 2], [0, 1], [0, 2], [1, 2]].filter(([i, k]) => A[i][k]), [i, k] = t.pick(ps), sq = i === k, c = (sq ? 1 : 2) * A[i][k], term = sq ? `${xi(i)}²` : `${xi(i)}${xi(k)}`;
+      return keypad({
+        data: { R, ls, i, k }, prompt: `A form is ${lsH} in the orthonormal basis below. Written in the old coordinates ξ, what is the coefficient <i>b</i> of ${term}?${axesOver(R)}`,
+        fields: ['b'], answer: [c], answerHTML: `<i>b</i> = ${neg(c)}`,
+        hint: `The matrix is <i>Q</i>Λ${QT10}: <i>a<sub>ik</sub></i> = Σ λ<sub><i>j</i></sub> (${fv(0).replace('1', '<i>j</i>')})<sub><i>i</i></sub>(${fv(0).replace('1', '<i>j</i>')})<sub><i>k</i></sub>. A cross term takes it twice.`,
+        diagnose: ans => (!sq && ans[0] === c / 2 ? 'That is the matrix entry. The coefficient of the cross term is twice it.' : `<i>a</i><sub>${i + 1}${k + 1}</sub> = ${neg(A[i][k])}.`),
+        walk: () => [{ html: `<i>a</i><sub>${i + 1}${k + 1}</sub> = (${R.map((r, j) => `${par(ls[j])}·${par(r[i])}·${par(r[k])}`).join(' + ')})/9 = ${neg(A[i][k])}.` }, { html: sq ? `${term} takes <i>a</i><sub>${i + 1}${i + 1}</sub> once: <i>b</i> = ${neg(c)}.` : `${term} comes from <i>a</i><sub>${i + 1}${k + 1}</sub> and <i>a</i><sub>${k + 1}${i + 1}</sub>: <i>b</i> = ${neg(c)}.` }]
+      });
+    }
+  });
+
+  kind({
+    id: 'principal-inertia', sec: '10.1', type: 'gen', name: 'Signs from roots', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      const count = ls => [ls.filter(v => v > 0).length, ls.filter(v => v < 0).length];
+      if (level === 0) {
+        const want = t.pick([[2, 0], [1, 1], [0, 2], [1, 0], [0, 1]]);
+        for (;;) {
+          const { A, l } = sym2(t, -6, 6), [p, q] = count(l), D = det(A), T = trA(A); if (p !== want[0] || q !== want[1]) continue;
+          return keypad({
+            data: { A }, prompt: `After an orthogonal change of variables, how many coefficients of this form are positive (<i>p</i>), and how many negative (<i>q</i>)?${formBig(A)}`,
+            fields: ['p', 'q'], answer: [p, q], answerHTML: `<i>p</i> = ${p}, <i>q</i> = ${q}`,
+            hint: 'You need only the signs. The product of the two coefficients is the determinant, and their sum is the trace.',
+            diagnose: () => `The determinant is ${neg(D)} and the trace ${neg(T)}.`,
+            walk: () => [{ html: `${showA(A)}det = ${neg(D)}, trace = ${neg(T)}.` }, { html: D < 0 ? 'A negative product: one of each sign.' : D > 0 ? `A positive product: both have the sign of the trace, ${T > 0 ? '+' : '−'}.` : `A product of 0: one coefficient is 0, and the other is the trace, ${neg(T)}.` }, { html: `<i>p</i> = ${p}, <i>q</i> = ${q}.` }]
+          });
+        }
+      }
+      if (level === 1) {
+        const want = t.pick([[3, 0], [2, 1], [1, 2], [0, 3], [2, 0], [1, 1], [0, 2]]), sg = t.shuffle([...Array(want[0]).fill(1), ...Array(want[1]).fill(-1), ...Array(3 - want[0] - want[1]).fill(0)]);
+        const { A, ls } = sym3(t, () => sg.map(g => g * t.int(1, 5))), [p, q] = count(ls);
+        return keypad({
+          data: { A }, prompt: `After an orthogonal change of variables, how many coefficients of this form are positive (<i>p</i>), and how many negative (<i>q</i>)? Its coefficients are whole numbers.${formBig(A)}`,
+          fields: ['p', 'q'], answer: [p, q], answerHTML: `<i>p</i> = ${p}, <i>q</i> = ${q}`,
+          hint: 'The coefficients are the roots of det(λ<i>E</i> − <i>A</i>). Whole roots divide its last coefficient.',
+          diagnose: () => `det(λ<i>E</i> − <i>A</i>) = ${charP10(A)}.`,
+          walk: () => [{ html: `${showA(A)}det(λ<i>E</i> − <i>A</i>) = ${charP10(A)}.` }, { html: `Its roots: ${lamL10(descN(ls))}.` }, { html: `<i>p</i> = ${p}, <i>q</i> = ${q}.` }]
+        });
+      }
+      const lo = t.int(-6, 2), { A, ls } = sym3(t, () => t.shuffle([lo, lo + t.int(1, 4), lo + t.int(5, 8)])), k = 1 - lo, s = `${xi(0)}² + ${xi(1)}² + ${xi(2)}²`;
+      return keypad({
+        data: { A }, prompt: `Find the least whole <i>k</i> for which ${AXX} + <i>k</i>(${s}) is positive definite. After an orthogonal change, the coefficients of ${FA} are whole.${formBig(A)}`,
+        fields: ['k'], answer: [k], answerHTML: `<i>k</i> = ${neg(k)}`,
+        hint: `Adding <i>k</i>(${s}) adds <i>k</i> to every coefficient, in the same orthonormal basis. So only the smallest coefficient matters.`,
+        diagnose: ans => (ans[0] === -lo ? `With <i>k</i> = ${neg(-lo)} the smallest coefficient becomes 0, and the form isn’t positive at its axis.` : `The smallest coefficient of ${FA} is ${neg(lo)}.`),
+        walk: () => [{ html: `det(λ<i>E</i> − <i>A</i>) = ${charP10(A)}, with roots ${lamL10(descN(ls))}.` }, { html: `${s} = η<sub>1</sub>² + η<sub>2</sub>² + η<sub>3</sub>² in every orthonormal basis, so the new coefficients are ${descN(ls).map(v => `${neg(v)} + <i>k</i>`).join(', ')}.` }, { html: `All positive when ${neg(lo)} + <i>k</i> &gt; 0: <i>k</i> = ${neg(k)} is the least.` }]
+      });
+    }
+  });
+
+  concept({
+    id: 'c101-half', sec: '10.1', name: 'Half the cross term',
+    prompt: `What stands in row 1, column 2 of the symmetric matrix of ${xi(0)}² + 6${xi(0)}${xi(1)} − ${xi(1)}²?`,
+    options: ['3', '6', '12', '−1'], correct: 0,
+    explain: `${xi(0)}${xi(1)} comes from two places, <i>a</i><sub>12</sub> and <i>a</i><sub>21</sub>, and they are equal. So each takes half of 6.`
+  });
+  concept({
+    id: 'c101-unique', sec: '10.1', name: 'Fixed by perpendicular axes',
+    prompt: `In one orthonormal basis a form is 6${eta(0)}² + ${eta(1)}². Can it be 2${eta(0)}² + 5${eta(1)}² in another orthonormal basis?`,
+    options: ['No: its coefficients are the eigenvalues of its matrix', 'Yes: the sum is 7 both times', 'Yes: any two positive numbers will do', 'No: the second form isn’t positive'], correct: 0,
+    explain: 'With orthonormal bases only, the coefficients are the roots of det(<i>A</i> − λ<i>E</i>) = 0, which doesn’t depend on the basis. The products 6 and 10 differ too. With any basis at all, as in Chapter 7, the answer would be yes.'
+  });
+  concept({
+    id: 'c101-free', sec: '10.1', name: 'How free is the basis?',
+    prompt: 'A form in three variables has the coefficients 3, 3 and 5. How free is its orthonormal canonical basis?',
+    options: ['Any orthonormal pair in one plane for 3, and ± one vector for 5', 'Not at all: it is unique', 'Only the signs of the three vectors are free', 'Any orthonormal basis will do'], correct: 0,
+    explain: 'The axes for 3 fill a plane, and any orthonormal pair in it works. The axis for 5 is fixed up to its sign. Only a repeated coefficient frees the basis.'
+  });
+  concept({
+    id: 'c101-trace', sec: '10.1', name: 'What the coefficients add up to',
+    prompt: `${AXX} = 4${xi(0)}² − 2${xi(0)}${xi(1)} + ${xi(1)}² + 6${xi(1)}${xi(2)} − 3${xi(2)}². What do its three coefficients after an orthogonal change add up to?`,
+    options: ['2', '5', '3', 'It depends on the change'], correct: 0,
+    explain: 'They are the eigenvalues, which add up to the trace: 4 + 1 − 3 = 2. The cross terms don’t count.'
+  });
+
+  const AFE = (i, k) => `${FA}(${fv(0).replace('1', i)}, ${fv(0).replace('1', k)})`, FIK = AFE('<i>i</i>', '<i>k</i>');
+  proofOrder({
+    id: 'p101-basis', sec: '10.1', name: 'Perpendicular axes for a form',
+    prompt: 'Put the lines in order to prove that every quadratic form in a Euclidean space is a sum of squares in some orthonormal basis.',
+    steps: [
+      [`Let ${OPA} be the operator with (${OPA}${BX}, ${BY}) = ${AXY}`, 'every bilinear form has one (§8.9)'],
+      [`${OPA} is symmetric`, `${FA} is symmetric`],
+      [`So there is an orthonormal basis of eigenvectors, ${OPA}${fv(0).replace('1', '<i>i</i>')} = λ<sub><i>i</i></sub>${fv(0).replace('1', '<i>i</i>')}`, 'symmetric operators (§8.9)'],
+      [`${FIK} = λ<sub><i>i</i></sub>(${fv(0).replace('1', '<i>i</i>')}, ${fv(0).replace('1', '<i>k</i>')})`, `put ${OPA}${fv(0).replace('1', '<i>i</i>')} in`],
+      [`So ${AXX} = Σ λ<sub><i>i</i></sub>η<sub><i>i</i></sub>²`, 'the basis is orthonormal: only the diagonal is left']
+    ],
+    hint: 'Turn the form into an operator, then use what you know about symmetric operators.',
+    explain: 'The form and its symmetric operator have the same matrix in an orthonormal basis. Diagonalize one, and the other is diagonal too.'
+  });
+  proofOrder({
+    id: 'p101-unique', sec: '10.1', name: 'Why the coefficients are fixed',
+    prompt: 'Put the lines in order to prove that the coefficients of a form in an orthonormal canonical basis don’t depend on the basis.',
+    steps: [
+      ['In an orthonormal basis, the form and its symmetric operator have the same matrix', '<i>a<sub>ik</sub></i> = (<b>A</b><b>e</b><sub><i>i</i></sub>, <b>e</b><sub><i>k</i></sub>)'],
+      ['In a canonical basis that matrix is diagonal, with the coefficients on the diagonal', 'a sum of squares'],
+      ['So the coefficients are the eigenvalues of the operator', 'a diagonal matrix of an operator'],
+      ['The eigenvalues are the roots of det(<i>A</i> − λ<i>E</i>) = 0, which doesn’t depend on the basis', 'similar matrices have one characteristic polynomial']
+    ],
+    hint: 'Connect the coefficients to something that doesn’t change.',
+    explain: 'In Chapter 7 any basis was allowed, and the coefficients could be scaled at will. Here only orthonormal bases are, and they fix the coefficients.'
+  });
+  const RECIPE = [
+    ['Write the symmetric matrix <i>A</i> of the form', 'half of each cross term on each side'],
+    ['Find the roots λ<sub><i>i</i></sub> of det(<i>A</i> − λ<i>E</i>) = 0', 'they are all real'],
+    ['For each root, solve (<i>A</i> − λ<sub><i>i</i></sub><i>E</i>)<b>x</b> = <b>0</b>', 'its eigenvectors'],
+    ['Orthogonalize within each repeated root, then normalize all', 'an orthonormal basis, the columns of <i>Q</i>'],
+    [`Then η = ${QT10}ξ`, `ξ = <i>Q</i>η, and <i>Q</i><sup>−1</sup> = ${QT10}`]
+  ];
+  proofLine({
+    id: 'p101-recipe', sec: '10.1', name: 'The recipe',
+    prompt: 'These steps should bring a quadratic form to a sum of squares by an orthogonal change of variables. One step is wrong. Tap it.',
+    lines: [RECIPE[0], RECIPE[1], RECIPE[2], RECIPE[3], ['Then η = <i>Q</i>ξ', 'the columns of <i>Q</i> are the new basis']], wrong: 4,
+    hint: 'Write ξ through η first. Then solve for η.',
+    explain: `The new basis vectors are the columns of <i>Q</i>, so ξ = <i>Q</i>η. Then η = <i>Q</i><sup>−1</sup>ξ = ${QT10}ξ.`
+  });
+
+  kind({
+    id: 'b101-four', sec: '10.1', type: 'boss', name: 'Four variables', levels: 1,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        const R = orth4(t); if (R.flat().filter(v => v).length < 12) continue;
+        const ls = [0, 0, 0, 0].map(() => t.int(-5, 8)), A = symOn(R, ls); if (!whole(A) || big(A, 7) || new Set(ls).size < 4 || A.flat().filter(v => !v).length > 6) continue;
+        const w = descN(ls), c = charCo(A);
+        return keypad({
+          data: { A }, prompt: `Problem 1c, with other numbers: find the four coefficients λ<sub>1</sub> &gt; λ<sub>2</sub> &gt; λ<sub>3</sub> &gt; λ<sub>4</sub> this form has after an orthogonal change of variables. They are whole.${formBig(A)}`,
+          fields: ['l1', 'l2', 'l3', 'l4'], answer: w, answerHTML: w.map((v, i) => `${lamj(i)} = ${neg(v)}`).join(', '),
+          hint: 'Write the 4 × 4 matrix. Its eigenvalues are whole: try small numbers λ until det(<i>A</i> − λ<i>E</i>) = 0, and check with the trace.',
+          diagnose: ans => (ans.reduce((s, v) => s + v, 0) !== c[1] ? `The four must add up to the trace, ${neg(c[1])}.` : `Their product must be det <i>A</i> = ${neg(c[4])}.`),
+          walk: () => [{ html: `${showA(A)}` }, { html: `det(λ<i>E</i> − <i>A</i>) = ${charP10(A)}.` }, { html: `Its roots: ${lamL10(w)}. They add up to ${neg(c[1])}, the trace.` }]
+        });
+      }
+    }
+  });
+  kind({
+    id: 'b101-cube', sec: '10.1', type: 'boss', name: 'The largest axis', levels: 1,
+    make(level, seed) {
+      const t = tools(seed), { R, ls, A } = frame10(t), j = ls.indexOf(Math.max(...ls)), r = R[j], top = ls[j];
+      return keypad({
+        data: { A }, prompt: `Problems 1a and 1b, with other numbers. Find the largest coefficient λ<sub>1</sub> of this form after an orthogonal change of variables, and its new variable, written 3η<sub>1</sub> = <i>a</i>${xi(0)} + <i>b</i>${xi(1)} + <i>c</i>${xi(2)}. Either sign is right.${formBig(A)}`,
+        fields: ['l1', 'a', 'b', 'c'], answer: [top, ...r], answerHTML: `λ<sub>1</sub> = ${neg(top)}; 3η<sub>1</sub> = ${linX(r)}, or minus that`,
+        test: ans => { const v = ans.slice(1); if (ans[0] !== top) return { ok: false, why: `λ<sub>1</sub> is the largest root of det(λ<i>E</i> − <i>A</i>) = ${charP10(A)}.` }; if (nsq(v) !== 9) return { ok: false, why: `(<i>a</i>, <i>b</i>, <i>c</i>) is 3 times a unit vector, so its squares add up to 9. Yours add up to ${nsq(v)}.` }; return same(mulMV(A, v), v.map(x => top * x)) ? { ok: true, why: '' } : { ok: false, why: `${IA}${vecH(v)} = ${vecH(mulMV(A, v))}, not ${neg(top)} times it.` }; },
+        hint: 'The roots are whole. The axis for the largest one, made of length 3, gives the coefficients of 3η<sub>1</sub>.',
+        walk: () => [{ html: `${showA(A)}det(λ<i>E</i> − <i>A</i>) = ${charP10(A)}, with roots ${lamL10(descN(ls))}.` }, { html: `For ${neg(top)}: (${shift10(top)})${BX} = ${ZV} gives ${vecH(r)}, of length 3.` }, { html: `η<sub>1</sub> = (${BX}, ${vecH(r)}/3), so 3η<sub>1</sub> = ${linX(r)}.` }]
+      });
+    }
+  });
+  kind({
+    id: 'b101-build', sec: '10.1', type: 'boss', name: 'From axes back to the form', levels: 1,
+    make(level, seed) {
+      const t = tools(seed), { R, ls, A } = frame10(t), b = [2 * A[0][1], 2 * A[0][2], 2 * A[1][2]], lsH = etaSq(ls);
+      return keypad({
+        data: { R, ls }, prompt: `A form is ${lsH} in the orthonormal basis below. Written in the old coordinates, it has cross terms <i>b</i><sub>12</sub>${xi(0)}${xi(1)} + <i>b</i><sub>13</sub>${xi(0)}${xi(2)} + <i>b</i><sub>23</sub>${xi(1)}${xi(2)}. Find them.${axesOver(R)}`,
+        fields: ['b12', 'b13', 'b23'], answer: b, answerHTML: `${xi(0)}${xi(1)}: ${neg(b[0])}, ${xi(0)}${xi(2)}: ${neg(b[1])}, ${xi(1)}${xi(2)}: ${neg(b[2])}`,
+        hint: `The matrix is Σ λ<sub><i>j</i></sub>${fv(0).replace('1', '<i>j</i>')}${fv(0).replace('1', '<i>j</i>')}ᵀ. Each cross term takes its entry twice.`,
+        diagnose: ans => (ans.every((v, i) => v === b[i] / 2) ? 'Those are the matrix entries. Each cross term is twice its entry.' : `The matrix is ${matx(A)}.`),
+        walk: () => [{ html: `<i>A</i> = Σ λ<sub><i>j</i></sub>${fv(0).replace('1', '<i>j</i>')}${fv(0).replace('1', '<i>j</i>')}ᵀ = ${matx(A)}.` }, { html: `Cross terms: twice the entries above the diagonal, ${b.map(neg).join(', ')}.` }, { html: `Check: the squares’ coefficients ${A.map((r, i) => neg(r[i])).join(', ')} add up to ${neg(trA(A))} = ${ls.map(neg).join(' + ').replace(/\+ −/g, '− ')}.` }]
+      });
+    }
+  });
+
+  // =====================================================================
+  // §10.2 Extremal properties of a quadratic form
+  // =====================================================================
+  const sqF = (ls, name = xi) => lcH(ls, ls.map((_, i) => `${name(i)}²`));                                 // 6ξ₁² + 3ξ₂² − ξ₃²
+  const SPH = n => `${[...Array(n).keys()].map(i => `${xi(i)}²`).join(' + ')}`;
+  const rq = (A, x) => at10(A, x) / nsq(x);                                                                  // the Rayleigh quotient
+  const isqrt = n => { const r = Math.round(Math.sqrt(n)); return r * r === n ? r : -1; };
+  const roots2 = (a, b, c) => { const D = b * b - 4 * a * c, s = isqrt(D); if (s < 0 || (-b + s) % (2 * a) || (-b - s) % (2 * a)) return null; return [(-b + s) / (2 * a) + 0, (-b - s) / (2 * a) + 0].sort((x, y) => y - x); };   // whole roots of ax² + bx + c, larger first
+  const eig10 = M => roots2(1, -(M[0][0] + M[1][1]), M[0][0] * M[1][1] - M[0][1] * M[1][0]);
+  // The μ's of Σλₖξₖ² on α·ξ = 0 in R₃: the roots of Σ αₖ² Π_{j≠k}(λⱼ − μ) = 0, when both are whole.
+  const secular3 = (ls, al) => { let a = 0, b = 0, c = 0; for (let k = 0; k < 3; k++) { const [p, q] = [0, 1, 2].filter(j => j !== k).map(j => ls[j]), w = al[k] * al[k]; a += w; b -= w * (p + q); c += w * p * q; } return roots2(a, b, c); };
+  const plane10 = (al, name = xi) => `${linX(al, name)} = 0`;
+
+  kind({
+    id: 'sphere-extremes', sec: '10.2', type: 'gen', name: 'Highest and lowest', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      if (level === 0) {
+        const { A, l } = sym2(t), [M, m] = descN(l), T = trA(A), D = det(A);
+        return keypad({
+          data: { A }, prompt: `Find the greatest value <i>M</i> and the least value <i>m</i> of this form on the unit circle ${SPH(2)} = 1.${formBig(A)}`,
+          fields: ['M', 'm'], answer: [M, m], answerHTML: `<i>M</i> = ${neg(M)}, <i>m</i> = ${neg(m)}`,
+          hint: 'On the unit circle the form takes values from its smallest coefficient to its largest, after an orthogonal change of variables.',
+          diagnose: ans => (ans[0] === A[0][0] || ans[0] === A[1][1] ? `That is its value at a coordinate axis. Other points can give more.` : `The two extremes add up to the trace, ${neg(T)}, and multiply to the determinant, ${neg(D)}.`),
+          walk: () => [{ html: `${showA(A)}Trace ${neg(T)}, determinant ${neg(D)}: the eigenvalues are ${neg(M)} and ${neg(m)}.` }, { html: `In the new variables the form is ${sqF([M, m], eta)}, and ${eta(0)}² + ${eta(1)}² = 1 on the circle.` }, { html: `So it ranges from ${neg(m)} to ${neg(M)}.` }]
+        });
+      }
+      const { A, F, ls } = sym3(t, three10(t, -4, 7)), w = descN(ls);
+      if (level === 1) {
+        const top = w[0], f = F[ls.indexOf(top)];
+        return keypad({
+          data: { A, top }, prompt: `The greatest value of this form on the unit sphere ${SPH(3)} = 1 is ${neg(top)}. Find a point where it is reached, as a whole multiple of it.${formBig(A)}`,
+          fields: CO3, answer: f, answerHTML: `${vecH(f)}, or any multiple`, test: axisTest(A, top),
+          hint: `At a highest point the form is stationary, so ${IA}${BX} = ${neg(top)}${BX}: solve (${shift10(top)})${BX} = ${ZV}.`,
+          walk: () => [{ html: `${showA(A)}A highest point is an eigenvector for the greatest eigenvalue, ${neg(top)}.` }, { html: `(${shift10(top)})${BX} = ${ZV} gives ${vecH(f)}.` }, { html: `Divided by its length, √${nsq(f)}, it lies on the sphere, and there the form is ${neg(top)}.` }]
+        });
+      }
+      const r = t.int(2, 3), M = r * r * w[0], m = r * r * w[2];
+      return keypad({
+        data: { A, r }, prompt: `Find the greatest value <i>M</i> and the least value <i>m</i> of this form on the sphere ${SPH(3)} = ${r * r}.${formBig(A)}`,
+        fields: ['M', 'm'], answer: [M, m], answerHTML: `<i>M</i> = ${neg(M)}, <i>m</i> = ${neg(m)}`,
+        hint: `A form of degree 2 grows with the square of the radius: on radius ${r} its values are ${r * r} times those on the unit sphere.`,
+        diagnose: ans => (ans[0] === w[0] && ans[1] === w[2] ? `Those are the extremes on the unit sphere. This sphere has radius ${r}.` : ans[0] === r * w[0] ? `${BX} doubles, so ${AXX} grows ${r}² = ${r * r} times, not ${r}.` : `det(λ<i>E</i> − <i>A</i>) = ${charP10(A)}.`),
+        walk: () => [{ html: `det(λ<i>E</i> − <i>A</i>) = ${charP10(A)}, with roots ${lamL10(w)}.` }, { html: `On the unit sphere the form ranges from ${neg(w[2])} to ${neg(w[0])}.` }, { html: `${formAt(`${r}${BX}`, `${r}${BX}`)} = ${r * r}${AXX}. So on radius ${r}: ${neg(m)} to ${neg(M)}.` }]
+      });
+    }
+  });
+
+  kind({
+    id: 'rayleigh', sec: '10.2', type: 'gen', name: 'The Rayleigh quotient', levels: 3,
+    make(level, seed) {
+      const t = tools(seed), RQ = x => `${formAt(x, x)}/(${x}, ${x})`;
+      const trial = (A, not = []) => { for (;;) { const x = prim(nzRow(t, 3, -2, 2)); if (Number.isInteger(rq(A, x)) && at10(A, x) && !not.some(y => rq(A, y) === rq(A, x)) && dense(x, 1)) return x; } };
+      if (level === 0) {
+        const { A } = sym3(t, three10(t, -4, 7)), x = trial(A), v = rq(A, x) + 0;
+        return keypad({
+          data: { A, x }, prompt: `Find the Rayleigh quotient ${RQ(BX)} of this form at ${BX} = ${vecH(x)}.${formBig(A)}`,
+          fields: ['v'], answer: [v], answerHTML: `${neg(at10(A, x))}/${nsq(x)} = ${neg(v)}`,
+          hint: `Put ${BX} into the form, then divide by the sum of the squares of its coordinates.`,
+          diagnose: ans => (ans[0] === at10(A, x) ? `That is ${AXX}. Now divide by (${BX}, ${BX}) = ${nsq(x)}.` : `${AXX} = ${neg(at10(A, x))} and (${BX}, ${BX}) = ${nsq(x)}.`),
+          walk: () => [{ html: `${AXX} = ${neg(at10(A, x))}.` }, { html: `(${BX}, ${BX}) = ${sqSum(x)}.` }, { html: `${neg(at10(A, x))}/${nsq(x)} = ${neg(v)}.` }]
+        });
+      }
+      if (level === 1) {
+        const { A, l } = sym2(t, -5, 8), [M, m] = descN(l), inside = t.int(m, M), outs = t.shuffle([M + t.int(1, 3), m - t.int(1, 3), M + t.int(4, 6), m - t.int(4, 6)]).slice(0, 3);
+        return choice({
+          data: { A }, prompt: `Which of these numbers is a value of ${RQ(BX)} for some ${BX} ≠ ${ZV}?${formBig(A)}`,
+          options: [inside, ...outs].map(neg), correct: 0,
+          hint: 'The quotient takes every value between the least and the greatest coefficient after an orthogonal change, and no other.',
+          diagnose: () => `The coefficients are ${neg(M)} and ${neg(m)}.`,
+          walk: () => [{ html: `${showA(A)}Trace ${neg(trA(A))}, determinant ${neg(det(A))}: the coefficients are ${neg(M)} and ${neg(m)}.` }, { html: `The quotient is the form on the unit circle, so it fills [${neg(m)}, ${neg(M)}] and stops there. Only ${neg(inside)} is inside.` }]
+        }, seed);
+      }
+      const { A, ls } = sym3(t, three10(t, -4, 7)), x = trial(A), y = trial(A, [x]), q = [rq(A, x) + 0, rq(A, y) + 0], b = Math.max(...q);
+      return keypad({
+        data: { A, x, y }, prompt: `Without finding the eigenvalues: what is the best lower bound for the greatest coefficient λ<sub>1</sub> that the trial vectors ${BX} = ${vecH(x)} and ${BY} = ${vecH(y)} give?${formBig(A)}`,
+        fields: ['b'], answer: [b], answerHTML: `λ<sub>1</sub> ≥ ${neg(b)}`,
+        hint: 'Every value of the Rayleigh quotient is at most λ<sub>1</sub>. Find both and keep the larger.',
+        diagnose: ans => (ans[0] === Math.min(...q) ? 'Both are lower bounds. The larger one says more.' : `The quotients are ${neg(q[0])} and ${neg(q[1])}.`),
+        walk: () => [{ html: `At ${BX}: ${neg(at10(A, x))}/${nsq(x)} = ${neg(q[0])}. At ${BY}: ${neg(at10(A, y))}/${nsq(y)} = ${neg(q[1])}.` }, { html: `λ<sub>1</sub> is at least each, so λ<sub>1</sub> ≥ ${neg(b)}.` }, { html: `In fact the coefficients are ${lamL10(descN(ls))}.` }]
+      });
+    }
+  });
+
+  kind({
+    id: 'interlace', sec: '10.2', type: 'gen', name: 'On a smaller space', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      if (level === 0) {
+        for (;;) {
+          const { A, ls } = sym3(t, three10(t, -4, 7)), k = t.int(0, 2), ix = [0, 1, 2].filter(i => i !== k), C = subA(A, ix), mu = eig10(C); if (!mu || !C[0][1]) continue;
+          const w = descN(ls);
+          return keypad({
+            data: { A, k }, prompt: `On the plane ${xi(k)} = 0 this form has two coefficients μ<sub>1</sub> ≥ μ<sub>2</sub> after an orthogonal change. Find them.${formBig(A)}`,
+            fields: ['mu1', 'mu2'], answer: mu, answerHTML: `μ<sub>1</sub> = ${neg(mu[0])}, μ<sub>2</sub> = ${neg(mu[1])}`,
+            hint: `Put ${xi(k)} = 0. What is left is a form in two variables, with the 2 × 2 matrix you get by striking out row and column ${k + 1}.`,
+            diagnose: ans => (ans[0] === mu[1] && ans[1] === mu[0] ? 'Put the larger one first.' : `The 2 × 2 matrix is ${matx(C)}.`),
+            walk: () => [{ html: `With ${xi(k)} = 0: ${formQ(C, j => xi(ix[j]))}, matrix ${matx(C)}.` }, { html: `Trace ${neg(trA(C))}, determinant ${neg(det(C))}: μ = ${neg(mu[0])}, ${neg(mu[1])}.` }, { html: `The whole form has ${lamL10(w)}, and indeed ${neg(w[0])} ≥ ${neg(mu[0])} ≥ ${neg(w[1])} ≥ ${neg(mu[1])} ≥ ${neg(w[2])}.` }]
+          });
+        }
+      }
+      if (level === 1) {
+        let w; do w = descN(three10(t, -3, 9)()); while (w[0] - w[1] < 2 || w[1] - w[2] < 2);
+        const ok = [t.int(w[1], w[0]), t.int(w[2], w[1])];
+        const bad = t.shuffle([[w[0] + 1, ok[1]], [ok[0], w[2] - 1], [w[1] - 1, Math.min(w[1] - 2, ok[1])], [ok[0], w[1] + 1], [w[0], w[0]]].filter(([p, q]) => p >= q && !(p === ok[0] && q === ok[1]) && !(w[0] >= p && p >= w[1] && w[1] >= q && q >= w[2]))).slice(0, 3);
+        return choice({
+          data: { w }, prompt: `${AXX} = ${sqF(w)}. Which pair can be the coefficients μ<sub>1</sub> ≥ μ<sub>2</sub> of ${FA} on some plane through ${ZV}?`,
+          options: [ok, ...bad].map(([p, q]) => `μ<sub>1</sub> = ${neg(p)}, μ<sub>2</sub> = ${neg(q)}`), correct: 0,
+          hint: 'They interlace: λ<sub>1</sub> ≥ μ<sub>1</sub> ≥ λ<sub>2</sub> ≥ μ<sub>2</sub> ≥ λ<sub>3</sub>.',
+          walk: () => [{ html: `λ<sub>1</sub> = ${neg(w[0])}, λ<sub>2</sub> = ${neg(w[1])}, λ<sub>3</sub> = ${neg(w[2])}. So μ<sub>1</sub> lies in [${neg(w[1])}, ${neg(w[0])}] and μ<sub>2</sub> in [${neg(w[2])}, ${neg(w[1])}].` }, { html: `Only μ<sub>1</sub> = ${neg(ok[0])}, μ<sub>2</sub> = ${neg(ok[1])} fits both.` }]
+        }, seed);
+      }
+      let w; do w = descN([0, 0, 0, 0].map(() => t.int(-5, 12))); while (new Set(w).size < 4 || w.includes(0));
+      const lo = w[2], hi = w[1];
+      return keypad({
+        data: { w }, prompt: `${AXX} = ${sqF(w)} in <i>R</i><sub>4</sub>. On any plane (of dimension 2) through ${ZV} it has coefficients μ<sub>1</sub> ≥ μ<sub>2</sub>. Find the best whole bounds: μ<sub>1</sub> ≥ <i>a</i> and μ<sub>2</sub> ≤ <i>b</i> for every plane.`,
+        fields: ['a', 'b'], answer: [lo, hi], answerHTML: `μ<sub>1</sub> ≥ ${neg(lo)}, μ<sub>2</sub> ≤ ${neg(hi)}`,
+        hint: 'A plane meets the span of the last three axes in a line, and the span of the first three too: 2 + 3 &gt; 4.',
+        diagnose: ans => (ans[0] === w[3] ? `${neg(w[3])} is a bound, but not the best: the plane meets the span of ${ev(0)}, ${ev(1)}, ${ev(2)} in a line, where the form is at least ${neg(w[2])}.` : ans[1] === w[0] ? `${neg(w[0])} is a bound, but not the best: the plane meets the span of ${ev(1)}, ${ev(2)}, ${ev(3)} in a line, where the form is at most ${neg(w[1])}.` : 'Look for a plane that reaches each bound.'),
+        walk: () => [{ html: `The plane meets the span of ${ev(0)}, ${ev(1)}, ${ev(2)} in a line. There the form is at least λ<sub>3</sub> = ${neg(lo)}, so μ<sub>1</sub> ≥ ${neg(lo)}.` }, { html: `It meets the span of ${ev(1)}, ${ev(2)}, ${ev(3)} too. There the form is at most λ<sub>2</sub> = ${neg(hi)}, so μ<sub>2</sub> ≤ ${neg(hi)}.` }, { html: `Both are reached: the plane of ${ev(2)}, ${ev(3)} gives μ<sub>1</sub> = ${neg(lo)}, and that of ${ev(0)}, ${ev(1)} gives μ<sub>2</sub> = ${neg(hi)}.` }]
+      });
+    }
+  });
+
+  kind({
+    id: 'krein-plane', sec: '10.2', type: 'gen', name: 'A hyperplane', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      if (level === 0) {
+        for (;;) {
+          const ls = [t.nz(-4, 9), t.nz(-4, 9)], al = [t.nz(-3, 3), t.nz(-3, 3)], s = al[0] * al[0] + al[1] * al[1], top = ls[0] * al[1] * al[1] + ls[1] * al[0] * al[0];
+          if (ls[0] === ls[1] || gcdOf(al) !== 1 || top % s) continue;
+          const mu = top / s + 0, d = prim([al[1], -al[0]]);
+          return keypad({
+            data: { ls, al }, prompt: `Find the value μ of the form ${sqF(ls)} on the unit vectors of the line ${plane10(al)}.`,
+            fields: ['mu'], answer: [mu], answerHTML: `μ = ${neg(mu)}`,
+            hint: `The line runs along ${vecH(d)}. Put that vector in, and divide by its length squared.`,
+            diagnose: ans => (ans[0] === top ? `Divide by the length squared of ${vecH(d)}, which is ${s}.` : `Along ${vecH(d)} the form is ${neg(top)}.`),
+            walk: () => [{ html: `The line runs along ${vecH(d)}, of length squared ${s}.` }, { html: `There the form is ${par(ls[0])}·${par(d[0])}² + ${par(ls[1])}·${par(d[1])}² = ${neg(top)}.` }, { html: `μ = ${neg(top)}/${s} = ${neg(mu)}. It lies between ${neg(Math.min(...ls))} and ${neg(Math.max(...ls))}, as it must. It also solves ${par(al[0])}²/(${neg(ls[0])} − μ) + ${par(al[1])}²/(${neg(ls[1])} − μ) = 0.` }]
+          });
+        }
+      }
+      if (level === 1) {
+        for (;;) {
+          const ls = [t.nz(-4, 9), t.nz(-4, 9), t.nz(-4, 9)], al = [t.int(-3, 3), t.int(-3, 3), t.nz(-3, 3)]; if (new Set(ls).size < 3 || al.filter(x => x).length < 3 || gcdOf(al) !== 1) continue;
+          const mu = secular3(ls, al); if (!mu || mu[0] === mu[1]) continue;
+          return keypad({
+            data: { ls, al }, prompt: `Find the two coefficients μ<sub>1</sub> &gt; μ<sub>2</sub> of the form ${sqF(ls)} on the plane ${plane10(al)}.`,
+            fields: ['mu1', 'mu2'], answer: mu, answerHTML: `μ<sub>1</sub> = ${neg(mu[0])}, μ<sub>2</sub> = ${neg(mu[1])}`,
+            hint: `They solve Σ α<sub><i>k</i></sub>²/(λ<sub><i>k</i></sub> − μ) = 0. Clear the denominators: a quadratic in μ.`,
+            diagnose: ans => (ans[0] === mu[1] && ans[1] === mu[0] ? 'Put the larger one first.' : `They must interlace with ${lamL10(descN(ls))}.`),
+            walk: () => [{ html: `${al.map((a, k) => `${par(a)}²/(${neg(ls[k])} − μ)`).join(' + ')} = 0.` }, { html: `Times ${ls.map(l => `(${neg(l)} − μ)`).join('')}: ${al.map((a, k) => `${a * a}${[0, 1, 2].filter(j => j !== k).map(j => `(${neg(ls[j])} − μ)`).join('')}`).join(' + ')} = 0.` }, { html: `Its roots: μ = ${neg(mu[0])} and ${neg(mu[1])}. They interlace with ${lamL10(descN(ls))}.` }]
+          });
+        }
+      }
+      for (;;) {
+        const w = descN(three10(t, -4, 10)()); if (w.includes(0)) continue; const mu = [t.int(w[1] + 1, w[0] - 1), t.int(w[2] + 1, w[1] - 1)]; if (mu[0] <= w[1] || mu[1] <= w[2]) continue;
+        const N = w.map(l => mu.reduce((p, m) => p * (l - m), 1)), D = w.map((l, k) => [0, 1, 2].filter(j => j !== k).reduce((p, j) => p * (w[j] - l), 1));   // αₖ² ∝ Nₖ/Dₖ
+        const L = D.reduce((m, d) => m * Math.abs(d) / gcd(m, Math.abs(d)), 1), raw = N.map((n, k) => n * L / D[k]), sg = raw[0] < 0 ? -1 : 1;
+        if (raw.some(v => v * sg <= 0)) continue;
+        const a2 = raw.map(v => sg * v / gcdOf(raw)); if (big([a2], 40)) continue;
+        return keypad({
+          data: { w, mu }, prompt: `Find α<sub>1</sub>², α<sub>2</sub>², α<sub>3</sub>² so that the form ${sqF(w)} has the coefficients μ<sub>1</sub> = ${neg(mu[0])}, μ<sub>2</sub> = ${neg(mu[1])} on the plane α<sub>1</sub>${xi(0)} + α<sub>2</sub>${xi(1)} + α<sub>3</sub>${xi(2)} = 0. Any positive common multiple is right.`,
+          fields: ['al1u2', 'al2u2', 'al3u2'], answer: a2, answerHTML: `α<sub>1</sub>² : α<sub>2</sub>² : α<sub>3</sub>² = ${a2.join(' : ')}`,
+          test: ans => (ans.some(v => v <= 0) ? { ok: false, why: 'Squares of real numbers here are all positive.' } : ans.every((v, i) => v * a2[0] === ans[0] * a2[i]) ? { ok: true, why: '' } : { ok: false, why: `With these, the plane would give other μ’s. Try μ = ${neg(mu[0])} in Σ α<sub><i>k</i></sub>²/(λ<sub><i>k</i></sub> − μ).` }),
+          hint: `Σ α<sub><i>k</i></sub>²/(λ<sub><i>k</i></sub> − μ) must be 0 at μ = ${neg(mu[0])} and at ${neg(mu[1])}. Up to a factor, it is (μ ${minus10(mu[0])})(μ ${minus10(mu[1])}) over ${w.map(l => `(${neg(l)} − μ)`).join('')}: split that into partial fractions.`,
+          walk: () => [{ html: `Σ α<sub><i>k</i></sub>²/(λ<sub><i>k</i></sub> − μ) has its zeros at the μ’s, so it is <i>c</i>(μ ${minus10(mu[0])})(μ ${minus10(mu[1])})/Π(λ<sub><i>k</i></sub> − μ).` }, { html: `Cover up λ<sub><i>k</i></sub> − μ and put μ = λ<sub><i>k</i></sub>: α<sub><i>k</i></sub>² is proportional to (λ<sub><i>k</i></sub> ${minus10(mu[0])})(λ<sub><i>k</i></sub> ${minus10(mu[1])})/Π<sub><i>j</i>≠<i>k</i></sub>(λ<sub><i>j</i></sub> − λ<sub><i>k</i></sub>).` }, { html: `That gives ${N.map((n, k) => frH(S.fr(n, D[k]))).join(' : ')}, or in whole numbers ${a2.join(' : ')}. All have one sign, because the μ’s interlace.` }]
+        });
+      }
+    }
+  });
+
+  concept({
+    id: 'c102-where', sec: '10.2', name: 'Where the maximum is',
+    prompt: `On the unit sphere, a form is greatest at ${BX}. What else must be true of ${BX}?`,
+    options: ['It is an eigenvector of the form’s matrix', 'It lies on a coordinate axis', 'Its coordinates are all equal', 'It is orthogonal to every eigenvector'], correct: 0,
+    explain: `At a highest point the form is stationary, and Lagrange multipliers turn that into ${IA}${BX} = λ${BX}. The coordinate axes are eigenvectors only when the form has no cross terms.`
+  });
+  concept({
+    id: 'c102-bound', sec: '10.2', name: 'What a plane can give',
+    prompt: `A form in <i>R</i><sub>3</sub> has the coefficients 7, 4, 1. Can it have the coefficients 8 and 2 on some plane through ${ZV}?`,
+    options: ['No: μ<sub>1</sub> can’t be more than 7', 'Yes: 2 lies between 1 and 4', 'No: μ<sub>2</sub> can’t be less than 4', 'Yes: any two numbers can come up'], correct: 0,
+    explain: 'On the plane the form takes only values it takes on the whole sphere, and those are at most 7.'
+  });
+  concept({
+    id: 'c102-sign', sec: '10.2', name: 'Signs in the plane’s equation',
+    prompt: `${sqF([1, 4, 9])} on the plane ${plane10([1, 2, 2])} has coefficients μ<sub>1</sub>, μ<sub>2</sub>. On ${plane10([1, -2, 2])} they are…`,
+    options: ['the same', 'their negatives', 'μ<sub>1</sub> and −μ<sub>2</sub>', 'something else, which must be worked out'], correct: 0,
+    explain: 'They solve Σ α<sub><i>k</i></sub>²/(λ<sub><i>k</i></sub> − μ) = 0, where only the squares of the α’s come in. The second plane is the first reflected in ξ<sub>2</sub> = 0, which doesn’t change the form.'
+  });
+  concept({
+    id: 'c102-compare', sec: '10.2', name: 'One form below another',
+    prompt: `${AXX} ≤ ${formAt(BX, BX).replace(FA, '<b>B</b>')} for every ${BX}. Their coefficients, largest first, are λ<sub>1</sub>, …, λ<sub><i>n</i></sub> and μ<sub>1</sub>, …, μ<sub><i>n</i></sub>. What follows?`,
+    options: ['λ<sub><i>k</i></sub> ≤ μ<sub><i>k</i></sub> for every <i>k</i>', 'Only λ<sub>1</sub> ≤ μ<sub>1</sub>', 'λ<sub>1</sub> ≤ μ<sub><i>n</i></sub>', 'Nothing about the middle ones'], correct: 0,
+    explain: 'Problem 4. By min-max each λ<sub><i>k</i></sub> is the least of the greatest values over subspaces of one size. On every subspace <b>A</b> lies below <b>B</b>, so its greatest value does too.'
+  });
+
+  proofOrder({
+    id: 'p102-lagrange', sec: '10.2', name: 'Lagrange multipliers',
+    prompt: 'Put the lines in order to prove that a form is stationary on the unit sphere only at eigenvectors.',
+    steps: [
+      [`Look for ${BX} with (${BX}, ${BX}) = 1 where ${AXX} is stationary`, 'the question'],
+      [`Set <i>F</i>(${BX}) = ${AXX} − λ(${BX}, ${BX})`, 'a Lagrange multiplier λ'],
+      [`∂<i>F</i>/∂ξ<sub><i>i</i></sub> = 2Σ<sub><i>k</i></sub> <i>a<sub>ik</sub></i>ξ<sub><i>k</i></sub> − 2λξ<sub><i>i</i></sub> = 0 for every <i>i</i>`, `${BX} is a stationary point of <i>F</i>`],
+      [`So (<i>A</i> − λ<i>E</i>)${BX} = ${ZV}`, 'the <i>n</i> equations together'],
+      [`${BX} is an eigenvector, and ${AXX} = λ(${BX}, ${BX}) = λ`, `take the scalar product with ${BX}`]
+    ],
+    hint: 'Bring in the multiplier first, then take derivatives.',
+    explain: 'The multiplier turns a question on the sphere into one about all of the space. Its value is the eigenvalue, and also the value of the form.'
+  });
+  proofOrder({
+    id: 'p102-interlace', sec: '10.2', name: 'Why the coefficients interlace',
+    prompt: 'Put the lines in order to prove that μ<sub>2</sub> ≤ λ<sub>2</sub> for a form on a plane <i>P</i> in <i>R</i><sub>3</sub>.',
+    steps: [
+      [`Let <i>L</i> be the span of the axes ${fv(1)} and ${fv(2)}`, 'axes for λ<sub>2</sub> and λ<sub>3</sub>'],
+      [`<i>P</i> and <i>L</i> share a unit vector ${BX}`, '2 + 2 &gt; 3: two planes through 0 in <i>R</i><sub>3</sub> meet in a line'],
+      [`${AXX} = λ<sub>2</sub>η<sub>2</sub>² + λ<sub>3</sub>η<sub>3</sub>² ≤ λ<sub>2</sub>`, `${BX} lies in <i>L</i>, and η<sub>2</sub>² + η<sub>3</sub>² = 1`],
+      ['μ<sub>2</sub> is the least value of the form on the unit circle of <i>P</i>', 'least value = least coefficient, on <i>P</i>'],
+      [`So μ<sub>2</sub> ≤ ${AXX} ≤ λ<sub>2</sub>`, `${BX} lies in <i>P</i>`]
+    ],
+    alts: [[0, 1, 2, 3, 4], [3, 0, 1, 2, 4], [0, 3, 1, 2, 4], [0, 1, 3, 2, 4]],
+    hint: 'Find a vector that lies in both planes, then compare.',
+    explain: 'Counting dimensions forces the two planes to meet. The other bounds come the same way, with other spans.'
+  });
+  proofLine({
+    id: 'p102-value', sec: '10.2', name: 'The value at an axis',
+    prompt: 'This proof that the form’s value at a unit eigenvector is its eigenvalue has one wrong line. Tap it.',
+    lines: [
+      [`${OPA}<b>e</b> = λ<b>e</b> and (<b>e</b>, <b>e</b>) = 1`, '<b>e</b> is a unit eigenvector'],
+      [`${FA}(<b>e</b>, <b>e</b>) = (${OPA}<b>e</b>, <b>e</b>)`, 'the form and its symmetric operator'],
+      ['= (λ<b>e</b>, <b>e</b>)', 'line 1'],
+      ['= λ²(<b>e</b>, <b>e</b>) = λ²', 'λ comes out of both places']
+    ], wrong: 3,
+    hint: 'Check which places of the scalar product hold λ.',
+    explain: 'Only the first place holds λ<b>e</b>; the second holds <b>e</b>. So the line is λ(<b>e</b>, <b>e</b>) = λ.'
+  });
+
+  kind({
+    id: 'b102-saddle', sec: '10.2', type: 'boss', name: 'The saddle', levels: 1,
+    make(level, seed) {
+      const t = tools(seed), { R, ls, A } = frame10(t), s = descN(ls)[1], r = R[ls.indexOf(s)];
+      return keypad({
+        data: { A }, prompt: `Problem 2, with other numbers. On the unit sphere, this form has a greatest value, a least value, and one more stationary value <i>s</i> between them, where it is neither. Find <i>s</i>, and a point where it is taken, as a whole multiple of it.${formBig(A)}`,
+        fields: ['s', 'c1', 'c2', 'c3'], answer: [s, ...r], answerHTML: `<i>s</i> = ${neg(s)} at ${vecH(r)}/3`,
+        test: ans => (ans[0] !== s ? { ok: false, why: `The stationary values are the roots of det(λ<i>E</i> − <i>A</i>) = ${charP10(A)}. <i>s</i> is the middle one.` } : axisTest(A, s)(ans.slice(1))),
+        hint: 'The stationary values are the three coefficients. The middle one is a saddle: along one axis the form rises from it, along another it falls.',
+        walk: () => [{ html: `${showA(A)}det(λ<i>E</i> − <i>A</i>) = ${charP10(A)}, with roots ${lamL10(descN(ls))}.` }, { html: `The middle one, ${neg(s)}, is taken at the axis ${vecH(r)}/3.` }, { html: `Turning from there toward the axis for ${neg(descN(ls)[0])} the form rises, and toward that for ${neg(descN(ls)[2])} it falls: a saddle.` }]
+      });
+    }
+  });
+  kind({
+    id: 'b102-squeeze', sec: '10.2', type: 'boss', name: 'A form on a plane', levels: 1,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        const { A, ls } = sym3(t, three10(t, -4, 7)), u = nzRow(t, 3, -2, 2), v = nzRow(t, 3, -2, 2); if (isZero(cross(u, v)) || !dense(u, 1) || !dense(v, 1)) continue;
+        const M = [[at10(A, u), dotV(u, mulMV(A, v))], [dotV(v, mulMV(A, u)), at10(A, v)]], G = [[nsq(u), dotV(u, v)], [dotV(u, v), nsq(v)]];
+        const a = det(G), b = -(M[0][0] * G[1][1] + M[1][1] * G[0][0] - 2 * M[0][1] * G[0][1]), mu = roots2(a, b, det(M)); if (!mu || mu[0] === mu[1]) continue;
+        const w = descN(ls);
+        return keypad({
+          data: { A, u, v }, prompt: `Problem 3, with other numbers. Find the two coefficients μ<sub>1</sub> ≥ μ<sub>2</sub> of this form on the plane through ${BU} = ${vecH(u)} and ${BV} = ${vecH(v)}.${formBig(A)}`,
+          fields: ['mu1', 'mu2'], answer: mu, answerHTML: `μ<sub>1</sub> = ${neg(mu[0])}, μ<sub>2</sub> = ${neg(mu[1])}`,
+          hint: `Write <b>x</b> = <i>s</i>${BU} + <i>t</i>${BV}. The form and the squared length become two forms in <i>s</i>, <i>t</i>; the μ’s solve det(<i>M</i> − μ<i>G</i>) = 0.`,
+          diagnose: ans => (ans[0] === mu[1] && ans[1] === mu[0] ? 'Put the larger one first.' : `They must interlace with ${lamL10(w)}.`),
+          walk: () => [{ html: `With <b>x</b> = <i>s</i>${BU} + <i>t</i>${BV}: the form has matrix <i>M</i> = ${matx(M)}, the squared length <i>G</i> = ${matx(G)}.` }, { html: `det(<i>M</i> − μ<i>G</i>) = ${pL([det(M), b, a], 'μ')} = 0.` }, { html: `μ = ${neg(mu[0])}, ${neg(mu[1])}. They interlace with the form’s ${lamL10(w)}.` }]
+        });
+      }
+    }
+  });
+  kind({
+    id: 'b102-section', sec: '10.2', type: 'boss', name: 'A slice of an ellipsoid', levels: 1,
+    make(level, seed) {
+      const t = tools(seed), XYZ = ['<i>x</i>', '<i>y</i>', '<i>z</i>'], nm = j => XYZ[j];
+      for (;;) {
+        const a2 = [t.int(1, 36), t.int(1, 36), t.int(1, 36)], al = [t.nz(-4, 4), t.nz(-4, 4), t.nz(-4, 4)]; if (new Set(a2).size < 3 || gcdOf(al) !== 1) continue;
+        let a = 0, b = 0, c = 0; for (let k = 0; k < 3; k++) { const [p, q] = [0, 1, 2].filter(j => j !== k).map(j => a2[j]), w = al[k] * al[k] * a2[k]; a += w; b -= w * (p + q); c += w * p * q; }
+        const s2 = roots2(a, b, c); if (!s2 || s2[0] === s2[1]) continue;
+        const d = descN(a2);
+        return keypad({
+          data: { a2, al }, prompt: `Problem 11, with numbers. The plane ${plane10(al, nm)} cuts the ellipsoid ${a2.map((v, j) => `${nm(j)}²/${v}`).join(' + ')} = 1 in an ellipse. Find the squares <i>b</i><sub>1</sub>² ≥ <i>b</i><sub>2</sub>² of its semiaxes.`,
+          fields: ['b1u2', 'b2u2'], answer: s2, answerHTML: `<i>b</i><sub>1</sub>² = ${s2[0]}, <i>b</i><sub>2</sub>² = ${s2[1]}`,
+          hint: 'On the plane, the form has coefficients μ = 1/<i>b</i>². They solve Σ α<sub><i>k</i></sub>²/(1/<i>a<sub>k</sub></i>² − μ) = 0. Put μ = 1/<i>t</i> and clear the fractions.',
+          diagnose: ans => (ans[0] === s2[1] && ans[1] === s2[0] ? 'Put the larger one first.' : `They interlace with the ellipsoid’s: ${d[0]} ≥ <i>b</i><sub>1</sub>² ≥ ${d[1]} ≥ <i>b</i><sub>2</sub>² ≥ ${d[2]}.`),
+          walk: () => [{ html: `The form is ${a2.map((v, j) => `${nm(j)}²/${v}`).join(' + ')}, with coefficients 1/<i>a<sub>k</sub></i>². On the plane its coefficients are 1/<i>b</i>².` }, { html: `With <i>t</i> = <i>b</i>²: ${al.map((x, k) => (x ? `${x * x * a2[k]}${[0, 1, 2].filter(j => j !== k).map(j => `(<i>t</i> − ${a2[j]})`).join('')}` : '')).filter(Boolean).join(' + ')} = 0.` }, { html: `Its roots: ${s2[0]} and ${s2[1]}. They lie between the ellipsoid’s ${d.join(', ')}, one in each gap.` }]
+        });
+      }
+    }
+  });
+
+  // =====================================================================
+  // §10.3 Simultaneous reduction of two quadratic forms
+  // A pair is built as A = CᵀDC, B = CᵀC with C whole and det C = ±1: then the common basis (the columns of C⁻¹),
+  // the μ's (D) and both matrices are whole.
+  // =====================================================================
+  const FB = '<b>B</b>', BXX = `${FB}(${BX}, ${BX})`, unimod10 = (t, n, steps = 3) => {
+    for (;;) {
+      let C = idM(n); for (let s = 0; s < steps; s++) { const i = t.int(0, n - 1), j = (i + t.int(1, n - 1)) % n, c = t.pick([1, -1, 2, -2, 1, -1]); C = C.map((r, k) => (k === i ? r.map((v, m) => v + c * C[j][m]) : r)); }
+      if (t.int(0, 1)) C = C.map(r => r.map(v => -v)); C = fixZ(t.shuffle(C));
+      if (!big(C, 3) && C.flat().filter(v => v).length > (n === 2 ? 2 : n + 1)) return C;
+    }
+  };
+  const invU10 = C => { const n = C.length, d = det(C); return n === 2 ? [[C[1][1] * d, -C[0][1] * d], [-C[1][0] * d, C[0][0] * d]].map(fzV) : C.map((_, i) => C.map((__, j) => d * ((C[(j + 1) % 3][(i + 1) % 3] * C[(j + 2) % 3][(i + 2) % 3]) - (C[(j + 1) % 3][(i + 2) % 3] * C[(j + 2) % 3][(i + 1) % 3])) + 0)); };   // C⁻¹, det C = ±1
+  const pair10 = (t, n, pick, lim = 12) => { for (;;) { const D = pick(), C = unimod10(t, n), B = mulMM(tr(C), C), A = mulMM(mulMM(tr(C), diagM(D)), C); if (!big(A, lim) && !big(B, lim)) return { D, C, P: invU10(C), A: fixZ(A), B: fixZ(B) }; } };   // pick() gives the μ's, drawn again with C
+  const formsAB = (A, B) => `<div class="sys"><div>${AXX} = ${formQ(A)}</div><div>${BXX} = ${formQ(B)}</div></div>`;
+  const NU10 = j => `ν<sub>${j + 1}</sub>`, col10 = (P, j) => P.map(r => r[j]);
+  const pencilH = (A, B, v = 'μ') => { const n = A.length; if (n === 2) return pL([det(A), -(A[0][0] * B[1][1] + A[1][1] * B[0][0] - A[0][1] * B[1][0] - A[1][0] * B[0][1]), det(B)], v); return ''; };
+  const okMu = (t, n, lo = -3, hi = 6, nz = false) => { let D; do D = [...Array(n)].map(() => t.int(lo, hi)); while (new Set(D).size < n || (nz && D.includes(0))); return D; };
+  const commonTest = (A, B, mu, a = 'A', b = 'B') => ans => (isZero(ans) ? { ok: false, why: `${ZV} is never in a basis.` } : isZero(mulMV(A.map((r, i) => r.map((v, j) => v - mu * B[i][j])), ans)) ? { ok: true, why: '' } : { ok: false, why: `${pencil10(mu, `<i>${a}</i>`, `<i>${b}</i>`)} doesn’t send it to ${ZV}.` });
+
+  kind({
+    id: 'pencil-roots', sec: '10.3', type: 'gen', name: 'det(A − μB) = 0', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      if (level === 0) {
+        for (;;) {
+          const b = [t.int(1, 4), t.int(1, 4)], A = [[t.int(-4, 8), 0], [0, t.int(-4, 8)]]; A[0][1] = A[1][0] = t.nz(-4, 4);
+          const mu = roots2(b[0] * b[1], -(A[0][0] * b[1] + A[1][1] * b[0]), det(A)); if (!mu || mu[0] === mu[1] || b[0] === b[1]) continue;
+          const B = diagM(b), c = [det(A), -(A[0][0] * b[1] + A[1][1] * b[0]), b[0] * b[1]];
+          return keypad({
+            data: { A, B }, prompt: `Find the roots μ<sub>1</sub> &gt; μ<sub>2</sub> of det(<i>A</i> − μ<i>B</i>) = 0 for this pair of forms.${formsAB(A, B)}`,
+            fields: ['mu1', 'mu2'], answer: mu, answerHTML: `μ<sub>1</sub> = ${neg(mu[0])}, μ<sub>2</sub> = ${neg(mu[1])}`,
+            hint: `Write both matrices, then the 2 × 2 determinant of <i>A</i> − μ<i>B</i>. ${FB} has no cross term, so μ appears only on the diagonal.`,
+            diagnose: ans => (ans[0] === mu[1] && ans[1] === mu[0] ? 'Put the larger one first.' : `det(<i>A</i> − μ<i>B</i>) = ${pL(c, 'μ')}.`),
+            walk: () => [{ html: `<i>A</i> − μ<i>B</i> = ${matx([[`${neg(A[0][0])} − ${b[0] === 1 ? '' : b[0]}μ`, neg(A[0][1])], [neg(A[1][0]), `${neg(A[1][1])} − ${b[1] === 1 ? '' : b[1]}μ`]])}` }, { html: `Its determinant: ${pL(c, 'μ')} = 0.` }, { html: `μ = ${neg(mu[0])}, ${neg(mu[1])}.` }]
+          });
+        }
+      }
+      const n = level === 1 ? 2 : 3, { D, A, B } = pair10(t, n, () => descN(okMu(t, n))), k = t.int(0, n - 1);
+      if (level === 1) return keypad({
+        data: { A, B }, prompt: `Find the roots μ<sub>1</sub> &gt; μ<sub>2</sub> of det(<i>A</i> − μ<i>B</i>) = 0 for this pair of forms.${formsAB(A, B)}`,
+        fields: ['mu1', 'mu2'], answer: D, answerHTML: `μ<sub>1</sub> = ${neg(D[0])}, μ<sub>2</sub> = ${neg(D[1])}`,
+        hint: `Half of each cross term goes on each side, in both matrices. Then expand det(<i>A</i> − μ<i>B</i>).`,
+        diagnose: ans => (ans[0] === D[1] && ans[1] === D[0] ? 'Put the larger one first.' : `det(<i>A</i> − μ<i>B</i>) = ${pencilH(A, B)}.`),
+        walk: () => [{ html: named([[IA, A], [IB, B]]) }, { html: `det(<i>A</i> − μ<i>B</i>) = ${pencilH(A, B)} = 0.` }, { html: `μ = ${neg(D[0])}, ${neg(D[1])}. ${FB} is positive definite (its corner minors ${B[0][0]} and ${neg(det(B))} are positive), so both are real.` }]
+      });
+      const o = D.filter((_, i) => i !== k);
+      return keypad({
+        data: { A, B }, prompt: `One root of det(<i>A</i> − μ<i>B</i>) = 0 is μ = ${neg(D[k])}. Find all three, μ<sub>1</sub> &gt; μ<sub>2</sub> &gt; μ<sub>3</sub>.${formsAB(A, B)}`,
+        fields: ['mu1', 'mu2', 'mu3'], answer: D, answerHTML: D.map((v, i) => `μ<sub>${i + 1}</sub> = ${neg(v)}`).join(', '),
+        hint: `det(<i>A</i> − μ<i>B</i>) = det <i>B</i> · (μ<sub>1</sub> − μ)(μ<sub>2</sub> − μ)(μ<sub>3</sub> − μ). Compare μ = 0, det <i>A</i> = det <i>B</i> · μ<sub>1</sub>μ<sub>2</sub>μ<sub>3</sub>, and one more value of μ.`,
+        diagnose: ans => (!ans.includes(D[k]) ? `μ = ${neg(D[k])} is one of them.` : `det <i>A</i> = ${neg(det(A))} and det <i>B</i> = ${neg(det(B))}, so the product of the three is ${neg(det(A) / det(B))}.`),
+        walk: () => [{ html: named([[IA, A], [IB, B]]) }, { html: `det(<i>A</i> − μ<i>B</i>) = ${pL(D.reduce((p, d) => pMul(p, [d, -1]), [1]), 'μ')}. It vanishes at μ = ${neg(D[k])}, so it has the factor ${neg(D[k])} − μ.` }, { html: `What is left: ${pL(o.reduce((p, d) => pMul(p, [d, -1]), [1]), 'μ')}, with roots ${o.map(neg).join(' and ')}. So μ = ${D.map(neg).join(', ')}.` }]
+      });
+    }
+  });
+
+  kind({
+    id: 'common-basis', sec: '10.3', type: 'gen', name: 'The shared directions', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      if (level < 2) {
+        let pr; do pr = pair10(t, level + 2, () => okMu(t, level + 2)); while (level === 1 && ![0, 1, 2].some(j => dense(col10(pr.P, j), 1)));
+        const n = level + 2, { D, A, B, P } = pr, js = [...Array(n).keys()].filter(j => level === 0 || dense(col10(P, j), 1)), j = t.pick(js), e = col10(P, j), mu = D[j];
+        if (level === 0) return keypad({
+          data: { A, B, mu }, prompt: `μ = ${neg(mu)} is a root of det(<i>A</i> − μ<i>B</i>) = 0. Find a vector of the common canonical basis for it. Any multiple is right.${formsAB(A, B)}`,
+          fields: ['c1', 'c2'], answer: prim(e), answerHTML: `${vecH(prim(e))}, or any multiple`, test: commonTest(A, B, mu),
+          hint: `Solve (${pencil10(mu)})${BX} = ${ZV}. Its rows are proportional.`,
+          walk: () => { const M = A.map((r, i) => r.map((v, c) => v - mu * B[i][c] + 0)); return [{ html: `${pencil10(mu)} = ${matx(M)}.` }, { html: `Its first nonzero row says ${eq0(M.find(r => !isZero(r)))}.` }, { html: `So ${vecH(prim(e))}, or any multiple.` }]; }
+        });
+        const s = t.int(1, 2), f = e.map(v => s * v), b = at10(B, f), a = at10(A, f);
+        return keypad({
+          data: { A, B, f, mu }, prompt: `<b>e</b> = ${vecH(f)} is a vector of the common canonical basis, for the root μ = ${neg(mu)}. Find <i>b</i> = ${FB}(<b>e</b>, <b>e</b>) and <i>a</i> = ${FA}(<b>e</b>, <b>e</b>).${formsAB(A, B)}`,
+          fields: ['b', 'a'], answer: [b, a], answerHTML: `<i>b</i> = ${b}, <i>a</i> = ${neg(a)}`,
+          hint: `Put <b>e</b> into ${FB}. Then ${FA}(<b>e</b>, <b>e</b>) = μ${FB}(<b>e</b>, <b>e</b>), because (<i>A</i> − μ<i>B</i>)<b>e</b> = ${ZV}.`,
+          diagnose: ans => (ans[0] === b && ans[1] !== a ? `${FA}(<b>e</b>, <b>e</b>) = μ · ${b} = ${neg(a)}.` : `${FB}(<b>e</b>, <b>e</b>) = ${b}.`),
+          walk: () => [{ html: `${FB}(<b>e</b>, <b>e</b>) = ${b}.${b > 1 ? ` To make ${FB} = Ση², <b>e</b> would be divided by √${b}.` : ` So <b>e</b> already fits ${FB} = Ση².`}` }, { html: `${FA}(<b>e</b>, <b>e</b>) = ${neg(mu)} · ${b} = ${neg(a)}. Putting <b>e</b> into ${FA} gives the same.` }]
+        });
+      }
+      for (;;) {
+        const m1 = t.nz(-4, 4), m2 = t.nz(-4, 4); if (m1 * m2 >= 0) continue;
+        const b1 = -m1 * m2, b12 = 0, a12 = t.nz(-3, 3), a22 = t.int(-3, 3), a11 = -a12 * (m1 + m2) - a22 * m1 * m2, A = [[a11, a12], [a12, a22]];
+        if (det(A) >= 0 || Math.abs(a11) > 12) continue;
+        const B = [[b1, b12], [b12, 1]], c = t.pick([1, 2, 4]), H = c * t.pick([1, 2]), KK2 = '<i>k</i><sub>1</sub><i>k</i><sub>2</sub>', condA = `${lcH([a11, a12, a22], ['1', '(<i>k</i><sub>1</sub> + <i>k</i><sub>2</sub>)', KK2])} = 0`;
+        return keypad({
+          data: { A, B }, prompt: `Find the slopes <i>k</i><sub>1</sub>, <i>k</i><sub>2</sub> of the two directions that are conjugate for both the ellipse ${formQ(B, j => ['<i>x</i>', '<i>y</i>'][j])} = ${c} and the hyperbola ${formQ(A, j => ['<i>x</i>', '<i>y</i>'][j])} = ${H}. Either order.`,
+          fields: ['k1', 'k2'], answer: [m1, m2].sort((x, y) => y - x),
+          test: ans => { const ok = [m1, m2].sort().join() === ans.slice().sort().join(); return { ok, why: ok ? '' : `Directions (1, <i>k</i><sub>1</sub>) and (1, <i>k</i><sub>2</sub>) are conjugate for ${FB} when ${b1} + <i>k</i><sub>1</sub><i>k</i><sub>2</sub> = 0, and for ${FA} when ${condA}.` }; },
+          answerHTML: `<i>k</i> = ${neg(m1)} and ${neg(m2)}`,
+          hint: 'Directions (1, <i>k</i><sub>1</sub>), (1, <i>k</i><sub>2</sub>) are conjugate for a form when its bilinear form gives 0 on them. Write that for both curves: a product and a sum of the slopes.',
+          walk: () => [{ html: `For the ellipse: ${b1} + <i>k</i><sub>1</sub><i>k</i><sub>2</sub> = 0, so <i>k</i><sub>1</sub><i>k</i><sub>2</sub> = ${neg(-b1)}.` }, { html: `For the hyperbola: ${condA}, so <i>k</i><sub>1</sub> + <i>k</i><sub>2</sub> = ${neg(m1 + m2)}.` }, { html: `Sum ${neg(m1 + m2)}, product ${neg(m1 * m2)}: <i>k</i> = ${neg(m1)} and ${neg(m2)}. The constants on the right don’t matter.` }]
+        });
+      }
+    }
+  });
+
+  kind({
+    id: 'pencil-ratio', sec: '10.3', type: 'gen', name: 'What is fixed', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      if (level === 0) {
+        const { D, A, B, P } = pair10(t, 2, () => okMu(t, 2), 14), s = [t.int(1, 2), t.int(1, 2)], F = [0, 1].map(j => col10(P, j).map(v => s[j] * v)), nu = F.map(f => at10(B, f)), la = F.map(f => at10(A, f));
+        return keypad({
+          data: { A, B, F }, prompt: `In the basis ${fv(0)} = ${vecH(F[0])}, ${fv(1)} = ${vecH(F[1])} both forms are sums of squares: ${AXX} = λ<sub>1</sub>η<sub>1</sub>² + λ<sub>2</sub>η<sub>2</sub>², ${BXX} = ν<sub>1</sub>η<sub>1</sub>² + ν<sub>2</sub>η<sub>2</sub>². Find the four coefficients.${formsAB(A, B)}`,
+          fields: ['l1', 'l2', 'nu1', 'nu2'], answer: [...la, ...nu], answerHTML: `λ<sub>1</sub> = ${neg(la[0])}, λ<sub>2</sub> = ${neg(la[1])}, ν<sub>1</sub> = ${nu[0]}, ν<sub>2</sub> = ${nu[1]}`,
+          hint: `In a canonical basis each coefficient is the form’s value at its basis vector: λ<sub>1</sub> = ${FA}(${fv(0)}, ${fv(0)}).`,
+          diagnose: ans => (ans[2] === nu[0] && ans[3] === nu[1] ? `λ<sub>1</sub> = ${FA}(${fv(0)}, ${fv(0)}) = ${neg(la[0])}.` : `ν<sub>1</sub> = ${FB}(${fv(0)}, ${fv(0)}) = ${nu[0]}.`),
+          walk: () => [{ html: `λ<sub>1</sub> = ${FA}(${fv(0)}, ${fv(0)}) = ${neg(la[0])}, ν<sub>1</sub> = ${FB}(${fv(0)}, ${fv(0)}) = ${nu[0]}.` }, { html: `λ<sub>2</sub> = ${neg(la[1])}, ν<sub>2</sub> = ${nu[1]}.` }, { html: `The ratios λ/ν are ${neg(D[0])} and ${neg(D[1])}: the roots of det(<i>A</i> − μ<i>B</i>) = 0.` }]
+        });
+      }
+      const mu = okMu(t, 3, -4, 5, true), nu = [t.int(1, 4), t.int(1, 4), t.int(1, 4)], la = mu.map((m, i) => m * nu[i]);
+      if (level === 1) {
+        const nu2 = nu.map(() => t.int(1, 5)), la2 = mu.map((m, i) => m * nu2[i]);
+        return keypad({
+          data: { la, nu, nu2 }, prompt: `In one common canonical basis, ${AXX} = ${sqF(la, eta)} and ${BXX} = ${sqF(nu, eta)}. In another, with each vector a multiple of one of these and in the same order, ${BXX} = ${sqF(nu2, eta)}. Find ${FA}’s coefficients there.`,
+          fields: ['l1', 'l2', 'l3'], answer: la2, answerHTML: la2.map((v, i) => `λ<sub>${i + 1}</sub> = ${neg(v)}`).join(', '),
+          hint: 'Scaling a basis vector multiplies both coefficients by the same number. So the ratio λ/ν stays.',
+          diagnose: ans => (ans.every((v, i) => v === la[i]) ? `Those are ${FA}’s old coefficients. The vectors were scaled, so they changed too.` : `The ratios are ${mu.map(neg).join(', ')}.`),
+          walk: () => [{ html: `The ratios λ/ν: ${la.map((l, i) => `${neg(l)}/${nu[i]} = ${neg(mu[i])}`).join(', ')}.` }, { html: `They stay. So λ = ratio × new ν: ${mu.map((m, i) => `${par(m)}·${nu2[i]} = ${neg(la2[i])}`).join(', ')}.` }]
+        });
+      }
+      const w = descN(mu);
+      return keypad({
+        data: { la, nu }, prompt: `In a common canonical basis, ${AXX} = ${sqF(la, eta)} and ${BXX} = ${sqF(nu, eta)}. Find the roots μ<sub>1</sub> &gt; μ<sub>2</sub> &gt; μ<sub>3</sub> of det(<i>A</i> − μ<i>B</i>) = 0.`,
+        fields: ['mu1', 'mu2', 'mu3'], answer: w, answerHTML: w.map((v, i) => `μ<sub>${i + 1}</sub> = ${neg(v)}`).join(', '),
+        hint: 'In this basis both matrices are diagonal, so det(<i>A</i> − μ<i>B</i>) is a product of three factors.',
+        diagnose: ans => (ans.every((v, i) => v === descN(la)[i]) ? `Those are ${FA}’s coefficients. Divide each by ${FB}’s.` : 'Put the largest first.'),
+        walk: () => [{ html: `det(<i>A</i> − μ<i>B</i>) = ${la.map((l, i) => `(${neg(l)} − ${nu[i] === 1 ? '' : nu[i]}μ)`).join('')}.` }, { html: `Its roots are the ratios: ${la.map((l, i) => `${neg(l)}/${nu[i]} = ${neg(mu[i])}`).join(', ')}.` }, { html: `In order: ${w.map(neg).join(', ')}. They don’t depend on the basis.` }]
+      });
+    }
+  });
+
+  // Masses on a line of springs, wall to wall: T = ½Σmᵢẋᵢ², U = ½Σ kⱼ(stretch)². Rows: [masses, springs].
+  const MODES10 = [[[1,1,1],[1,2,2,3]],[[1,1,1],[1,4,2,3]],[[1,1,1],[2,1,1,2]],[[1,1,1],[2,4,4,6]],[[1,1,1],[3,2,2,1]],[[1,1,1],[3,2,2,6]],[[1,1,1],[3,2,4,1]],[[1,1,1],[3,4,2,5]],[[1,1,1],[3,4,3,4]],[[1,1,1],[4,2,2,4]],[[1,1,1],[4,3,1,6]],[[1,1,1],[4,3,4,3]],[[1,1,1],[5,2,1,6]],[[1,1,1],[5,2,4,3]],[[1,1,1],[5,6,6,5]],[[1,1,1],[6,1,2,5]],[[1,1,1],[6,1,3,4]],[[1,1,1],[6,2,2,3]],[[1,1,1],[6,3,3,6]],[[1,1,1],[6,4,4,2]],[[1,1,2],[1,2,2,4]],[[1,1,2],[3,2,4,6]],[[1,1,2],[4,1,4,6]],[[1,1,2],[6,4,6,4]],[[1,1,3],[5,6,6,6]],[[1,2,1],[2,4,2,4]],[[1,2,1],[3,2,2,3]],[[1,2,1],[3,3,1,5]],[[1,2,1],[4,2,4,2]],[[1,2,1],[5,1,3,3]],[[1,2,1],[5,6,6,5]],[[1,2,1],[6,4,4,6]],[[1,2,2],[1,4,4,6]],[[1,2,2],[2,2,2,6]],[[1,2,2],[2,2,4,4]],[[1,2,2],[2,4,3,4]],[[1,2,2],[4,6,6,2]],[[1,2,3],[2,1,3,6]],[[1,3,1],[3,6,6,3]],[[1,3,1],[4,3,3,4]],[[1,3,2],[3,2,4,6]],[[1,3,2],[3,6,6,4]],[[1,3,2],[4,3,6,4]],[[2,1,1],[4,2,2,1]],[[2,1,1],[4,6,4,6]],[[2,1,1],[6,4,1,4]],[[2,1,1],[6,4,2,3]],[[2,1,2],[2,4,2,4]],[[2,1,2],[3,1,1,3]],[[2,1,2],[4,2,4,2]],[[2,1,2],[6,2,2,6]],[[2,1,3],[4,2,6,3]],[[2,2,1],[2,6,6,4]],[[2,2,1],[4,3,4,2]],[[2,2,1],[4,4,2,2]],[[2,2,1],[6,2,2,2]],[[2,2,1],[6,4,4,1]],[[2,2,2],[2,4,4,6]],[[2,2,2],[4,2,2,4]],[[2,2,2],[6,4,4,2]],[[2,2,3],[2,3,6,6]],[[2,2,3],[2,6,6,6]],[[2,3,1],[4,6,3,4]],[[2,3,1],[4,6,6,3]],[[2,3,1],[6,4,2,3]],[[2,3,2],[4,6,6,4]],[[2,3,2],[5,3,3,5]],[[3,1,1],[6,6,6,5]],[[3,1,2],[3,6,2,4]],[[3,2,1],[6,3,1,2]],[[3,2,2],[6,6,3,2]],[[3,2,2],[6,6,6,2]],[[3,3,3],[6,3,3,6]]];
+  const springK = (k, n) => [...Array(n)].map((_, i) => [...Array(n)].map((_, j) => (i === j ? k[i] + k[i + 1] : Math.abs(i - j) === 1 ? -k[Math.max(i, j)] : 0)));
+  const chainH = (m, k) => `<p>Springs ${k.map((_, i) => `<i>k</i><sub>${i + 1}</sub>`).join(', ')} join the left wall, ${m.map((_, i) => `<i>m</i><sub>${i + 1}</sub>`).join(', ')} and the right wall, in a row.</p><div class="sys"><div>${k.map((s, i) => `<i>k</i><sub>${i + 1}</sub> = ${s}`).join(', ')}</div><div>${m.map((s, i) => `<i>m</i><sub>${i + 1}</sub> = ${s}`).join(', ')}</div></div>`;
+  const modes2 = (t, eqm) => {
+    for (;;) {
+      const m = eqm ? [1, 1] : t.shuffle(t.pick([[1, 2], [1, 2], [1, 3], [2, 3]])), k = [t.int(1, 6), t.int(1, 6), t.int(1, 6)], K = springK(k, 2);
+      const mu = roots2(m[0] * m[1], -(K[0][0] * m[1] + K[1][1] * m[0]), det(K)); if (mu && mu[0] !== mu[1]) return { m, k, K, mu };
+    }
+  };
+  kind({
+    id: 'normal-modes', sec: '10.3', type: 'gen', name: 'Masses on springs', levels: 3,
+    make(level, seed) {
+      const t = tools(seed), { m, k, K, mu } = modes2(t, level === 0), M = diagM(m), xs = ['<i>x</i><sub>1</sub>', '<i>x</i><sub>2</sub>'];
+      const setup = `${chainH(m, k)}<div class="sys"><div>2<i>T</i> = ${sqF(m, j => `<i>ẋ</i><sub>${j + 1}</sub>`)}</div><div>2<i>U</i> = ${formQ(K, j => xs[j])}</div></div>`;
+      const walk0 = [{ html: `The forms: <i>M</i> = ${matx(M)} from the masses, <i>K</i> = ${matx(K)} from the springs, a spring between two masses giving ${xs[0]}${xs[1]}.` }, { html: `det(<i>K</i> − μ<i>M</i>) = ${pencilH(K, M)} = 0.` }];
+      if (level < 2) return keypad({
+        data: { m, k }, prompt: `Two masses between two walls. Find the squared frequencies μ<sub>1</sub> = ω<sub>1</sub>² &gt; μ<sub>2</sub> = ω<sub>2</sub>² of the two normal modes: the roots of det(<i>K</i> − μ<i>M</i>) = 0.${setup}`,
+        fields: ['mu1', 'mu2'], answer: mu, answerHTML: `ω<sub>1</sub>² = ${mu[0]}, ω<sub>2</sub>² = ${mu[1]}`,
+        hint: `<i>K</i> has <i>k</i><sub>1</sub> + <i>k</i><sub>2</sub> and <i>k</i><sub>2</sub> + <i>k</i><sub>3</sub> on the diagonal, and −<i>k</i><sub>2</sub> beside it. <i>M</i> is diagonal, with the masses.`,
+        diagnose: ans => (ans[0] === mu[1] && ans[1] === mu[0] ? 'Put the larger one first.' : `<i>K</i> = ${matx(K)}.`),
+        walk: () => [...walk0, { html: `μ = ${mu[0]}, ${mu[1]}. Both positive, since both forms are positive definite.` }]
+      });
+      const fast = t.int(0, 1), top = mu[fast ? 0 : 1], v = prim([K[0][1], -(K[0][0] - top * m[0])]);
+      return keypad({
+        data: { m, k, top }, prompt: `Two masses between two walls. The ${fast ? 'faster' : 'slower'} normal mode has ω² = ${top}. Find its shape (${xs[0]}, ${xs[1]}): how far each mass moves. Any multiple is right.${setup}`,
+        fields: ['x1', 'x2'], answer: v, answerHTML: `${vecH(v)}, or any multiple`, test: commonTest(K, M, top, 'K', 'M'),
+        hint: `Solve (<i>K</i> − ${top}<i>M</i>)${BX} = ${ZV}.`,
+        walk: () => [...walk0, { html: `For μ = ${top}: <i>K</i> − ${top}<i>M</i> = ${matx(K.map((r, i) => r.map((x, j) => x - top * M[i][j] + 0)))}, so ${vecH(v)}. The masses move ${v[0] * v[1] < 0 ? 'against each other' : 'together'}.` }]
+      });
+    }
+  });
+
+  concept({
+    id: 'c103-fails', sec: '10.3', name: 'When two forms share no basis',
+    prompt: `Is there a basis in which both ${xi(0)}² − ${xi(1)}² and 2${xi(0)}${xi(1)} are sums of squares?`,
+    options: ['No: no two directions are conjugate for both', 'Yes: any two forms have one', `Yes: rotate by 45°`, 'No: the second form has no squares'], correct: 0,
+    explain: 'Rotating by 45° turns the second into a sum of squares, but the first then gets a cross term. Neither form is positive definite, and the theorem needs one that is.'
+  });
+  concept({
+    id: 'c103-ratio', sec: '10.3', name: 'Only the ratios are fixed',
+    prompt: `In one common canonical basis ${AXX} = 2η<sub>1</sub>² + 6η<sub>2</sub>² and ${BXX} = η<sub>1</sub>² + 3η<sub>2</sub>². In another, made by scaling those vectors, ${BXX} = 4η<sub>1</sub>² + η<sub>2</sub>². What is ${AXX} there?`,
+    options: ['8η<sub>1</sub>² + 2η<sub>2</sub>²', '2η<sub>1</sub>² + 6η<sub>2</sub>²', '8η<sub>1</sub>² + 18η<sub>2</sub>²', '4η<sub>1</sub>² + 12η<sub>2</sub>²'], correct: 0,
+    explain: 'The ratios λ/ν are 2 and 2. Scaling keeps them, so the coefficients become 2·4 and 2·1.'
+  });
+  concept({
+    id: 'c103-unique', sec: '10.3', name: 'When the basis is unique',
+    prompt: `${FB} is positive definite. When is the common canonical basis of ${FA} and ${FB} unique, apart from the order and the lengths of its vectors?`,
+    options: ['When the roots of det(<i>A</i> − μ<i>B</i>) = 0 are all different', 'Always', 'When <b>A</b> is positive definite too', 'Never'], correct: 0,
+    explain: 'Problem 7. Each root has its own line of vectors. A repeated root gives a whole plane, where any two <b>B</b>-conjugate vectors will do.'
+  });
+  concept({
+    id: 'c103-real', sec: '10.3', name: 'Why the roots are real',
+    prompt: `${FB} is positive definite. Why are all roots of det(<i>A</i> − μ<i>B</i>) = 0 real?`,
+    options: [`They are the eigenvalues of a symmetric operator, for the scalar product ${FB}`, 'Every cubic has a real root', `<i>A</i> − μ<i>B</i> is symmetric for every μ`, 'They aren’t always: only when <b>A</b> is positive definite'], correct: 0,
+    explain: `With ${FB} as the scalar product, ${FA} has a symmetric operator. Its eigenvalues are real (§8.9), and they are these roots.`
+  });
+
+  const EI = i => `<b>e</b><sub>${i}</sub>`;
+  proofOrder({
+    id: 'p103-metric', sec: '10.3', name: 'One form as the yardstick',
+    prompt: `Put the lines in order to prove that if ${FB} is positive definite, one basis makes ${FB} = Ση<sub><i>i</i></sub>² and ${FA} = Σμ<sub><i>i</i></sub>η<sub><i>i</i></sub>².`,
+    steps: [
+      [`Take ${FB}(${BX}, ${BY}) as a new scalar product`, `${FB} is symmetric and positive definite`],
+      ['The space becomes Euclidean with it', 'the scalar product’s rules hold'],
+      [`There is an orthonormal basis for it where ${FA} = Σμ<sub><i>i</i></sub>η<sub><i>i</i></sub>²`, 'the principal axis theorem (§10.1)'],
+      [`Orthonormal for ${FB} means ${FB} = Ση<sub><i>i</i></sub>²`, `${FB}(${EI('<i>i</i>')}, ${EI('<i>k</i>')}) is 1 or 0`],
+      ['So one basis does both', 'lines 3 and 4']
+    ],
+    hint: `Let ${FB} measure lengths.`,
+    explain: 'A positive definite form is a scalar product in disguise. Then §10.1 applies as it stands.'
+  });
+  proofOrder({
+    id: 'p103-coefficient', sec: '10.3', name: 'The roots are the coefficients',
+    prompt: `Put the lines in order to prove that ${FA}(<b>e</b>, <b>e</b>) = μ when (<i>A</i> − μ<i>B</i>)<b>e</b> = ${ZV} and ${FB}(<b>e</b>, <b>e</b>) = 1.`,
+    steps: [
+      ['Σ<sub><i>k</i></sub> (<i>a<sub>ik</sub></i> − μ<i>b<sub>ik</sub></i>)ε<sub><i>k</i></sub> = 0 for each <i>i</i>', '(<i>A</i> − μ<i>B</i>)<b>e</b> = <b>0</b>, row by row'],
+      ['Multiply equation <i>i</i> by ε<sub><i>i</i></sub> and add', 'over all <i>i</i>'],
+      [`${FA}(<b>e</b>, <b>e</b>) − μ${FB}(<b>e</b>, <b>e</b>) = 0`, 'the double sums are the two forms'],
+      [`${FA}(<b>e</b>, <b>e</b>) = μ`, `${FB}(<b>e</b>, <b>e</b>) = 1`]
+    ],
+    hint: 'Turn the vector equation into a number.',
+    explain: 'In a canonical basis, a coefficient is the form’s value at its basis vector. So μ is the coefficient of η² in <b>A</b>.'
+  });
+  const PH = i => `φ<sub>${i}</sub>`;
+  proofLine({
+    id: 'p103-hyperbolas', sec: '10.3', name: 'Two hyperbolas',
+    prompt: `This proof that ${xi(0)}² − ${xi(1)}² and 2${xi(0)}${xi(1)} share no canonical basis has one wrong line. Tap it.`,
+    lines: [
+      [`Let the two directions make angles ${PH(1)}, ${PH(2)} with the ${xi(0)}-axis`, 'any basis of the plane'],
+      [`Conjugate for ${xi(0)}² − ${xi(1)}²: cos(${PH(1)} + ${PH(2)}) = 0, so ${PH(1)} + ${PH(2)} is 90° or 270°`, `cos ${PH(1)} cos ${PH(2)} − sin ${PH(1)} sin ${PH(2)} = 0`],
+      [`Conjugate for 2${xi(0)}${xi(1)}: cos(${PH(1)} + ${PH(2)}) = 0 too, so ${PH(1)} + ${PH(2)} is 90° or 270°`, `cos ${PH(1)} sin ${PH(2)} + sin ${PH(1)} cos ${PH(2)} = 0`],
+      ['No two directions are conjugate for both', 'no angle sum is in both lists']
+    ], wrong: 2,
+    hint: 'Check each angle formula.',
+    explain: `cos ${PH(1)} sin ${PH(2)} + sin ${PH(1)} cos ${PH(2)} is sin(${PH(1)} + ${PH(2)}). So the sum is 0° or 180°, never 90° or 270°.`
+  });
+
+  kind({
+    id: 'b103-six', sec: '10.3', type: 'boss', name: 'Problem 6', levels: 1,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        const D = descN(okMu(t, 3, 1, 6)), C = unimod10(t, 3, 4), A = mulMM(tr(C), C), B = fixZ(mulMM(mulMM(tr(C), diagM(D)), C)); if (big(B, 14) || big(A, 9)) continue;
+        return keypad({
+          data: { A, B }, prompt: `Problem 6, corrected and with other numbers. Some basis makes ${AXX} = η<sub>1</sub>² + η<sub>2</sub>² + η<sub>3</sub>² and ${BXX} = ν<sub>1</sub>η<sub>1</sub>² + ν<sub>2</sub>η<sub>2</sub>² + ν<sub>3</sub>η<sub>3</sub>². Find ν<sub>1</sub> &gt; ν<sub>2</sub> &gt; ν<sub>3</sub>.${formsAB(A, B)}`,
+          fields: ['nu1', 'nu2', 'nu3'], answer: D, answerHTML: D.map((v, i) => `ν<sub>${i + 1}</sub> = ${v}`).join(', '),
+          hint: `Here ${FA} is the yardstick, so the ν’s are the roots of det(<i>B</i> − ν<i>A</i>) = 0. Their product is det <i>B</i>/det <i>A</i>.`,
+          diagnose: ans => (ans.reduce((p, v) => p * v, 1) !== det(B) / det(A) ? `Their product must be det <i>B</i>/det <i>A</i> = ${neg(det(B))}/${neg(det(A))} = ${neg(det(B) / det(A))}.` : 'Put them in order, the largest first.'),
+          walk: () => [{ html: named([[IA, A], [IB, B]]) }, { html: `det <i>A</i> = ${neg(det(A))}, det <i>B</i> = ${neg(det(B))}: the product of the ν’s is ${neg(det(B) / det(A))}. The roots are whole, so try its factors in det(<i>B</i> − ν<i>A</i>).` }, { html: `ν = ${D.join(', ')}. In the basis ${[0, 1, 2].map(j => vecH(col10(invU10(C), j))).join(', ')} both forms are sums of squares.` }]
+        });
+      }
+    }
+  });
+  kind({
+    id: 'b103-conjugate', sec: '10.3', type: 'boss', name: 'Problem 5', levels: 1,
+    make(level, seed) {
+      const t = tools(seed), XY = j => ['<i>x</i>', '<i>y</i>'][j];
+      for (;;) {
+        const m = t.int(1, 5), b12 = t.int(-m + 1, m - 1), B = [[m * m, b12], [b12, 1]], c = t.pick([1, 4, 9, 16]); if (det(B) <= 0) continue;
+        return keypad({
+          data: { B, m }, prompt: `Problem 5, with other numbers. Find the slopes <i>k</i><sub>1</sub> &gt; <i>k</i><sub>2</sub> of the two directions that are conjugate both for the ellipse ${formQ(B, XY)} = ${c} and for the hyperbola 2<i>xy</i> = 1.`,
+          fields: ['k1', 'k2'], answer: [m, -m], answerHTML: `<i>k</i> = ${m} and −${m}`,
+          hint: 'For 2<i>xy</i>, the directions (1, <i>k</i><sub>1</sub>) and (1, <i>k</i><sub>2</sub>) are conjugate when <i>k</i><sub>1</sub> + <i>k</i><sub>2</sub> = 0. Put that into the ellipse’s condition.',
+          diagnose: ans => (ans[0] === -ans[1] ? `For the ellipse, ${m * m} + ${par(b12)}(<i>k</i><sub>1</sub> + <i>k</i><sub>2</sub>) + <i>k</i><sub>1</sub><i>k</i><sub>2</sub> = 0, so <i>k</i><sub>1</sub><i>k</i><sub>2</sub> = −${m * m}.` : 'For 2<i>xy</i> the two slopes must add up to 0.'),
+          walk: () => [{ html: 'For 2<i>xy</i>: (1, <i>k</i><sub>1</sub>) and (1, <i>k</i><sub>2</sub>) give <i>k</i><sub>1</sub> + <i>k</i><sub>2</sub> = 0.' }, { html: `For the ellipse: ${m * m} + ${par(b12)}(<i>k</i><sub>1</sub> + <i>k</i><sub>2</sub>) + <i>k</i><sub>1</sub><i>k</i><sub>2</sub> = 0, so <i>k</i><sub>1</sub><i>k</i><sub>2</sub> = −${m * m}.` }, { html: `So <i>k</i> = ±${m}. In the book, <i>x</i>²/4 + <i>y</i>² = 1 gives ±½.` }]
+        });
+      }
+    }
+  });
+  kind({
+    id: 'b103-modes', sec: '10.3', type: 'boss', name: 'Three masses', levels: 1,
+    make(level, seed) {
+      const t = tools(seed), [m0, k0] = t.pick(MODES10), flip = t.int(0, 1), m = flip ? m0.slice().reverse() : m0, k = flip ? k0.slice().reverse() : k0, K = springK(k, 3), M = diagM(m);
+      const c = charCo(K), xs = j => `<i>x</i><sub>${j + 1}</sub>`;
+      let mu = []; for (let x = 0; x <= 40; x++) if (!det(K.map((r, i) => r.map((v, j) => v - x * M[i][j])))) mu.push(x); mu = descN(mu);
+      return keypad({
+        data: { m, k }, prompt: `Three masses between two walls. Find the squared frequencies μ<sub>1</sub> = ω<sub>1</sub>² &gt; μ<sub>2</sub> = ω<sub>2</sub>² &gt; μ<sub>3</sub> = ω<sub>3</sub>² of the three normal modes. They are whole.${chainH(m, k)}`,
+        fields: ['mu1', 'mu2', 'mu3'], answer: mu, answerHTML: mu.map((v, i) => `ω<sub>${i + 1}</sub>² = ${v}`).join(', '),
+        hint: '2<i>U</i> = <i>k</i><sub>1</sub><i>x</i><sub>1</sub>² + <i>k</i><sub>2</sub>(<i>x</i><sub>2</sub> − <i>x</i><sub>1</sub>)² + <i>k</i><sub>3</sub>(<i>x</i><sub>3</sub> − <i>x</i><sub>2</sub>)² + <i>k</i><sub>4</sub><i>x</i><sub>3</sub>². Write <i>K</i> and <i>M</i>, and solve det(<i>K</i> − μ<i>M</i>) = 0.',
+        diagnose: ans => (ans.reduce((p, v) => p * v, 1) !== det(K) / det(M) ? `Their product is det <i>K</i>/det <i>M</i> = ${neg(det(K))}/${neg(det(M))}.` : 'Put them in order, the largest first.'),
+        walk: () => [{ html: `2<i>U</i> = ${formQ(K, xs)}, so ${named([['<i>K</i>', K], ['<i>M</i>', M]])}` }, { html: `det <i>K</i> = ${neg(det(K))}, det <i>M</i> = ${neg(det(M))}: the three multiply to ${neg(det(K) / det(M))}.` }, { html: `det(<i>K</i> − μ<i>M</i>) = 0 at μ = ${mu.join(', ')}.` }]
+      });
+    }
+  });
+
   const LESSONS = [
     { sec: '1.1', title: 'Number fields', pages: '1–3', cards: [
       { title: 'What a field is', html: `A <b>number field</b> is a set <i>K</i> where +, −, × and ÷ always give an answer back in <i>K</i>. You never divide by 0.${rule('Nine rules, the <b>axioms</b>, make this exact. The next card lists them.')}` },
@@ -22903,7 +23782,47 @@
       { title: 'Isometric', html: `All its roots have size 1, so nothing is stretched: planes turn, and the other directions get 1 or −1. In ${RNh(3)} with determinant 1 there is one axis and one angle:${rule(`trace = 1 + 2 cos ${ALF}`)}With determinant −1 the axis is turned round too, and the trace is −1 + 2 cos ${ALF}.` },
       { title: 'Going round', html: `Let an operator move axes: ${ev(0)} → ${ev(1)} → ${ev(2)} → ${ev(0)}. After three steps all is as before, so λ³ = 1:${cases([['λ = 1', 'one direction stays, (1, 1, 1)'], ['the other two', 'not real: one plane turns, by 120°']])}If ${ev(2)} goes to −${ev(0)} instead, then λ³ = −1. Its one real root is −1.` },
       { title: 'Euler’s football', html: `However a ball is turned about its centre, two opposite points of it end where they began. So at kick-off of the second half, two points of a football lie just as they did at the first.${show('turn after turn after turn = one turn about one axis')}Leonhard Euler proved it in 1775.` }
-    ] }
+    ] },
+    { sec: '10.1', title: 'Basic theorem on quadratic forms in a Euclidean space', pages: '273–276', cards: [
+      { title: 'From form to matrix', html: `The squares go on the diagonal. Each cross term is split in half, one half on each side of it:${bigForm(formQ([[5, 2], [2, 2]]))}${named([[IA, [[5, 2], [2, 2]]]])}` },
+      { title: 'Chapter 7 allowed any basis', html: `§7.3 made a form a sum of squares in <i>some</i> basis. Stretch the basis vectors, and the coefficients change at will, keeping only their signs. The form above can be any of:${show(`6${eta(0)}² + ${eta(1)}²`)}${show(`${eta(0)}² + ${eta(1)}²`)}${show(`30${eta(0)}² + 2${eta(1)}²`)}` },
+      { title: 'Perpendicular axes fix them', html: `Allow only orthonormal bases, and the coefficients are fixed: they are the eigenvalues of the matrix. Here the trace is 7 and the determinant 6:${rule(`5${xi(0)}² + 4${xi(0)}${xi(1)} + 2${xi(1)}² = 6${eta(0)}² + ${eta(1)}²`)}` },
+      { title: 'The axes', html: `The new basis is made of eigenvectors: (2, 1) for 6 and (−1, 2) for 1, each divided by its length √5.${cases([[eta(0), `(2${xi(0)} + ${xi(1)})/√5`], [eta(1), `(−${xi(0)} + 2${xi(1)})/√5`]])}This is an <b>orthogonal change of variables</b>. Shilov calls it an isometric coordinate transformation.` },
+      { title: 'Why it works', html: `In an orthonormal basis, a form and its symmetric operator have the same matrix:${rule(`<i>a<sub>ik</sub></i> = (${OPA}${ev(0).replace('1', '<i>i</i>')}, ${ev(0).replace('1', '<i>k</i>')})`)}So a basis of eigenvectors, which makes the operator’s matrix diagonal (§8.9), makes the form a sum of squares.` },
+      { title: 'The recipe', html: cases([['1', 'write the symmetric matrix <i>A</i>'], ['2', 'find the roots of det(<i>A</i> − λ<i>E</i>) = 0'], ['3', 'find the eigenvectors of each root'], ['4', 'orthogonalize within a repeated root, then normalize all'], ['5', `η = ${QT10}ξ, where the columns of <i>Q</i> are the new basis`]]) },
+      { title: 'A repeated root', html: `Problem 1b: ${formQ([[2, 2, -2], [2, 5, -4], [-2, -4, 5]])} has the coefficients 10, 1, 1.${cases([['for 10', 'only (1, 2, −2)/3, or its negative'], ['for 1', 'any orthonormal pair in the plane perpendicular to it']])}Only where a root repeats is the basis free.` },
+      { title: 'Signs for free', html: `The numbers of positive and negative eigenvalues are Chapter 7’s positive and negative indices of inertia. So the roots give both the coefficients and the signs.${show('roots 4, 1, −2: two positive, one negative')}` },
+      { title: 'Principal axes', html: `Augustin-Louis Cauchy showed in 1829 that a symmetric matrix has only real eigenvalues, while finding the axes of quadric surfaces and of spinning bodies. The theorem of this section is still called the <b>principal axis theorem</b>, and the new axes <b>principal axes</b>.` }
+    ] },
+    { sec: '10.2', title: 'Extremal properties of a quadratic form', pages: '276–283', cards: [
+      { title: 'Values on the circle', html: `Look at 5${xi(0)}² + 4${xi(0)}${xi(1)} + 2${xi(1)}² on the unit circle ${xi(0)}² + ${xi(1)}² = 1:${cases([['at (1, 0)', '5'], ['at (0, 1)', '2'], ['at (2, 1)/√5', '(20 + 8 + 2)/5 = 6, the most it gets']])}6 is its larger coefficient, and (2, 1) its axis.` },
+      { title: 'Stationary', html: `At a highest point of the circle, the derivative along the circle is 0: the point is <b>stationary</b>. Lagrange’s idea: there the form’s gradient points straight out from the centre, along ${BX} itself.${rule(`${IA}${BX} = λ${BX}`)}This λ is a <b>Lagrange multiplier</b>.` },
+      { title: 'Two Lagranges', html: `Joseph-Louis Lagrange put multipliers into his <i>Mécanique analytique</i> of 1788. They have nothing to do with §7.3’s completing of squares, though both carry his name.` },
+      { title: 'The value is the eigenvalue', html: `At a unit eigenvector the form gives its eigenvalue:${rule(`${FA}(<b>e</b>, <b>e</b>) = (λ<b>e</b>, <b>e</b>) = λ`)}${cases([['greatest value on the sphere', 'λ<sub>1</sub>'], ['least value', 'λ<sub><i>n</i></sub>']])}` },
+      { title: 'The middle ones are saddles', html: `Problem 2: ${xi(0)}² + ½${xi(1)}² + ⅓${xi(2)}² on the unit sphere. At (0, 1, 0) its value is ½. Tilt toward ${xi(0)} and it rises; tilt toward ${xi(2)} and it falls. Such a stationary point is a <b>saddle</b>. Shilov calls the value minimax.` },
+      { title: 'The Rayleigh quotient', html: `${rule(`λ<sub><i>n</i></sub> ≤ ${AXX}/(${BX}, ${BX}) ≤ λ<sub>1</sub>`)}Any trial ${BX} gives a lower bound for λ<sub>1</sub>. Lord Rayleigh used this in <i>The Theory of Sound</i> (1877) to estimate how strings and plates vibrate. The quotient is named after him.` },
+      { title: 'A smaller space', html: `On a plane through ${ZV} in <i>R</i><sub>3</sub>, a form has two coefficients μ<sub>1</sub> ≥ μ<sub>2</sub>. For Problem 1b on the plane ${xi(2)} = 0, strike out row and column 3:${named([[IA, [[2, 2], [2, 5]]]])}Its μ’s are 6 and 1. The whole form has 10, 1, 1.` },
+      { title: 'Interlacing', html: `${rule('λ<sub>1</sub> ≥ μ<sub>1</sub> ≥ λ<sub>2</sub> ≥ μ<sub>2</sub> ≥ λ<sub>3</sub>')}${show('10 ≥ 6 ≥ 1 ≥ 1 ≥ 1')}The μ’s sit in the gaps between the λ’s, one in each. The two rows <b>interlace</b>.` },
+      { title: 'Why', html: `A plane and the span of the last two axes must share a line, because 2 + 2 &gt; 3. On that line the form is at most λ<sub>2</sub>.${rule('μ<sub>2</sub> ≤ λ<sub>2</sub>')}The other bounds come the same way.` },
+      { title: 'Min-max', html: `${rule('λ<sub><i>k</i></sub> = the least, over subspaces of dimension <i>n</i> − <i>k</i> + 1, of the greatest value on their unit sphere')}Richard Courant, Ernst Fischer and Hermann Weyl each gave forms of this <b>min-max</b> principle.` },
+      { title: 'A hyperplane', html: `For Σλ<sub><i>k</i></sub>ξ<sub><i>k</i></sub>² on the plane α<sub>1</sub>ξ<sub>1</sub> + ⋯ + α<sub><i>n</i></sub>ξ<sub><i>n</i></sub> = 0, the μ’s solve${rule('Σ α<sub><i>k</i></sub>²/(λ<sub><i>k</i></sub> − μ) = 0')}${show(`3${xi(0)}² − 3${xi(1)}² + 9${xi(2)}² on ${xi(0)} − 2${xi(1)} + 2${xi(2)} = 0: μ = 5 and 1`)}Only the squares of the α’s matter.` },
+      { title: 'Backwards', html: `Pick μ’s that interlace with the λ’s, and partial fractions give the α<sub><i>k</i></sub>² of a plane that has them. With λ = 9, 3, −3 and μ = 5, 1:${cases([['λ = 9', 'α² ∝ 4'], ['λ = 3', 'α² ∝ 1'], ['λ = −3', 'α² ∝ 4']])}The book names this M. G. Krein’s method.` }
+    ] },
+    { sec: '10.3', title: 'Simultaneous reduction of two quadratic forms', pages: '283–287', cards: [
+      { title: 'One basis for two forms?', html: `${xi(0)}² − ${xi(1)}² and 2${xi(0)}${xi(1)} are two hyperbolas, one turned 45° from the other. No basis makes both sums of squares: no two directions are conjugate for both.` },
+      { title: 'If one is positive definite', html: `Let a positive definite ${FB} be the scalar product. Then §10.1 gives a basis that is orthonormal for ${FB} and canonical for ${FA}:${rule(`${FB}(${BX}, ${BX}) = Ση<sub><i>i</i></sub>²,  ${AXX} = Σμ<sub><i>i</i></sub>η<sub><i>i</i></sub>²`)}This is <b>simultaneous reduction</b>.` },
+      { title: 'The equation', html: `${rule('det(<i>A</i> − μ<i>B</i>) = 0')}not det(<i>A</i> − μ<i>E</i>). Its roots are the μ’s. With ${FB} positive definite they are all real.` },
+      { title: 'Worked: Problem 5', html: `The ellipse <i>x</i>²/4 + <i>y</i>² = 1 and the hyperbola 2<i>xy</i> = 1:${named([[IA, [[0, 1], [1, 0]]], [IB, [['¼', 0], [0, 1]]]])}det(<i>A</i> − μ<i>B</i>) = μ²/4 − 1, so μ = ±2. (<i>A</i> − 2<i>B</i>)${BX} = ${ZV} gives <i>y</i> = <i>x</i>/2, and μ = −2 gives <i>y</i> = −<i>x</i>/2. The shared directions have slopes ±½.` },
+      { title: 'The vectors', html: `For each root solve${rule(`(<i>A</i> − μ<i>B</i>)${BX} = ${ZV}`)}Vectors for different roots are conjugate for both forms: ${FB}(<b>e</b><sub><i>i</i></sub>, <b>e</b><sub><i>j</i></sub>) = 0 and ${FA}(<b>e</b><sub><i>i</i></sub>, <b>e</b><sub><i>j</i></sub>) = 0.` },
+      { title: 'Scaling', html: `Divide each <b>e</b> by √${FB}(<b>e</b>, <b>e</b>). Then ${FB} = Ση² and ${FA} = Σμη²:${rule(`${FA}(<b>e</b>, <b>e</b>) = μ${FB}(<b>e</b>, <b>e</b>) = μ`)}` },
+      { title: 'Only the ratios are fixed', html: `Without that scaling, the coefficients λ of ${FA} and ν of ${FB} change with the lengths of the vectors. Their ratios don’t:${cases([[FA, `3η<sub>1</sub>² − 4η<sub>2</sub>²`], [FB, `η<sub>1</sub>² + 2η<sub>2</sub>²`], ['ratios', 'μ = 3 and −2']])}` },
+      { title: 'Vibrations', html: `Kinetic energy is a positive definite form in the velocities, potential energy a form in the positions. Their common axes are the <b>normal modes</b>, and the μ’s their squared frequencies ω².${show('two equal masses, three equal springs: ω² = 3 and 1')}` },
+      { title: 'Who', html: `Lagrange used two forms at once for small oscillations. Karl Weierstrass showed in 1858 that when one of them is positive definite the roots are always real, even when they repeat.` }
+    ] },
+    { sec: '10.4', title: 'Reduction of the general equation of a quadric surface', pages: '287–289', later: true, cards: [] },
+    { sec: '10.5', title: 'Geometric properties of a quadric surface', pages: '289–300', later: true, cards: [] },
+    { sec: '10.6', title: 'Analysis of a quadric surface from its general equation', pages: '300–308', later: true, cards: [] },
+    { sec: '10.7', title: 'Hermitian quadratic forms', pages: '308–310', later: true, cards: [] }
   ];
 
   // =====================================================================
@@ -24862,7 +25781,70 @@
     'p94-axis': { claim: `an orthogonal ${QM} of order 3 with det ${QM} = 1 leaves some ${BX} ≠ ${ZV} where it is`,
       slip: [3, [`det(${EQ9}) = det(${QE9})`, 'a sign in front doesn’t change a determinant'], `Taking −1 out of each of three rows gives (−1)³ = −1. So the sign changes.`] },
     'p94-skew': { claim: `the only real eigenvalue of a real antisymmetric ${OPA} can be 0`, fix: P94S[1], alts: [[0, 1, 2, 3], [1, 0, 2, 3]],
-      about: `It also shows that ${OAX} is orthogonal to ${BX} for every ${BX}.` }
+      about: `It also shows that ${OAX} is orthogonal to ${BX} for every ${BX}.` },
+    'c101-half': { more: [
+      { prompt: `What stands in row 2, column 3 of the symmetric matrix of ${xi(0)}² − 4${xi(1)}${xi(2)} + 2${xi(2)}²?`, options: ['−2', '−4', '2', '0'], correct: 0, explain: `${xi(1)}${xi(2)} is shared by <i>a</i><sub>23</sub> and <i>a</i><sub>32</sub>, so each takes half of −4.` },
+      { prompt: `The symmetric matrix of a form has <i>a</i><sub>13</sub> = 5. What is the coefficient of ${xi(0)}${xi(2)} in the form?`, options: ['10', '5', '25', '2½'], correct: 0, explain: `<i>a</i><sub>13</sub>${xi(0)}${xi(2)} + <i>a</i><sub>31</sub>${xi(2)}${xi(0)} = 10${xi(0)}${xi(2)}.` }
+    ] },
+    'c101-unique': { more: [
+      { prompt: `In one orthonormal basis a form is 4${eta(0)}² − ${eta(1)}². Which can it be in another orthonormal basis?`, options: [`−${eta(0)}² + 4${eta(1)}²`, `2${eta(0)}² − 2${eta(1)}²`, `4${eta(0)}² − 4${eta(1)}²`, `${eta(0)}² − ${eta(1)}²`], correct: 0, explain: 'The coefficients are the eigenvalues, 4 and −1. Only their order may change.' },
+      { prompt: `In some basis, not orthonormal, a form is 6${eta(0)}² + ${eta(1)}². Can it be ${eta(0)}² + ${eta(1)}² in another such basis?`, options: ['Yes: stretch the first basis vector', 'No: the coefficients are its eigenvalues', 'No: the trace must stay 7', 'Only if the basis is orthonormal'], correct: 0, explain: 'Replacing the first vector by itself over √6 divides its coefficient by 6. Only orthonormal bases fix the coefficients.' }
+    ] },
+    'c101-free': { more: [
+      { prompt: 'A form in three variables has the coefficients 2, 5 and 7. How free is its orthonormal canonical basis?', options: ['Only the order and the signs of the three vectors', 'Any orthonormal basis will do', 'One vector is fixed, the other two may turn in their plane', 'It is fixed completely, signs too'], correct: 0, explain: 'Three different roots: each axis is one line, so only its direction ± is free.' },
+      { prompt: `${xi(0)}² + ${xi(1)}² + ${xi(2)}² in an orthonormal basis. Which orthonormal bases are canonical for it?`, options: ['Every one', 'Only the one it is written in', 'Only bases of eigenvectors of some other matrix', 'None'], correct: 0, explain: 'Its matrix is <i>E</i>, and every vector is an eigenvector for the root 1, which repeats three times. In every orthonormal basis it is η<sub>1</sub>² + η<sub>2</sub>² + η<sub>3</sub>².' }
+    ] },
+    'c101-trace': { more: [
+      { prompt: `${AXX} = 2${xi(0)}² + 6${xi(0)}${xi(1)} + 3${xi(1)}². What do its two coefficients after an orthogonal change multiply to?`, options: ['−3', '6', '5', '−9'], correct: 0, explain: 'They are the eigenvalues, which multiply to the determinant: 2·3 − 3² = −3.' },
+      { prompt: `After an orthogonal change of variables a form is 5${eta(0)}² + 2${eta(1)}² − ${eta(2)}². What is the sum of the coefficients of ${xi(0)}², ${xi(1)}², ${xi(2)}² in the old form?`, options: ['6', '8', '10', 'It depends on the change'], correct: 0, explain: 'Both are the trace of the matrix: 5 + 2 − 1 = 6.' }
+    ] },
+    'p101-basis': { claim: 'every quadratic form in a Euclidean space is a sum of squares in some orthonormal basis',
+      slip: [3, [`${FIK} = λ<sub><i>i</i></sub>λ<sub><i>k</i></sub>(${fv(0).replace('1', '<i>i</i>')}, ${fv(0).replace('1', '<i>k</i>')})`, `put ${OPA}${fv(0).replace('1', '<i>i</i>')} in`], `Only the first place holds ${OPA}${fv(0).replace('1', '<i>i</i>')}. The second holds ${fv(0).replace('1', '<i>k</i>')} as it is, so only λ<sub><i>i</i></sub> comes out.`] },
+    'p101-unique': { claim: 'the coefficients of a form in an orthonormal canonical basis don’t depend on the basis',
+      slip: [3, ['The eigenvalues are the diagonal entries of <i>A</i> in every basis', 'similar matrices have one diagonal'], 'Similar matrices share the characteristic polynomial, not the diagonal. Only in a canonical basis is the diagonal made of eigenvalues.'] },
+    'p101-recipe': { claim: 'the recipe brings a form to a sum of squares by an orthogonal change of variables', fix: RECIPE[4] },
+    'c102-where': { more: [
+      { prompt: 'A form in three variables has the coefficients 5, 2, −1. Is it greatest on the unit sphere at every one of its unit eigenvectors?', options: ['No: only at those for 5', 'Yes: every eigenvector is a maximum', 'Yes, because the form is stationary there', 'No: never at an eigenvector'], correct: 0, explain: 'It is stationary at every eigenvector, but its value there is the eigenvalue. At those for 2 it has a saddle, at those for −1 its minimum.' },
+      { prompt: `At which points of the unit circle is 3${xi(0)}² + 3${xi(1)}² greatest?`, options: ['At every point', 'Only at (1, 0) and (0, 1)', 'Only at (1, 1)/√2', 'Nowhere: it is constant'], correct: 0, explain: 'Both coefficients are 3, so every vector is an eigenvector and the form is 3 all round the circle. Its greatest value, 3, is reached everywhere.' }
+    ] },
+    'c102-bound': { more: [
+      { prompt: `A form in <i>R</i><sub>3</sub> has the coefficients 7, 4, 1. Can it have the coefficients 5 and 5 on some plane through ${ZV}?`, options: ['No: μ<sub>2</sub> can’t be more than 4', 'Yes: 5 lies between 1 and 7', 'No: μ<sub>1</sub> can’t be less than 7', 'Yes: two equal μ’s are always possible'], correct: 0, explain: 'The μ’s interlace: μ<sub>2</sub> ≤ λ<sub>2</sub> = 4.' },
+      { prompt: `A form in <i>R</i><sub>3</sub> has the coefficients 7, 4, 1. Which is <b>always</b> true of μ<sub>1</sub> on a plane?`, options: ['4 ≤ μ<sub>1</sub> ≤ 7', '1 ≤ μ<sub>1</sub> ≤ 4', 'μ<sub>1</sub> = 7', 'μ<sub>1</sub> = 4'], correct: 0, explain: 'The plane meets the span of the first two axes in a line, where the form is at least 4. And it never exceeds 7.' }
+    ] },
+    'c102-sign': { more: [
+      { prompt: `${xi(0)}² + 4${xi(1)}² + 9${xi(2)}² on the plane ${plane10([1, 2, 2])} has coefficients μ<sub>1</sub>, μ<sub>2</sub>. On ${plane10([2, 4, 4])} they are…`, options: ['the same', 'twice as large', 'four times as large', 'half as large'], correct: 0, explain: 'It is the same plane. In Σ α<sub><i>k</i></sub>²/(λ<sub><i>k</i></sub> − μ) = 0 every term is multiplied by 4, which changes no root.' },
+      { prompt: `A plane ${plane10([1, 0, 2])} has α<sub>2</sub> = 0. What is one of the coefficients of ${xi(0)}² + 4${xi(1)}² + 9${xi(2)}² on it?`, options: ['4', '1', '9', '0'], correct: 0, explain: `The plane contains the ${xi(1)}-axis, where the form is 4${xi(1)}². With α<sub>2</sub> = 0, μ = 4 makes the term for λ<sub>2</sub> drop out.` }
+    ] },
+    'c102-compare': { more: [
+      { prompt: `${AXX} ≤ ${FB}(${BX}, ${BX}) for every ${BX}, and ${FA} has the coefficients 6, 3, 1. Which can be <b>B</b>’s?`, options: ['7, 3, 2', '9, 2, 2', '6, 6, 0', '5, 5, 5'], correct: 0, explain: 'Problem 4 says μ<sub><i>k</i></sub> ≥ λ<sub><i>k</i></sub> for each <i>k</i>: 7 ≥ 6, 3 ≥ 3, 2 ≥ 1. The others fail somewhere.' },
+      { prompt: `Adding the positive definite ${xi(0)}² + ⋯ + ${xi(3)}² to a form changes its coefficients how?`, options: ['Each grows by exactly 1', 'Only the largest grows', 'Each grows, by amounts that depend on the form', 'They stay as they were'], correct: 0, explain: 'In every orthonormal basis that sum is η<sub>1</sub>² + ⋯ + η<sub>4</sub>², so 1 is added to each coefficient.' }
+    ] },
+    'p102-lagrange': { claim: 'a form is stationary on the unit sphere only at eigenvectors',
+      slip: [2, [`∂<i>F</i>/∂ξ<sub><i>i</i></sub> = Σ<sub><i>k</i></sub> <i>a<sub>ik</sub></i>ξ<sub><i>k</i></sub> − λξ<sub><i>i</i></sub>² = 0 for every <i>i</i>`, `${BX} is a stationary point of <i>F</i>`], 'The derivative of λξ<sub><i>i</i></sub>² is 2λξ<sub><i>i</i></sub>, and that of the form is 2Σ<sub><i>k</i></sub> <i>a<sub>ik</sub></i>ξ<sub><i>k</i></sub>.'] },
+    'p102-interlace': { claim: 'μ<sub>2</sub> ≤ λ<sub>2</sub> for a form on a plane in <i>R</i><sub>3</sub>',
+      slip: [2, [`${AXX} = λ<sub>2</sub>η<sub>2</sub>² + λ<sub>3</sub>η<sub>3</sub>² ≥ λ<sub>2</sub>`, `${BX} lies in <i>L</i>, and η<sub>2</sub>² + η<sub>3</sub>² = 1`], 'λ<sub>3</sub> ≤ λ<sub>2</sub>, so the sum is at most λ<sub>2</sub>(η<sub>2</sub>² + η<sub>3</sub>²) = λ<sub>2</sub>.'] },
+    'p102-value': { claim: 'the value of a form at a unit eigenvector is its eigenvalue', fix: ['= λ(<b>e</b>, <b>e</b>) = λ', '(<b>e</b>, <b>e</b>) = 1'] },
+    'c103-fails': { more: [
+      { prompt: `${FA} is any form, and ${FB} is positive definite. Must they share a canonical basis?`, options: ['Yes', 'No', 'Only if <b>A</b> is positive definite too', 'Only in two dimensions'], correct: 0, explain: `Take ${FB} as the scalar product, and §10.1 does the rest.` },
+      { prompt: 'Two forms are both negative definite. Must they share a canonical basis?', options: ['Yes: −<b>B</b> is positive definite', 'No: neither is positive definite', 'Only if they are equal', 'No: the roots may be complex'], correct: 0, explain: '−<b>B</b> is positive definite, and a basis canonical for −<b>B</b> is canonical for <b>B</b>.' }
+    ] },
+    'c103-ratio': { more: [
+      { prompt: `In a common canonical basis ${AXX} = 6η<sub>1</sub>² − η<sub>2</sub>² and ${BXX} = 2η<sub>1</sub>² + η<sub>2</sub>². What are the roots of det(<i>A</i> − μ<i>B</i>) = 0?`, options: ['3 and −1', '6 and −1', '2 and 1', '4 and −2'], correct: 0, explain: 'They are the ratios: 6/2 = 3 and −1/1 = −1.' },
+      { prompt: `In a common canonical basis ${AXX} = 2η<sub>1</sub>² and ${BXX} = η<sub>1</sub>² + η<sub>2</sub>². You double the second basis vector. What becomes of ${FA}’s coefficients?`, options: ['2 and 0, unchanged', '2 and 0, but <b>B</b>’s become 1 and 2', '4 and 0', '2 and 4'], correct: 0, explain: 'The second coefficient of <b>A</b> is 0, and 0 times 4 is 0. <b>B</b>’s second becomes 4.' }
+    ] },
+    'c103-unique': { more: [
+      { prompt: 'The roots of det(<i>A</i> − μ<i>B</i>) = 0 are 2, 2, 5. How free is the common canonical basis?', options: ['Any two <b>B</b>-conjugate vectors in one plane, and one fixed line', 'Not at all', 'Completely free', 'Only the signs'], correct: 0, explain: 'The root 2 repeats: its vectors fill a plane, and any pair there conjugate for <b>B</b> will do.' },
+      { prompt: '<b>A</b> = 3<b>B</b>, and <b>B</b> is positive definite. Which bases are common canonical bases?', options: ['Every canonical basis of <b>B</b>', 'Only one', 'None', 'Only orthonormal ones'], correct: 0, explain: 'All roots are 3. Any basis canonical for <b>B</b> is canonical for 3<b>B</b> too.' }
+    ] },
+    'c103-real': { more: [
+      { prompt: 'For which pair can det(<i>A</i> − μ<i>B</i>) = 0 have roots that aren’t real?', options: [`${FA} = 2${xi(0)}${xi(1)}, ${FB} = ${xi(0)}² − ${xi(1)}²`, `${FA} = 2${xi(0)}${xi(1)}, ${FB} = ${xi(0)}² + ${xi(1)}²`, `${FA} = ${xi(0)}², ${FB} = ${xi(0)}² + 2${xi(1)}²`, 'None: the roots are always real'], correct: 0, explain: 'There det(<i>A</i> − μ<i>B</i>) = −μ² − 1, with roots ±<i>i</i>. Neither form is positive definite.' },
+      { prompt: `${FB} is positive definite. What sign do the roots of det(<i>A</i> − μ<i>B</i>) = 0 have when ${FA} is positive definite too?`, options: ['All positive', 'All negative', 'Mixed', 'They can be complex'], correct: 0, explain: 'Each root is <b>A</b>(<b>e</b>, <b>e</b>)/<b>B</b>(<b>e</b>, <b>e</b>) for some <b>e</b> ≠ 0, a positive number over a positive number.' }
+    ] },
+    'p103-metric': { claim: `one basis makes ${FB} = Ση<sub><i>i</i></sub>² and ${FA} = Σμ<sub><i>i</i></sub>η<sub><i>i</i></sub>² when ${FB} is positive definite`,
+      slip: [3, [`Orthonormal for ${FB} means ${FA} = Ση<sub><i>i</i></sub>²`, `${FB}(${EI('<i>i</i>')}, ${EI('<i>k</i>')}) is 1 or 0`], `Orthonormal is a statement about the scalar product, which is ${FB}. It says ${FB} = Ση², and nothing about ${FA}.`] },
+    'p103-coefficient': { claim: `${FA}(<b>e</b>, <b>e</b>) = μ when (<i>A</i> − μ<i>B</i>)<b>e</b> = ${ZV} and ${FB}(<b>e</b>, <b>e</b>) = 1`,
+      slip: [2, [`${FA}(<b>e</b>, <b>e</b>) + μ${FB}(<b>e</b>, <b>e</b>) = 0`, 'the double sums are the two forms'], 'The equations have −μ<i>b<sub>ik</sub></i>, so the sum is <b>A</b> − μ<b>B</b>, with a minus.'] },
+    'p103-hyperbolas': { claim: `${xi(0)}² − ${xi(1)}² and 2${xi(0)}${xi(1)} share no canonical basis`, fix: [`Conjugate for 2${xi(0)}${xi(1)}: sin(${PH(1)} + ${PH(2)}) = 0, so ${PH(1)} + ${PH(2)} is 0° or 180°`, `cos ${PH(1)} sin ${PH(2)} + sin ${PH(1)} cos ${PH(2)} = 0`] }
   });
 
   /* Unit and Chapter reviews on the path. A chapter is cut into units; each ends with a Unit review, which opens
@@ -24908,7 +25890,8 @@
     { id: 'R8.C', ch: 8, type: 'chapter', after: '8.9', needs: 'R8.3', title: 'Chapter review', covers: ['8.2', '8.3', '8.4', '8.5', '8.6', '8.7', '8.8', '8.9'] },
     { id: 'R9.1', ch: 9, type: 'unit', unit: 1, name: 'One bar repairs lengths', after: '9.2', title: 'Unit review: §9.1–§9.2', covers: ['9.1', '9.2'] },
     { id: 'R9.2', ch: 9, type: 'unit', unit: 2, name: 'What operators really do', after: '9.4', title: 'Unit review: §9.3–§9.4', covers: ['9.3', '9.4'] },
-    { id: 'R9.C', ch: 9, type: 'chapter', after: '9.4', needs: 'R9.2', title: 'Chapter review', covers: ['9.1', '9.2', '9.3', '9.4'] }
+    { id: 'R9.C', ch: 9, type: 'chapter', after: '9.4', needs: 'R9.2', title: 'Chapter review', covers: ['9.1', '9.2', '9.3', '9.4'] },
+    { id: 'R10.1', ch: 10, type: 'unit', unit: 1, name: 'Axes that fit a form', after: '10.3', title: 'Unit review: §10.1–§10.3', covers: ['10.1', '10.2', '10.3'] }
   ];
 
   /* The book's chapters, in order, as the Book home lists them. A chapter opens when it has a Lesson that is not
@@ -24924,7 +25907,7 @@
     { ch: 7, title: 'Bilinear and quadratic forms', pages: '179–213' },
     { ch: 8, title: 'Euclidean spaces', pages: '214–246' },
     { ch: 9, title: 'Unitary spaces', pages: '247–272' },
-    { ch: 10, title: 'Quadratic forms in Euclidean and unitary spaces' },
+    { ch: 10, title: 'Quadratic forms in Euclidean and unitary spaces', pages: '273–311' },
     { ch: 11, title: 'Finite-dimensional algebras and their representations' },
     { ch: 'A', title: 'Appendix: categories of finite-dimensional spaces' }
   ];

@@ -86,10 +86,10 @@ The book: a symmetric form has an orthonormal canonical basis, its operator's ei
 
 | Kind | Level 1 | Level 2 | Level 3 (deeper) |
 |---|---|---|---|
-| `principal-coeffs`: The fixed coefficients | both, for a form in two variables | all three, for a form in three variables with one axis given | the third, from two and the trace of the form |
+| `principal-coeffs`: The fixed coefficients | both, for a form in two variables | all three, for a form in three variables with one axis given | the fourth of a form in four variables, from three and the trace |
 | `principal-axes`: The new axes | an axis of a two-variable form (any multiple) | the axis for the single root of a three-variable form with a repeated root (any multiple) | a vector in the plane of the repeated root, orthogonal to a given one (any multiple) |
-| `principal-change`: The change of variables | 3η<sub>1</sub> in terms of ξ for a *Q* with thirds | the form's value at given η, by the coefficients | a coefficient of the old form, from the new one and the axes |
-| `principal-inertia`: Signs from roots | how many +, −, 0, from the factored characteristic polynomial | the same, from det, the 2 × 2 corner sums and the trace, when the roots are whole | the *k* at which the form stops being positive definite |
+| `principal-change`: The change of variables | the new coordinates η of a point, for axes with thirds | the form's value at a point, by its new coordinates | a coefficient of the old form (a square or a cross term), from the new one and the axes |
+| `principal-inertia`: Signs from roots | how many + and −, for two variables, from the trace and det | the same for three variables, from the characteristic polynomial, when the roots are whole | the least *k* that makes **A** + *k*Σξ<sub>*i*</sub>² positive definite |
 
 - **Concept** `c101-half`: what stands in row 1, column 2 of the matrix of ξ<sub>1</sub>² + 6ξ<sub>1</sub>ξ<sub>2</sub>? 3. Other versions with three variables.
 - **Concept** `c101-unique`: in an orthonormal basis, could one form be 6η<sub>1</sub>² + η<sub>2</sub>² in one basis and 2η<sub>1</sub>² + 5η<sub>2</sub>² in another? No: the coefficients are its eigenvalues. Without "orthonormal": yes.
@@ -127,7 +127,7 @@ The book: on the unit sphere, a form is stationary exactly at the eigenvectors (
 |---|---|---|---|
 | `sphere-extremes`: Highest and lowest | max and min on the unit circle | a point where the max is reached (any multiple) | max and min on the sphere of radius *r* |
 | `rayleigh`: The Rayleigh quotient | its value at a given *x* | which of four numbers can be a value | the best lower bound for λ<sub>1</sub> from two trial vectors |
-| `interlace`: On a smaller space | the μ's on a coordinate plane (the corner) | which pairs (μ<sub>1</sub>, μ<sub>2</sub>) are possible for a plane in *R*<sub>3</sub> | how many λ's lie in an interval, from μ's |
+| `interlace`: On a smaller space | the μ's on a coordinate plane (the corner) | which pair (μ<sub>1</sub>, μ<sub>2</sub>) is possible for a plane in *R*<sub>3</sub> | the best bounds μ<sub>1</sub> ≥ λ<sub>3</sub> and μ<sub>2</sub> ≤ λ<sub>2</sub> for a plane in *R*<sub>4</sub> |
 | `krein-plane`: \*A hyperplane | the value on a line α·ξ = 0 in the plane | both μ's of Σλ<sub>*k*</sub>ξ<sub>*k*</sub>² on α·ξ = 0 in *R*<sub>3</sub> | the α<sub>*k*</sub>², from given λ's and μ's (10.27) |
 
 Every `krein-plane` level is chosen by computer so the μ's and α<sub>*k*</sub>² are whole.
@@ -140,7 +140,7 @@ Every `krein-plane` level is chosen by computer so the μ's and α<sub>*k*</sub>
 - **Proof** `p102-interlace`, 10.23 (`proofOrder`, 5 lines): card 9.
 - **Proof** `p102-value` (`proofLine`, 4 lines): *A*(*e*, *e*) = λ. The wrong line writes (*Ae*, *e*) = λ²(*e*, *e*).
 - **Boss** `b102-saddle`, **Problem 2**, scaled to whole numbers (6ξ<sub>1</sub>² + 3ξ<sub>2</sub>² + 2ξ<sub>3</sub>²): the max, the min, and the value at the saddle, and which axis each is on.
-- **Boss** `b102-squeeze`, **Problem 3**: a form in *R*<sub>3</sub> and a plane through two given vectors; find μ<sub>1</sub>, μ<sub>2</sub>, chosen to touch one of the bounds.
+- **Boss** `b102-squeeze`, **Problem 3**: a form in *R*<sub>3</sub> and a plane through two given vectors; find μ<sub>1</sub>, μ<sub>2</sub> from det(*M* − μ*G*) = 0.
 - **Boss** `b102-section`, **Problem 11**: an ellipsoid's section through its center. Given *a*<sub>*i*</sub>² of the ellipsoid and the plane, find the section's *b*<sub>*i*</sub>², and see they interlace.
 
 ### §10.3 Simultaneous Reduction of Two Quadratic Forms (pp. 283–287)
@@ -175,7 +175,7 @@ The book: two forms need not share a canonical basis: ξ<sub>1</sub>² − ξ<su
 - **Proof** `p103-metric`, 10.31 (`proofOrder`, 5 lines).
 - **Proof** `p103-coefficient`, 10.33 (`proofOrder`, 4 lines): multiply equation *i* by ξ<sub>*i*</sub> and add: **A**(*e*, *e*) = μ**B**(*e*, *e*) = μ.
 - **Proof** `p103-hyperbolas` (`proofLine`, 4 lines): card 1's argument. The wrong line puts the conjugate angles at φ<sub>1</sub> + φ<sub>2</sub> = π/2 for both curves.
-- **Boss** `b103-six`, **Problem 6** (corrected): find the three μ's (1, ½, ⅓ †) or, whole, **B**'s coefficients 1, 2, 3 when **A** = Ση<sub>*i*</sub>².
+- **Boss** `b103-six`, **Problem 6** (corrected), with other numbers: **B**'s coefficients ν<sub>1</sub> &gt; ν<sub>2</sub> &gt; ν<sub>3</sub> when **A** = Ση<sub>*i*</sub>², all whole (for the book's numbers, 1, 2, 3).
 - **Boss** `b103-conjugate`, **Problem 5**: an ellipse and the hyperbola 2*xy* = 1. Find the common conjugate directions, as two slopes.
 - **Boss** `b103-modes`: three masses on a line of springs; the three squared frequencies, from det(*K* − μ*M*) = 0.
 

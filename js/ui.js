@@ -311,8 +311,8 @@
     if (lt) return lt[1] === 'L' ? `<i>l</i><sub>${lt[2]}${lt[3] || ''}</sub>` : `<i>T</i><sub>${[lt[2], lt[3], lt[4]].filter(Boolean).map(d => d + '′').join('')}</sub>`;
     const ch5 = { tr2: 'tr <i>A</i>²', Txx: '<i>T<sub>ij</sub></i>ξ<sup><i>i</i></sup>ξ<sup><i>j</i></sup>' }[f];
     if (ch5) return ch5;
-    const c5 = /^(C|mu|An)(\d)(\d)?$/.exec(f); // a coefficient c₁ (the plain c1 is ξ₁), μ₁, or an entry (A¹⁰)₁₂
-    if (c5) return c5[1] === 'C' ? `<i>c</i><sub>${c5[2]}</sub>` : c5[1] === 'mu' ? `μ<sub>${c5[2]}</sub>` : `(<i>A</i><sup>10</sup>)<sub>${c5[2]}${c5[3]}</sub>`;
+    const c5 = /^(C|mu|nu|An)(\d)(\d)?$/.exec(f); // a coefficient c₁ (the plain c1 is ξ₁), μ₁, ν₁, or an entry (A¹⁰)₁₂
+    if (c5) return c5[1] === 'C' ? `<i>c</i><sub>${c5[2]}</sub>` : c5[1] === 'mu' ? `μ<sub>${c5[2]}</sub>` : c5[1] === 'nu' ? `ν<sub>${c5[2]}</sub>` : `(<i>A</i><sup>10</sup>)<sub>${c5[2]}${c5[3]}</sub>`;
     // §5.6's index notation: c1u2 is c₁², a lower index then an upper one; yu2 is y² with an upper index only.
     const ul = /^([a-z])(\d)?u(\d)$/.exec(f);
     if (ul) return `<i>${ul[1]}</i>${ul[2] ? `<sub>${ul[2]}</sub>` : ''}<sup>${ul[3]}</sup>`;
@@ -330,8 +330,8 @@
     const greek = { la: 'λ', al: 'α', be: 'β', ga: 'γ', xi: 'ξ', mu: 'μ', si: 'σ', ta: 'τ' }[f];
     if (f === 'dim') return 'dim';
     if (greek) return greek;
-    const gd = /^(al|be|de|ep)(\d)$/.exec(f); // α₁ in Jacobi’s method (Chapter 7), β₁ in a projection (Chapter 8), a corner minor δ₁, or ε₁
-    if (gd) return `${{ al: 'α', be: 'β', de: 'δ', ep: 'ε' }[gd[1]]}<sub>${gd[2]}</sub>`;
+    const gd = /^(al|be|de|ep)(\d)(u2)?$/.exec(f); // α₁ in Jacobi’s method (Chapter 7), β₁ in a projection (Chapter 8), a corner minor δ₁, or ε₁; al1u2 is α₁²
+    if (gd) return `${{ al: 'α', be: 'β', de: 'δ', ep: 'ε' }[gd[1]]}<sub>${gd[2]}</sub>${gd[3] ? '²' : ''}`;
     const g = /^([cht])(\d)$/.exec(f);
     if (g) return `${{ c: 'ξ', h: 'η', t: 'τ' }[g[1]]}<sub>${g[2]}</sub>`;
     const ld = /^([a-z])(\d)$/.exec(f);
@@ -372,7 +372,7 @@
   /* Prestige: the colour of all your stars, set by how many you have in the whole book. A fixed ladder whose steps
      widen as it climbs. The gems go once round the colour wheel: deep red, coral red, yellow, green, ice blue, deep
      blue, violet; then Rainbow, every colour at once, at 2,000: about all the stars the whole book holds (Chapter 1's
-     198 × 11 chapters). Built so far: 1454 stars, Chapter 1's 198, Chapter 2's 154, Chapter 3's 134, Chapter 4's 198, Chapter 5's 132, Chapter 6's 176, Chapter 7's 198, Chapter 8's 176 and Chapter 9's 88. Rainbow is the goal, so the stars in How stars work are drawn in it too. */
+     198 × 11 chapters). Built so far: 1520 stars, Chapter 1's 198, Chapter 2's 154, Chapter 3's 134, Chapter 4's 198, Chapter 5's 132, Chapter 6's 176, Chapter 7's 198, Chapter 8's 176, Chapter 9's 88 and Chapter 10's first 66. Rainbow is the goal, so the stars in How stars work are drawn in it too. */
   const LADDER = [['Stone', 0], ['Ruby', 100], ['Topaz', 200], ['Citrine', 400], ['Jade', 700], ['Diamond', 1000],
     ['Sapphire', 1300], ['Amethyst', 1600], ['Rainbow', 2000]];
   const prestiges = () => LADDER.map(([name, at]) => ({ name, at, id: name.toLowerCase() }));
