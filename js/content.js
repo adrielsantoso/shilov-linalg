@@ -23807,6 +23807,298 @@
     }
   });
 
+  // =====================================================================
+  // §10.7 Hermitian quadratic forms. A(x, x) = Σ a_ik ξ_i ξ̄_k, so an axis x satisfies: x with the columns of A gives λx.
+  // =====================================================================
+  const rowC = (A, x) => x.map((_, k) => ofRow(A, x, k)), HXX = (A, x) => hForm(A, x, x).re;                                                             // x with every column, and the form's value
+  const formC = (F, ls) => F[0].map((_, i) => F[0].map((__, k) => cSum(F.map((f, j) => cMul(ls[j] / hSq(f), cMul(cBar(f[i]), f[k])))))), tidyC = A => A.map(r => r.map(z => { const v = cx(Math.round(z.re * 1e6) / 1e6, Math.round(z.im * 1e6) / 1e6); return cx(v.re + 0, v.im + 0); }));
+  const lessC = f => { const g = f.map(z => cOver(z, cx(1, 1))); if (g.every(cWhole)) return lessC(g); const z = f.find(v => !cNil(v)), u = UNITS9.find(c => { const w = cMul(c, z); return w.re > 0 && w.im >= 0; }); return f.map(v => cMul(u, v)); };                                                  // no common factor 1 + i, and a tidy first number
+  // Three orthogonal vectors of C₃, not all of one length: a complex frame, or a real one with a number of size 1 on every coordinate.
+  const axes3 = t => { if (t.int(0, 1)) return frameC(t, 3, 2).map(lessC); const F = t.int(0, 1) ? frame3(t, 3) : turned8(t, t.pick(FRR)), u = [t.pick(UNITS9), t.pick(UNITS9), t.pick(UNITS9)]; return F.map(f => lessC(f.map((v, i) => cMul(v, u[i])))); };
+  function herm3(t, lo = -4, hi = 8) { // a 3 × 3 Hermitian form with whole coefficients, all different, the largest first
+    for (;;) {
+      const F = axes3(t), l = descN([t.int(lo, hi), t.int(lo, hi), t.int(lo, hi)]); if (l[0] === l[1] || l[1] === l[2]) continue;
+      const A = tidyC(formC(F, l)); if (!wholeC(A) || cLarge(A, 8) || cReal(A.flat()) || [A[0][1], A[0][2], A[1][2]].filter(cNil).length > 1) continue;
+      return { F, l, A };
+    }
+  }
+  function herm2(t, lo = -4, hi = 9) {
+    for (;;) {
+      const F = pair9(t).map(lessC), l = descN([t.int(lo, hi), t.int(lo, hi)]), A = tidyC(formC(F, l)); if (l[0] === l[1] || !wholeC(A) || cLarge(A, 9) || !A[0][1].im) continue;
+      return { F, l, A };
+    }
+  }
+  const RE10 = s => `2Re(${s})`, pairs10 = n => (n === 2 ? [[0, 1]] : [[0, 1], [0, 2], [1, 2]]);
+  const quadC = A => { const d = lcH(A.map((r, i) => r[i].re), A.map((_, i) => sq9(xi(i)))), c = pairs10(A.length).filter(([i, k]) => !cNil(A[i][k])).map(([i, k]) => RE10(cLH([A[i][k]], [xi(i) + xiB(k)]).replace(/ ([+−]) /g, '&nbsp;$1&nbsp;'))); return A.some((r, i) => r[i].re) ? [d, ...c].join(' + ') : c.join(' + '); };
+  const bigC = A => `<div class="big">${quadC(A)}</div>`, trC = A => cTr(A).re, det2C = A => cDet(A).re, mid3 = A => pairs10(3).reduce((s, [i, k]) => s + A[i][i].re * A[k][k].re - cSq(A[i][k]), 0);
+  const charC = A => (A.length === 2 ? quadL(trC(A), det2C(A)) : pL([-det2C(A), mid3(A), -trC(A), 1])), withCols = (A, x, nm = BX) => `${nm} with the columns of ${IA} gives ${vecH(rowC(A, x))}`;
+  const eqsC = M => `<div class="sys">${M.map((_, k) => `<div>${cEq0(cCol(M, k))}</div>`).join('')}</div>`, lessLC = (A, l) => A.map((r, i) => r.map((z, k) => (i === k ? cAdd(z, cx(-l)) : z)));
+  const axTest = (A, l, ans) => { const w = rowC(A, ans), z = ans.map(v => cMul(l, v)); return cNilV(ans) ? { ok: false, why: `It must not be ${ZV}.` } : cEqV(w, z) ? { ok: true, why: '' } : { ok: false, why: `Your vector with the columns of ${IA} gives ${vecH(w)}. For λ = ${neg(l)} it should give ${vecH(z)}.` }; };
+  const rootsWalk = A => (A.length === 2 ? [{ html: `The matrix: ${symH(A)}Its trace is ${neg(trC(A))}, and its determinant ${neg(A[0][0].re)}·${par(A[1][1].re)} − ${cSq(A[0][1])} = ${neg(det2C(A))}.` }] : [{ html: `The trace is ${neg(trC(A))}. The three 2 × 2 principal minors add up to ${neg(mid3(A))}, and the determinant is ${neg(det2C(A))}.` }]);
+  const solveWalk = (A, l, f) => [{ html: `${l ? `Take ${par(l)} off the diagonal. Then ${BX}` : BX} with each column must give 0:${eqsC(lessLC(A, l))}` }, { html: `The solutions are the multiples of ${vecH(f)}.` }];
+
+  kind({
+    id: 'hermitian-axes', sec: '10.7', type: 'gen', name: 'Unitary axes', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      if (level === 0) {
+        const { l, A } = herm2(t);
+        return keypad({
+          data: { A }, prompt: `A unitary change of variables turns this Hermitian form into λ<sub>1</sub>${sq9(eta(0))} + λ<sub>2</sub>${sq9(eta(1))}, with λ<sub>1</sub> &gt; λ<sub>2</sub>. Find both.${bigC(A)}`,
+          fields: ['l1', 'l2'], answer: l, answerHTML: `λ<sub>1</sub> = ${neg(l[0])}, λ<sub>2</sub> = ${neg(l[1])}`,
+          hint: `Write the matrix first: the number beside ${xi(0)}${xiB(1)} goes above the diagonal, its conjugate below. The λ’s add up to the trace and multiply to the determinant.`,
+          diagnose: ans => (ans[0] === l[1] && ans[1] === l[0] ? 'Put the larger one first.' : ans[0] + ans[1] !== trC(A) ? `They add up to the trace, ${neg(trC(A))}.` : `The determinant is ${neg(A[0][0].re)}·${par(A[1][1].re)} − ${cSq(A[0][1])} = ${neg(det2C(A))}.`),
+          walk: () => [...rootsWalk(A), { html: `${charC(A)} = 0 has the roots ${neg(l[0])} and ${neg(l[1])}.` }]
+        });
+      }
+      if (level === 1) {
+        const { F, l, A } = herm2(t), j = t.int(0, 1);
+        return keypad({
+          complex: true, data: { A, l: l[j] }, prompt: `λ = ${neg(l[j])} is a canonical coefficient of this Hermitian form. Find an axis for it. Any multiple is right, also by a complex number.${bigC(A)}`,
+          fields: XF(2), answer: F[j], answerHTML: `${vecH(F[j])}, or any multiple`,
+          test: ans => { const r = axTest(A, l[j], ans); return !r.ok && axTest(A, l[j], ans.map(cBar)).ok ? { ok: false, why: `That is the conjugate of an axis. ${BX} goes with the columns of ${IA}, not with its rows.` } : r; },
+          hint: `Write the matrix ${IA}. On an axis, ${BX} with the columns of ${IA} gives λ${BX}. One equation is enough.`,
+          walk: () => [{ html: `The matrix: ${symH(A)}` }, ...solveWalk(A, l[j], F[j])]
+        });
+      }
+      const { F, l, A } = herm3(t), j = t.int(0, 2), u = F[j], o = l.filter((_, i) => i !== j), w = rowC(A, u), i = u.findIndex(z => !cNil(z)), T = trC(A);
+      return keypad({
+        data: { A, u }, prompt: `${BU} = ${vecH(u)} is an axis of this Hermitian form. Find its coefficient λ, and the other two, μ<sub>1</sub> &gt; μ<sub>2</sub>.${symH(A)}`,
+        fields: ['la', 'mu1', 'mu2'], answer: [l[j], ...o], answerHTML: `λ = ${neg(l[j])}, μ<sub>1</sub> = ${neg(o[0])}, μ<sub>2</sub> = ${neg(o[1])}`,
+        hint: `${BU} with the columns of ${IA} gives λ${BU}. The trace then gives the sum of the other two, and the 2 × 2 principal minors or the determinant their product.`,
+        diagnose: ans => (ans[0] !== l[j] ? `${withCols(A, u, BU)}. Which multiple of ${BU} is that?` : ans[1] === o[1] && ans[2] === o[0] ? 'Put the larger of the two first.' : ans[1] + ans[2] !== o[0] + o[1] ? `λ is right. All three add up to the trace, ${neg(T)}.` : `The 2 × 2 principal minors add up to ${neg(mid3(A))}. That is λμ<sub>1</sub> + λμ<sub>2</sub> + μ<sub>1</sub>μ<sub>2</sub>.`),
+        walk: () => [{ html: `${withCols(A, u, BU)}, so λ = ${cP(w[i])}/${cP(u[i])} = ${neg(l[j])}.` }, { html: `The trace is ${neg(T)}, so μ<sub>1</sub> + μ<sub>2</sub> = ${neg(o[0] + o[1])}.` }, { html: `The 2 × 2 principal minors add up to ${neg(mid3(A))} = λ(μ<sub>1</sub> + μ<sub>2</sub>) + μ<sub>1</sub>μ<sub>2</sub>, so μ<sub>1</sub>μ<sub>2</sub> = ${neg(mid3(A))} − ${par(l[j] * (o[0] + o[1]))} = ${neg(o[0] * o[1])}.` }, { html: `So μ<sub>1</sub> = ${neg(o[0])} and μ<sub>2</sub> = ${neg(o[1])}.` }]
+      });
+    }
+  });
+
+  const PEAK = ['The largest value on the sphere', 'The least value on the sphere', 'Stationary, but neither the largest nor the least', 'Not even stationary'];
+  kind({
+    id: 'hermitian-extremes', sec: '10.7', type: 'gen', name: 'Highest and lowest again', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      if (level === 0) {
+        const { l, A } = herm2(t), R = t.int(2, 5), w = l.map(v => v * R);
+        return keypad({
+          data: { A, R }, prompt: `Find the largest value <i>M</i> and the least value <i>m</i> of this Hermitian form on the sphere ${sq9(xi(0))} + ${sq9(xi(1))} = ${R}.${bigC(A)}`,
+          fields: ['M', 'm'], answer: w, answerHTML: `<i>M</i> = ${neg(w[0])}, <i>m</i> = ${neg(w[1])}`,
+          hint: `On the unit sphere they are the two canonical coefficients. Here |${BX}|² is ${R}, not 1.`,
+          diagnose: ans => (ans[0] === l[0] && ans[1] === l[1] ? `Those are the values on the unit sphere. Here |${BX}|² = ${R}.` : ans[0] === w[1] && ans[1] === w[0] ? '<i>M</i> is the larger one.' : `The canonical coefficients are the roots of ${charC(A)}.`),
+          walk: () => [...rootsWalk(A), { html: `${charC(A)} = 0 gives λ = ${neg(l[0])} and ${neg(l[1])}: the largest and the least value for |${BX}|² = 1.` }, { html: `The form is λ<sub>1</sub>${sq9(eta(0))} + λ<sub>2</sub>${sq9(eta(1))}, and now ${sq9(eta(0))} + ${sq9(eta(1))} = ${R}. So <i>M</i> = ${R}·${par(l[0])} = ${neg(w[0])} and <i>m</i> = ${R}·${par(l[1])} = ${neg(w[1])}.` }]
+        });
+      }
+      if (level === 1) {
+        const { F, l, A } = herm2(t), j = t.int(0, 1), word = j ? 'least' : 'largest';
+        return keypad({
+          complex: true, data: { A, j }, prompt: `Where on the unit sphere does this Hermitian form reach its <b>${word}</b> value? Give a vector ${BX} in that direction, of any length.${bigC(A)}`,
+          fields: XF(2), answer: F[j], answerHTML: `${vecH(F[j])}, or any multiple`,
+          test: ans => { if (cNilV(ans)) return { ok: false, why: `It must not be ${ZV}.` }; if (axTest(A, l[j], ans).ok) return { ok: true, why: '' }; const v = HXX(A, ans), n = hSq(ans); return { ok: false, why: axTest(A, l[1 - j], ans).ok ? `There it reaches its ${j ? 'largest' : 'least'} value, ${neg(l[1 - j])}.` : `In that direction ${AXX}/|${BX}|² = ${frH(S.fr(v, n))}. The ${word} value is ${neg(l[j])}.` }; },
+          hint: `First the two canonical coefficients. Then solve for an axis of the ${j ? 'smaller' : 'larger'} one: ${BX} with the columns of ${IA} gives λ${BX}.`,
+          walk: () => [...rootsWalk(A), { html: `${charC(A)} = 0 gives ${neg(l[0])} and ${neg(l[1])}. The ${word} is ${neg(l[j])}.` }, ...solveWalk(A, l[j], F[j])]
+        });
+      }
+      for (;;) {
+        const { F, l, A } = herm3(t), j = t.int(0, 3), x = j < 3 ? F[j] : cLc([1, t.pick(UNITS9)], t.shuffle(F).slice(0, 2)), key = [0, 2, 1, 3][j]; if (cLarge(x, 4) || x.filter(cNil).length > 1) continue;
+        const w = rowC(A, x), i = x.findIndex(z => !cNil(z)), o = l.filter((_, k) => k !== j);
+        return choice({
+          data: { A, x }, prompt: `Scale ${BX} = ${vecH(x)} to length 1. What is the value of this Hermitian form there, among its values on the unit sphere?${symH(A)}`,
+          options: [PEAK[key], ...PEAK.filter((_, k) => k !== key)], correct: 0,
+          hint: `Is ${BX} with the columns of ${IA} a multiple of ${BX}? If so, compare that λ with the other two.`,
+          diagnose: () => (j === 3 ? `${withCols(A, x)}, which isn’t a multiple of ${BX}.` : `${withCols(A, x)}, which is ${neg(l[j])}${BX}. The other two coefficients are ${neg(o[0])} and ${neg(o[1])}.`),
+          walk: () => [{ html: `${withCols(A, x)}.` }, ...(j === 3 ? [{ html: `That is no multiple of ${BX}, so ${BX} is no axis, and the form isn’t stationary there.` }] : [{ html: `That is λ${BX} with λ = ${cP(w[i])}/${cP(x[i])} = ${neg(l[j])}, so the form is stationary there, with the value ${neg(l[j])}.` }, { html: `The trace ${neg(trC(A))} and the 2 × 2 principal minors, together ${neg(mid3(A))}, give the other two: ${neg(o[0])} and ${neg(o[1])}.` }, { html: `${PEAK[key]}.` }])]
+        }, seed);
+      }
+    }
+  });
+
+  const sg = j => `σ<sub>${j + 1}</sub>`, ta10 = j => `τ<sub>${j + 1}</sub>`, ST = [sg(0), sg(1), ta10(0), ta10(1)];
+  // ξ = σ + iτ: the matrix in σ₁, σ₂, τ₁, τ₂.
+  const realC = A => { const p = A[0][1].re, q = A[0][1].im, a = A[0][0].re, b = A[1][1].re; return [[a, p, 0, q], [p, b, -q + 0, 0], [0, -q + 0, a, p], [q, 0, p, b]]; };
+  const realH = A => { const M = realC(A), c = [], n = []; for (let i = 0; i < 4; i++) { c.push(M[i][i]); n.push(`${ST[i]}²`); } for (let i = 0; i < 4; i++) for (let k = i + 1; k < 4; k++) { c.push(2 * M[i][k]); n.push(ST[i] + ST[k]); } return lcH(c, n); };
+  kind({
+    id: 'hermitian-real', sec: '10.7', type: 'gen', name: 'As a real form', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      if (level === 0) for (;;) {
+        const b = cx(t.nz(-6, 6), t.nz(-6, 6)), d = [t.int(-5, 7), t.int(-5, 7)], A = hermOf(d, [b]), w = [2 * b.re, 2 * b.im, -2 * b.im]; if (Math.abs(b.re) === Math.abs(b.im)) continue;
+        return keypad({
+          data: { A }, prompt: `Put ${xi(0)} = ${sg(0)} + ${II}${ta10(0)} and ${xi(1)} = ${sg(1)} + ${II}${ta10(1)}, with σ and τ real. This Hermitian form then holds the terms <i>p</i>${sg(0)}${sg(1)}, <i>q</i>${sg(0)}${ta10(1)} and <i>r</i>${sg(1)}${ta10(0)}. Find <i>p</i>, <i>q</i> and <i>r</i>.${bigC(A)}`,
+          fields: ['p', 'q', 'r'], answer: w, answerHTML: `<i>p</i> = ${neg(w[0])}, <i>q</i> = ${neg(w[1])}, <i>r</i> = ${neg(w[2])}`,
+          hint: `${xi(0)}${xiB(1)} = (${sg(0)} + ${II}${ta10(0)})(${sg(1)} − ${II}${ta10(1)}). Open it, multiply by ${cH(b)}, and take twice the real part.`,
+          diagnose: ans => (ans.every((v, i) => 2 * v === w[i]) ? 'Those are the real parts. The form has them twice.' : ans[0] !== w[0] ? `${sg(0)}${sg(1)} comes with ${cH(b)}, and twice its real part counts.` : ans[1] === w[2] && ans[2] === w[1] ? `The two signs have changed places: ${xiB(1)} brings −${II}${ta10(1)}.` : `${sg(0)}${ta10(1)} comes with −${II}·(${cH(b)}) = ${cH(cMul(cx(0, -1), b))}.`),
+          walk: () => [{ html: `${xi(0)}${xiB(1)} = ${sg(0)}${sg(1)} + ${ta10(0)}${ta10(1)} + ${II}(${sg(1)}${ta10(0)} − ${sg(0)}${ta10(1)}).` }, { html: `Times ${cH(b)}, the real part is ${lcH([b.re, b.re, -b.im, b.im], [sg(0) + sg(1), ta10(0) + ta10(1), sg(1) + ta10(0), sg(0) + ta10(1)])}.` }, { html: `Twice that: <i>p</i> = ${neg(w[0])}, <i>q</i> = ${neg(w[1])}, <i>r</i> = ${neg(w[2])}.` }]
+        });
+      }
+      if (level === 1) {
+        const n = t.int(4, 7), l = [...Array(n)].map(() => (t.int(0, 4) ? t.nz(-6, 9) : 0)), c = [l.filter(v => v > 0).length, l.filter(v => v < 0).length, l.filter(v => !v).length], w = c.map(v => 2 * v);
+        return keypad({
+          data: { l }, prompt: `A Hermitian form on ${Cn9(n)} has the canonical coefficients ${l.map(neg).join(', ')}. Written with ξ = σ + ${II}τ, it is a real quadratic form in ${2 * n} variables. How many of that form’s canonical coefficients are positive (<i>p</i>), negative (<i>q</i>) and zero (<i>r</i>)?`,
+          fields: ['p', 'q', 'r'], answer: w, answerHTML: `<i>p</i> = ${w[0]}, <i>q</i> = ${w[1]}, <i>r</i> = ${w[2]}`,
+          hint: `λ|η|² is λ(σ² + τ²) for η = σ + ${II}τ.`,
+          diagnose: ans => (ans.every((v, i) => v === c[i]) ? `Each |η|² is σ² + τ², two squares.` : `Together they must be ${2 * n}. Each λ counts twice.`),
+          walk: () => [{ html: `λ|η|² = λσ² + λτ²: each coefficient appears twice.` }, { html: `There are ${c[0]} positive, ${c[1]} negative and ${c[2]} zero ones, so <i>p</i> = ${w[0]}, <i>q</i> = ${w[1]}, <i>r</i> = ${w[2]}.` }]
+        });
+      }
+      const { l, A } = herm2(t, -4, 8), w = [l[0], l[0], l[1], l[1]];
+      return keypad({
+        data: { M: realC(A) }, prompt: `This real form in four variables is a Hermitian form in ${xi(0)} = ${sg(0)} + ${II}${ta10(0)} and ${xi(1)} = ${sg(1)} + ${II}${ta10(1)}, written out. Find its four canonical coefficients, λ<sub>1</sub> ≥ λ<sub>2</sub> ≥ λ<sub>3</sub> ≥ λ<sub>4</sub>.<div class="big">${realH(A)}</div>`,
+        fields: ['l1', 'l2', 'l3', 'l4'], answer: w, answerHTML: w.map((v, i) => `λ<sub>${i + 1}</sub> = ${neg(v)}`).join(', '),
+        hint: `Don’t work with a 4 × 4 matrix. Read off the 2 × 2 Hermitian one: half the coefficient of ${sg(0)}${sg(1)} is the real part of <i>a</i><sub>12</sub>, half that of ${sg(0)}${ta10(1)} its imaginary part.`,
+        diagnose: ans => (ans[0] !== ans[1] || ans[2] !== ans[3] ? 'It comes from a Hermitian form, so every coefficient appears twice.' : `<i>a</i><sub>12</sub> = ${cH(A[0][1])}, and the λ’s are the roots of ${charC(A)}.`),
+        walk: () => [{ html: `The Hermitian matrix is${symH(A)}` }, { html: `Its trace is ${neg(trC(A))} and its determinant ${neg(det2C(A))}, so ${charC(A)} = 0: λ = ${neg(l[0])} and ${neg(l[1])}.` }, { html: `λ|η|² = λσ² + λτ², so each appears twice: ${w.map(neg).join(', ')}.` }]
+      });
+    }
+  });
+
+  const pencilC = (A, B) => pL([det2C(A), -(A[0][0].re * B[1][1].re + A[1][1].re * B[0][0].re - 2 * cMul(A[0][1], cBar(B[0][1])).re), det2C(B)], 'μ'), pairH = (A, B) => `<div class="sys"><div>${AXX} = ${quadC(A)}</div><div>${BXX} = ${quadC(B)}</div></div>`;
+  // Two forms Σ μⱼνⱼ|lⱼ(x)|² and Σ νⱼ|lⱼ(x)|², with the vectors where one lⱼ is 0: a common canonical basis.
+  function twoC(t) {
+    for (;;) {
+      const L = [[cAny(t, 1), cAny(t, 1)], [cAny(t, 1), cAny(t, 1)]], nu = [t.int(1, 3), t.int(1, 3)], mu = descN([t.int(-4, 6), t.int(-4, 6)]), d = cDet(L); if (cNil(d) || mu[0] === mu[1] || t.int(0, 3) && cSq(d) > 5) continue;
+      const make = w => [0, 1].map(i => [0, 1].map(k => cSum(L.map((l, j) => cMul(w[j], cMul(l[i], cBar(l[k]))))))), A = make(mu.map((m, j) => m * nu[j])), B = make(nu); if (cLarge([...A, ...B], 14) || cNil(A[0][1]) || cNil(B[0][1]) || !A[0][1].im && !B[0][1].im) continue;
+      return { A, B, mu, X: [L[1], L[0]].map(l => lessC([l[1], cNeg(l[0])])) };
+    }
+  }
+  const minusC = (A, B, m) => A.map((r, i) => r.map((z, k) => cAdd(z, cMul(-m, B[i][k]))));
+  const pairTest = (A, B, m, ans) => { const w = rowC(A, ans), z = rowC(B, ans).map(v => cMul(m, v)); return cNilV(ans) ? { ok: false, why: `The vector must not be ${ZV}.` } : cEqV(w, z) ? { ok: true, why: '' } : { ok: false, why: `Your vector with the columns of ${IA} − ${m === 1 ? '' : par(m)}${IB} gives ${vecH(w.map((v, i) => cAdd(v, cNeg(z[i]))))}, not ${ZV}.` }; };
+  kind({
+    id: 'hermitian-pencil', sec: '10.7', type: 'gen', name: 'Two Hermitian forms', levels: 3,
+    make(level, seed) {
+      const t = tools(seed), both = mu => `μ<sub>1</sub> = ${neg(mu[0])}, μ<sub>2</sub> = ${neg(mu[1])}`;
+      if (level < 2) for (;;) {
+        let A, B, mu;
+        if (level) ({ A, B, mu } = twoC(t));
+        else { const b = [t.int(1, 4), t.int(1, 4)]; if (b[0] === b[1]) continue; A = hermOf([t.int(-4, 8), t.int(-4, 8)], [cx(t.int(-4, 4), t.nz(-4, 4))]); B = hermOf(b, [cx(0)]); mu = roots2(b[0] * b[1], -(A[0][0].re * b[1] + A[1][1].re * b[0]), det2C(A)); if (!mu || mu[0] === mu[1]) continue; }
+        return keypad({
+          data: { A, B }, prompt: `${FB} is positive definite. Find the roots μ<sub>1</sub> &gt; μ<sub>2</sub> of det(${IA} − μ${IB}) = 0 for these two Hermitian forms.${pairH(A, B)}`,
+          fields: ['mu1', 'mu2'], answer: mu, answerHTML: both(mu),
+          hint: level ? `Write both matrices. Beside the diagonal, <i>z</i> = <i>a</i><sub>12</sub> − μ<i>b</i><sub>12</sub> meets its conjugate, so the determinant takes off |<i>z</i>|².` : `Write both matrices. μ appears only on the diagonal, and the determinant takes off |<i>a</i><sub>12</sub>|².`,
+          diagnose: ans => (ans[0] === mu[1] && ans[1] === mu[0] ? 'Put the larger one first.' : `det(${IA} − μ${IB}) = ${pencilC(A, B)}.`),
+          walk: () => [{ html: named([[IA, A], [IB, B]]) }, { html: `det(${IA} − μ${IB}) = ${pencilC(A, B)} = 0.` }, { html: `${both(mu)}. Both are real, because ${FB} is positive definite.` }]
+        });
+      }
+      const { A, B, mu, X } = twoC(t), j = t.int(0, 1), x = X[j], M = minusC(A, B, mu[j]);
+      return keypad({
+        complex: true, data: { A, B, m: mu[j] }, prompt: `μ = ${neg(mu[j])} is a root of det(${IA} − μ${IB}) = 0 for these two Hermitian forms. Find a vector for it, as part of a basis that is canonical for both. Any multiple is right.${pairH(A, B)}`,
+        fields: XF(2), answer: x, answerHTML: `${vecH(x)}, or any multiple`,
+        test: ans => pairTest(A, B, mu[j], ans),
+        hint: `Write the matrix ${IA} − μ${IB}. ${BX} with each of its columns must give 0.`,
+        walk: () => [{ html: named([[IA, A], [IB, B]]) }, { html: `${IA} − ${mu[j] === 1 ? '' : par(mu[j])}${IB} = ${matx(M)}` }, { html: `${BX} with its columns:${eqsC(M)}The solutions are the multiples of ${vecH(x)}.` }]
+      });
+    }
+  });
+
+  concept({
+    id: 'c107-real', sec: '10.7', name: `Can a coefficient be complex?`,
+    prompt: `Can a canonical coefficient of a Hermitian form be 2 + ${II}?`,
+    options: [`No: it is a value of the form, and those are real`, 'Yes: the space is complex', `Yes, if its conjugate 2 − ${II} is one too`, 'Only if the matrix has complex entries'], correct: 0,
+    explain: `λ<sub><i>j</i></sub> = ${formAt(`${bv('e')}<sub><i>j</i></sub>`, `${bv('e')}<sub><i>j</i></sub>`)}, and a Hermitian form has only real values ${AXX}. The numbers beside the diagonal may be complex, but no λ is.`
+  });
+  concept({
+    id: 'c107-phase', sec: '10.7', name: 'Multiply by i',
+    prompt: `On the unit sphere a Hermitian form is largest at ${BX}. What about ${II}${BX}?`,
+    options: ['It is largest there too', 'It is least there', 'Its value there is 0', `Its value there is ${II} times as large`], correct: 0,
+    explain: `${formAt(`${II}${BX}`, `${II}${BX}`)} = ${II}·(−${II})·${AXX} = ${AXX}, and ${II}${BX} has length 1 as well. The same goes for every number of size 1, so the largest value is reached on a whole circle of vectors.`
+  });
+  concept({
+    id: 'c107-double', sec: '10.7', name: 'Counted twice',
+    prompt: `A Hermitian form on ${Cn9(3)} has three different coefficients λ<sub>1</sub> &gt; λ<sub>2</sub> &gt; λ<sub>3</sub>. Written in 6 real variables, how many of its canonical coefficients equal λ<sub>1</sub>?`,
+    options: ['Two', 'One', 'Three', 'Six'], correct: 0,
+    explain: `λ<sub>1</sub>${sq9(eta(0))} = λ<sub>1</sub>(${sg(0)}² + ${ta10(0)}²). One complex direction is two real ones: the real axes of ${BX} and of ${II}${BX}.`
+  });
+  concept({
+    id: 'c107-indefinite', sec: '10.7', name: 'Neither one definite',
+    prompt: 'Two Hermitian forms, neither of them definite. Is there always a basis that is canonical for both?',
+    options: ['No, not always', 'Yes, always', 'Yes, because Hermitian forms have real coefficients', 'No, never'], correct: 0,
+    explain: `${sq9(xi(0))} − ${sq9(xi(1))} and ${RE10(xi(0) + xiB(1))} have det(${IA} − μ${IB}) = −1 − μ², with the roots ±${II}. In a common canonical basis the roots would be ratios of real coefficients.`
+  });
+
+  const eJ = i => `${bv('e')}<sub><i>${i}</i></sub>`, LJ = 'λ<sub><i>j</i></sub>', SJ = 'σ<sub><i>j</i></sub>', TJ = 'τ<sub><i>j</i></sub>', HJ = 'η<sub><i>j</i></sub>';
+  proofOrder({
+    id: 'p107-basis', sec: '10.7', name: 'An orthonormal canonical basis',
+    prompt: `Put the lines in order to prove that every Hermitian form ${FA} on a unitary space has an orthonormal canonical basis, with real coefficients.`,
+    steps: [
+      [`There is a self-adjoint operator ${OPA} with ${AXY} = (${OPA}${BX}, ${BY})`, 'the form is Hermitian'],
+      [`${OPA} has an orthonormal basis of eigenvectors ${eJ('j')}, with real eigenvalues ${LJ}`, 'the spectral theorem, for a self-adjoint operator'],
+      [`${formAt(eJ('j'), eJ('k'))} = (${LJ}${eJ('j')}, ${eJ('k')}), which is 0 for <i>j</i> ≠ <i>k</i> and ${LJ} for <i>j</i> = <i>k</i>`, 'the basis is orthonormal'],
+      [`So ${AXX} = Σ${LJ}|${HJ}|² in this basis`, 'only the diagonal terms are left']
+    ],
+    hint: 'From the form to an operator, from the operator to its eigenvectors, and back to the form.',
+    explain: 'It is the proof of §10.1, with the spectral theorem for self-adjoint operators in place of the one for symmetric operators.'
+  });
+  proofOrder({
+    id: 'p107-stationary', sec: '10.7', name: 'Stationary at eigenvectors',
+    prompt: `Put the lines in order to prove: where a Hermitian form is stationary on the unit sphere, ${BX} is an eigenvector of its operator ${OPA}, and the value there is its eigenvalue.`,
+    steps: [
+      [`In a canonical basis ${AXX} = Σ${LJ}(${SJ}² + ${TJ}²), on the sphere Σ(${SJ}² + ${TJ}²) = 1`, `write ${HJ} = ${SJ} + ${II}${TJ}`],
+      [`At a stationary point all derivatives of Σ${LJ}(${SJ}² + ${TJ}²) − λΣ(${SJ}² + ${TJ}²) are 0, for some λ`, 'Lagrange’s multiplier'],
+      [`So (${LJ} − λ)${SJ} = 0 and (${LJ} − λ)${TJ} = 0 for every <i>j</i>`, 'the derivatives in σ and τ, halved'],
+      [`So ${LJ}${HJ} = λ${HJ} for every <i>j</i>, which says ${OPA}${BX} = λ${BX}`, 'put σ and τ together again'],
+      [`And ${AXX} = (λ${BX}, ${BX}) = λ`, `${BX} has length 1`]
+    ],
+    hint: 'Derivatives need real variables, so split each component first.',
+    explain: `Where ${HJ} ≠ 0, ${LJ} must be λ. So the stationary points lie in the eigenspaces, and nowhere else.`
+  });
+  const P107P = [
+    [`Take (${BX}, ${BY})<sub>1</sub> = ${FB}(${BX}, ${BY}) as the scalar product`, `${FB} is Hermitian and positive definite`],
+    [`${FA} has a canonical basis that is orthonormal for this product: ${AXX} = Σμ<sub><i>j</i></sub>|${HJ}|²`, 'a Hermitian form on a unitary space has one'],
+    [`In the same basis ${BXX} = (${BX}, ${BX})<sub>1</sub> = Σ|${HJ}|²`, 'the basis is orthonormal'],
+    ['So one basis is canonical for both forms', 'neither has mixed terms']
+  ];
+  proofLine({
+    id: 'p107-pencil', sec: '10.7', name: 'One basis for two Hermitian forms',
+    prompt: `${FA} and ${FB} are Hermitian forms, and ${FB} is positive definite. These lines should prove that one basis is canonical for both. One line is wrong. Tap it.`,
+    lines: [[`Take (${BX}, ${BY})<sub>1</sub> = ${AXY} as the scalar product`, `${FA} is Hermitian`], ...P107P.slice(1)], wrong: 0,
+    hint: 'What must a form be, to serve as a scalar product?',
+    explain: `A scalar product must be positive definite, and only ${FB} is known to be. ${FA} may be negative somewhere.`
+  });
+
+  kind({
+    id: 'b107-axes', sec: '10.7', type: 'boss', name: 'Three coefficients and an axis', levels: 1,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        const { F, l, A } = herm3(t), f = F[0]; if (f.some(cNil) || cReal(f)) continue;
+        return keypad({
+          complex: true, data: { A, x: f.slice(0, 2) }, prompt: `Find the canonical coefficients λ<sub>1</sub> &gt; λ<sub>2</sub> &gt; λ<sub>3</sub> of this Hermitian form. The axis for λ<sub>1</sub> is (${cH(f[0])}, ${cH(f[1])}, ${KK}). Find ${KK} too.${bigC(A)}`,
+          fields: ['l1', 'l2', 'l3', 'k'], answer: [...l.map(v => cx(v)), f[2]], answerHTML: `${l.map((v, i) => `λ<sub>${i + 1}</sub> = ${neg(v)}`).join(', ')}, ${KK} = ${cH(f[2])}`,
+          hint: `The matrix first. Then λ³ minus the trace times λ², plus the sum of the 2 × 2 principal minors times λ, minus the determinant. Its roots are whole: try the divisors of the determinant.`,
+          diagnose: ans => { const a = ans.slice(0, 3); return a.some(z => z.im) ? 'The coefficients of a Hermitian form are real.' : l.every((v, i) => a[i].re === v) ? (cEq(ans[3], cBar(f[2])) ? `That is the conjugate. ${BX} goes with the columns of ${IA}.` : `The λ’s are right. ${BX} with the columns of ${IA} must give ${neg(l[0])}${BX}.`) : l.every(v => a.some(z => z.re === v)) ? 'Put them in order, the largest first.' : `The λ’s are the roots of ${charC(A)}.`; },
+          walk: () => [{ html: `The matrix: ${symH(A)}` }, ...rootsWalk(A), { html: `${charC(A)} = 0 has the roots ${l.map(neg).join(', ')}.` }, { html: `For λ<sub>1</sub> = ${neg(l[0])}, ${BX} with the columns of ${IA} − ${par(l[0])}${IE} gives:${eqsC(lessLC(A, l[0]))}` }, { html: `Put ${xi(0)} = ${cH(f[0])} and ${xi(1)} = ${cH(f[1])} in: ${KK} = ${cH(f[2])}.` }]
+        });
+      }
+    }
+  });
+  kind({
+    id: 'b107-pencil', sec: '10.7', type: 'boss', name: 'Two forms at once', levels: 1,
+    make(level, seed) {
+      const { A, B, mu, X } = twoC(tools(seed)), M = minusC(A, B, mu[0]);
+      return keypad({
+        complex: true, data: { A, B }, prompt: `Two Hermitian forms, and ${FB} is positive definite. Find the roots μ<sub>1</sub> &gt; μ<sub>2</sub> of det(${IA} − μ${IB}) = 0, and a vector (<i>x</i><sub>1</sub>, <i>x</i><sub>2</sub>) for μ<sub>1</sub> from a basis that is canonical for both.${pairH(A, B)}`,
+        fields: ['mu1', 'mu2', ...XF(2)], answer: [...mu.map(v => cx(v)), ...X[0]], answerHTML: `μ<sub>1</sub> = ${neg(mu[0])}, μ<sub>2</sub> = ${neg(mu[1])}, with ${vecH(X[0])} or any multiple`,
+        test: ans => (cEq(ans[0], mu[0]) && cEq(ans[1], mu[1]) ? pairTest(A, B, mu[0], ans.slice(2)) : { ok: false, why: cEq(ans[0], mu[1]) && cEq(ans[1], mu[0]) ? 'Put the larger root first.' : `det(${IA} − μ${IB}) = ${pencilC(A, B)}.` }),
+        hint: `The determinant takes off |<i>a</i><sub>12</sub> − μ<i>b</i><sub>12</sub>|². Then ${BX} with the columns of ${IA} − μ<sub>1</sub>${IB} must give 0.`,
+        walk: () => [{ html: named([[IA, A], [IB, B]]) }, { html: `det(${IA} − μ${IB}) = ${pencilC(A, B)} = 0, so μ<sub>1</sub> = ${neg(mu[0])} and μ<sub>2</sub> = ${neg(mu[1])}.` }, { html: `${IA} − ${mu[0] === 1 ? '' : par(mu[0])}${IB} = ${matx(M)}` }, { html: `${BX} with its columns:${eqsC(M)}The solutions are the multiples of ${vecH(X[0])}.` }]
+      });
+    }
+  });
+  kind({
+    id: 'b107-energy', sec: '10.7', type: 'boss', name: 'The ground state', levels: 1,
+    make(level, seed) {
+      const t = tools(seed), EN = '<i>E</i>';
+      for (;;) {
+        const { F, l, A } = herm3(t, -6, 6), f = F[2]; if (f.filter(cNil).length > 1) continue;
+        return keypad({
+          complex: true, data: { A }, prompt: `A quantum system has three levels. In a state ${BX} of length 1 its mean energy is this Hermitian form. Find the ground state energy ${EN}, the least there is, and a vector in the direction of a ground state, of any length.${symH(A)}`,
+          fields: ['E', ...XF(3)], answer: [cx(l[2]), ...f], answerHTML: `${EN} = ${neg(l[2])}, at ${vecH(f)} or any multiple`,
+          test: ans => (cEq(ans[0], l[2]) ? axTest(A, l[2], ans.slice(1)) : { ok: false, why: ans[0].im ? 'An energy is a real number.' : l.includes(ans[0].re) ? `${neg(ans[0].re)} is an energy level, but not the lowest.` : `The energy levels are the roots of ${charC(A)}.` }),
+          hint: `The least value on the unit sphere is the smallest canonical coefficient. Find the three roots, then solve for its axis.`,
+          walk: () => [...rootsWalk(A), { html: `${charC(A)} = 0 has the roots ${l.map(neg).join(', ')}: the three energy levels. The lowest is ${EN} = ${neg(l[2])}.` }, ...solveWalk(A, l[2], f)]
+        });
+      }
+    }
+  });
+
   const LESSONS = [
     { sec: '1.1', title: 'Number fields', pages: '1–3', cards: [
       { title: 'What a field is', html: `A <b>number field</b> is a set <i>K</i> where +, −, × and ÷ always give an answer back in <i>K</i>. You never divide by 0.${rule('Nine rules, the <b>axioms</b>, make this exact. The next card lists them.')}` },
@@ -24765,7 +25057,16 @@
       { title: 'The table', html: cases([['δ ≠ 0', 'central: <i>k</i> = Δ/δ'], ['δ = 0, Δ ≠ 0', 'a paraboloid: <i>M</i>² = −Δ/(λ<sub>1</sub>λ<sub>2</sub>)'], ['δ = 0, Δ = 0', 'a cylinder, a pair of planes, or a parabolic cylinder: the bordered minors decide']]) },
       { title: 'Why bother', html: `Naming a surface needs only signs. Problem 10a: the roots 3, 6, 9 are positive and <i>k</i> = Δ/δ = −18 is negative, so${rule(`3${eta(0)}² + 6${eta(1)}² + 9${eta(2)}² = 18`)}is an ellipsoid, found without a single axis.` }
     ] },
-    { sec: '10.7', title: 'Hermitian quadratic forms', pages: '308–310', later: true, cards: [] }
+    { sec: '10.7', title: 'Hermitian quadratic forms', pages: '308–310', cards: [
+      { title: 'The same theorem', html: `§10.1 holds over the complex numbers too. A <b>Hermitian quadratic form</b> is ${AXX} for a Hermitian ${FA}. A <b>unitary change of variables</b>, to another orthonormal basis, brings it to${rule(`${AXX} = λ<sub>1</sub>${sq9(eta(0))} + ⋯ + λ<sub><i>n</i></sub>|η<sub><i>n</i></sub>|²`)}and every λ is real.` },
+      { title: 'Read off the matrix', html: `The number beside ${xi(0)}${xiB(1)} goes above the diagonal, its conjugate below:${show(quadC(hermOf([2, 3], [cx(1, -1)])))}${symH(hermOf([2, 3], [cx(1, -1)]))}The two mixed terms are conjugates, so together they are twice a real part.` },
+      { title: 'Its coefficients', html: `They are the eigenvalues of the matrix. The trace is 5, and the determinant 6 − |1 − ${II}|² = 4:${rule('λ² − 5λ + 4 = 0, so λ = 4 and 1')}The form is 4${sq9(eta(0))} + ${sq9(eta(1))} in the right variables.` },
+      { title: 'Its axes', html: `In ${AXX} the vector ${BX} meets the <b>columns</b> of ${IA}:${rule(`${BX} with the columns of ${IA} gives λ${BX}`)}${cases([['λ = 4', `(1 + ${II}, 2), from −2${xi(0)} + (1 + ${II})${xi(1)} = 0`], ['λ = 1', `(1 + ${II}, −1), from ${xi(0)} + (1 + ${II})${xi(1)} = 0`]])}With the rows, as for an operator in §9.3, you would get the conjugates.` },
+      { title: 'Twice as many real variables', html: `Write ${xi(0)} = ${sg(0)} + ${II}${ta10(0)}, and so on. The form becomes a real one in 2<i>n</i> variables. Each λ then appears twice:${rule(`λ|η|² = λσ² + λτ²`)}${show(`4, 1 &nbsp;→&nbsp; 4, 4, 1, 1`)}` },
+      { title: 'Largest and least', html: `On the unit sphere, everything from §10.2 stays:${cases([['largest value', `λ<sub>1</sub>, at its axis`], ['least value', 'λ<sub><i>n</i></sub>, at its axis'], ['stationary', 'at every axis, and only there']])}One thing is new. If ${BX} gives the largest value, so does ${BX} times any number of size 1, such as ${II}${BX}.` },
+      { title: 'Two forms at once', html: `If ${FB} is positive definite, one basis is canonical for both ${FA} and ${FB}, as in §10.3. The roots of${rule(`det(${IA} − μ${IB}) = 0`)}are real, and ${BX} with the columns of ${IA} − μ${IB} gives ${ZV}. Beside the diagonal a number meets its conjugate, so the 2 × 2 determinant takes off |<i>a</i><sub>12</sub> − μ<i>b</i><sub>12</sub>|².` },
+      { title: 'The ground state', html: `In quantum mechanics a system’s state is a vector ${BX} of length 1, and its mean energy is a Hermitian form.${cases([['energy levels', 'the λ’s, all real'], ['ground state energy', 'the least of them'], ['ground state', 'a state that reaches it']])}Any trial state gives an energy at or above the lowest one. So trying states and keeping the lowest value estimates the ground state energy. This is the <b>variational method</b>, used for atoms and molecules.` }
+    ] }
   ];
 
   // =====================================================================
@@ -26850,7 +27151,28 @@
       slip: [3, ['det <i>P</i> = 1', 'the last entry of <i>P</i> is 1'], 'det <i>P</i> = det <i>Q</i>, which is ±1 for an orthogonal <i>Q</i>. Either sign works, as it is squared next.'] },
     'p106-c': { claim: 'the canonical constant of a surface with δ ≠ 0 is Δ/δ',
       slip: [2, ['So Δ = <i>k</i>', 'the corner entry is <i>k</i>'], 'Δ is the whole determinant, the product of the diagonal: λ<sub>1</sub>⋯λ<sub><i>n</i></sub><i>k</i> = δ<i>k</i>.'] },
-    'p106-shift': { claim: 'a shift of the origin doesn’t change Δ', fix: ['<i>S</i> adds multiples of the first columns to the last column, and <i>S</i>ᵀ the same with rows', 'what <i>S</i> and <i>S</i>ᵀ do'] }
+    'p106-shift': { claim: 'a shift of the origin doesn’t change Δ', fix: ['<i>S</i> adds multiples of the first columns to the last column, and <i>S</i>ᵀ the same with rows', 'what <i>S</i> and <i>S</i>ᵀ do'] },
+    'c107-real': { more: [
+      { prompt: `Can the matrix of a Hermitian form in an orthonormal basis have 2 + ${II} on its diagonal?`, options: ['No: the diagonal is real in every basis', 'Yes, like any other entry', 'Only in a canonical basis', `Yes, if −2 − ${II} stands there too`], correct: 0, explain: `A diagonal entry is ${formAt(`${bv('e')}<sub><i>i</i></sub>`, `${bv('e')}<sub><i>i</i></sub>`)}, a value of the form, and so it is real.` },
+      { prompt: 'The matrix of a Hermitian form has only real entries. What are its canonical coefficients?', options: ['Real, as always', 'All positive', 'All equal', 'Complex, in conjugate pairs'], correct: 0, explain: 'The matrix is then real and symmetric. It has real eigenvalues, like every Hermitian matrix.' }
+    ] },
+    'c107-phase': { more: [
+      { prompt: `On the unit sphere of ${Cn9(2)}, a Hermitian form with λ<sub>1</sub> &gt; λ<sub>2</sub> reaches its largest value at how many vectors?`, options: ['Infinitely many', 'One', 'Two', 'Four'], correct: 0, explain: `If ${BX} is one, so is ${BX} times any number of size 1. In a real space only ±${BX} would be left.` },
+      { prompt: `${AXX} = 5 for a Hermitian form. What is ${formAt(`2${II}${BX}`, `2${II}${BX}`)}?`, options: ['20', '−20', `10${II}`, '10'], correct: 0, explain: `The number comes out as |2${II}|² = 4, because the second place gives it a bar.` }
+    ] },
+    'c107-double': { more: [
+      { prompt: `A Hermitian form on ${Cn9(2)} is written in 4 real variables. Can its canonical coefficients be 3, 2, 1, 0?`, options: ['No: each must appear twice', 'Yes', 'No: 0 is not allowed', 'Only if the matrix is real'], correct: 0, explain: 'λ|η|² = λσ² + λτ², so they come in equal pairs, such as 3, 3, 1, 1.' },
+      { prompt: 'A Hermitian form in 5 complex variables is written as a real form. Its positive coefficients are counted. Can there be 5 of them?', options: ['No: the number is even', 'Yes, if it is positive definite', 'Yes, always', 'Only if one coefficient is 0'], correct: 0, explain: 'Each λ counts twice, so the number of positive ones is even. For a positive definite form it is 10.' }
+    ] },
+    'c107-indefinite': { more: [
+      { prompt: `${FA} and ${FB} are Hermitian, and det(${IA} − μ${IB}) = 0 has the root 1 + ${II}. What follows?`, options: ['Neither form is definite', `${FB} is positive definite`, `${FA} is positive definite`, 'There is a mistake: the roots are always real'], correct: 0, explain: `With a definite form among the two, the roots are ratios of real coefficients, and so they are real.` },
+      { prompt: `Neither ${FA} nor ${FB} is definite, but ${FA} + ${FB} is positive definite. Do they have a common canonical basis?`, options: ['Yes', 'No', 'Only if their matrices are real', 'Only if both have the same coefficients'], correct: 0, explain: `Take ${FA} + ${FB} as the scalar product. A basis canonical for it and for ${FA} is canonical for the difference too, and that is ${FB}.` }
+    ] },
+    'p107-basis': { claim: 'every Hermitian form has an orthonormal canonical basis with real coefficients',
+      slip: [2, [`${formAt(eJ('j'), eJ('k'))} = (${LJ}${eJ('j')}, ${eJ('k')}) = ${LJ} for all <i>j</i> and <i>k</i>`, 'the basis is orthonormal'], `For <i>j</i> ≠ <i>k</i> the two vectors are orthogonal, so the product is 0. Only for <i>j</i> = <i>k</i> is it ${LJ}.`] },
+    'p107-stationary': { claim: 'a Hermitian form is stationary on the unit sphere only at eigenvectors',
+      slip: [2, [`So ${LJ} = λ for every <i>j</i>`, 'the derivatives in σ and τ, halved'], `The derivatives give (${LJ} − λ)${SJ} = 0 and (${LJ} − λ)${TJ} = 0. Where ${SJ} and ${TJ} are both 0, ${LJ} can be anything.`] },
+    'p107-pencil': { claim: `if ${FB} is positive definite, ${FA} and ${FB} have a common canonical basis`, fix: P107P[0] }
   });
 
   /* Unit and Chapter reviews on the path. A chapter is cut into units; each ends with a Unit review, which opens
@@ -26898,7 +27220,9 @@
     { id: 'R9.2', ch: 9, type: 'unit', unit: 2, name: 'What operators really do', after: '9.4', title: 'Unit review: §9.3–§9.4', covers: ['9.3', '9.4'] },
     { id: 'R9.C', ch: 9, type: 'chapter', after: '9.4', needs: 'R9.2', title: 'Chapter review', covers: ['9.1', '9.2', '9.3', '9.4'] },
     { id: 'R10.1', ch: 10, type: 'unit', unit: 1, name: 'Axes that fit a form', after: '10.3', title: 'Unit review: §10.1–§10.3', covers: ['10.1', '10.2', '10.3'] },
-    { id: 'R10.2', ch: 10, type: 'unit', unit: 2, name: 'Quadric surfaces', after: '10.6', title: 'Unit review: §10.4–§10.6', covers: ['10.4', '10.5', '10.6'] }
+    { id: 'R10.2', ch: 10, type: 'unit', unit: 2, name: 'Quadric surfaces', after: '10.6', title: 'Unit review: §10.4–§10.6', covers: ['10.4', '10.5', '10.6'] },
+    { id: 'R10.3', ch: 10, type: 'unit', unit: 3, name: 'Complex forms again', after: '10.7', title: 'Unit review: §10.7', covers: ['10.7'] },
+    { id: 'R10.C', ch: 10, type: 'chapter', after: '10.7', needs: 'R10.3', title: 'Chapter review', covers: ['10.1', '10.2', '10.3', '10.4', '10.5', '10.6', '10.7'] }
   ];
 
   /* The book's chapters, in order, as the Book home lists them. A chapter opens when it has a Lesson that is not

@@ -2395,7 +2395,7 @@ test('Chapter 5’s Units 1 and 2 hold 66 stars each, and its Chapter review fol
   assert.equal(stars(['5.4', '5.5', '5.6']), 66);
   const built = S.KINDS.filter(k => S.LESSONS.some(l => l.sec === k.sec && !l.later));
   assert.equal(built.length, S.KINDS.length, 'no kind waits for a Lesson');
-  assert.equal(built.reduce((n, k) => n + k.levels, 0), 1586, 'the total in the comment above LADDER in js/ui.js');
+  assert.equal(built.reduce((n, k) => n + k.levels, 0), 1608, 'the total in the comment above LADDER in js/ui.js');
   assert.equal(S.byId['basis-change'].sec, '5.5', '§4.7’s old change of basis is §5.5’s, under its old id');
   assert.equal(S.byId['c47-similar'].sec, '5.5');
   for (const [id, u, covers] of [['R5.1', 1, ['5.1', '5.2', '5.3']], ['R5.2', 2, ['5.4', '5.5', '5.6']]]) {
@@ -4146,11 +4146,13 @@ const eig10 = (A, x, l) => { assert.ok(x.some(v => v)); eq7(mv(A, x), x.map(v =>
 // Every root of a symmetric matrix with whole entries, from −60 to 60, each counted as often as it repeats.
 const spec10 = A => { const out = []; for (let l = 60; l >= -60; l--) { const k = A.length - O.bigRank(sub10(A, l)); for (let i = 0; i < k; i++) out.push(l); } return out; };
 
-test('Chapter 10’s first two Units hold 132 stars, and their Unit reviews open after §10.3 and §10.6', () => {
-  for (const sec of ['10.1', '10.2', '10.3', '10.4', '10.5', '10.6']) { eq7(S.KINDS.filter(k => k.sec === sec).reduce((n, k) => n + k.levels, 0), 22, sec); assert.ok(!S.LESSONS.find(l => l.sec === sec).later); }
-  assert.ok(S.LESSONS.find(l => l.sec === '10.7').later);
+test('Chapter 10 holds 154 stars, with three Unit reviews and the Chapter review', () => {
+  const secs = ['10.1', '10.2', '10.3', '10.4', '10.5', '10.6', '10.7'];
+  for (const sec of secs) { eq7(S.KINDS.filter(k => k.sec === sec).reduce((n, k) => n + k.levels, 0), 22, sec); assert.ok(!S.LESSONS.find(l => l.sec === sec).later); }
   const r = S.REVIEWS.find(x => x.id === 'R10.1'); eq7([r.ch, r.unit, r.after, r.covers, r.name], [10, 1, '10.3', ['10.1', '10.2', '10.3'], 'Axes that fit a form']);
   const r2 = S.REVIEWS.find(x => x.id === 'R10.2'); eq7([r2.ch, r2.unit, r2.after, r2.covers, r2.name], [10, 2, '10.6', ['10.4', '10.5', '10.6'], 'Quadric surfaces']);
+  const r3 = S.REVIEWS.find(x => x.id === 'R10.3'), c = S.REVIEWS.find(x => x.id === 'R10.C'); eq7([r3.ch, r3.unit, r3.after, r3.covers, r3.name], [10, 3, '10.7', ['10.7'], 'Complex forms again']);
+  eq7([c.type, c.needs, c.after, c.covers], ['chapter', 'R10.3', '10.7', secs]);
 });
 
 test('Chapter 10: cards, prompts, walkthroughs and wrong-answer notes never show NaN, undefined or a hyphen for a minus', () => {
@@ -4158,8 +4160,9 @@ test('Chapter 10: cards, prompts, walkthroughs and wrong-answer notes never show
   for (const l of S.LESSONS.filter(l => S.chapterOf(l.sec) === 10)) for (const c of l.cards) assert.ok(!bad.test((c.title + c.html).replace(/<[^>]*>/g, '')), `§${l.sec} card ${c.title}`);
   for (const k of S.KINDS.filter(k => S.chapterOf(k.sec) === 10)) for (let l = 0; l < k.levels; l++) for (let s = 1; s <= 150; s++) {
     const p = S.make(k.id, l, s), text = [p.prompt, p.hint, p.answerHTML, ...(p.input.options || []), ...p.walk(p.solution).map(w => w.html)];
-    if (p.input.type === 'keypad') { assert.ok(p.input.fields.length <= 4 && !p.input.complex && !p.input.fraction); for (const v of [1, 0, -7]) { const r = p.check(p.solution.map(() => v)); text.push(r.why); if (!r.ok) assert.ok(r.why, `${k.id} level ${l} seed ${s}: no note for ${v}`); } }
-    for (const x of text) assert.ok(!bad.test(String(x).replace(/<br>/g, ' / ').replace(/<[^>]*>/g, '')), `${k.id} level ${l} seed ${s}: ${x}`);
+    if (p.input.type === 'keypad') { assert.ok(p.input.fields.length <= 4 && (k.sec === '10.7' || !p.input.complex) && !p.input.fraction); for (const v of p.input.complex ? ['1', 'i', '2−3i', '0'] : [1, 0, -7]) { const r = p.check(p.solution.map(() => v)); text.push(r.why); if (!r.ok) assert.ok(r.why, `${k.id} level ${l} seed ${s}: no note for ${v}`); } }
+    for (const x of text) assert.ok(!/<[^>]*&nbsp;/.test(String(x)), `${k.id} level ${l} seed ${s}: a broken tag`);
+    for (const x of text) assert.ok(!bad.test(String(x).replace(/<br>|<\/div>/g, ' / ').replace(/<[^>]*>/g, '')), `${k.id} level ${l} seed ${s}: ${x}`);
   }
 });
 
@@ -4405,4 +4408,49 @@ test('Chapter 10’s second Unit: the claims on its cards and in its Concepts ho
   eq7([1, 4, 9].map(t => 1 + t - t), [1, 1, 1]);                                                          // (1, t, ±t) lies on x² + y² − z² = 1
   eq7(curve10([1 / 4, 1 / 9], 1 + 4), 'an ellipse');
   for (const s of [2, 3, -1]) { eq7(O.bareissDet(bord10(A.map(r => r.map(v => s * v)), b.map(v => s * v), s * c)), s ** 4 * -2916); }
+});
+
+// The oracle for §10.7: complex products through real blocks, as in Chapter 9. An axis x of the form with matrix A has xA = λx,
+// and a whole λ is a root when the real double of A − λB has determinant 0.
+const row10 = (x, A) => mul9([x], A)[0], less10 = (A, l, B = E9(A.length)) => A.map((r, i) => r.map((v, j) => add9(v, both9(-l, B[i][j]))));
+const spec9 = A => spec10(R9(A)).filter((_, i) => i % 2 === 0), axis9 = (A, x, l, why) => { assert.ok(!x.every(z0)); eqM9([row10(x, A)], [times9(l, x)], why); };
+const multiples9 = (p, x, put = v => v) => { for (const c of ['i', '−2', '1−2i']) assert.ok(ok9(p, put(times9(c, x))), 'any multiple passes'); assert.ok(!ok9(p, put(x.map(() => 0)))); assert.ok(!ok9(p, put([add9(x[0], 1), ...x.slice(1)]))); };
+
+test('§10.7: coefficients, axes, extremes, real doubles and pencils agree with real matrices of twice the size', () => {
+  each2('hermitian-axes', (p, l) => {
+    const { A, u } = p.data, s = p.solution; herm9(A);
+    if (l === 0) return eq7(s, spec9(A));
+    if (l === 1) { cxp(p); assert.ok(spec9(A).includes(p.data.l)); axis9(A, s, p.data.l); return multiples9(p, s); }
+    axis9(A, u, s[0]); assert.ok(s[1] > s[2]); eq7(s.slice().sort((a, b) => b - a), spec9(A));
+  });
+  each2('hermitian-extremes', (p, l) => {
+    const { A, R, j, x } = p.data, s = p.solution, sp = spec9(A); herm9(A);
+    if (l === 0) return eq7(s, [sp[0] * R, sp[1] * R]);
+    if (l === 1) { cxp(p); const v = form9(A, s, s), n = dot9(s, s).re; eq7([v.im, v.re], [0, sp[j] * n]); return multiples9(p, s); }
+    const v = form9(A, x, x).re, n = dot9(x, x).re, flat = O.bigRank(R9([x, row10(x, A)])) === 2;
+    eq7(pick10(p), !flat ? 'Not even stationary' : v === sp[0] * n ? 'The largest value on the sphere' : v === sp[2] * n ? 'The least value on the sphere' : 'Stationary, but neither the largest nor the least');
+  });
+  each2('hermitian-real', (p, l) => {
+    const s = p.solution;
+    if (l === 1) { const two = p.data.l.flatMap(v => [v, v]); return eq7(s, [two.filter(v => v > 0).length, two.filter(v => v < 0).length, two.filter(v => v === 0).length]); }
+    if (l === 2) { eq7(spec10(p.data.M), s); return assert.ok(sym10(p.data.M)); }
+    const { A } = p.data, f = (x, y) => form9(A, [x, y], [x, y]).re, mix = (x, y) => f(x, y) - f(x, 0) - f(0, y); eq7(s, [mix(1, 1), mix(1, 'i'), mix('i', 1)]);     // a mixed term is what two variables at 1 add beyond each alone
+  });
+  const pencil9 = (A, B, mu) => { herm9(A); herm9(B); assert.ok(pos7(R9(B)), 'B is positive definite'); assert.ok(mu[0] > mu[1]); mu.forEach(m => eq7(O.bareissDet(R9(less10(A, m, B))), 0)); };
+  each2('hermitian-pencil', (p, l) => {
+    const { A, B, m } = p.data, s = p.solution;
+    if (l < 2) { if (l === 0) assert.ok(z0(B[0][1])); return pencil9(A, B, s); }
+    cxp(p); assert.ok(pos7(R9(B))); eqM9([row10(s, A)], [times9(m, row10(s, B))]); multiples9(p, s);
+  });
+  each2('b107-axes', p => { const { A, x } = p.data, s = p.solution; herm9(A); cxp(p); eq7(s.slice(0, 3).map(v => z9(v).re), spec9(A)); axis9(A, [...x, s[3]], z9(s[0]).re); });
+  each2('b107-pencil', p => { const { A, B } = p.data, s = p.solution, x = s.slice(2); cxp(p); pencil9(A, B, s.slice(0, 2).map(v => z9(v).re)); eqM9([row10(x, A)], [times9(s[0], row10(x, B))]); multiples9(p, x, v => [s[0], s[1], ...v]); });
+  each2('b107-energy', p => { const { A } = p.data, s = p.solution, x = s.slice(1); herm9(A); cxp(p); eq7(z9(s[0]), S.cx(spec9(A)[2])); axis9(A, x, s[0]); multiples9(p, x, v => [s[0], ...v]); });
+  for (const id of ['hermitian-axes', 'hermitian-extremes', 'hermitian-real', 'hermitian-pencil']) for (let l = 0; l < 3; l++) if (id !== 'hermitian-extremes' || l < 2) spread(id, l, p => p.solution);
+  for (const id of ['b107-axes', 'b107-pencil', 'b107-energy']) spread(id, 0, p => p.solution);
+});
+
+test('§10.7: the claims on its cards and in its Concepts hold for actual numbers', () => {
+  const A = [[2, '1−i'], ['1+i', 3]]; herm9(A); eq7(spec9(A), [4, 1]); axis9(A, ['1+i', 2], 4); axis9(A, ['1+i', -1], 1); eq7(spec10(R9(A)), [4, 4, 1, 1]);
+  const x = ['1+i', 2], ix = times9('i', x); eqz(form9(A, x, x), form9(A, ix, ix)); eqz(form9(A, times9('2i', x), times9('2i', x)), 4 * form9(A, x, x).re);
+  const P = [[1, 0], [0, -1]], Q = [[0, 1], [1, 0]]; for (let m = -9; m <= 9; m++) eq7(O.bareissDet(P.map((r, i) => r.map((v, j) => v - m * Q[i][j]))), -1 - m * m);
 });

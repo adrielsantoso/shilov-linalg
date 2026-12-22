@@ -302,11 +302,12 @@ The book: the canonical equation can be read without turning anything. Two thing
 
 The book: a Hermitian form has an orthonormal canonical basis in *C<sub>n</sub>* (10.71); so a unitary change makes it Σλ<sub>*i*</sub>|η<sub>*i*</sub>|² (10.72); its values on the unit sphere are stationary at the eigenvectors, with the λ's as values (10.73); two Hermitian forms, one positive definite, share a canonical basis (10.74).
 
-**Cards (7):**
+**Cards (8):**
 
 1. **The same theorem.** A Hermitian form becomes Σλ<sub>*i*</sub>|η<sub>*i*</sub>|² with real λ's, by a unitary change.
 2. **Worked.** 2|ξ<sub>1</sub>|² + 2Re((1 − *i*)ξ<sub>1</sub>ξ̄<sub>2</sub>) + 3|ξ<sub>2</sub>|²: matrix ‖2 1−*i*; 1+*i* 3‖, coefficients 1 and 4.
 3. **Reading the matrix off.** The cross term's coefficient goes above the diagonal, its conjugate below.
+   **Its axes** (a card of its own): *x* with the *columns* of *A* gives λ*x*. As Σ*a<sub>ik</sub>*ξ<sub>*i*</sub>ξ̄<sub>*k*</sub> puts the bar on the second place, the rows would give the conjugate axis.
 4. **2*n* real variables.** Write ξ = σ + *i*τ. The form becomes a real form in 2*n* variables, with each λ twice.
 5. **Max and min.** On |*x*| = 1, the largest value is λ<sub>1</sub>, at its eigenvector, and any multiple by a number of size 1 works as well.
 6. **Two forms.** If **B** is positive definite, det(*A* − μ*B*) = 0 has real roots, and they give a common basis.
@@ -316,9 +317,9 @@ The book: a Hermitian form has an orthonormal canonical basis in *C<sub>n</sub>*
 
 | Kind | Level 1 | Level 2 | Level 3 (deeper) |
 |---|---|---|---|
-| `hermitian-axes`: Unitary axes | both coefficients of a Hermitian form in two variables | an axis (any complex multiple) ‡ | the coefficients in three variables, one axis given ‡ |
-| `hermitian-extremes`: Max and min | on the unit sphere | a vector where the min is reached ‡ | the value at a given *x*, and whether it is a max ‡ |
-| `hermitian-real`: As a real form | the real form's matrix entry for σ<sub>1</sub>τ<sub>2</sub> | how many times each λ appears | the real form's coefficients |
+| `hermitian-axes`: Unitary axes | both coefficients of a Hermitian form in two variables | an axis (any complex multiple) ‡ | the coefficients in three variables, one axis given |
+| `hermitian-extremes`: Max and min | on the sphere \|*x*\|² = *R* | a vector where the max or min is reached ‡ | what a given *x* is: max, min, stationary or neither (a choice) |
+| `hermitian-real`: As a real form | the coefficients of σ<sub>1</sub>σ<sub>2</sub>, σ<sub>1</sub>τ<sub>2</sub> and σ<sub>2</sub>τ<sub>1</sub> | how many of the 2*n* coefficients are positive, negative and zero | the four canonical coefficients, from the real form |
 | `hermitian-pencil`: Two Hermitian forms | both μ's, *B* diagonal | both μ's | a common basis vector ‡ |
 
 - **Concept** `c107-real`: can a Hermitian form's canonical coefficient be 2 + *i*? No.
@@ -326,9 +327,9 @@ The book: a Hermitian form has an orthonormal canonical basis in *C<sub>n</sub>*
 - **Concept** `c107-double`: written in 2*n* real variables, how many coefficients equal λ<sub>1</sub>? Two.
 - **Concept** `c107-indefinite`: two Hermitian forms, neither positive definite: as in the real case, no common basis need exist.
 - **Proof** `p107-basis`, 10.71 (`proofOrder`, 4 lines).
-- **Proof** `p107-stationary`, 10.73 (`proofOrder`, 5 lines): derivatives in σ and τ give λ<sub>*j*</sub> = λ for the nonzero η<sub>*j*</sub>.
+- **Proof** `p107-stationary`, 10.73 (`proofOrder`, 5 lines): derivatives in σ and τ give λ<sub>*j*</sub>η<sub>*j*</sub> = λη<sub>*j*</sub>.
 - **Proof** `p107-pencil` (`proofLine`, 4 lines): 10.74. The wrong line uses *A* as the scalar product.
-- **Boss** `b107-axes`: a 3 × 3 Hermitian form; its three coefficients and an axis ‡.
+- **Boss** `b107-axes`: a 3 × 3 Hermitian form; its three coefficients, and the missing component of the first axis ‡ (four boxes at most).
 - **Boss** `b107-pencil`: two Hermitian forms in two variables; both μ's and a common basis vector ‡.
 - **Boss** `b107-energy`: a three-level system's energy form; the ground state energy and a state reaching it ‡.
 
