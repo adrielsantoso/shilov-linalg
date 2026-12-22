@@ -2396,6 +2396,8 @@ test('Chapter 5’s Units 1 and 2 hold 66 stars each, and its Chapter review fol
   const built = S.KINDS.filter(k => S.LESSONS.some(l => l.sec === k.sec && !l.later));
   assert.equal(built.length, S.KINDS.length, 'no kind waits for a Lesson');
   assert.equal(built.reduce((n, k) => n + k.levels, 0), 1916, 'the total in the comment above LADDER in js/ui.js');
+  const steps = [...require('fs').readFileSync(require('path').join(__dirname, '../js/ui.js'), 'utf8').match(/const LADDER = (\[[\s\S]*?\]\]);/)[1].matchAll(/'(\w+)', (\d+)/g)].map(m => [m[1], +m[2]]);
+  assert.deepEqual(steps[steps.length - 1], ['Rainbow', 1800]); assert.ok(steps.every((s, i) => !i || s[1] > steps[i - 1][1]) && 1800 <= 1916, 'the ladder climbs, and its top can be reached');
   assert.equal(S.byId['basis-change'].sec, '5.5', '§4.7’s old change of basis is §5.5’s, under its old id');
   assert.equal(S.byId['c47-similar'].sec, '5.5');
   for (const [id, u, covers] of [['R5.1', 1, ['5.1', '5.2', '5.3']], ['R5.2', 2, ['5.4', '5.5', '5.6']]]) {
