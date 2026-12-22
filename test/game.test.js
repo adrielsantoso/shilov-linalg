@@ -2395,7 +2395,7 @@ test('Chapter 5’s Units 1 and 2 hold 66 stars each, and its Chapter review fol
   assert.equal(stars(['5.4', '5.5', '5.6']), 66);
   const built = S.KINDS.filter(k => S.LESSONS.some(l => l.sec === k.sec && !l.later));
   assert.equal(built.length, S.KINDS.length, 'no kind waits for a Lesson');
-  assert.equal(built.reduce((n, k) => n + k.levels, 0), 1652, 'the total in the comment above LADDER in js/ui.js');
+  assert.equal(built.reduce((n, k) => n + k.levels, 0), 1718, 'the total in the comment above LADDER in js/ui.js');
   assert.equal(S.byId['basis-change'].sec, '5.5', '§4.7’s old change of basis is §5.5’s, under its old id');
   assert.equal(S.byId['c47-similar'].sec, '5.5');
   for (const [id, u, covers] of [['R5.1', 1, ['5.1', '5.2', '5.3']], ['R5.2', 2, ['5.4', '5.5', '5.6']]]) {
@@ -4466,10 +4466,11 @@ const span11 = gens => { const n = gens[0].length, B = [id11(n)]; for (let more 
 const commDim11 = gens => { const n = gens[0].length, eqs = []; for (const G of gens) for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const r = Array(n * n).fill(0); for (let k = 0; k < n; k++) { r[i * n + k] += G[k][j]; r[k * n + j] -= G[i][k]; } eqs.push(r); } return n * n - O.bigRank(eqs); };   // how much commutes with all of them
 const eig11 = (M, v) => v.some(x => x) && O.bigRank([v, mv(M, v)]) === 1;
 
-test('Chapter 11’s first Unit holds 44 stars, with its Unit review, and the later Lessons wait', () => {
-  for (const sec of ['11.2', '11.3']) { eq7(S.KINDS.filter(k => k.sec === sec).reduce((n, k) => n + k.levels, 0), 22, sec); assert.ok(!S.LESSONS.find(l => l.sec === sec).later); }
-  for (const n of [4, 5, 6, 7, 8, 9]) assert.ok(S.LESSONS.find(l => l.sec === `11.${n}`).later);
+test('Chapter 11’s first two Units hold 110 stars, with their Unit reviews, and the later Lessons wait', () => {
+  for (const sec of ['11.2', '11.3', '11.4', '11.5', '11.6']) { eq7(S.KINDS.filter(k => k.sec === sec).reduce((n, k) => n + k.levels, 0), 22, sec); assert.ok(!S.LESSONS.find(l => l.sec === sec).later); }
+  for (const n of [7, 8, 9]) assert.ok(S.LESSONS.find(l => l.sec === `11.${n}`).later);
   const r = S.REVIEWS.find(x => x.id === 'R11.1'); eq7([r.ch, r.unit, r.after, r.covers, r.name], [11, 1, '11.3', ['11.2', '11.3'], 'Algebras as matrices']);
+  const q = S.REVIEWS.find(x => x.id === 'R11.2'); eq7([q.ch, q.unit, q.after, q.covers, q.name], [11, 2, '11.6', ['11.4', '11.5', '11.6'], 'One solid block']);
 });
 
 test('Chapter 11: cards, prompts, walkthroughs and wrong-answer notes never show NaN, undefined or a hyphen for a minus', () => {
@@ -4477,7 +4478,7 @@ test('Chapter 11: cards, prompts, walkthroughs and wrong-answer notes never show
   for (const l of S.LESSONS.filter(l => S.chapterOf(l.sec) === 11)) for (const c of l.cards) assert.ok(!bad.test(plain(c.title + c.html)), `§${l.sec} card ${c.title}`);
   for (const k of S.KINDS.filter(k => S.chapterOf(k.sec) === 11)) for (let l = 0; l < k.levels; l++) for (let s = 1; s <= 150; s++) {
     const p = S.make(k.id, l, s), text = [p.prompt, p.hint, p.answerHTML, ...(p.input.options || []), ...p.walk(p.solution).map(w => w.html)];
-    if (p.input.type === 'keypad') { assert.ok(p.input.fields.length <= 4 && !p.input.complex && !p.input.fraction && p.solution.every(Number.isInteger)); for (const v of [1, 0, -7]) { const r = p.check(p.solution.map(() => v)); text.push(r.why); if (!r.ok) assert.ok(r.why, `${k.id} level ${l} seed ${s}: no note for ${v}`); } }
+    if (p.input.type === 'keypad') { assert.ok(p.input.fields.length <= 4 && !p.input.fraction && (p.input.complex ? k.id === 'b116-quaternion' : p.solution.every(Number.isInteger))); for (const v of p.input.complex ? ['1', '0', '−7'] : [1, 0, -7]) { const r = p.check(p.solution.map(() => v)); text.push(r.why); if (!r.ok) assert.ok(r.why, `${k.id} level ${l} seed ${s}: no note for ${v}`); } }
     for (const x of text) assert.ok(!bad.test(plain(x)), `${k.id} level ${l} seed ${s}: ${x}`);
   }
 });
@@ -4574,4 +4575,121 @@ test('Chapter 11’s first Unit: the claims on its cards and in its Concepts hol
   eq7(tr10([[0, 0], [1, 0]]), tr10(Z)); eq7(O.bigRank([[0, 0], [1, 0]]), 1);                    // ε as a matrix and ε as 0: the same traces, not equivalent
   const upper = [E(1, 1), E(1, 2), E(2, 2)], diagonal = [E(1, 1), E(2, 2)], reach = (Ms, z) => O.bigRank(Ms.map(M => mv(M, z)));
   eq7([reach(upper, [0, 1]), reach(upper, [1, 0]), reach(diagonal, [1, 1]), reach(diagonal, [1, 0])], [2, 1, 2, 1]);
+});
+
+// §11.4–§11.6. A radical is found from traces: in an algebra of matrices, the elements a with tr(ab) = 0 for all its b.
+// Commutants are solved for modulo a large prime, so no step of the game's own elimination is used.
+const PR = 1000003, md = v => ((v % PR) + PR) % PR, inv11 = v => { let r = 1n, b = BigInt(md(v)), e = BigInt(PR - 2); const P = BigInt(PR); while (e) { if (e & 1n) r = r * b % P; b = b * b % P; e >>= 1n; } return Number(r); };
+const null11 = (rows, n) => { const M = rows.map(r => r.map(md)), piv = []; let r = 0; for (let c = 0; c < n; c++) { const p = M.findIndex((x, i) => i >= r && x[c]); if (p < 0) continue; [M[r], M[p]] = [M[p], M[r]]; const k = inv11(M[r][c]); M[r] = M[r].map(v => v * k % PR); M.forEach((x, i) => { if (i !== r && x[c]) { const f = x[c]; M[i] = x.map((v, j) => md(v - f * M[r][j])); } }); piv.push(c); r++; } return [...Array(n).keys()].filter(c => !piv.includes(c)).map(c => { const x = Array(n).fill(0); x[c] = 1; piv.forEach((p, i) => { x[p] = md(-M[i][c]); }); return x; }); };
+const comm11 = Gs => { const n = Gs[0].length, eqs = []; for (const G of Gs) for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const r = Array(n * n).fill(0); for (let k = 0; k < n; k++) { r[i * n + k] += G[k][j]; r[k * n + j] -= G[i][k]; } eqs.push(r); } return null11(eqs, n * n).map(v => G2(v, n)); };
+const G2 = (v, n) => [...Array(n).keys()].map(i => v.slice(i * n, i * n + n)), rk11 = Ms => O.bigRank(Ms.map(M => M.flat())), units11 = n => [...Array(n * n).keys()].map(c => G2(unit11(n * n, c), n));
+const letters11 = M => [...new Set(M.flat().filter(v => v))].map(v => M.map(r => r.map(x => +(x === v)))), stars11 = M => units11(M.length).filter(E => E.flat().some((v, i) => v && M.flat()[i]));
+const closed11 = B => { const d = rk11(B); for (const a of B) for (const b of B) eq7(rk11([...B, mm11(a, b)]), d, 'the shape is an algebra'); return d; };
+const rad11 = B => rk11(B) - O.bigRank(B.map(a => B.map(b => tr10(mm11(a, b)))));
+const comp11 = rs => { let c = [1]; for (const r of rs) c = [0, ...c].map((v, i) => v - r * (c[i] || 0)); const n = rs.length; return [...Array(n).keys()].map(i => [...Array(n).keys()].map(j => (j === n - 1 ? -c[i] + 0 : +(i === j + 1)))); };   // multiplying by x modulo the product of the (x − r)
+const ofRoots11 = (C, rs) => rs.reduce((M, r) => mm11(M, sub10(C, r)), id11(C.length)), polys11 = (C, rs = []) => { const B = []; let M = ofRoots11(C, rs); for (let i = 0; i < C.length; i++) { if (M.flat().some(v => v) && rk11([...B, M]) > B.length) B.push(M); M = mm11(M, C); } return B; };
+const typeOf11 = B => { const d = closed11(B), r = rad11(B); if (r === d) return 'rad'; if (r) return 'none'; const n = B[0].length, eqs = []; for (const G of B) for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) eqs.push(B.map(b => mm11(b, G)[i][j] - mm11(G, b)[i][j])); return d - O.bigRank(eqs) === 1 ? 'simple' : 'semi'; };   // semisimple, and simple when its center has dimension 1
+
+test('§11.4: moved entries, ideals, radicals and types agree with products, ranks and traces', () => {
+  const U = (n, i, j) => units11(n)[(i - 1) * n + j - 1];
+  each2('unit-moves', (p, l) => {
+    const { A } = p.data, s = p.solution;
+    if (l === 0) { const [j, r, c, k] = p.data.at; return eq7(mm11(U(3, j, r), A, U(3, c, k)), lin11([s[0]], [U(3, s[1], s[2])])); }
+    if (l === 1) return eq7(mm11(U(3, s[0], s[1]), A, U(3, s[2], s[3])), lin11([p.data.m], [U(3, ...p.data.to)]));
+    eq7(mm11([s.slice(0, 2)], A, s.slice(2).map(v => [v])), [[1]]); assert.ok(p.check(s.map(v => -v)).ok && !p.check([0, 0, 1, 1]).ok);
+  });
+  each2('ideal-size', (p, l, s) => {
+    if (l === 2) { const C = comp11(p.data.Q), g = ofRoots11(C, p.data.P); return eq7(p.solution, [O.bigRank(g)]); }   // the ideal is the image of multiplying by it
+    if (l === 0) { const { a, b } = p.data, U1 = a.map((_, i) => diag7(unit11(a.length, i))); return eq7(p.solution, [rk11([diag7(a), diag7(b)].flatMap(M => U1.map(u => mm11(u, M))))]); }
+    if (s > 60) return;
+    const { ns, Bs } = p.data; let d = 0; ns.forEach((n, i) => { const E = units11(n); d += rk11(E.flatMap(u => E.map(v => mm11(u, Bs[i], v)))); }); eq7(p.solution, [d]);
+  });
+  each2('radical-size', (p, l, s) => {
+    if (l === 2) { const { Q, c } = p.data, C = comp11(Q), at = k => lin11([1, k, c[1], c[0]], [mm11(C, C, C), mm11(C, C), C, id11(Q.length)]), nil = M => Array(Q.length).fill(M).reduce((a, b) => mm11(a, b)).flat().every(v => v === 0); assert.ok(nil(at(p.solution[0])) && !nil(at(p.solution[0] + 1))); return; }
+    if (s > 120) return; const B = l ? stars11(p.data.M) : polys11(comp11(p.data.Q)); if (l) closed11(B); eq7(p.solution, [rad11(B)]);
+  });
+  each2('algebra-type', (p, l, s) => {
+    if (s > 150) return; const want = ['simple', 'semi', 'rad', 'none'][p.solution];
+    eq7(want, p.data.ty); if (l === 0) return eq7(typeOf11(letters11(p.data.M)), want); if (l === 1) return eq7(typeOf11(polys11(comp11(p.data.Q), p.data.P)), want);
+    const { tab } = p.data; assoc11(tab); const plus = [0, 1, 2].map(i => [0, 1, 2].map(j => (i < 2 && j < 2 ? [...tab[i][j], 0] : unit11(3, i === 2 ? j : i)))); eq7(typeOf11([0, 1].map(i => left11(plus, unit11(3, i)))), want);
+  });
+  for (let k = 1; k <= 200; k++) {
+    const a = S.make('b114-cubic', 0, k), [x, y, p, q] = a.solution, C = comp11([x, x, y]); eq7([C[0][2], C[1][2], C[2][2]], a.data.Q.slice(0, 3).map(v => -v + 0)); const R = lin11([1, p, q], [mm11(C, C), C, id11(3)]); eq7(mm11(R, R), diag7([0, 0, 0])); eq7(O.bigRank(R), 1); eq7(rad11(polys11(C)), 1);
+    const b = S.make('b114-blocks', 0, k), B = stars11(b.data.M), d = closed11(B), r = rad11(B); eq7(b.solution, [d, r, d - r]);
+    const c = S.make('b114-all', 0, k), [u, q1, s1] = c.solution, [j, t] = c.data.to; eq7(lin11([u], [mm11(U(3, j, q1), c.data.A, U(3, s1, t))]), lin11([c.data.m], [U(3, j, t)])); eq7(c.data.A.flat().filter(v => c.data.m % v === 0).length, 1, 'only one entry will do');
+  }
+  spread('unit-moves', 1, p => p.solution); spread('b114-cubic', 0, p => p.solution); spread('b114-all', 0, p => p.solution); spread('b114-blocks', 0, p => p.data.M); for (const l of [0, 1]) spread('algebra-type', l, p => p.solution, 0.45); spread('algebra-type', 2, p => p.solution, 0.5);
+});
+
+test('§11.5: ideals, right units, idempotent parts and traces agree with ranks and products', () => {
+  const rowsKill = (n, v) => [...Array(n).keys()].map(i => { const r = Array(n * n).fill(0); v.forEach((x, j) => { r[i * n + j] = x; }); return r; }), onAll = (A, B) => units11(A.length).map(X => mm11(A, X, B).flat());
+  each2('ideal-sides', (p, l) => {
+    if (l === 0) { const { n, vs } = p.data; return eq7(p.solution, [n * n - O.bigRank(vs.flatMap(v => rowsKill(n, v)))]); }
+    if (l === 1) { const { A, left } = p.data; return eq7(p.solution, [rk11(units11(A.length).map(X => (left ? mm11(X, A) : mm11(A, X))))]); }
+    const { n, r, s } = p.data, eqs = []; for (let j = 0; j < r; j++) eqs.push(...rowsKill(n, unit11(n, j))); for (let i = s; i < n; i++) for (let j = 0; j < n; j++) eqs.push(unit11(n * n, i * n + j)); eq7(p.solution, [n * n - O.bigRank(eqs)]);
+  });
+  each2('right-units', (p, l) => {
+    const s = p.solution;
+    if (l === 0) { const { w } = p.data, of = (a, b) => [w.map(x => x * a + 0), w.map(x => x * b + 0)], e = of(...s); for (const b of [of(1, 0), of(0, 1), of(3, -2)]) eq7(mm11(b, e), b); return assert.ok(p.check([s[0] + w[1], s[1] - w[0]]).ok && !p.check([s[0] + 1, s[1]]).ok === (w[0] !== 0)); }
+    if (l === 1) { const e = pairs2(s); eq7(mm11(e, e), e); eq7(mv(e, p.data.v).map(x => x + 0), [0, 0]); return eq7(mv(e, p.data.w), p.data.w); }
+    const { e1, e3, i } = p.data, Z = diag7([0, 0, 0]), e2 = lin11([1, -1], [e3, mm11(e1, e3)]); eq7(s, e2[i]); eq7(mm11(e1, e1), e1); eq7(mm11(e3, e3), e3); eq7(mm11(e3, e1), Z); assert.ok(mm11(e1, e3).flat().some(v => v));
+    eq7(mm11(e3, e2), e3); eq7(mm11(e1, e2), Z); eq7(mm11(e2, e2), e2);
+  });
+  each2('split-by-e', (p, l) => {
+    const { a, e, part } = p.data, f = lin11([1, -1], [id11(2), e]), W = pairs2(p.solution); eq7(mm11(e, e), e); eq7(O.bigRank(e), 1);
+    if (l === 0) return eq7(W, mm11(a, e)); if (l === 1) return eq7(W, mm11(a, f)); eq7(W, mm11(part[0] ? e : f, a, part[1] ? e : f));
+  });
+  each2('regular-trace', (p, l) => { const { A, B } = p.data, T = onAll(A, B || id11(A.length)); eq7(p.solution, [l === 1 ? O.bareissDet(T) : tr10(T)]); });
+  for (let k = 1; k <= 200; k++) {
+    const a = S.make('b115-left', 0, k), b = S.make('b115-right', 0, k);
+    for (const [p, flip] of [[a, M => M], [b, tr7]]) { const [A, B, C] = [p.data.A, p.data.B, p.data.C].map(flip), I = units11(3).flatMap(X => [mm11(X, A), mm11(X, B)]), v = p.solution.slice(0, 3); eq7(rk11(I), 6); eq7(rk11([...I, C]), 6, 'C is in the ideal'); const [i, j] = flip === tr7 ? p.data.at.slice().reverse() : p.data.at, D = C.map(r => r.slice()); D[i][j]++; eq7(rk11([...I, D]), 7, 'only one k'); eq7(C[i][j], p.solution[3]); for (const M of [A, B, C]) eq7(mv(M, v).map(x => x + 0), [0, 0, 0]); assert.ok(p.check([...v.map(x => -2 * x), p.solution[3]]).ok && !p.check([0, 0, 0, p.solution[3]]).ok && !p.check([...v, p.solution[3] + 1]).ok); }
+    if (k > 40) continue;
+    const c = S.make('b115-four', 0, k), { e } = c.data, n = e.length, f = lin11([1, -1], [id11(n), e]); eq7(mm11(e, e), e); eq7(c.solution, [[e, e], [e, f], [f, e], [f, f]].map(([x, y]) => O.bigRank(onAll(x, y))));
+  }
+  for (const l of [0, 1, 2]) { spread('ideal-sides', l, p => p.solution); spread('right-units', l, p => p.solution); spread('split-by-e', l, p => p.solution); spread('regular-trace', l, p => p.solution); }
+  spread('b115-left', 0, p => p.solution); spread('b115-right', 0, p => p.solution);
+});
+
+test('§11.6: commutants, taken once and twice, agree with a separate solution of their equations', () => {
+  const rep = (B, m) => { const n = B.length; return [...Array(n * m).keys()].map(i => [...Array(n * m).keys()].map(j => (Math.floor(i / n) === Math.floor(j / n) ? B[i % n][j % n] : 0))); };
+  const blocks = Bs => { const n = Bs.reduce((s, B) => s + B.length, 0), M = [...Array(n)].map(() => Array(n).fill(0)); let o = 0; for (const B of Bs) { B.forEach((r, i) => r.forEach((v, j) => { M[o + i][o + j] = v; })); o += B.length; } return M; };
+  each2('commutant-size', (p, l, s) => {
+    if (l === 0) { const { n, m } = p.data; return n * m <= 8 && s < 120 ? eq7(p.solution, [comm11(units11(n).map(E => rep(E, m))).length]) : eq7(p.solution, [m * m]); }
+    if (l === 1) return s > 60 ? 0 : eq7(p.solution, [comm11([...new Set(p.data.at)].map(v => diag7(p.data.at.map(x => +(x === v))))).length]);
+    const { ns, ms } = p.data; eq7(p.solution, [ns.reduce((q, n) => q + n * n, 0), ms.reduce((q, m) => q + m * m, 0)]); if (ns.reduce((q, n, i) => q + n * ms[i], 0) > 7) return;
+    const gens = ns.flatMap((n, i) => units11(n).map(E => blocks(ns.map((k, h) => rep(h === i ? E : lin11([0], [id11(k)]), ms[h]))))); eq7(p.solution, [rk11(gens), comm11(gens).length]);
+  });
+  each2('commutant-entry', (p, l) => {
+    const Z = M => M.flat().every(v => v === 0), com = (A, X) => lin11([1, -1], [mm11(A, X), mm11(X, A)]), s = p.solution;
+    if (l === 2) { const { A, B, U, V } = p.data, X = k => lin11([1, k], [U, V]); assert.ok(Z(com(A, X(s[0]))) && Z(com(B, X(s[0]))) && !Z(com(A, U)) && !Z(com(A, V))); return; }
+    const { X, ps } = p.data, G = l ? units11(2).map(E => rep(E, 2)) : [p.data.A, p.data.B]; eq7(ps.map(([i, j]) => X[i][j]), s); for (const A of G) assert.ok(Z(com(A, X)));
+    const E = ps.map(([a, b]) => X.map((r, i) => r.map((_, j) => +(i === a && j === b)))); eq7(O.bigRank(E.map(e => G.flatMap(A => com(A, e).flat()))), ps.length, 'only these entries will do');
+    if (!l) eq7(comm11(G).length, 2);
+  });
+  each2('left-right', (p, l) => {
+    const { B, C, D } = p.data; if (l === 0) return eq7(pairs2(p.solution), mm11(B, C)); assert.ok(O.bareissDet(B) !== 0);
+    if (l === 1) return eq7(mm11(B, pairs2(p.solution)), D);
+    const d = O.bareissDet(B), C2 = mm11([[B[1][1], -B[0][1]], [-B[1][0], B[0][0]]], D).map(r => r.map(v => v / d + 0)); eq7(p.solution, [tr10(units11(2).map(X => mm11(X, C2).flat()))]);
+  });
+  each2('second-commutant', (p, l, s) => {
+    if (l === 0) { const { N, c } = p.data, m = Math.sqrt(c), n = N / m; if (N <= 6 && s < 100) { const B = comm11(units11(n).map(E => rep(E, m))); eq7([B.length, comm11(B).length], [c, p.solution[0]]); } return eq7(p.solution, [n * n]); }
+    if (s > 60) return; const G = l === 1 ? [diag7(p.data.ds)] : letters11(p.data.M); if (l === 2) closed11(G); const B = comm11(G); eq7(p.solution, [B.length, comm11(B).length]);
+  });
+  for (let k = 1; k <= 200; k++) {
+    const a = S.make('b116-copies', 0, k), G = letters11(a.data.P0), { X, ps } = a.data; for (const g of G) eq7(mm11(g, X), mm11(X, g)); eq7(ps.map(([i, j]) => X[i][j]), a.solution); eq7(O.bigRank(ps.map(([x, y]) => { const e = X.map((r, i) => r.map((_, j) => +(i === x && j === y))); return G.flatMap(g => lin11([1, -1], [mm11(g, e), mm11(e, g)]).flat()); })), 4, 'only these entries will do');
+    const c = S.make('b116-quaternion', 0, k), { x, y } = c.data, z = mm11(lin11(x, Q11), lin11(y, Q11)).map(r => r[0]); assert.ok(S.sameComplex(c.solution[0], S.cx(z[0], z[1])) && S.sameComplex(c.solution[1], S.cx(z[2], z[3])));
+    if (k > 80) continue; const b = S.make('b116-made', 0, k), M = span11([b.data.A, b.data.B]), C1 = comm11(M); eq7(b.solution, [M.length, C1.length, comm11(C1).length]);
+  }
+  for (const l of [0, 1, 2]) spread('left-right', l, p => p.solution); spread('commutant-size', 2, p => p.solution); spread('commutant-entry', 1, p => p.solution); spread('commutant-entry', 0, p => p.data.A); spread('second-commutant', 2, p => p.solution, 0.4); spread('b116-made', 0, p => p.solution, 0.35); spread('b116-copies', 0, p => p.solution);
+});
+const Q11 = (() => { const I = [[0, -1, 0, 0], [1, 0, 0, 0], [0, 0, 0, -1], [0, 0, 1, 0]], J = [[0, 0, -1, 0], [0, 0, 0, 1], [1, 0, 0, 0], [0, -1, 0, 0]]; return [id11(4), I, J, mm11(I, J)]; })();   // quaternions as real matrices of order 4
+
+test('Chapter 11’s second Unit: the claims on its cards and in its Concepts hold for actual numbers', () => {
+  const E = units11(2), [e11, e12, e21, e22] = E, A = [[2, 5], [0, 3]], Z = diag7([0, 0]);
+  eq7(mm11(e21, A, e21), [[0, 0], [5, 0]]); eq7(typeOf11(E), 'simple'); eq7(typeOf11([1, 2, 3].map(i => diag7(unit11(3, i - 1)))), 'semi'); eq7(typeOf11([e11, e12, e22]), 'none'); eq7(typeOf11([e12]), 'rad'); eq7(rad11([e11, e12, e22]), 1);
+  const N = [[0, 0, 0], [1, 0, 0], [0, 1, 0]]; eq7(typeOf11([N, mm11(N, N)]), 'rad'); eq7(rad11(polys11(comp11([1, 1, 2]))), 1); eq7(typeOf11([[[3]]]), 'simple');
+  for (const e of [e11, [[1, 0], [5, 0]]]) for (const b of [e11, e21, [[4, 0], [-3, 0]]]) eq7(mm11(b, e), b); eq7(mm11(e11, e21), Z);
+  const M = [[2, 7], [3, 5]], T = [e11, e21, e12, e22].map(X => { const Y = mm11(M, X); return [Y[0][0], Y[1][0], Y[0][1], Y[1][1]]; }); eq7(tr7(T), [[2, 7, 0, 0], [3, 5, 0, 0], [0, 0, 2, 7], [0, 0, 3, 5]]); eq7(O.bareissDet(T), O.bareissDet(M) ** 2);
+  eq7([comm11([e11, e22]).length, comm11(E).length, comm11([id11(2)]).length, comm11([e11, e12, e22]).length], [2, 1, 4, 1]);
+  const J = [[1, 1, 0], [0, 1, 0], [0, 0, 2]], J2 = [[1, 1, 0], [0, 1, 0], [0, 0, 1]]; eq7([span11([J]).length, comm11([J]).length], [3, 3]); eq7([span11([J2]).length, comm11([J2]).length], [2, 5]);   // one block for each root, or two for one
 });

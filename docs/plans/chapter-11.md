@@ -1,6 +1,6 @@
 # Chapter 11, Finite-dimensional algebras and their representations: the plan
 
-Drafted on 2026-12-22, with Lessons of Chapter 1's size from the start. Nothing is built yet. Written from the book itself (the scan in `library/math/linear-algebra-shilov.pdf`, pp. 312–334, and its answers on pp. 376–377; book page = PDF page − 12).
+Drafted on 2026-12-22, with Lessons of Chapter 1's size from the start. Units 1 and 2 are built. Written from the book itself (the scan in `library/math/linear-algebra-shilov.pdf`, pp. 312–334, and its answers on pp. 376–377; book page = PDF page − 12).
 
 ## The chapter, from the book
 
@@ -171,9 +171,9 @@ The book: simple means no proper two-sided ideal; all matrices of order *n* are 
 | Kind | Level 1 | Level 2 | Level 3 (deeper) |
 |---|---|---|---|
 | `unit-moves`: Moving an entry | the one nonzero entry of *E<sub>jr</sub>AE<sub>sk</sub>*, and its place | *j*, *r*, *s*, *k* that bring a given entry to a given place | rows and columns *x*, *y* with *xAy* = 1, *A* 2 × 2 (any are accepted) |
-| `ideal-size`: How big is the ideal? | the dimension of the ideal one row of numbers makes | the same in a row of matrix blocks | the same modulo a polynomial with a double root |
-| `radical-size`: How big is the radical? | modulo a factored polynomial | of a block triangular algebra, from its block sizes | the *k* that puts an element in the radical |
-| `algebra-type`: Which type? | from the shape of the matrices | from a polynomial, modulo which we work | from a table of products |
+| `ideal-size`: How big is the ideal? | the dimension of the ideal two rows of numbers make | the same in a row of matrix blocks | the same modulo a polynomial with a double root |
+| `radical-size`: How big is the radical? | modulo a factored polynomial | of a block triangular algebra, from its pattern | the *k* that puts a cubic element in the radical |
+| `algebra-type`: Which type? | from the shape of the matrices | the remainders that a given polynomial divides | from a table of products |
 
 - **Concept** `c114-zero`: one dimension, all products 0. No proper ideals at all. Simple? No, by definition.
 - **Concept** `c114-unit`: can a radical algebra have a unit? No. Other version: why not (*e*<sup>*n*</sup> = *e*, never 0).
@@ -184,7 +184,7 @@ The book: simple means no proper two-sided ideal; all matrices of order *n* are 
 - **Proof** `p114-powers`, 11.43 (`proofLine`, 5 lines): card 6 has no irreducible representation. The wrong line says *Z* has an inverse.
 - **Boss** `b114-cubic`: modulo (*x* − *a*)²(*x* − *b*), multiplied out. Find *a* and *b*, and the radical's generator, *x*² + *px* + *q*.
 - **Boss** `b114-blocks`: a block triangular algebra: its dimension, its radical's, and what is left, a sum of squares. Sizes 2, 1: 7, 2 and 5. ✓
-- **Boss** `b114-all`: one matrix *A* of order 2 with every entry nonzero. Find *X* and *Y*, each with one nonzero entry, with *XAY* = *mE<sub>jk</sub>* for a given *m*.
+- **Boss** `b114-all`: one matrix *A* of order 3. Find *x*, *q*, *s* with *x* · *E<sub>jq</sub>AE<sub>sk</sub>* = *mE<sub>jk</sub>*: only one entry of *A* divides *m*.
 
 ### §11.5 The Left Regular Representation of a Simple Algebra (pp. 318–320)
 
@@ -198,7 +198,7 @@ The book: each smallest left ideal of a simple algebra carries the standard repr
 4. **Other left ideals.** All matrices that send given vectors to 0. If those fill *r* dimensions, the ideal has *n*(*n* − *r*).
 5. **Right ideals.** All matrices whose range is inside a given subspace. Rows in place of columns.
 6. **A right unit.** *be* = *b* for every *b* in the ideal. For column 1, *E*<sub>11</sub>, but ‖1 0; 5 0‖ as well.
-7. **Idempotents.** Then *e*² = *e*. The word is Benjamin Peirce's, from 1870: Latin *idem*, "the same", and *potens*, "having power". He named "nilpotent" with it.
+7. **Idempotents.** Then *e*² = *e*. The word is Benjamin Peirce's, from 1870: Latin *idem*, "the same", and *potens*, "having power".
 8. **An idempotent splits everything.** *a* = *ae* + (*a* − *ae*): one part in the ideal, one that *e* kills.
 9. **Adding units up.** Right units that kill each other's ideals add. When the ideals fill the algebra, the sum is a unit.
 
@@ -206,8 +206,8 @@ The book: each smallest left ideal of a simple algebra carries the standard repr
 
 | Kind | Level 1 | Level 2 | Level 3 (deeper) |
 |---|---|---|---|
-| `ideal-sides`: Left and right ideals | the dimension of the left ideal killing *r* given directions | of the left ideal one matrix makes, from its rank | of what a left and a right ideal share: (*n* − *r*)*s* |
-| `right-units`: *be* = *b* | the entries of an *e* for a column ideal | the idempotent with a given null space and a given fixed vector | *e*<sub>2</sub> = *e*<sub>3</sub> − *e*<sub>1</sub>*e*<sub>3</sub>, as in 11.52 |
+| `ideal-sides`: Left and right ideals | the dimension of the left ideal killing *r* given directions | of the left or right ideal one matrix makes, from its rank | of what a left and a right ideal share: (*n* − *r*)*s* |
+| `right-units`: *be* = *b* | *p*, *q* that make a right unit of a smallest left ideal (any are accepted) | the idempotent with a given null space and a given fixed vector | a row of *e*<sub>2</sub> = *e*<sub>3</sub> − *e*<sub>1</sub>*e*<sub>3</sub>, as in 11.52, order 3 |
 | `split-by-e`: Split by an idempotent | *ae*, for a given *a* and *e* | *a* − *ae* | one of the four parts *eae*, *ea*(1 − *e*), … |
 | `regular-trace`: Copies down the diagonal | tr *T<sub>A</sub>* | det *T<sub>A</sub>* = (det *A*)<sup>*n*</sup> | the trace of *X* ↦ *AXB*: tr *A* · tr *B* |
 
@@ -218,9 +218,9 @@ The book: each smallest left ideal of a simple algebra carries the standard repr
 - **Proof** `p115-same`, 11.51 (`proofOrder`, 5 lines): *Ub* = *T<sub>b</sub>x* is an isomorphism from the ideal to the space.
 - **Proof** `p115-lemma`, 11.52 (`proofOrder`, 4 lines).
 - **Proof** `p115-unit`, 11.54 (`proofLine`, 5 lines): a right unit is a unit. The wrong line uses *ea* = *a* before it is proved.
-- **Boss** `b115-left`, **Problem 1**: two matrices of order 3. Find the direction the left ideal they make sends to 0, and the ideal's dimension.
-- **Boss** `b115-right`, **Problem 2**: the same for a right ideal: the plane its ranges stay in, as an equation, and its dimension.
-- **Boss** `b115-four`: an idempotent *e* of rank *r* in the matrices of order *n*: the dimensions of its four parts, *r*², *r*(*n* − *r*) twice, (*n* − *r*)². For 3 and 2: 4, 2, 2, 1. ✓ *e* is given as a matrix, not diagonal.
+- **Boss** `b115-left`, **Problem 1**: two matrices of order 3. Find the direction the left ideal they make sends to 0, and the *k* that puts a third matrix in the ideal. (The dimension is 6 each time, so the walkthrough gives it.)
+- **Boss** `b115-right`, **Problem 2**: the same for a right ideal: the plane its ranges stay in, as an equation, and the *k* that puts a third matrix in it.
+- **Boss** `b115-four`: an idempotent *e* of rank *r* in the matrices of order *n*: the dimensions of its four parts, *r*², *r*(*n* − *r*) twice, (*n* − *r*)². For 3 and 2: 4, 2, 2, 1. ✓ Orders 3 to 5; *e* is given as a matrix, not diagonal.
 
 ### §11.6 Structure of Simple Algebras (pp. 320–322)
 
@@ -243,10 +243,10 @@ The book: the commutant of an algebra (11.61). Left and right multiplications ar
 
 | Kind | Level 1 | Level 2 | Level 3 (deeper) |
 |---|---|---|---|
-| `commutant-size`: How much commutes? | the commutant's dimension for *m* copies of order *n* | for diagonal matrices with repeated places | for a row of blocks with copies, Σ*m<sub>k</sub>*² |
-| `commutant-entry`: Fill in the commutant | the missing entries of *X* commuting with two given matrices | of *X* commuting with every ‖*M* 0; 0 *M*‖ | the *k* for which a given *X* commutes with a whole algebra |
-| `left-right`: Multiplying on the right | *S*(*b*), from *S*(1), when *S* commutes with all left multiplications | *S*(1), from *S*(*b*) | the trace of *S* on the matrices of order *n* |
-| `second-commutant`: Twice | the dimension of *A*″ for copies | for the polynomials in one diagonal matrix | for the algebra two given matrices make |
+| `commutant-size`: How much commutes? | the commutant's dimension for *m* copies of order *n* | for diagonal matrices with repeated places | for a row of blocks with copies, the algebra's dimension too: Σ*n<sub>k</sub>*² and Σ*m<sub>k</sub>*² |
+| `commutant-entry`: Fill in the commutant | the missing entries of *X* commuting with two given matrices | of *X* commuting with every ‖*M* 0; 0 *M*‖ | the *k* for which *U* + *kV* commutes with the algebra two matrices make |
+| `left-right`: Multiplying on the right | *S*(*b*), from *S*(1), when *S* commutes with all left multiplications | *S*(1), from *S*(*b*) | the trace of *S*, from *S*(*b*) |
+| `second-commutant`: Twice | the dimension of *A*″, from the whole order and the dimension of *A*′ | of *A*′ and *A*″ for the polynomials in one diagonal matrix | of both for a shape, semisimple or not |
 
 - **Concept** `c116-self`, **Problems 8 and 12**: when is the algebra of a diagonal matrix its own commutant? When all its places are different. Other version (12, corrected): for any *A*, when each root has one Jordan block.
 - **Concept** `c116-larger`: *B* contains *A*. What of *B*′ and *A*′? *B*′ is inside *A*′. Other version, **Problem 10**: when *A*′ is inside *A*.
@@ -256,7 +256,7 @@ The book: the commutant of an algebra (11.61). Left and right multiplications ar
 - **Proof** `p116-first`, 11.64 (`proofOrder`, 5 lines).
 - **Proof** `p116-copies`, **Problem 7** (`proofLine`, 5 lines): each block *S<sub>ij</sub>* commutes with every *M*, so it is λ<sub>*ij*</sub>*E*. The wrong line makes the blocks off the diagonal 0.
 - **Boss** `b116-copies`, **Problem 7**: a 4 × 4 matrix with unknowns that commutes with every ‖*M* 0; 0 *M*‖, hidden in another order of the basis. Find four entries.
-- **Boss** `b116-made`: two matrices of order 3. The dimension of the algebra they make, of its commutant, and of the second commutant.
+- **Boss** `b116-made`: two matrices of order 3. The dimension of the algebra they make, of its commutant, and of the second commutant. Their common zeros show the algebra.
 - **Boss** `b116-quaternion` ‡: write a quaternion product as 2 × 2 complex matrices, and find two entries of the product.
 
 ---
@@ -399,7 +399,7 @@ Checked on 2026-12-22:
 
 - Al-Khwarizmi and *al-jabr*: [History of Information: Origins of the Term Algebra](https://historyofinformation.com/detail.php?id=2474), [Al-Jabr](https://www.wikipedia.org/wiki/Al-Jabr)
 - Hamilton, 16 October 1843: [History of quaternions](https://en.wikipedia.org/wiki/History_of_quaternions), [Hamilton Walk](https://en.wikipedia.org/wiki/Hamilton_Walk). Today's uses: [The many modern uses of quaternions](https://www.irishtimes.com/news/science/the-many-modern-uses-of-quaternions-1.3642385)
-- Peirce's *Linear Associative Algebra*, 1870, and his words "idempotent" and "nilpotent": [MacTutor: Benjamin Peirce](https://mathshistory.st-andrews.ac.uk/Biographies/Peirce_Benjamin/), [Benjamin Peirce](https://en.wikipedia.org/wiki/Benjamin_Peirce). The Latin roots on card 7 of §11.5 still need a dictionary check when the card is written.
+- Peirce's *Linear Associative Algebra*, 1870, and his words "idempotent" and "nilpotent": [MacTutor: Benjamin Peirce](https://mathshistory.st-andrews.ac.uk/Biographies/Peirce_Benjamin/), [Benjamin Peirce](https://en.wikipedia.org/wiki/Benjamin_Peirce). Latin *idem* “the same” and *potens* “having power”, first used 1870: [Merriam-Webster](https://www.merriam-webster.com/dictionary/idempotents), [Wiktionary](https://en.wiktionary.org/wiki/idempotent).
 - Schur's lemma, 1905, and Frobenius as his teacher: [MacTutor: Issai Schur](https://mathshistory.st-andrews.ac.uk/Biographies/Schur/), [Dictionary of Scientific Biography: Schur](https://mathshistory.st-andrews.ac.uk/DSB/Schur.pdf). Symmetry and equal energies: [Rutgers physics notes on representations](https://www.physics.rutgers.edu/grad/618/lects/reps.pdf)
 - Molien's paper, *Mathematische Annalen* 41 (1893): [EuDML](https://eudml.org/doc/157609). His thesis of the same title is from 1892, and Wikipedia gives 1891 for the paper; the card uses the journal's year. Cartan's year isn't confirmed, so the card gives none.
 - Wedderburn, *On Hypercomplex Numbers*, 1907: [the paper](https://zenodo.org/records/1447798/files/article.pdf), [MacTutor: Wedderburn](https://mathshistory.st-andrews.ac.uk/Biographies/Wedderburn/)
