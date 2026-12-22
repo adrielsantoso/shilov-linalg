@@ -375,11 +375,11 @@
     const coverKinds = r => S.KINDS.filter(k => r.covers.includes(k.sec));
     const span = r => r.covers.length > 1 ? `§${r.covers[0]}–§${r.covers[r.covers.length - 1]}` : `§${r.covers[0]}`; // a one-Lesson unit shows one section
   /* Prestige: the colour of all your stars, set by how many you have in the whole book. A fixed ladder whose steps
-     widen as it climbs, but for the last, which is shorter. The gems go once round the colour wheel: deep red, coral red, yellow, green, ice blue, deep
-     blue, violet; then Rainbow, every colour at once, at 1,800: nearly all the stars the whole book holds,
-     so it can be reached with a few still missing. The book has 1916 stars: Chapter 1's 198, Chapter 2's 154, Chapter 3's 134, Chapter 4's 198, Chapter 5's 132, Chapter 6's 176, Chapter 7's 198, Chapter 8's 176, Chapter 9's 88, Chapter 10's 154, Chapter 11's 176 and the Appendix's 132. Rainbow is the goal, so the stars in How stars work are drawn in it too. */
-  const LADDER = [['Stone', 0], ['Ruby', 100], ['Topaz', 200], ['Citrine', 400], ['Jade', 700], ['Diamond', 1000],
-    ['Sapphire', 1300], ['Amethyst', 1600], ['Rainbow', 1800]];
+     widen as it climbs. The gems go once round the colour wheel: deep red, coral red, yellow, green, ice blue, deep
+     blue, violet; then Rainbow, every colour at once, at 1,700: most of the stars the whole book holds,
+     so it can be reached with some still missing. The book has 1916 stars: Chapter 1's 198, Chapter 2's 154, Chapter 3's 134, Chapter 4's 198, Chapter 5's 132, Chapter 6's 176, Chapter 7's 198, Chapter 8's 176, Chapter 9's 88, Chapter 10's 154, Chapter 11's 176 and the Appendix's 132. Rainbow is the goal, so the stars in How stars work are drawn in it too. */
+  const LADDER = [['Stone', 0], ['Ruby', 100], ['Topaz', 200], ['Citrine', 400], ['Jade', 600], ['Diamond', 800],
+    ['Sapphire', 1100], ['Amethyst', 1400], ['Rainbow', 1700]];
   const prestiges = () => LADDER.map(([name, at]) => ({ name, at, id: name.toLowerCase() }));
   function prestige() {
     const list = prestiges(), got = S.mastery(store.state, builtKinds()).got;
