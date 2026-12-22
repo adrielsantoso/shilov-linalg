@@ -44,7 +44,7 @@ It is starred, like Chapter 11, and it uses Chapter 11's results. It has no Prob
 - **A.23** says that **B**<sub>12</sub> maps X<sub>1</sub> into X<sub>2</sub>. By A.12's rule it maps X<sub>2</sub> into X<sub>1</sub>, and four lines later the text uses it that way. The arrow notation avoids this.
 - **A.34 and A.37** say when a category "through a subspace" is maximal: when both subspaces are nonzero, or one is {0} and the other everything. The first case also needs both to be *proper*. If X<sub>1</sub>′ is all of X<sub>1</sub>, no operator but 0 goes from X<sub>1</sub>, and the way back can be enlarged. ✓
 - **A.52** sorts the rows and columns of the matrix by how many places they hold: none, one, or at least two. A row with one place, in a column with two, then breaks the picture (9). The middle group must be the places that are alone in their row *and* their column. ✓
-- **A.52** also calls the resulting pair maximal without a condition. It isn't when a corner has rows but no columns, or columns but no rows. ✓
+- **A.52** also calls the resulting pair maximal without a condition. It isn't when a corner has rows but no columns, or columns but no rows. ✓ Nor when a corner is a single place: its row and column could then be a pair. ✓
 - **A.61** builds a new category from pieces of spaces. It must also ask that nothing goes from one piece of a space to another piece of the same space. Otherwise round trips leave the given algebra. A.62 says so only in passing.
 - **Small ones:** A.41's proof cites "Sec. 12.32" for A.32. The footnote on p. 360 cites p. 353 for the definition of *K*<sub>3</sub>, which is on p. 346. The last Remark cites Khelemski "loc. cit.", but the Appendix has not cited anything of his.
 
@@ -209,9 +209,9 @@ The book: each algebra repeats one block *C* down the diagonal. For two spaces, 
 
 | Kind | Level 1 | Level 2 | Level 3 (deeper) |
 |---|---|---|---|
-| `kron-entry`: One entry of the product | the entry at a given place | the place of *a<sub>ij</sub>b<sub>kl</sub>* | a missing entry of a factor, from the product |
-| `kron-numbers`: Rank, trace, determinant | the trace | the rank, factors with parameters | the determinant: (det *A*)<sup>*m*</sup>(det *B*)<sup>*k*</sup> ✓ |
-| `block-family`: Multiples of one block | the missing number in front of a block | two entries of the way back, *S*<sup>−1</sup> | the round trip: *E* ⊗ *C*, one row of *C* |
+| `kron-entry`: One entry of the product | the entry at a given place | the place of *a<sub>ij</sub>b<sub>kl</sub>* | one missing entry of each factor, from the product |
+| `kron-numbers`: Rank, trace, determinant | the trace | the rank, and the dimension of what goes to **0** | the determinant: (det *A*)<sup>*m*</sup>(det *B*)<sup>*k*</sup> ✓ |
+| `block-family`: Multiples of one block | the missing number in front of a block | one row of the way back, *S*<sup>−1</sup> | the round trip: *E* ⊗ *C*, one row of *C* |
 | `one-pair`: A single pair? | the coefficients of **x** ⊗ **y** | the *k* that makes a sum a single pair | the dimension of the smallest invariant subspace that holds a given vector |
 
 - **Concept** `cA4-dim`: the dimension of **X** ⊗ **Y**, for dimensions 3 and 4. 12, not 7.
@@ -246,7 +246,7 @@ The book: with all diagonal matrices inside, a family is a set of places where a
 
 | Kind | Level 1 | Level 2 | Level 3 (deeper) |
 |---|---|---|---|
-| `places-join`: Joining sets of places | how many places the product can fill | how many arrows can be left out without changing it | how many places are forced, three columns |
+| `places-join`: Joining sets of places | how many places the product can fill | how many arrows take part in no join | how many places are forced, three columns |
 | `way-back`: What can come back? | how many places are allowed on the way back | the same, after one more arrow | how many arrows one way must go, so that a given one can come back |
 | `diagonal-family`: One entry at a time | the dimension of the smallest family with a given matrix | the same for two matrices | the diagonal entries that turn one matrix into another |
 | `largest-pair`: The largest pairs | both numbers of places, from the sizes of the groups | the sizes, from the dimensions and one number | the most places both ways together, for given dimensions |
@@ -258,9 +258,9 @@ The book: with all diagonal matrices inside, a family is a set of places where a
 - **Proof** `pA5-places`, A.51 (`proofOrder`, 4 lines).
 - **Proof** `pA5-alone`, A.52 (`proofOrder`, 4 lines): a pair **a** ⇄ **b** means that neither has any other arrow to the other's column.
 - **Proof** `pA5-three`, A.54 (`proofLine`, 5 lines): the forced arrows between columns 2 and 3 break no rule. The wrong line joins arrows that don't meet.
-- **Boss** `bA5-back`: a 4 × 4 pattern: the number of places allowed back, how many of them are pairs, and how many places one way could still be added.
-- **Boss** `bA5-closure`: three columns with some arrows: all forced arrows, between each two columns.
-- **Boss** `bA5-count`: two columns of two dots and one arrow fixed: how many sets of arrows back are allowed.
+- **Boss** `bA5-back`: a pattern with 4 or 5 rows and columns: the number of places allowed back, how many of them are pairs, and how many places one way could still be added.
+- **Boss** `bA5-closure`: three columns with some arrows: the dimensions of both families between the outer columns, and of all families together.
+- **Boss** `bA5-count`: two columns of dots and some arrows fixed: how many sets of arrows back are allowed.
 
 ### §A.6 Categories and Direct Sums (pp. 357–360)
 
@@ -282,9 +282,9 @@ The book: categories whose spaces are direct sums of pieces, with operators as b
 
 | Kind | Level 1 | Level 2 | Level 3 (deeper) |
 |---|---|---|---|
-| `block-arrows`: Blocks between pieces | the dimension of **B**(**X** → **Y**), from the filled blocks | the dimension of all families, two spaces | a missing size of a piece, from the dimensions |
-| `pick-block`: Pick out a block | one entry of *e<sub>q</sub>Ae<sub>p</sub>* and its place | an entry of a product, by blocks | the *k* that makes a round trip stay in the algebra |
-| `pieces-order`: What the pieces allow | how many blocks may be filled on the way back | the largest dimension of the way back | how many blocks are forced, three spaces |
+| `block-arrows`: Blocks between pieces | the dimension of **B**(**X** → **Y**), from the filled blocks | the dimensions each way, and of both algebras together | the sizes of two pieces, from the dimensions |
+| `pick-block`: Pick out a block | one row of *e<sub>Q</sub>Ae<sub>P</sub>* | one row of a block of a product, by blocks | one row of *e<sub>Q</sub>Ae<sub>P</sub>*, for pieces that don't lie along the axes |
+| `pieces-order`: What the pieces allow | how many blocks may be filled on the way back | the largest dimension of the way back | how many blocks are forced, three spaces, and what dimension they add |
 | `sort-type`: Which case is it? | from the algebras inside | from the matrices each way | from the dimensions of the families |
 
 - **Concept** `cA6-inside`: why may no arrow join two pieces of one space? The operators inside would leave the given algebra.
@@ -294,15 +294,15 @@ The book: categories whose spaces are direct sums of pieces, with operators as b
 - **Proof** `pA6-block`, A.62 (`proofOrder`, 4 lines).
 - **Proof** `pA6-product`, A.61 (`proofOrder`, 4 lines): a block of a product is a sum of products of blocks.
 - **Proof** `pA6-inside` (`proofLine`, 4 lines): the condition of card 4. The wrong line takes the two pieces to be the same.
-- **Boss** `bA6-whole`: three spaces cut into pieces, with arrows: the dimensions of the three algebras and of all families between them.
+- **Boss** `bA6-whole`: three spaces cut into pieces, with arrows: the dimensions of the three algebras, and of all families between different spaces together.
 - **Boss** `bA6-largest`: two spaces with given pieces: the largest dimension both ways together.
-- **Boss** `bA6-hidden`: an operator each way, as matrices. The sizes of the pieces that are paired, sent and received, by ranks.
+- **Boss** `bA6-hidden`: an operator each way, as matrices. The sizes of the pieces of **X** that receive, are paired, and send, by ranks.
 
 ---
 
 ## Appendix review
 
-`RA.C` covers §A.1–§A.6 and needs `RA.2`. It is the last review of the book.
+`RA.C` covers §A.1–§A.6 and needs `RA.2`. It is the last review of the book, and it is called "Appendix review" everywhere.
 
 ## Where the history comes from
 
@@ -331,7 +331,8 @@ Checked on 2026-12-22:
 - **New pieces to write first:**
   - a small drawing of objects and arrows, for cards and prompts, readable at 375 px. The objects stand on a circle, so no arrow runs through a third one. It also says its arrows in words, for screen readers. (Built with Unit 1 as `arrowPic`.)
   - joins of arrows (transitive closure), classes and the picture without forced arrows
-  - *A* ⊗ *B* in today's order, and blocks with a number in front
+  - *A* ⊗ *B* in today's order, and blocks with a number in front (built with Unit 2 as `kron`)
+  - columns of dots with arrows between them, where a dot can show its number or the dimension of a piece (built with Unit 2 as `dotPic`, on top of `arrowPic`)
 - **For the oracle,** independent of the makers: families by rank from general matrices, never by the formula (*n* − *p*)*q*; orders by listing every relation on up to four points; the largest pairs by trying every set of places up to 3 × 3; *A* ⊗ *B* by its action on pairs of basis vectors.
 - **`REVIEWS`** gains `RA.1`, `RA.2` and `RA.C`; `CHAPTERS` gives the Appendix its pages, 335–360.
 

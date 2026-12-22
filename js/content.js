@@ -26307,12 +26307,12 @@
   const OBa = ['X', 'Y', 'Z', 'U', 'V'], oB = i => bv(OBa[i]), toH = (a, b) => `${a}&nbsp;→&nbsp;${b}`, arH = (f, a, b) => `${f}: ${toH(a, b)}`, famH = (a, b) => `<b>B</b>(${toH(a, b)})`, insH = a => `<b>B</b>(${a})`, IDa = '<i>D</i>', IPa = '<i>P</i>', IQa = '<i>Q</i>', IRa = '<i>R</i>';
   // A drawing of objects and arrows. The objects stand on a circle, so no arrow runs through a third one; at gives other places. In words for screen readers.
   const arrowPic = (n, es, o = {}) => {
-    const W = 260, H = o.h || (n < 4 ? 150 : 200), nm = o.names || OBa, at = o.at || [...Array(n)].map((_, i) => { const a = (n === 4 ? -3 : -2) * Math.PI / 4 + 2 * Math.PI * i / n; return [W / 2 + 88 * Math.cos(a), (n === 3 ? 92 : H / 2) + (n === 3 ? 66 : 74) * Math.sin(a)]; });
+    const W = 260, H = o.h || (n < 4 ? 150 : 200), nm = o.names || OBa, say = o.say || nm, at = o.at || [...Array(n)].map((_, i) => { const a = (n === 4 ? -3 : -2) * Math.PI / 4 + 2 * Math.PI * i / n; return [W / 2 + 88 * Math.cos(a), (n === 3 ? 92 : H / 2) + (n === 3 ? 66 : 74) * Math.sin(a)]; });
     const f = v => v.toFixed(1), line = ([a, b, lab]) => {
       const [x, y] = at[a], [u, v] = at[b], L = Math.hypot(u - x, v - y), p = (u - x) / L, q = (v - y) / L, two = es.some(e => e[0] === b && e[1] === a) ? 6 : 0, r = 19, X0 = x + p * r - q * two, Y0 = y + q * r + p * two, X1 = u - p * r - q * two, Y1 = v - q * r + p * two;
       return `<line x1="${f(X0)}" y1="${f(Y0)}" x2="${f(X1 - p * 5)}" y2="${f(Y1 - q * 5)}" stroke="currentColor" stroke-width="1.8"/><polygon fill="currentColor" points="${f(X1)},${f(Y1)} ${f(X1 - p * 10 - q * 5)},${f(Y1 - q * 10 + p * 5)} ${f(X1 - p * 10 + q * 5)},${f(Y1 - q * 10 - p * 5)}"/>${lab ? `<text x="${f((X0 + X1) / 2 + q * 13)}" y="${f((Y0 + Y1) / 2 - p * 13 + 5)}" text-anchor="middle" class="m" font-size="18" font-style="italic" fill="currentColor">${lab}</text>` : ''}`;
     };
-    return `<div class="pair"><svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Arrows: ${es.map(([a, b, lab]) => `${lab ? lab + ', ' : ''}${nm[a]} to ${nm[b]}`).join('; ')}">${es.map(line).join('')}${at.map(([x, y], i) => `<text x="${f(x)}" y="${f(y + 6)}" text-anchor="middle" font-size="17" font-weight="700" fill="currentColor">${nm[i]}</text>`).join('')}</svg></div>`;
+    return `<div class="pair"><svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Arrows: ${es.map(([a, b, lab]) => `${lab ? lab + ', ' : ''}${say[a]} to ${say[b]}`).join('; ')}">${es.map(line).join('')}${at.map(([x, y], i) => `<text x="${f(x)}" y="${f(y + 6)}" text-anchor="middle" font-size="17" font-weight="700" fill="currentColor">${nm[i]}</text>`).join('')}${(o.heads || []).map(([x, y, h]) => `<text x="${x}" y="${y}" text-anchor="middle" font-size="17" font-weight="700" fill="currentColor">${h}</text>`).join('')}</svg></div>`;
   };
   const SQAT = [[50, 28], [210, 28], [50, 122], [210, 122]];
   // Ways from i to j along the arrows, for a drawing without circles.
@@ -27095,6 +27095,770 @@
           fields: ['d', 'g'], answer: [now, w], answerHTML: `<i>d</i> = ${now}, <i>g</i> = ${w}`, hint: `One of the two families is only 0. What then stops the other?`,
           diagnose: ans => (ans[0] !== now ? `${toH(oX, oY)}: (${n} − ${p}) · ${q} = ${a}. ${toH(oY, oX)}: (${m} − ${q}) · ${p} = ${b}.` : `<i>d</i> is right. ${other} there is only 0. So all operators ${one} fit in.`),
           walk: () => [{ html: `${toH(oX, oY)}: (${n} − ${p}) · ${q} = ${a}. ${toH(oY, oX)}: (${m} − ${q}) · ${p} = ${b}. So <i>d</i> = ${now}.` }, { html: `The operators ${one} already there leave only 0 for ${other}.` }, { html: `So all operators ${one} fit in: ${n} · ${m} = ${n * m}.` }, { html: `<i>g</i> = ${n * m} − ${now} = ${w}.` }]
+        });
+      }
+    }
+  });
+
+  // =====================================================================
+  // §A.4 Simple algebras inside: tensor products
+  // =====================================================================
+  const OXa = '&nbsp;⊗&nbsp;', ox = (a, b) => `${a}${OXa}${b}`, LM = 'Λ', ISqa = '<i>S</i>', IMq = '<i>M</i>', SIv = `${ISqa}<sup>−1</sup>`, kron = (A, B) => A.flatMap(r => B.map(s => r.flatMap(a => s.map(b => a * b + 0)))), nzM = (t, m, n, k) => [...Array(m)].map(() => [...Array(n)].map(() => t.nz(-k, k)));
+  const blockAt = (M, i, j, h, w) => M.slice(i * h, i * h + h).map(r => r.slice(j * w, j * w + w)), ef = (i, j) => `<b>e</b><sub>${i}</sub>${OXa}<b>f</b><sub>${j}</sub>`, KRON = `${ox(IA, IB)} puts <i>a<sub>ij</sub></i>${IB} in place of each entry <i>a<sub>ij</sub></i> of ${IA}.`, XQ = '<i>x</i>', YQ = '<i>y</i>';
+  // A sum of multiples of e_i ⊗ f_j, from the matrix of the numbers.
+  const sumEF = C => { const out = []; C.forEach((r, i) => r.forEach((v, j) => { if (v !== 0) out.push([v, ef(i + 1, j + 1)]); })); return out.map(([v, w], k) => (typeof v !== 'number' ? `${k ? ' + ' : ''}${v}(${w})` : `${k ? (v < 0 ? ' − ' : ' + ') : v < 0 ? '−' : ''}${Math.abs(v) === 1 ? '' : Math.abs(v)}${Math.abs(v) === 1 ? w : `(${w})`}`)).join(''); };
+
+  kind({
+    id: 'kron-entry', sec: 'A.4', type: 'gen', name: 'One entry of the product', levels: 3,
+    make(level, seed) {
+      const t = tools(seed), m = level === 2 ? 2 : t.int(2, 3), A = nzM(t, 2, 2, 6), B = nzM(t, m, m, 6), K = kron(A, B), i = t.int(0, 1), j = t.int(0, 1), k = t.int(0, m - 1), l = t.int(0, m - 1), r = i * m + k, c = j * m + l;
+      if (level === 0) return keypad({
+        data: { A, B, r, c }, prompt: `${KRON} Find the entry <i>v</i> in row ${r + 1}, column ${c + 1} of ${ox(IA, IB)}.${named([[IA, A], [IB, B]])}`,
+        fields: ['v'], answer: [K[r][c]], answerHTML: `<i>v</i> = ${neg(K[r][c])}`, hint: `Each block has ${m} rows and ${m} columns. In which block does the place lie?`,
+        diagnose: ans => (ans[0] === kron(B, A)[r][c] ? `That is the entry of ${ox(IB, IA)}. In ${ox(IA, IB)} the blocks are multiples of ${IB}.` : `Row ${r + 1}, column ${c + 1} lies in block row ${i + 1}, block column ${j + 1}. That block is ${sE(A[i][j], IB)}.`),
+        walk: () => [{ html: `Row ${r + 1} is row ${k + 1} of block row ${i + 1}. Column ${c + 1} is column ${l + 1} of block column ${j + 1}.` }, { html: `That block is ${sE(A[i][j], IB)}.` }, { html: `<i>v</i> = ${neg(A[i][j])}·${par(B[k][l])} = ${neg(K[r][c])}.` }]
+      });
+      if (level === 1) return keypad({
+        data: { m, u: [i, j, k, l] }, prompt: `${KRON} ${IA} is 2&nbsp;×&nbsp;2 and ${IB} is ${m}&nbsp;×&nbsp;${m}. In which row <i>r</i> and column <i>s</i> of ${ox(IA, IB)} does the product <i>a</i><sub>${i + 1}${j + 1}</sub><i>b</i><sub>${k + 1}${l + 1}</sub> stand?`,
+        fields: ['r', 's'], answer: [r + 1, c + 1], answerHTML: `row ${r + 1}, column ${c + 1}`, hint: `<i>a</i><sub>${i + 1}${j + 1}</sub> says which block. <i>b</i><sub>${k + 1}${l + 1}</sub> says where in it.`,
+        diagnose: ans => (ans[0] === k * 2 + i + 1 && ans[1] === l * 2 + j + 1 ? `That is its place in ${ox(IB, IA)}.` : `The block stands in block row ${i + 1}, block column ${j + 1}. Before it are ${i * m} rows and ${j * m} columns.`),
+        walk: () => [{ html: `<i>a</i><sub>${i + 1}${j + 1}</sub> stands in front of the block in block row ${i + 1}, block column ${j + 1}. Before it are ${i * m} rows and ${j * m} columns.` }, { html: `In the block, <i>b</i><sub>${k + 1}${l + 1}</sub> has row ${k + 1}, column ${l + 1}.` }, { html: `Row ${i * m} + ${k + 1} = ${r + 1}, column ${j * m} + ${l + 1} = ${c + 1}.` }]
+      });
+      const x = A[i][j], y = B[k][l], AX = A.map((q, a) => q.map((v, b) => (a === i && b === j ? XQ : v))), BX3 = B.map((q, a) => q.map((v, b) => (a === k && b === l ? YQ : v))), i2 = 1 - i, j2 = 1 - j, k2 = 1 - k, l2 = 1 - l;
+      return keypad({
+        data: { A, B, K, at: [i, j, k, l] }, prompt: `Here is ${ox(IA, IB)}. Find the missing entries <i>x</i> of ${IA} and <i>y</i> of ${IB}.${named([[IA, AX], [IB, BX3]])}${named([[ox(IA, IB), K]])}`,
+        fields: ['x', 'y'], answer: [x, y], answerHTML: `<i>x</i> = ${neg(x)}, <i>y</i> = ${neg(y)}`, hint: `The block in block row ${i + 1}, block column ${j + 1} is <i>x</i>${IB}. Compare one entry that you know.`,
+        diagnose: ans => (ans[0] !== x ? `<i>x</i> times the entry ${neg(B[k2][l2])} of ${IB} must be ${neg(x * B[k2][l2])}, in the block for <i>x</i>.` : `<i>x</i> is right. ${neg(A[i2][j2])} times <i>y</i> must be ${neg(A[i2][j2] * y)}.`),
+        walk: () => [{ html: `The block for <i>x</i> holds ${neg(x * B[k2][l2])} where ${IB} has ${neg(B[k2][l2])}. So <i>x</i> = ${neg(x)}.` }, { html: `The block ${sE(A[i2][j2], IB)} holds ${neg(A[i2][j2] * y)} where ${IB} has <i>y</i>. So <i>y</i> = ${neg(y)}.` }]
+      });
+    }
+  });
+
+  kind({
+    id: 'kron-numbers', sec: 'A.4', type: 'gen', name: 'Trace, rank, determinant', levels: 3,
+    make(level, seed) {
+      const t = tools(seed), trQ = M => sum11(M.map((r, i) => r[i])) + 0;
+      if (level === 0) for (;;) {
+        const k = t.int(2, 3), m = t.int(2, 3), P = smallM(t, k, k, 6), Q = smallM(t, m, m, 6), a = trQ(P), b = trQ(Q); if (!a || !b) continue;
+        return keypad({
+          data: { A: P, B: Q }, prompt: `Find the trace of ${ox(IA, IB)}.${named([[IA, P], [IB, Q]])}`,
+          fields: ['t'], answer: [a * b], answerHTML: `<i>t</i> = ${neg(a * b)}`, hint: `On the diagonal of ${ox(IA, IB)} stand the blocks <i>a<sub>ii</sub></i>${IB}. What are their traces?`,
+          diagnose: ans => (ans[0] === a + b ? 'You added the two traces. The blocks on the diagonal are multiples, so the traces multiply.' : `The traces are ${neg(a)} and ${neg(b)}.`),
+          walk: () => [{ html: `The diagonal blocks are ${P.map((r, i) => sE(r[i], IB)).join(', ')}. Their traces add up to (${P.map((r, i) => par(r[i])).join(' + ')}) · tr ${IB}.` }, { html: `tr ${IA} = ${neg(a)}, tr ${IB} = ${neg(b)}.` }, { html: `<i>t</i> = ${neg(a)}·${par(b)} = ${neg(a * b)}.` }]
+        });
+      }
+      const rankQ = (k, r) => { for (;;) { const M = r === k ? smallM(t, k, k, 4) : mulMM(smallM(t, k, r, 2), smallM(t, r, k, 2)).map(q => q.map(v => v + 0)); if (S.rank(M) === r && fitsQ(9, M)) return M; } };
+      if (level === 1) {
+        const k = t.int(2, 3), m = t.int(2, 3), a = t.int(1, k), b = a === k ? t.int(1, m - 1) : t.int(1, m), A = rankQ(k, a), B = rankQ(m, b);
+        return keypad({
+          data: { A, B }, prompt: `Find the rank <i>r</i> of ${ox(IA, IB)}, and the dimension <i>n</i> of the space of all vectors that it sends to <b>0</b>.${named([[IA, A], [IB, B]])}`,
+          fields: ['r', 'n'], answer: [a * b, k * m - a * b], answerHTML: `<i>r</i> = ${a * b}, <i>n</i> = ${k * m - a * b}`, hint: `If <b>x</b> runs through a basis of what ${IA} reaches, and <b>y</b> of what ${IB} reaches, then ${ox('<b>x</b>', '<b>y</b>')} runs through a basis of what ${ox(IA, IB)} reaches.`,
+          diagnose: ans => (ans[0] === a + b && a + b !== a * b ? 'You added the ranks. Pairs are counted, so they multiply.' : ans[0] !== a * b ? `The ranks are ${a} and ${b}.` : `<i>r</i> is right. The whole space has dimension ${k} · ${m} = ${k * m}.`),
+          walk: () => [{ html: `${IA} has rank ${a}, and ${IB} has rank ${b}.` }, { html: `${ox(IA, IB)} reaches the pairs of what they reach: <i>r</i> = ${a} · ${b} = ${a * b}.` }, { html: `The space has dimension ${k} · ${m} = ${k * m}. So <i>n</i> = ${k * m} − ${a * b} = ${k * m - a * b}.` }]
+        });
+      }
+      for (;;) {
+        const k = t.int(2, 3), m = k === 3 ? 2 : t.int(2, 3), A = smallM(t, k, k, 4), B = smallM(t, m, m, 4), a = det(A) + 0, b = det(B) + 0, w = a ** m * b ** k; if (!a || !b || Math.abs(w) > 1000 || (Math.abs(a) === 1 && Math.abs(b) === 1) || !fitsQ(4, A, B)) continue;
+        return keypad({
+          data: { A, B }, prompt: `Find the determinant <i>D</i> of ${ox(IA, IB)}.${named([[IA, A], [IB, B]])}`,
+          fields: ['D'], answer: [w], answerHTML: `<i>D</i> = ${neg(w)}`, hint: `${ox(IA, IB)} = (${ox(IA, IE)})(${ox(IE, IB)}). The second factor is ${k} blocks ${IB} down the diagonal.`,
+          diagnose: ans => (ans[0] === a * b ? `Each determinant counts more than once. ${ox(IE, IB)} has ${k} blocks ${IB}.` : ans[0] === a ** k * b ** m && k !== m ? `The powers are swapped: there are ${k} blocks ${IB}, so det ${IB} comes ${k} times.` : `det ${IA} = ${neg(a)} and det ${IB} = ${neg(b)}. The first comes ${m} times, the second ${k} times.`),
+          walk: () => [{ html: `det ${IA} = ${neg(a)}, det ${IB} = ${neg(b)}.` }, { html: `${ox(IE, IB)} has ${k} blocks ${IB}: determinant ${par(b)}<sup>${k}</sup>. In another order of the basis, ${ox(IA, IE)} has ${m} blocks ${IA}: ${par(a)}<sup>${m}</sup>.` }, { html: `<i>D</i> = ${par(a)}<sup>${m}</sup> · ${par(b)}<sup>${k}</sup> = ${neg(w)}.` }]
+        });
+      }
+    }
+  });
+
+  // An invertible 2 × 2 matrix of whole numbers with a whole inverse, no zeros, and a 1 in the corner.
+  const cornerS = t => { for (;;) { const p = t.nz(-3, 3), q = t.nz(-3, 3), e = t.pick([1, -1]), M = [[1, p], [q, p * q + e]]; if (M[1][1] && Math.abs(M[1][1]) < 7) return M; } };
+  const placeH = (i, j) => `block row ${i + 1}, block column ${j + 1}`, REP2 = `In ${oX} and in ${oY} there is a block ${ICc} repeated twice, any matrix of order 2.`;
+  kind({
+    id: 'block-family', sec: 'A.4', type: 'gen', name: 'Multiples of one block', levels: 3,
+    make(level, seed) {
+      const t = tools(seed), Sm = cornerS(t), Si = fixZ(invU(Sm));
+      if (level === 0) for (;;) {
+        const L1 = smallM(t, 2, 2, 4), L2 = smallM(t, 2, 2, 5), [i, j] = t.pick([[0, 1], [1, 0], [1, 1]]), K = kron(Sm, L1); if (sameLine(L1, L2) || !fitsQ(20, K)) continue;
+        return keypad({
+          data: { K, i, j }, prompt: `${REP2} Some round trip isn’t 0. ${IA} is an operator ${toH(oX, oY)}, in blocks of order 2. Another one has ${LM} in its first block, the one at the top left. Then its block in ${placeH(i, j)} is <i>k</i>${LM}. Find <i>k</i>.${named([[IA, K]])}`,
+          fields: ['k'], answer: [Sm[i][j]], answerHTML: `<i>k</i> = ${neg(Sm[i][j])}`, hint: `The numbers in front of the blocks are the same for all operators ${toH(oX, oY)}. Read them off ${IA}.`,
+          diagnose: ans => `In ${IA}, the block in ${placeH(i, j)} is ${neg(Sm[i][j])} times the first one, not ${neg(ans[0])} times.`,
+          walk: () => [{ html: `The first block of ${IA}, and the one in ${placeH(i, j)}:<div class="pair">${matx(L1)}${matx(blockAt(K, i, j, 2, 2))}</div>` }, { html: `The second is ${neg(Sm[i][j])} times the first.` }, { html: `The numbers in front are the same in the whole family. So <i>k</i> = ${neg(Sm[i][j])}.` }]
+        });
+      }
+      if (level === 1) { const r = t.int(0, 1), rows = [['<i>p</i>', '<i>q</i>'], ['<i>p</i>', '<i>q</i>']].map((q, a) => (a === r ? q : Si[a])); return keypad({
+        data: { S: Sm, r }, prompt: `${REP2} The operators ${toH(oX, oY)} are all ${ox(ISqa, LM)}, with one fixed ${ISqa}. The operators back are all ${ox('<i>R</i>', IMq)}, and every round trip ${toH(oX, toH(oY, oX))} is ${ox(IE, IMq + LM)}. Find <i>p</i> and <i>q</i>.${named([[ISqa, Sm], ['<i>R</i>', rows]])}`,
+        fields: ['p', 'q'], answer: Si[r], answerHTML: `<i>p</i> = ${neg(Si[r][0])}, <i>q</i> = ${neg(Si[r][1])}`, hint: `(${ox('<i>R</i>', IMq)})(${ox(ISqa, LM)}) = ${ox(`<i>R</i>${ISqa}`, IMq + LM)}. What must <i>R</i>${ISqa} be?`,
+        diagnose: ans => `<i>R</i>${ISqa} must be ${IE}. With yours, its row ${r + 1} is ${vecH(fixZ(mulMM([ans], Sm))[0])}.`,
+        walk: () => [{ html: `The round trip is ${ox(`<i>R</i>${ISqa}`, IMq + LM)}. So <i>R</i>${ISqa} = ${IE}, and <i>R</i> = ${SIv}.` }, { html: `det ${ISqa} = ${neg(det(Sm))}. The inverse:${named([[SIv, Si]])}` }, { html: `<i>p</i> = ${neg(Si[r][0])}, <i>q</i> = ${neg(Si[r][1])}.` }]
+      }); }
+      for (;;) {
+        const L1 = smallM(t, 2, 2, 4), M = smallM(t, 2, 2, 3), C = fixZ(mulMM(M, L1)), r = t.int(0, 1), K = kron(Sm, L1), row = kron(Si, M).slice(r, r + 1); if (!fitsQ(20, C, K) || isZero(C[r]) || !fitsQ(20, row)) continue;
+        return keypad({
+          data: { K, B: kron(Si, M), r }, prompt: `${REP2} ${arH(IA, oX, oY)} and ${arH(IB, oY, oX)} are in the category. So ${IB}${IA} is a block ${ICc}, repeated twice. Find row ${r + 1} of ${ICc}, (<i>p</i>, <i>q</i>).${named([[IA, K], [IB, kron(Si, M)]])}`,
+          fields: ['p', 'q'], answer: C[r], answerHTML: `(<i>p</i>, <i>q</i>) = ${vecH(C[r])}`, hint: `Row ${r + 1} of ${IB} times the first two columns of ${IA} is enough.`,
+          diagnose: () => `Row ${r + 1} of ${IB} is ${vecH(row[0])}. The first two columns of ${IA} are ${vecH(K.map(q => q[0]))} and ${vecH(K.map(q => q[1]))}.`,
+          walk: () => [{ html: `The first block of ${IB}${IA} is ${ICc}. So take row ${r + 1} of ${IB}, ${vecH(row[0])}.` }, { html: `Times column 1 of ${IA}, ${vecH(K.map(q => q[0]))}: <i>p</i> = ${neg(C[r][0])}.` }, { html: `Times column 2, ${vecH(K.map(q => q[1]))}: <i>q</i> = ${neg(C[r][1])}.` }]
+        });
+      }
+    }
+  });
+
+  kind({
+    id: 'one-pair', sec: 'A.4', type: 'gen', name: 'A single pair?', levels: 3,
+    make(level, seed) {
+      const t = tools(seed), xb = '<b>x</b>', yb = '<b>y</b>';
+      if (level === 0) {
+        const x = [t.nz(-6, 6), t.nz(-6, 6)], y = [t.nz(-6, 6), t.nz(-6, 6)], w = x.flatMap(a => y.map(b => a * b)), two = (v, l) => linOf(v, [`<b>${l}</b><sub>1</sub>`, `<b>${l}</b><sub>2</sub>`]);
+        return keypad({
+          data: { x, y }, prompt: `Let ${xb} = ${two(x, 'e')} and ${yb} = ${two(y, 'f')}. Multiply out:${bigE(`${ox(xb, yb)} = <i>p</i>(${ef(1, 1)}) + <i>q</i>(${ef(1, 2)}) + <i>r</i>(${ef(2, 1)}) + <i>s</i>(${ef(2, 2)})`)}`,
+          fields: F4, answer: w, answerHTML: F4.map((f, i) => `<i>${f}</i> = ${neg(w[i])}`).join(', '), hint: `The number in front of ${ef(1, 2)} is the first number of ${xb} times the second of ${yb}.`,
+          diagnose: ans => (ans.every((v, i) => v === [w[0], w[2], w[1], w[3]][i]) ? `You swapped <i>q</i> and <i>r</i>. ${ef(1, 2)} takes <b>e</b><sub>1</sub> from ${xb} and <b>f</b><sub>2</sub> from ${yb}.` : `Each number is one of ${xb} times one of ${yb}: ${neg(x[0])}, ${neg(x[1])} and ${neg(y[0])}, ${neg(y[1])}.`),
+          walk: () => [{ html: `Take ${neg(x[0])}<b>e</b><sub>1</sub> with both terms of ${yb}: <i>p</i> = ${neg(w[0])}, <i>q</i> = ${neg(w[1])}.` }, { html: `Take ${neg(x[1])}<b>e</b><sub>2</sub> with both: <i>r</i> = ${neg(w[2])}, <i>s</i> = ${neg(w[3])}.` }]
+        });
+      }
+      if (level === 1) {
+        const x = [t.nz(-4, 4), t.nz(-4, 4)], y = [t.nz(-4, 4), t.nz(-4, 4)], C = x.map(a => y.map(b => a * b)), i = t.int(0, 1), j = t.int(0, 1), k = C[i][j], CX = C.map((r, a) => r.map((v, b) => (a === i && b === j ? '<i>k</i>' : v))), o = [C[i][1 - j], C[1 - i][j], C[1 - i][1 - j]];
+        return keypad({
+          data: { C, i, j }, prompt: `For which <i>k</i> is this vector a single pair ${ox(xb, yb)}?${bigE(sumEF(CX))}`,
+          fields: ['k'], answer: [k], answerHTML: `<i>k</i> = ${neg(k)}`, hint: 'Write the four numbers as a matrix. A single pair has rank 1.',
+          diagnose: ans => `Then the matrix of the numbers has the determinant ${neg(det(C.map((r, a) => r.map((v, b) => (a === i && b === j ? ans[0] : v)))))}. It must be 0.`,
+          walk: () => [{ html: `The numbers as a matrix, <b>e</b> by rows, <b>f</b> by columns:<div class="pair">${matx(CX)}</div>` }, { html: `Rank 1 means determinant 0: ${sE(o[2], '<i>k</i>')} = ${neg(o[0])}·${par(o[1])}.` }, { html: `<i>k</i> = ${neg(k)}.` }]
+        });
+      }
+      for (;;) {
+        const k = t.int(2, 3), m = t.int(2, 4), r = t.int(1, Math.min(k, m)), C = r === Math.min(k, m) ? smallM(t, k, m, 3) : mulMM(smallM(t, k, r, 2), smallM(t, r, m, 2)).map(q => q.map(v => v + 0)); if (S.rank(C) !== r || !fitsQ(6, C) || (m === 4 && k === 3)) continue;
+        return keypad({
+          data: { C }, prompt: `In ${ox(bv('Y'), bv('X'))} act all operators ${ox(IE, ICc)}, with any ${ICc} in ${bv('X')}. The dimensions of ${bv('Y')} and ${bv('X')} are ${k} and ${m}. A vector is given by its numbers: row <i>i</i>, column <i>j</i> for ${ox('<b>e</b><sub><i>i</i></sub>', '<b>f</b><sub><i>j</i></sub>')}, with <b>e</b> in ${bv('Y')} and <b>f</b> in ${bv('X')}. Find the dimension <i>d</i> of the smallest invariant subspace that holds it.<div class="pair">${matx(C)}</div>`,
+          fields: ['d'], answer: [r * m], answerHTML: `<i>d</i> = ${r * m}`, hint: `The invariant subspaces are ${ox('<b>Y</b><sub>0</sub>', bv('X'))}. How small can <b>Y</b><sub>0</sub> be? Its dimension is a rank.`,
+          diagnose: ans => (ans[0] === r ? `That is the dimension of <b>Y</b><sub>0</sub>. The subspace is ${ox('<b>Y</b><sub>0</sub>', bv('X'))}.` : ans[0] === k * m && r < k ? 'That is the whole space. The columns span less.' : `The columns are vectors of ${bv('Y')}. They span dimension ${r}, and ${bv('X')} has dimension ${m}.`),
+          walk: () => [{ html: `The columns are the parts in ${bv('Y')}, one for each <b>f</b><sub><i>j</i></sub>. <b>Y</b><sub>0</sub> must hold them all.` }, { html: `The matrix has rank ${r}. So the smallest <b>Y</b><sub>0</sub> has dimension ${r}.` }, { html: `<i>d</i> = ${r} · ${m} = ${r * m}.` }]
+        });
+      }
+    }
+  });
+
+  const bXY = ox(oX, oY);
+  concept({
+    id: 'cA4-dim', sec: 'A.4', name: 'How large is it?',
+    prompt: `${oX} has dimension 3 and ${oY} has dimension 4. What is the dimension of ${bXY}?`,
+    options: ['12', '7', '4', '81'], correct: 0,
+    explain: `Each of the 3 vectors <b>e</b><sub><i>i</i></sub> is paired with each of the 4 vectors <b>f</b><sub><i>j</i></sub>. The 12 pairs are a basis. Dimensions add up in a direct sum; here they multiply.`
+  });
+  concept({
+    id: 'cA4-order', sec: 'A.4', name: 'The other order',
+    prompt: `${IA} and ${IB} are square matrices. How do ${ox(IA, IB)} and ${ox(IB, IA)} compare?`,
+    options: ['The same numbers, with the basis in another order', 'They are always equal', 'They have different sizes', 'Nothing can be said'], correct: 0,
+    explain: `Both hold all products <i>a<sub>ij</sub>b<sub>kl</sub></i>. In one the pairs of basis vectors are sorted by <b>e</b> first, in the other by <b>f</b> first. Sort them the other way, and one matrix becomes the other.`
+  });
+  concept({
+    id: 'cA4-pair', sec: 'A.4', name: 'Is every vector a pair?',
+    prompt: `Can every vector of ${bXY} be written as one single pair ${ox('<b>x</b>', '<b>y</b>')}? Both spaces are planes.`,
+    options: ['No', 'Yes', 'Yes, if the basis is chosen well', `Yes, if ${oX} = ${oY}`], correct: 0,
+    explain: `Write its numbers as a 2 × 2 matrix. A single pair gives rank 1, and most matrices have rank 2. Every vector is a <b>sum</b> of pairs.`
+  });
+  concept({
+    id: 'cA4-invariant', sec: 'A.4', name: 'A line in the small space',
+    prompt: `All operators ${ox(IE, ICc)} act in ${ox(oY, oX)}, with any ${ICc} in ${oX}. <b>Y</b><sub>0</sub> is a line in ${oY}. What is the dimension of the invariant subspace ${ox('<b>Y</b><sub>0</sub>', oX)}?`,
+    options: ['That of <b>X</b>', '1', 'That of <b>Y</b>', 'It isn’t invariant'], correct: 0,
+    explain: `1 times the dimension of ${oX}. ${IE} leaves <b>Y</b><sub>0</sub> where it is, and ${ICc} moves only the part in ${oX}. It is one copy of ${oX}.`
+  });
+  const Aina = `${IA}<sup>−1</sup>`, Bin = `${IB}<sup>−1</sup>`, al = i => `α<sub>${i}</sub>`, be = i => `β<sub>${i}</sub>`;
+  proofOrder({
+    id: 'pA4-inverse', sec: 'A.4', name: 'The inverse of a product of two',
+    prompt: `${IA} and ${IB} have inverses. Put the lines in order to prove that ${ox(IA, IB)} has one too.`,
+    steps: [
+      [`(${ox(IA, IB)})(${ox(Aina, Bin)}) = ${ox(IA + Aina, IB + Bin)}`, 'the tensor product keeps products'],
+      [`= ${ox(IE, IE)}`, `${IA}${Aina} = ${IE} and ${IB}${Bin} = ${IE}`],
+      [`= ${IE}`, `each pair ${ox('<b>e</b><sub><i>i</i></sub>', '<b>f</b><sub><i>j</i></sub>')} stays as it is`],
+      [`The other order gives ${IE} too, so ${ox(Aina, Bin)} is the inverse of ${ox(IA, IB)}`, 'in the same way']
+    ],
+    hint: 'Guess the inverse, then multiply.', explain: `Here the order stays: (${ox(IA, IB)})<sup>−1</sup> = ${ox(Aina, Bin)}. In an ordinary product it turns round: (${IA}${IB})<sup>−1</sup> = ${Bin}${Aina}.`
+  });
+  proofOrder({
+    id: 'pA4-pair', sec: 'A.4', name: 'Not a single pair',
+    prompt: `Put the lines in order to prove that ${ef(1, 1)} + ${ef(2, 2)} isn’t a single pair ${ox('<b>x</b>', '<b>y</b>')}.`,
+    steps: [
+      [`Suppose it is, with <b>x</b> = ${al(1)}<b>e</b><sub>1</sub> + ${al(2)}<b>e</b><sub>2</sub> and <b>y</b> = ${be(1)}<b>f</b><sub>1</sub> + ${be(2)}<b>f</b><sub>2</sub>`, 'to reach a contradiction'],
+      [`Then ${al(1)}${be(1)} = 1 and ${al(2)}${be(2)} = 1, but ${al(1)}${be(2)} = 0`, `compare the numbers in front of the pairs`],
+      [`${al(1)} ≠ 0, so ${be(2)} = 0`, `${al(1)}${be(1)} = 1 and ${al(1)}${be(2)} = 0`],
+      [`Then ${al(2)}${be(2)} = 0`, `${be(2)} = 0`],
+      [`But it is 1. So there is no such pair`, 'a contradiction']
+    ],
+    hint: 'Multiply out, and compare numbers.', explain: 'Physicists call such vectors entangled: the two parts can’t be described one at a time.'
+  });
+  const TT0 = '<i>T</i>';
+  const PA4R = [
+    [`The operators ${toH(oX, oY)} are all ${ox(ISqa, LM)}, with ${ISqa} invertible and ${LM} any matrix`, `${oX} and ${oY} are related`],
+    [`The operators ${toH(oY, oZ)} are all ${ox(TT0, IMq)}, with ${TT0} invertible and ${IMq} any matrix`, `${oY} and ${oZ} are related`],
+    [`The joins are ${ox(TT0 + ISqa, IMq + LM)}, and ${TT0}${ISqa} is invertible`, 'the tensor product keeps products'],
+    [`${LM} and ${IMq} can be chosen so that ${IMq}${LM} isn’t 0`, 'both are free: take a single 1 in fitting places'],
+    [`So some operator ${toH(oX, oZ)} isn’t 0. Its ${TT0}${ISqa} is invertible, so not every round trip is 0`, 'the way back is built in the same way']
+  ];
+  proofLine({
+    id: 'pA4-related', sec: 'A.4', name: '“Related” chains',
+    prompt: `${oX} and ${oY} are related, and so are ${oY} and ${oZ}: not all round trips are 0. In each space a block is repeated. These lines should prove that ${oX} and ${oZ} are related. One line is wrong. Tap it.`,
+    lines: PA4R.map((l, i) => (i === 3 ? [`For all ${LM} and ${IMq} that aren’t 0, ${IMq}${LM} isn’t 0 either`, 'a product of nonzero matrices is never 0'] : l)), wrong: 3,
+    hint: 'Which line would be true for numbers, but not for matrices?', explain: `Two nonzero matrices can have the product 0. But ${LM} and ${IMq} are free, so one good choice is enough.`
+  });
+
+  kind({
+    id: 'bA4-factor', sec: 'A.4', type: 'boss', name: 'Find the factor', levels: 1,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        const A = [[1, t.int(-5, 5)], [t.int(-5, 5), t.int(-5, 5)]], B = smallM(t, 2, 2, 5), K = kron(A, B); if (A.flat().filter(v => !v).length > 1 || B.flat().filter(v => !v).length > 2 || !fitsQ(20, K)) continue;
+        return keypad({
+          data: { K }, prompt: `This matrix is ${ox(IA, IB)}, with both of order 2 and <i>a</i><sub>11</sub> = 1. Find <i>p</i>, <i>q</i>, <i>r</i>.<div class="pair">${matx(K)}</div>${named([[IA, [[1, '<i>p</i>'], ['<i>q</i>', '<i>r</i>']]]])}`,
+          fields: ['p', 'q', 'r'], answer: [A[0][1], A[1][0], A[1][1]], answerHTML: `<i>p</i> = ${neg(A[0][1])}, <i>q</i> = ${neg(A[1][0])}, <i>r</i> = ${neg(A[1][1])}`, hint: `The block at the top left is 1·${IB}. The other blocks are multiples of it.`,
+          diagnose: ans => { const i = ans[0] !== A[0][1] ? [0, 1] : ans[1] !== A[1][0] ? [1, 0] : [1, 1]; return `Look at ${placeH(...i)}. By which number is ${IB} multiplied there?`; },
+          walk: () => [{ html: `The block at the top left is ${IB}:${named([[IB, B]])}` }, { html: `Top right: ${neg(A[0][1])} times ${IB}. Bottom left: ${neg(A[1][0])} times. Bottom right: ${neg(A[1][1])} times.` }]
+        });
+      }
+    }
+  });
+  kind({
+    id: 'bA4-roots', sec: 'A.4', type: 'boss', name: 'Four roots from two and two', levels: 1,
+    make(level, seed) {
+      const t = tools(seed), mk = (u, v) => { for (;;) { const U = unimod(t, 2, 2), M = fixZ(mulMM(mulMM(U, [[u, 0], [0, v]]), invU(U))); if (M[0][1] && M[1][0] && fitsQ(20, M)) return M; } };
+      for (;;) {
+        const a = [t.nz(-5, 5), t.nz(-5, 5)], b = [t.nz(-5, 5), t.nz(-5, 5)], w = sortN(a.flatMap(x => b.map(y => x * y))); if (a[0] === a[1] || b[0] === b[1] || Math.abs(a[0] - a[1]) > 7 || Math.abs(b[0] - b[1]) > 7 || new Set(w).size < 4) continue;
+        const A = mk(...a), B = mk(...b);
+        return keypad({
+          data: { A, B }, prompt: `Find the four roots of the characteristic polynomial of ${ox(IA, IB)}, by size: <i>p</i> &lt; <i>q</i> &lt; <i>r</i> &lt; <i>s</i>.${named([[IA, A], [IB, B]])}`,
+          fields: F4, answer: w, answerHTML: listH(w.map(neg)), hint: `If ${IA}<b>x</b> = λ<b>x</b> and ${IB}<b>y</b> = μ<b>y</b>, where does ${ox(IA, IB)} send ${ox('<b>x</b>', '<b>y</b>')}?`,
+          diagnose: ans => (ans.every(v => w.includes(v)) && new Set(ans).size === 4 ? 'The numbers are right. Put the smallest first.' : `The roots of ${IA} are ${neg(a[0])} and ${neg(a[1])}, those of ${IB} are ${neg(b[0])} and ${neg(b[1])}.`),
+          walk: () => [{ html: `Trace and determinant give the roots of ${IA}, ${neg(a[0])} and ${neg(a[1])}, and those of ${IB}, ${neg(b[0])} and ${neg(b[1])}.` }, { html: `${ox(IA, IB)} sends ${ox('<b>x</b>', '<b>y</b>')} to ${ox('λ<b>x</b>', 'μ<b>y</b>')} = λμ(${ox('<b>x</b>', '<b>y</b>')}). So its roots are all products λμ.` }, { html: `By size: ${listH(w.map(neg))}.` }]
+        });
+      }
+    }
+  });
+  kind({
+    id: 'bA4-return', sec: 'A.4', type: 'boss', name: 'The way back, in blocks', levels: 1,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        const Sm = cornerS(t), Si = fixZ(invU(Sm)), L1 = smallM(t, 2, 2, 3), M = smallM(t, 2, 2, 5), K = kron(Sm, L1), i = t.int(0, 1), j = t.int(0, 1), w = M.map(r => r.map(v => v * Si[i][j] + 0)); if (!fitsQ(18, K) || Math.abs(Si[i][j]) === 1 && t.int(0, 2)) continue;
+        return keypad({
+          data: { K, M, i, j }, prompt: `${REP2} ${arH(IA, oX, oY)} is ${ox(ISqa, LM)}, and <i>s</i><sub>11</sub> = 1. So ${ox(SIv, IMq)} goes back, for any ${IMq}. Find its block in ${placeH(i, j)}, for this ${IMq}.${named([[IA, K]])}${named([[IMq, M], ['block', [['<i>a</i>', '<i>b</i>'], ['<i>c</i>', '<i>d</i>']]]])}`,
+          fields: ['a', 'b', 'c', 'd'], answer: w.flat(), answerHTML: named([['block', w]]), hint: `First read ${ISqa} off ${IA}: which multiples of the first block are the others? Then find ${SIv}.`,
+          diagnose: ans => { const wrong = M.map(r => r.map(v => v * Sm[i][j] + 0)).flat(); return ans.every((v, k) => v === wrong[k]) ? `That takes the number from ${ISqa}. The way back needs ${SIv}.` : `${ISqa} has the rows ${vecH(Sm[0])} and ${vecH(Sm[1])}. The block is the entry of ${SIv} in row ${i + 1}, column ${j + 1}, times ${IMq}.`; },
+          walk: () => [{ html: `Read the numbers off ${IA}:${named([[ISqa, Sm], [LM, L1]])}` }, { html: `Its determinant is ${neg(det(Sm))}, and${named([[SIv, Si]])}` }, { html: `Row ${i + 1}, column ${j + 1} holds ${neg(Si[i][j])}. So the block is${named([[sE(Si[i][j], IMq), w]])}` }]
+        });
+      }
+    }
+  });
+
+  // =====================================================================
+  // §A.5 Diagonal algebras inside: sets of places
+  // =====================================================================
+  // Dots in columns with arrows between them. cols: how many dots stand in each column; es: arrows [[column, row], [column, row]]; heads: the columns' names; names: what each dot shows.
+  const dotIx = cols => { const at = []; cols.forEach((n, c) => { for (let i = 0; i < n; i++) at.push([c, i]); }); return at; }, dotNo = (cols, [c, i]) => sum11(cols.slice(0, c)) + i;
+  const dotPic = (cols, es, o = {}) => {
+    const hs = o.heads || OBa.slice(0, cols.length), pts = dotIx(cols), xs = cols.length === 2 ? [55, 205] : [35, 130, 225], three = cols.length > 2, step = three ? 56 : 44, top = 62, H = top + step * (Math.max(...cols) - 1) + (three ? 38 : 24), nm = o.names || pts.map(([, i]) => String(i + 1));
+    return arrowPic(pts.length, es.map(([a, b]) => [dotNo(cols, a), dotNo(cols, b)]), { names: nm, at: pts.map(([c, i]) => [xs[c], top + step * i + (three && c === 1 ? 14 : 0)]) /* the middle column stands lower, so that no arrow runs through its dots */, h: H, heads: hs.map((h, c) => [xs[c], 24, h]), say: pts.map(([c], k) => `${hs[c]} ${nm[k]}`) });
+  };
+  const DOTS = 'Each column shows the basis of a space, and an arrow a place where any number may stand.';
+  // Do the arrows, with all they force, keep the dots of each column apart?
+  const apartQ = (cols, es) => { const at = dotIx(cols), R = reachQ(at.length, es.map(([a, b]) => [dotNo(cols, a), dotNo(cols, b)])); return at.every((p, i) => at.every((q, j) => i === j || p[0] !== q[0] || !R[i][j])); };
+  // S: arrows from column 0 to column 1, as [i, j]. All j → i that may come back.
+  const backQ = (n, m, F) => { const out = []; for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) if (F.every(([a, b]) => (a === i) === (b === j))) out.push([j, i]); return out; };
+  const fwdE = F => F.map(([i, j]) => [[0, i], [1, j]]), backE = B => B.map(([j, i]) => [[1, j], [0, i]]), someQ = (t, n, m, p) => { const F = []; for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) if (t.int(0, 99) < p) F.push([i, j]); return F; }, dotHa = (h, i) => `${bv(h)}<sub>${i + 1}</sub>`, starH = (F, n, m) => [...Array(m)].map((_, j) => [...Array(n)].map((__, i) => (F.some(([a, b]) => a === i && b === j) ? STAR : 0))), goH = ([[c, i], [d, j]]) => toH(dotHa(OBa[c], i), dotHa(OBa[d], j));
+  const setN = v => (v.length ? listH(v) : 'none');
+
+  kind({
+    id: 'places-join', sec: 'A.5', type: 'gen', name: 'Joining sets of places', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      if (level === 0) for (const goal = t.int(2, 8); ;) {
+        const n = t.int(2, 3), m = t.int(2, 4), l = t.int(2, 3), F = someQ(t, n, m, 40), G = someQ(t, m, l, 40), J = []; for (let i = 0; i < n; i++) for (let k = 0; k < l; k++) if (F.some(([a, j]) => a === i && G.some(([b, c]) => b === j && c === k))) J.push([i, k]); if (J.length !== goal || F.length < 2 || G.length < 2) continue;
+        return keypad({
+          data: { A: starH(F, n, m).map(r => r.map(v => +(v !== 0))), B: starH(G, m, l).map(r => r.map(v => +(v !== 0))) }, prompt: `Where a ∗ stands, any number may stand. ${arH(IA, oX, oY)} and ${arH(IB, oY, oZ)} run through all such matrices. At how many places can ${IB}${IA} have a number that isn’t 0?${named([[IA, starH(F, n, m)], [IB, starH(G, m, l)]])}`,
+          fields: ['n'], answer: [goal], answerHTML: `${goal}`, hint: `Go place by place: row <i>i</i> of ${IB} and column <i>j</i> of ${IA} must both have a ∗ at the same number.`,
+          diagnose: ans => (ans[0] > goal ? `Not every row of ${IB} meets every column of ${IA}. Some have no ∗ at the same number.` : 'Some place is missing. One meeting of two ∗ is enough.'),
+          walk: () => [{ html: `The pattern of ${IB}${IA}:${named([[IB + IA, starH(J, n, l)]])}` }, { html: `A ∗ stands where a row of ${IB} and a column of ${IA} share the number of a ∗. That is ${goal} places.` }]
+        });
+      }
+      if (level === 1) for (const goal = t.int(1, 5); ;) {
+        const cols = [t.int(2, 3), t.int(3, 4), t.int(2, 3)], F = someQ(t, cols[0], cols[1], 30), G = someQ(t, cols[1], cols[2], 30), dead = [...F.filter(([, j]) => !G.some(([b]) => b === j)).map(([i, j]) => [[0, i], [1, j]]), ...G.filter(([j]) => !F.some(([, b]) => b === j)).map(([j, k]) => [[1, j], [2, k]])]; if (dead.length !== goal || F.length + G.length > 9 || F.length < 2 || G.length < 2 || dead.length === F.length + G.length) continue;
+        const es = [...F.map(([i, j]) => [[0, i], [1, j]]), ...G.map(([j, k]) => [[1, j], [2, k]])];
+        return keypad({
+          data: { cols, F, G }, prompt: `${DOTS} Joined arrows go from ${oX} through ${oY} to ${oZ}. How many of the arrows here take part in no join?${dotPic(cols, es)}`,
+          fields: ['n'], answer: [goal], answerHTML: `${goal}`, hint: `Look at the dots of ${oY} one by one. Does each have arrows on both sides?`,
+          diagnose: ans => (ans[0] === es.length - goal ? 'Those are the arrows that do take part.' : `An arrow into a dot of ${oY} with nothing going on is lost. So is one that starts at a dot of ${oY} where nothing arrives.`),
+          walk: () => [{ html: `These meet no other arrow: ${dead.map(goH).join(', ')}.` }, { html: `That is ${goal}.` }]
+        });
+      }
+      for (const goal = t.int(1, 4); ;) {
+        const cols = [t.int(2, 3), t.int(2, 3), t.int(2, 3)], es = [...fwdE(someQ(t, cols[0], cols[1], 28)), ...backE(someQ(t, cols[1], cols[0], 22)), ...someQ(t, cols[1], cols[2], 28).map(([j, k]) => [[1, j], [2, k]]), ...someQ(t, cols[2], cols[1], 15).map(([k, j]) => [[2, k], [1, j]])]; if (es.length < 3 || es.length > 7 || !apartQ(cols, es)) continue;
+        const at = dotIx(cols), f = offD(reachQ(at.length, es.map(([a, b]) => [dotNo(cols, a), dotNo(cols, b)]))).map(([a, b]) => [at[a], at[b]]).filter(e => !es.some(x => x.join() === e.join())); if (f.length !== goal) continue;
+        return keypad({
+          data: { cols, es }, prompt: `${DOTS} Joined arrows must be there too. How many more arrows do these force?${dotPic(cols, es)}`,
+          fields: ['n'], answer: [goal], answerHTML: `${goal}`, hint: 'Start at each dot and follow the arrows. An arrow and its way back only lead to the start again.',
+          diagnose: ans => (ans[0] < goal ? 'Some are missing. Also try ways of three arrows.' : 'That is too many. Two ways between the same two dots force only one arrow.'),
+          walk: () => [{ html: `Forced: ${f.map(goH).join(', ')}.` }, { html: `Together ${goal}.` }]
+        });
+      }
+    }
+  });
+
+  const BACKR = `Round trips must be diagonal: no way may lead from one dot to another dot of the same column.`;
+  const backW = (n, m, F) => { const fs = [...Array(n).keys()].filter(i => !F.some(([a]) => a === i)), gs = [...Array(m).keys()].filter(j => !F.some(([, b]) => b === j)), ps = F.filter(([a, b]) => F.filter(e => e[0] === a).length === 1 && F.filter(e => e[1] === b).length === 1); return [fs, gs, ps]; };
+  kind({
+    id: 'way-back', sec: 'A.5', type: 'gen', name: 'What can come back?', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      if (level < 2) for (const goal = t.pick(level ? [1, 2, 3, 4] : [1, 2, 3, 4, 6]); ;) {
+        const n = t.int(3, 4), m = t.int(3, 4), F = someQ(t, n, m, 22); if (F.length < 2 || F.length > 7) continue;
+        const add = level ? [t.int(0, n - 1), t.int(0, m - 1)] : null; if (add && F.some(e => e.join() === add.join())) continue;
+        const F2 = add ? [...F, add] : F, w = backQ(n, m, F2).length, [fs, gs, ps] = backW(n, m, F2), old = backQ(n, m, F).length; if (w !== goal || (add && old === w)) continue;
+        return keypad({
+          data: { n, m, F, add }, prompt: `${DOTS} ${BACKR}${dotPic([n, m], fwdE(F))}${add ? `Now ${goH([[0, add[0]], [1, add[1]]])} is added. ` : ''}How many different arrows ${toH(oY, oX)} are allowed?`,
+          fields: ['n'], answer: [goal], answerHTML: `${goal}`, hint: `An arrow back is allowed if neither of its dots has an arrow yet, or if the two have just the one arrow between them.`,
+          diagnose: ans => (add && ans[0] === old ? 'That was the number before the new arrow.' : ans[0] === fs.length * gs.length && ps.length ? 'An arrow that is alone at both ends can be turned round too.' : `Free dots in ${oX}: ${setN(fs.map(i => i + 1))}. Free dots in ${oY}: ${setN(gs.map(i => i + 1))}. Each free one in ${oY} may go to each free one in ${oX}.`),
+          walk: () => [{ html: `No arrow starts at ${fs.length ? listH(fs.map(i => dotHa('X', i))) : `no dot of ${oX}`}, and none ends at ${gs.length ? listH(gs.map(i => dotHa('Y', i))) : `no dot of ${oY}`}.`.replace('No arrow starts at no dot', 'Some arrow starts at each dot').replace('and none ends at no dot', 'and some arrow ends at each dot') }, { html: `From these to those all may come back: ${gs.length} · ${fs.length} = ${gs.length * fs.length}.` }, { html: ps.length ? `Alone at both ends: ${ps.map(([i, j]) => goH([[0, i], [1, j]])).join(', ')}. ${ps.length > 1 ? 'They' : 'It'} can be turned round: ${ps.length} more.` : 'No arrow is alone at both ends, so none can be turned round.' }, { html: `Together ${goal}.` }]
+        });
+      }
+      for (const goal = t.int(1, 5); ;) {
+        const n = t.int(3, 4), m = t.int(3, 4), F = someQ(t, n, m, 38), i = t.int(0, n - 1), j = t.int(0, m - 1), bad = F.filter(([a, b]) => (a === i) !== (b === j)); if (bad.length !== goal || F.length > 8) continue;
+        const both = F.some(([a, b]) => a === i && b === j);
+        return keypad({
+          data: { n, m, F, i, j }, prompt: `${DOTS} ${BACKR}${dotPic([n, m], fwdE(F))}The arrow ${goH([[1, j], [0, i]])} is to be there. How many of the drawn arrows must go?`,
+          fields: ['n'], answer: [goal], answerHTML: `${goal}`, hint: `Look at all arrows that start at ${dotHa('X', i)} or end at ${dotHa('Y', j)}.`,
+          diagnose: ans => (both && ans[0] === goal + 1 ? `${goH([[0, i], [1, j]])} itself may stay: there and back leads to the same dot.` : `An arrow from ${dotHa('X', i)} to another dot of ${oY} would join two dots of ${oY}. An arrow into ${dotHa('Y', j)} from another dot of ${oX} would join two dots of ${oX}.`),
+          walk: () => [{ html: `These must go: ${bad.map(([a, b]) => goH([[0, a], [1, b]])).join(', ')}.` }, { html: both ? `${goH([[0, i], [1, j]])} may stay. So ${goal}.` : `That is ${goal}.` }]
+        });
+      }
+    }
+  });
+
+  kind({
+    id: 'diagonal-family', sec: 'A.5', type: 'gen', name: 'One entry at a time', levels: 3,
+    make(level, seed) {
+      const t = tools(seed), DIN = `In each space there are all diagonal matrices.`, sp = (m, n) => [...Array(m)].map(() => [...Array(n)].map(() => (t.int(0, 1) ? t.nz(-9, 9) : 0)));
+      if (level < 2) for (const goal = t.int(2, 9); ;) {
+        const m = t.int(2, 4), n = t.int(2, 4), A = sp(m, n), B = sp(m, n), sup = level ? A.flat().filter((v, k) => v || B.flat()[k]).length : A.flat().filter(v => v).length, na = A.flat().filter(v => v).length, nb = B.flat().filter(v => v).length; if (sup !== goal || !na || (level && (!nb || na + nb === sup))) continue;
+        return keypad({
+          data: { A, B: level ? B : null }, prompt: `${DIN} Find the dimension <i>d</i> of the smallest ${famH(oX, oY)} that holds ${level ? 'both these matrices' : 'this matrix'}.${named(level ? [[IA, A], [IB, B]] : [[IA, A]])}`,
+          fields: ['d'], answer: [goal], answerHTML: `<i>d</i> = ${goal}`, hint: 'Diagonal matrices on both sides can pick out one entry and make all others 0.',
+          diagnose: ans => (level && ans[0] === na + nb ? 'Some place is filled in both. It counts once.' : ans[0] === 1 || ans[0] === 2 && level ? `Not only the multiples: each entry that isn’t 0 can be picked out by itself.` : 'Count the places where some entry isn’t 0.'),
+          walk: () => [{ html: `Each entry that isn’t 0 can be picked out alone, with any number in its place.` }, { html: level ? `${IA} fills ${na} places, ${IB} fills ${nb}, and ${na + nb - sup} of these ${na + nb - sup > 1 ? 'are' : 'is'} in both: <i>d</i> = ${na} + ${nb} − ${na + nb - sup} = ${goal}.` : `${IA} fills ${goal} places. So <i>d</i> = ${goal}.` }]
+        });
+      }
+      for (;;) {
+        const A = nzM(t, 2, 2, 5), [p, q, r] = [t.nz(-4, 4), t.nz(-4, 4), t.nz(-4, 4)], B = [[A[0][0] * p, A[0][1] * p * r], [A[1][0] * q, A[1][1] * q * r]]; if (!fitsQ(40, B) || [p, q, r].filter(v => v === 1).length > 1) continue;
+        return keypad({
+          data: { A, B }, prompt: `Diagonal matrices turn ${IA} into ${IB} = <i>P</i>${IA}<i>Q</i>. Find <i>p</i>, <i>q</i> and <i>r</i>.${named([[IA, A], [IB, B]])}${named([['<i>P</i>', [['<i>p</i>', 0], [0, '<i>q</i>']]], ['<i>Q</i>', [[1, 0], [0, '<i>r</i>']]]])}`,
+          fields: ['p', 'q', 'r'], answer: [p, q, r], answerHTML: `<i>p</i> = ${neg(p)}, <i>q</i> = ${neg(q)}, <i>r</i> = ${neg(r)}`, hint: '<i>P</i> multiplies the rows, <i>Q</i> the columns. Column 1 is multiplied only by <i>p</i> and <i>q</i>.',
+          diagnose: ans => (ans[0] !== p ? `Row 1, column 1: ${neg(A[0][0])} becomes ${neg(B[0][0])}.` : ans[1] !== q ? `<i>p</i> is right. Row 2, column 1: ${neg(A[1][0])} becomes ${neg(B[1][0])}.` : `<i>p</i> and <i>q</i> are right. Row 1, column 2: ${neg(A[0][1])} times <i>p</i> times <i>r</i> is ${neg(B[0][1])}.`),
+          walk: () => [{ html: `Column 1: ${neg(A[0][0])}<i>p</i> = ${neg(B[0][0])} and ${neg(A[1][0])}<i>q</i> = ${neg(B[1][0])}. So <i>p</i> = ${neg(p)}, <i>q</i> = ${neg(q)}.`.replace(/(^|[^\d])1<i>/g, '$1<i>') }, { html: `Row 1, column 2: ${neg(A[0][1])}·${par(p)}·<i>r</i> = ${neg(B[0][1])}. So <i>r</i> = ${neg(r)}.` }, { html: `Row 2, column 2 agrees: ${neg(A[1][1])}·${par(q)}·${par(r)} = ${neg(B[1][1])}.` }]
+        });
+      }
+    }
+  });
+
+  const few = (n, one, many) => `${n} ${n > 1 ? many : one}`;
+  const GRPS = (a, k, b, c, d) => `The basis of ${oX} has three groups: ${few(a, 'only receives', 'only receive')}, ${few(k, 'is paired', 'are paired')}, ${few(b, 'only sends', 'only send')}. In ${oY}, ${few(d, 'only receives', 'only receive')}, ${few(k, 'is paired', 'are paired')}, ${few(c, 'only sends', 'only send')}. Between a group that sends and one that receives, all arrows are there.`;
+  kind({
+    id: 'largest-pair', sec: 'A.5', type: 'gen', name: 'The largest pairs', levels: 3,
+    make(level, seed) {
+      // One sender opposite one receiver could be paired, so that would not be the largest.
+      const t = tools(seed), k = t.int(1, 4), grp = () => { for (;;) { const v = [t.int(1, 4), t.int(1, 4)]; if (v[0] * v[1] > 1) return v; } }, [a, c] = grp(), [b, d] = grp(), n = a + k + b, m = c + k + d, f = b * d + k, g = c * a + k;
+      if (level === 0) return keypad({
+        data: { a, k, b, c, d }, prompt: `${GRPS(a, k, b, c, d)} Find the number <i>p</i> of arrows ${toH(oX, oY)} and the number <i>q</i> of arrows ${toH(oY, oX)}.`,
+        fields: ['p', 'q'], answer: [f, g], answerHTML: `<i>p</i> = ${f}, <i>q</i> = ${g}`, hint: 'Paired dots have just one arrow there and one back.',
+        diagnose: ans => (ans[0] === g && ans[1] === f && f !== g ? 'You swapped the two directions.' : ans[0] === b * d && ans[1] === c * a ? 'The paired dots have arrows too, one each way.' : ans[0] === b * d + k * k ? `The paired dots are paired one to one: ${k} arrows, not ${k}².` : `${toH(oX, oY)}: ${b} · ${d} from senders to receivers, and ${k} along the pairs. ${toH(oY, oX)}: ${c} · ${a}, and ${k}.`),
+        walk: () => [{ html: `${toH(oX, oY)}: ${b} · ${d} + ${k} = ${f}.` }, { html: `${toH(oY, oX)}: ${c} · ${a} + ${k} = ${g}.` }]
+      });
+      if (level === 1) return keypad({
+        data: { n, m, b, d, f }, prompt: `In a largest category, each dot only receives, only sends, or is paired. ${oX} has ${n} dots, and ${few(b, 'of them only sends', 'of them only send')}. ${oY} has ${m} dots, and ${few(d, 'of them only receives', 'of them only receive')}. The number of arrows ${toH(oX, oY)} is ${f}. Find the number <i>k</i> of pairs, and the number <i>q</i> of arrows ${toH(oY, oX)}.`,
+        fields: ['k', 'q'], answer: [k, g], answerHTML: `<i>k</i> = ${k}, <i>q</i> = ${g}`, hint: `Of the ${f} arrows, ${b} · ${d} go from senders to receivers. The rest go along the pairs.`,
+        diagnose: ans => (ans[0] !== k ? `${f} − ${b} · ${d} is the number of pairs.` : `<i>k</i> is right. In ${oX}, ${n} − ${b} − ${k} only receive. In ${oY}, ${m} − ${d} − ${k} only send.`),
+        walk: () => [{ html: `<i>k</i> = ${f} − ${b} · ${d} = ${k}.` }, { html: `Only receiving in ${oX}: ${n} − ${b} − ${k} = ${a}. Only sending in ${oY}: ${m} − ${d} − ${k} = ${c}.` }, { html: `<i>q</i> = ${c} · ${a} + ${k} = ${g}.` }]
+      });
+      const N = t.int(3, 8), M = t.int(3, 8), kk = t.int(1, Math.min(N, M) - 1), w = (N - kk) * (M - kk) + 2 * kk;
+      return keypad({
+        data: { N, M, k: kk }, prompt: `${oX} has ${N} dots and ${oY} has ${M}. Exactly ${kk} dot${kk > 1 ? 's of each are' : ' of each is'} paired, with an arrow there and one back. ${BACKR} Find the largest number <i>n</i> of arrows, both ways together.`,
+        fields: ['n'], answer: [w], answerHTML: `<i>n</i> = ${w}`, hint: `${N - kk} and ${M - kk} dots are left. Is it better to send all one way, or some each way?`,
+        diagnose: ans => (ans[0] === w - kk ? 'Each pair has two arrows.' : ans[0] === (N - kk) * (M - kk) ? `The ${kk > 1 ? 'pairs have' : 'pair has'} arrows too.` : `Outside the pairs, ${N - kk} and ${M - kk} are left. Let <i>x</i> send in ${oX}, and <i>y</i> receive in ${oY}. The arrows are <i>xy</i> + (${N - kk} − <i>x</i>)(${M - kk} − <i>y</i>). When is that largest?`),
+        walk: () => [{ html: `The ${kk > 1 ? 'pairs have' : 'pair has'} 2 · ${kk} = ${2 * kk} arrows. A paired dot has no others.` }, { html: `If <i>x</i> of the other dots in ${oX} send and <i>y</i> in ${oY} receive, there are <i>xy</i> + (${N - kk} − <i>x</i>)(${M - kk} − <i>y</i>) arrows. That is largest when all go one way: ${N - kk} · ${M - kk} = ${(N - kk) * (M - kk)}.` }, { html: `<i>n</i> = ${(N - kk) * (M - kk)} + ${2 * kk} = ${w}.` }]
+      });
+    }
+  });
+
+  concept({
+    id: 'cA5-family', sec: 'A.5', name: 'Three entries',
+    prompt: `Each space has all diagonal matrices. ${famH(oX, oY)} holds a matrix with just 3 entries that aren’t 0. What is its dimension?`,
+    options: ['At least 3', 'Exactly 3', 'At least 1, perhaps 1', 'The number of all places'], correct: 0,
+    explain: 'Each of the 3 entries can be picked out alone, so there are at least 3 independent matrices. Others may fill more places.'
+  });
+  const dA = '<b>a</b>', dB = '<b>b</b>', dC = '<b>c</b>';
+  concept({
+    id: 'cA5-back', sec: 'A.5', name: 'One dot, two arrows',
+    prompt: `${dB} and ${dC} are two dots of one column. There are arrows ${toH(dA, dB)} and ${toH(dA, dC)}. Can ${toH(dB, dA)} be there too?`,
+    options: ['No', 'Yes', `Yes, if ${toH(dC, dA)} is there too`, 'Yes, if the column has more dots'], correct: 0,
+    explain: `Then ${toH(dB, dA)} and ${toH(dA, dC)} would join to ${toH(dB, dC)}, two different dots of one column. That operator inside the space isn’t diagonal.`
+  });
+  concept({
+    id: 'cA5-product', sec: 'A.5', name: 'There and back',
+    prompt: 'Each space has just the diagonal matrices. What kind of matrix is every round trip?',
+    options: ['A diagonal matrix', `A multiple of ${IE}`, 'Always 0', 'A matrix of rank 1'], correct: 0,
+    explain: `A round trip is an operator inside a space of the category. There only diagonal matrices are allowed. It needn’t be a multiple of ${IE}: some dots may be paired and others not.`
+  });
+  concept({
+    id: 'cA5-order', sec: 'A.5', name: 'Which rule makes the order?',
+    prompt: 'Read “there is an arrow from … to …” as a relation between dots. Which rule makes it a preorder?',
+    options: ['Joined arrows are arrows too', 'No arrow joins two dots of one column', 'Each arrow has a way back', 'Each dot has at most one arrow'], correct: 0,
+    explain: 'A preorder chains, and holds from each thing to itself. Each dot has its own place on the diagonal. The rule about columns is an extra condition: dots of one column can’t be compared.'
+  });
+  const PDj = '<i>D<sub>j</sub></i>', PDi = '<i>D<sub>i</sub></i>';
+  proofOrder({
+    id: 'pA5-places', sec: 'A.5', name: 'Why a family is a set of places',
+    prompt: `${insH(oX)} and ${insH(oY)} hold all diagonal matrices. Put the lines in order to prove: ${famH(oX, oY)} holds all matrices with any numbers at certain places, and 0 elsewhere.`,
+    steps: [
+      [`Let ${PDi} and ${PDj} be diagonal, with a single 1 at place <i>i</i> or <i>j</i>`, 'both spaces hold all diagonal matrices'],
+      [`For each ${IA} in the family, ${PDi}${IA}${PDj} = <i>a<sub>ij</sub></i>${EUs('i', 'j')} is in it too`, 'the category holds the joins of its arrows'],
+      [`So if some ${IA} has <i>a<sub>ij</sub></i> ≠ 0, all multiples of ${EUs('i', 'j')} are in the family`, `divide by <i>a<sub>ij</sub></i>`],
+      [`Add them up: any numbers may stand at all such places, and at no others`, 'the family is closed under sums']
+    ],
+    hint: 'First pick out one entry.', explain: `So a category of this kind is a drawing: dots for the basis vectors, arrows for the places.`
+  });
+  proofOrder({
+    id: 'pA5-alone', sec: 'A.5', name: 'Pairs stand alone',
+    prompt: `${dA} is a dot of ${oX} and ${dB} a dot of ${oY}, with arrows both ways. Put the lines in order to prove that ${dA} has no arrow to another dot of ${oY}.`,
+    steps: [
+      [`Suppose there is an arrow ${toH(dA, dC)}, with ${dC} another dot of ${oY}`, 'to reach a contradiction'],
+      [`${toH(dB, dA)} and ${toH(dA, dC)} join to ${toH(dB, dC)}`, 'joined arrows are arrows too'],
+      [`So some operator inside ${oY} has an entry off the diagonal`, `${dB} and ${dC} are different dots of ${oY}`],
+      [`That isn’t allowed. So there is no such arrow`, `${insH(oY)} holds only diagonal matrices`]
+    ],
+    hint: `Use the way back, ${toH(dB, dA)}.`, explain: `In the same way no other dot of ${oX} has an arrow to ${dB}. So a pair stands alone in its row and its column.`
+  });
+  const PA5T = [
+    [`Let ${toH(dB, dC)} be forced, from ${oY} to ${oZ}`, `by an arrow ${toH(dB, dA)} and an arrow ${toH(dA, dC)}, through ${oX}`],
+    [`Let ${toH(dC, '<b>b</b>′')} be forced, back from ${oZ} to ${oY}`, `by ${toH(dC, '<b>a</b>′')} and ${toH('<b>a</b>′', '<b>b</b>′')}, through ${oX}`],
+    [`${toH(dA, dC)} and ${toH(dC, '<b>a</b>′')} meet in ${dC}. So <b>a</b>′ = ${dA}`, `round trips from ${oX} to ${oZ} are diagonal`],
+    [`${toH(dB, dA)} and ${toH(dA, '<b>b</b>′')} meet in ${dA}. So <b>b</b>′ = ${dB}`, `round trips from ${oY} to ${oX} are diagonal`],
+    [`So the round trip ${toH(dB, toH(dC, '<b>b</b>′'))} ends where it began`, `<b>b</b>′ = ${dB}`]
+  ];
+  proofLine({
+    id: 'pA5-three', sec: 'A.5', name: 'A third column breaks nothing',
+    prompt: `The arrows between ${oX} and ${oY}, and between ${oX} and ${oZ}, keep all round trips diagonal. Between ${oY} and ${oZ} take only the arrows forced through ${oX}. These lines should prove that round trips there are diagonal too. One line is wrong. Tap it.`,
+    lines: PA5T.map((l, i) => (i === 2 ? [`${toH(dB, dA)} and ${toH(dC, '<b>a</b>′')} meet in ${oX}. So <b>a</b>′ = ${dA}`, 'both end there'] : l)), wrong: 2,
+    hint: 'Which two arrows can’t be joined?', explain: `Two arrows join only if one ends where the other starts. ${toH(dB, dA)} and ${toH(dC, '<b>a</b>′')} both end in ${oX}. The right pair is ${toH(dA, dC)} and ${toH(dC, '<b>a</b>′')}.`
+  });
+
+  kind({
+    id: 'bA5-back', sec: 'A.5', type: 'boss', name: 'Room both ways', levels: 1,
+    make(level, seed) {
+      const t = tools(seed);
+      for (const goal = t.pick([1, 2, 3, 5]); ;) {
+        const n = t.int(4, 5), m = t.int(4, 5), F = someQ(t, n, m, 20), B = backQ(n, m, F), [fs, gs, ps] = backW(n, m, F), more = backQ(m, n, B).filter(([i, j]) => !F.some(e => e[0] === i && e[1] === j)); if (F.length < 3 || F.length > 7 || B.length !== goal || !ps.length || !more.length) continue;
+        const has = v => (v.length ? `${v.length > 1 ? 'numbers' : 'number'} ${listH(v)}` : 'none');
+        return keypad({
+          data: { n, m, F }, prompt: `Where a ∗ stands, any number may stand, and in both spaces there are just the diagonal matrices. How many places, <i>p</i>, are allowed back, ${toH(oY, oX)}? How many of them, <i>q</i>, belong to pairs with an arrow both ways? With all those back, how many more places, <i>r</i>, can still be filled ${toH(oX, oY)}?${named([[IA, starH(F, n, m)]])}`,
+          fields: ['p', 'q', 'r'], answer: [B.length, ps.length, more.length], answerHTML: `<i>p</i> = ${B.length}, <i>q</i> = ${ps.length}, <i>r</i> = ${more.length}`, hint: `Column <i>j</i> is dot <i>j</i> of ${oX}, row <i>i</i> is dot <i>i</i> of ${oY}. Which columns and rows are empty? Which ∗ is alone in both?`,
+          diagnose: ans => (ans[0] !== B.length ? `Empty columns: ${has(fs.map(i => i + 1))}. Empty rows: ${has(gs.map(i => i + 1))}. Each empty row can go back to each empty column. Then add the pairs.` : ans[1] !== ps.length ? '<i>p</i> is right. A pair is a ∗ that is alone in its row and in its column.' : `<i>p</i> and <i>q</i> are right. For <i>r</i>, take the columns and rows that are neither empty nor in a pair. All places where they cross may be filled.`),
+          walk: () => [{ html: `Empty columns: ${has(fs.map(i => i + 1))}. Empty rows: ${has(gs.map(i => i + 1))}. That gives ${gs.length} · ${fs.length} = ${gs.length * fs.length} places back.` }, { html: `Alone in row and column: ${ps.length}. So <i>q</i> = ${ps.length} and <i>p</i> = ${gs.length * fs.length} + ${ps.length} = ${B.length}.` }, { html: `The largest pattern that leaves all these back, new places as □:${named([[IA, starH(F, n, m).map((r, j) => r.map((v, i) => (more.some(e => e[0] === i && e[1] === j) ? '□' : v)))]])}So <i>r</i> = ${more.length}.` }]
+        });
+      }
+    }
+  });
+  kind({
+    id: 'bA5-closure', sec: 'A.5', type: 'boss', name: 'Three columns, all arrows', levels: 1,
+    make(level, seed) {
+      const t = tools(seed);
+      for (const back = t.int(0, 1), goal = t.int(1, back ? 2 : 4); ;) {
+        const cols = [3, 3, 3].map(() => t.int(2, 4)); if (sum11(cols) > 10) continue;
+        const es = [...fwdE(someQ(t, cols[0], cols[1], 24)), ...backE(someQ(t, cols[1], cols[0], 20)), ...someQ(t, cols[1], cols[2], 24).map(([j, k]) => [[1, j], [2, k]]), ...someQ(t, cols[2], cols[1], 20).map(([k, j]) => [[2, k], [1, j]])]; if (es.length < 5 || es.length > 9 || !apartQ(cols, es)) continue;
+        const at = dotIx(cols), all = offD(reachQ(at.length, es.map(([a, b]) => [dotNo(cols, a), dotNo(cols, b)]))).map(([a, b]) => [at[a], at[b]]), xz = all.filter(([a, b]) => a[0] === 0 && b[0] === 2), zx = all.filter(([a, b]) => a[0] === 2 && b[0] === 0), tot = all.length + sum11(cols); if (xz.length !== goal || (back && !zx.length)) continue;
+        return keypad({
+          data: { cols, es }, prompt: `${DOTS} Joined arrows are there too, and each space has all its diagonal matrices. Find the dimensions <i>p</i> of ${famH(oX, oZ)}, <i>q</i> of ${famH(oZ, oX)}, and <i>d</i> of all families together, those inside included.${dotPic(cols, es)}`,
+          fields: ['p', 'q', 'd'], answer: [xz.length, zx.length, tot], answerHTML: `<i>p</i> = ${xz.length}, <i>q</i> = ${zx.length}, <i>d</i> = ${tot}`, hint: `Follow the arrows from each dot of ${oX} to ${oZ}, then from each dot of ${oZ} to ${oX}. Inside, a space has one dimension for each dot.`,
+          diagnose: ans => (ans[0] !== xz.length ? `From ${oX} to ${oZ} lead ${xz.map(goH).join(', ')}.` : ans[1] !== zx.length ? '<i>p</i> is right. Now follow the arrows that point left.' : `<i>p</i> and <i>q</i> are right. There are ${es.length} drawn arrows and ${sum11(cols)} dots. Is some other arrow forced, next to a pair?`),
+          walk: () => [{ html: `${toH(oX, oZ)}: ${xz.map(goH).join(', ')}. So <i>p</i> = ${xz.length}.` }, { html: `${toH(oZ, oX)}: ${zx.length ? zx.map(goH).join(', ') : 'none'}. So <i>q</i> = ${zx.length}.` }, { html: `Next to ${oY} there are ${all.length - xz.length - zx.length} arrows, ${es.length} of them drawn. Inside the spaces: ${cols.join(' + ')} = ${sum11(cols)}.` }, { html: `<i>d</i> = ${xz.length} + ${zx.length} + ${all.length - xz.length - zx.length} + ${sum11(cols)} = ${tot}.` }]
+        });
+      }
+    }
+  });
+  kind({
+    id: 'bA5-count', sec: 'A.5', type: 'boss', name: 'How many ways back?', levels: 1,
+    make(level, seed) {
+      const t = tools(seed);
+      for (const goal = t.int(1, 7); ;) {
+        const n = t.int(2, 4), m = t.int(2, 4), F = someQ(t, n, m, 25), B = backQ(n, m, F), [fs, gs, ps] = backW(n, m, F); if (B.length !== goal || !F.length) continue;
+        return keypad({
+          data: { n, m, F }, prompt: `${DOTS} The arrows ${toH(oX, oY)} are fixed. ${BACKR}${dotPic([n, m], fwdE(F))}In how many ways can you choose the arrows ${toH(oY, oX)}? None at all counts as one way.`,
+          fields: ['n'], answer: [2 ** goal], answerHTML: `${2 ** goal}`, hint: 'First find every arrow that is allowed back. Does choosing one of them forbid another?',
+          diagnose: ans => (ans[0] === goal ? 'That many arrows are allowed. Each of them can be taken or left out.' : ans[0] === 2 ** goal - 1 ? 'You left out the choice of none.' : `Allowed back are ${goal} arrow${goal > 1 ? 's' : ''}. Each can be taken or left out.`),
+          walk: () => [{ html: `Allowed back: ${gs.length} · ${fs.length} = ${gs.length * fs.length} between free dots${ps.length ? `, and ${ps.length} along ${ps.length > 1 ? 'pairs' : 'a pair'}` : ''}. That is ${goal}.` }, { html: `None of them forbids another: each one meets only dots where nothing, or just its own partner, goes on.` }, { html: `Each can be taken or left: 2<sup>${goal}</sup> = ${2 ** goal}.` }]
+        });
+      }
+    }
+  });
+
+  // =====================================================================
+  // §A.6 Direct sums: spaces cut into pieces
+  // =====================================================================
+  const PIEC = 'Each number is a piece of a space: its dimension. A piece has all operators inside, and an arrow stands for all operators from piece to piece.', PSAME = 'No way may lead from one piece to another piece of the same space.';
+  const sizPic = (dims, es) => dotPic(dims.map(d => d.length), es, { names: dims.flat() }), sizN = (dims, [c, i]) => dims[c][i], arDim = (dims, es) => sum11(es.map(([a, b]) => sizN(dims, a) * sizN(dims, b))), prodHa = (dims, es) => (es.length ? es.map(([a, b]) => `${sizN(dims, a)}·${sizN(dims, b)}`).join(' + ') : '0'), sqHa = d => d.map(v => `${v}²`).join(' + '), cutH = d => d.join(' + '), sqD = d => sum11(d.map(v => v * v));
+  const IAq = `${IA}<sub>1</sub>`, IAr = `${IA}<sub>2</sub>`, IBq = `${IB}<sub>1</sub>`, IBr = `${IB}<sub>2</sub>`;
+  const eP = p => `<i>e</i><sub>${p}</sub>`, moreE = (cols, es) => { const at = dotIx(cols); return offD(reachQ(at.length, es.map(([a, b]) => [dotNo(cols, a), dotNo(cols, b)]))).map(([a, b]) => [at[a], at[b]]).filter(e => !es.some(x => x.join() === e.join())); };
+  const starB = (F, n, m) => [...Array(m)].map((_, j) => [...Array(n)].map((__, i) => (F.some(([a, b]) => a === i && b === j) ? STAR : 0)));
+
+  kind({
+    id: 'block-arrows', sec: 'A.6', type: 'gen', name: 'Blocks between pieces', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      if (level < 2) for (;;) {
+        const dims = [t.int(2, 3), t.int(2, 3)].map(n => [...Array(n)].map(() => t.int(1, 4))), cols = dims.map(d => d.length), F = fwdE(someQ(t, cols[0], cols[1], 45)), B = level ? backE(someQ(t, cols[1], cols[0], 30)) : [], es = [...F, ...B]; if (F.length < 2 || (level && (!B.length || !apartQ(cols, es)))) continue;
+        const f = arDim(dims, F), b = arDim(dims, B), ins = sqD(dims[0]) + sqD(dims[1]);
+        if (!level) return keypad({
+          data: { dims, es }, prompt: `${PIEC} Find the dimension <i>d</i> of ${famH(oX, oY)}.${sizPic(dims, es)}`,
+          fields: ['d'], answer: [f], answerHTML: `<i>d</i> = ${f}`, hint: 'Each arrow is a block of the matrix. How many entries has it?',
+          diagnose: ans => (ans[0] === F.length ? 'That is the number of blocks. Each block has several entries.' : ans[0] === sum11(dims[0]) * sum11(dims[1]) ? 'Only the blocks with an arrow may be filled. The others are 0.' : 'A block between pieces of dimension 2 and 3 has 2 · 3 = 6 entries.'),
+          walk: () => [{ html: `One block for each arrow: ${prodHa(dims, F)}.` }, { html: `<i>d</i> = ${f}.` }]
+        });
+        return keypad({
+          data: { dims, es }, prompt: `${PIEC} Find the dimensions <i>p</i> of ${famH(oX, oY)}, <i>q</i> of ${famH(oY, oX)}, and <i>s</i> of ${insH(oX)} and ${insH(oY)} together.${sizPic(dims, es)}`,
+          fields: ['p', 'q', 's'], answer: [f, b, ins], answerHTML: `<i>p</i> = ${f}, <i>q</i> = ${b}, <i>s</i> = ${ins}`, hint: 'Inside a space, only the blocks on the diagonal may be filled: one for each piece.',
+          diagnose: ans => (ans[0] !== f ? `Add up the blocks of the arrows that point right.` : ans[1] !== b ? '<i>p</i> is right. Now take the arrows that point left.' : ans[2] === sum11(dims[0]) ** 2 + sum11(dims[1]) ** 2 ? 'Inside a space, nothing goes from one piece to another.' : '<i>p</i> and <i>q</i> are right. A piece of dimension 3 has 3² operators inside, so far as they are independent.'),
+          walk: () => [{ html: `Right: <i>p</i> = ${prodHa(dims, F)} = ${f}.` }, { html: `Left: <i>q</i> = ${prodHa(dims, B)} = ${b}.` }, { html: `Inside: <i>s</i> = ${sqHa(dims.flat())} = ${ins}.` }]
+        });
+      }
+      for (;;) {
+        const x = t.int(1, 6), y = t.int(1, 6), Y = [t.int(1, 4), t.int(1, 4), t.int(1, 4)].slice(0, t.int(2, 3)), F = someQ(t, 2, Y.length, 60), w = i => sum11(F.filter(([a]) => a === i).map(([, b]) => Y[b])), p = w(0), q = w(1); if (!p || !q || p === q) continue;
+        const pcs = i => { const v = F.filter(([a]) => a === i).map(([, b]) => Y[b]); return `${v.length > 1 ? 'pieces' : 'a piece'} of dimension ${v.length > 2 ? `${v.slice(0, -1).join(', ')} and ${v[2]}` : v.join(' and ')}`; }, N = p * x + q * y, two = [['x', 'y'], Y], part = i => sE(w(i), i ? '<i>y</i>' : '<i>x</i>');
+        return keypad({
+          data: { Y, F, n: x + y, N }, prompt: `${PIEC} ${oX} has dimension ${x + y}, and ${famH(oX, oY)} has dimension ${N}. Find the dimensions <i>x</i> and <i>y</i> of the two pieces of ${oX}.${dotPic([2, Y.length], fwdE(F), { names: two.flat() })}`,
+          fields: ['x', 'y'], answer: [x, y], answerHTML: `<i>x</i> = ${x}, <i>y</i> = ${y}`, hint: 'Each arrow gives a product of two dimensions. That makes two equations.',
+          diagnose: ans => (ans[0] + ans[1] !== x + y ? `The pieces of ${oX} must add up to ${x + y}.` : `Then ${famH(oX, oY)} would have dimension ${neg(p * ans[0] + q * ans[1])}.`),
+          walk: () => [{ html: `The piece <i>x</i> has arrows to ${pcs(0)}, and <i>y</i> to ${pcs(1)}.` }, { html: `So ${part(0)} + ${part(1)} = ${N} and <i>x</i> + <i>y</i> = ${x + y}.` }, { html: `<i>x</i> = ${x}, <i>y</i> = ${y}.` }]
+        });
+      }
+    }
+  });
+
+  // Whole projections of the plane, not along the axes.
+  const IDEMS = [[[2, -1], [2, -1]], [[-1, 1], [-2, 2]], [[-1, 2], [-1, 2]], [[2, -2], [1, -1]], [[1, 1], [0, 0]], [[1, 0], [1, 0]], [[0, 1], [0, 1]], [[0, 0], [1, 1]], [[1, -1], [0, 0]], [[1, 2], [0, 0]], [[3, -2], [3, -2]], [[3, -3], [2, -2]]];
+  kind({
+    id: 'pick-block', sec: 'A.6', type: 'gen', name: 'Pick out a block', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      if (level === 0) {
+        const cx = t.pick([[1, 2], [2, 1]]), cy = t.pick([[1, 2], [2, 1], [1, 1]]), m = sum11(cy), A = nzM(t, m, 3, 9), p = t.int(0, 1), q = t.int(0, 1), r = (q ? cy[0] : 0) + t.int(0, cy[q] - 1), inP = c => (c >= cx[0] ? 1 : 0) === p, w = A[r].map((v, c) => (inP(c) ? v : 0)), un = (d, k) => [...Array(sum11(d))].map((_, i) => [...Array(sum11(d))].map((__, j) => +(i === j && (i >= d[0] ? 1 : 0) === k)));
+        return keypad({
+          data: { cx, cy, A, p, q, r }, prompt: `${oX} is cut into pieces of dimension ${cutH(cx)}, and ${oY} into ${cutH(cy)}. ${eP('P')} is the unit of piece ${p + 1} of ${oX}, and ${eP('Q')} that of piece ${q + 1} of ${oY}. Find row ${r + 1} of ${eP('Q')}${IA}${eP('P')}.${named([[IA, A]])}${named([[eP('Q'), un(cy, q)], [eP('P'), un(cx, p)]])}`,
+          fields: ['a', 'b', 'c'], answer: w, answerHTML: vecH(w), hint: `${eP('Q')} on the left keeps some rows. ${eP('P')} on the right keeps some columns.`,
+          diagnose: ans => (ans.every((v, i) => v === A[r][i]) ? `${eP('P')} makes the other columns 0.` : `Row ${r + 1} of ${IA} is ${vecH(A[r])}. ${eP('P')} keeps only its entries in the columns of piece ${p + 1}.`),
+          walk: () => [{ html: `${eP('Q')} keeps the rows of piece ${q + 1} of ${oY}, and row ${r + 1} is one of them.` }, { html: `${eP('P')} keeps the columns of piece ${p + 1} of ${oX}. The rest is 0: ${vecH(w)}.` }]
+        });
+      }
+      if (level === 1) for (;;) {
+        const [A1, A2, B1, B2] = [0, 0, 0, 0].map(() => smallM(t, 2, 2, 4)), a = mulMM(B1, A1), b = mulMM(B2, A2), r = t.int(0, 1), w = a[r].map((v, i) => v + b[r][i] + 0); if (!fitsQ(40, a, b) || isZero(a[r]) || isZero(b[r])) continue;
+        return keypad({
+          data: { A1, A2, B1, B2, r }, prompt: `${arH(IA, oX, oY)} and ${arH(IB, oY, oZ)}, with ${oY} cut into two pieces. From a piece P of ${oX}, ${IA} has the blocks ${IAq} and ${IAr} into them. To a piece R of ${oZ}, ${IB} has the blocks ${IBq} and ${IBr} from them. Find row ${r + 1} of the block of ${IB}${IA} from P to R.${named([[IAq, A1], [IAr, A2]])}${named([[IBq, B1], [IBr, B2]])}`,
+          fields: ['p', 'q'], answer: w, answerHTML: vecH(w), hint: `There are two ways from P to R, one through each piece of ${oY}. Add them.`,
+          diagnose: ans => (ans[0] === a[r][0] && ans[1] === a[r][1] ? `That is only the way through the first piece. Add ${IBr}${IAr}.` : `Row ${r + 1} of ${IBq}${IAq} is ${vecH(a[r].map(v => v + 0))}, and row ${r + 1} of ${IBr}${IAr} is ${vecH(b[r].map(v => v + 0))}.`),
+          walk: () => [{ html: `The block is ${IBq}${IAq} + ${IBr}${IAr}.` }, { html: `Row ${r + 1} of the first is ${vecH(a[r].map(v => v + 0))}, of the second ${vecH(b[r].map(v => v + 0))}.` }, { html: `Together ${vecH(w)}.` }]
+        });
+      }
+      for (;;) {
+        const P = t.pick(IDEMS), Q = t.pick(IDEMS), A = smallM(t, 2, 2, 5), QA = fixZ(mulMM(Q, A)), W = fixZ(mulMM(QA, P)), r = t.int(0, 1); if (P === Q || !fitsQ(30, QA, W) || isZero(W[r])) continue;
+        return keypad({
+          data: { P, Q, A, r }, prompt: `Pieces needn’t lie along the axes. ${eP('P')} is the projection of the plane ${oX} onto a line P, and ${eP('Q')} that of the plane ${oY} onto a line Q. Find row ${r + 1} of ${eP('Q')}${IA}${eP('P')}, the part of ${IA} that goes from P to Q.${named([[eP('Q'), Q], [IA, A], [eP('P'), P]])}`,
+          fields: ['p', 'q'], answer: W[r], answerHTML: vecH(W[r]), hint: `Row ${r + 1} of ${eP('Q')} times ${IA}, then times ${eP('P')}.`,
+          diagnose: ans => (ans.every((v, i) => v === QA[r][i]) ? `That is row ${r + 1} of ${eP('Q')}${IA}. Now multiply by ${eP('P')}.` : `Row ${r + 1} of ${eP('Q')}${IA} is ${vecH(QA[r])}.`),
+          walk: () => [{ html: `Row ${r + 1} of ${eP('Q')} is ${vecH(Q[r])}. Times ${IA}: ${vecH(QA[r])}.` }, { html: `Times ${eP('P')}: ${vecH(W[r])}.` }]
+        });
+      }
+    }
+  });
+
+  kind({
+    id: 'pieces-order', sec: 'A.6', type: 'gen', name: 'What the pieces allow', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      if (level === 0) for (const goal = t.pick([1, 2, 3, 4, 6]); ;) {
+        const n = t.int(2, 4), m = t.int(2, 4), F = someQ(t, n, m, 30), B = backQ(n, m, F), [fs, gs, ps] = backW(n, m, F); if (B.length !== goal || F.length < 2) continue;
+        return keypad({
+          data: { n, m, F }, prompt: `Each piece has all its operators inside. This is ${IA}, ${toH(oX, oY)}, in blocks: where a ∗ stands, any block may stand. ${PSAME} How many blocks may be filled on the way back?${named([[IA, starB(F, n, m)]])}`,
+          fields: ['n'], answer: [goal], answerHTML: `${goal}`, hint: `Column <i>j</i> is piece <i>j</i> of ${oX}, row <i>i</i> is piece <i>i</i> of ${oY}. Which columns and rows are empty? Which ∗ is alone in both?`,
+          diagnose: () => `Empty rows: ${gs.length}, empty columns: ${fs.length}. A ∗ that is alone in its row and its column: ${ps.length}.`,
+          walk: () => [{ html: `Each piece with an empty row may go to each piece with an empty column: ${gs.length} · ${fs.length} = ${gs.length * fs.length}.` }, { html: `A ∗ alone in its row and its column may be turned round: ${ps.length}.` }, { html: `Together ${goal}.` }]
+        });
+      }
+      if (level === 1) for (;;) {
+        const dims = [t.int(2, 4), t.int(2, 4)].map(n => [...Array(n)].map(() => t.int(1, 4))), [n, m] = dims.map(d => d.length), F = someQ(t, n, m, 25), B = backQ(n, m, F); if (!F.length || B.length < 1 || B.length > 6) continue;
+        const es = backE(B), w = arDim(dims, es);
+        return keypad({
+          data: { dims, F }, prompt: `${PIEC} ${PSAME} Find the largest dimension <i>d</i> that ${famH(oY, oX)} can have.${sizPic(dims, fwdE(F))}`,
+          fields: ['d'], answer: [w], answerHTML: `<i>d</i> = ${w}`, hint: 'First find all arrows that are allowed back. Then count the entries of their blocks.',
+          diagnose: ans => (ans[0] === B.length ? 'That is the number of blocks. Count their entries.' : ans[0] === arDim(dims, fwdE(F)) ? 'That is the way there. The way back is asked.' : `${B.length} arrow${B.length > 1 ? 's are' : ' is'} allowed back.`),
+          walk: () => [{ html: `Allowed back, from the dots without arrows and along pairs:${sizPic(dims, es)}` }, { html: `<i>d</i> = ${prodHa(dims, es)} = ${w}.` }]
+        });
+      }
+      for (const goal = t.int(1, 3); ;) {
+        const dims = [0, 0, 0].map(() => [...Array(t.int(2, 3))].map(() => t.int(1, 4))), cols = dims.map(d => d.length), es = [...fwdE(someQ(t, cols[0], cols[1], 28)), ...backE(someQ(t, cols[1], cols[0], 20)), ...someQ(t, cols[1], cols[2], 28).map(([j, k]) => [[1, j], [2, k]]), ...someQ(t, cols[2], cols[1], 15).map(([k, j]) => [[2, k], [1, j]])]; if (es.length < 3 || es.length > 7 || !apartQ(cols, es)) continue;
+        const f = moreE(cols, es), w = arDim(dims, f); if (f.length !== goal) continue;
+        return keypad({
+          data: { dims, es }, prompt: `${PIEC} Joined arrows must be there too. How many more arrows, <i>n</i>, do these force, and what dimension <i>d</i> do they add?${sizPic(dims, es)}`,
+          fields: ['n', 'd'], answer: [goal, w], answerHTML: `<i>n</i> = ${goal}, <i>d</i> = ${w}`, hint: 'Start at each dot and follow the arrows.',
+          diagnose: ans => (ans[0] !== goal ? 'Two ways between the same two dots force one arrow. A way that ends where it began forces none.' : '<i>n</i> is right. Multiply the dimensions at both ends of each new arrow, and add.'),
+          walk: () => [{ html: `All arrows, the forced ones too:${sizPic(dims, [...es, ...f])}` }, { html: `New: ${goal}. They add <i>d</i> = ${prodHa(dims, f)} = ${w}.` }]
+        });
+      }
+    }
+  });
+
+  const CASES5 = ['All or nothing', 'One arrow and its inverse', 'Operators through a subspace', 'Blocks of one matrix', 'A set of places'], WHY5 = [
+    'If one operator isn’t 0, all are there, as each space has all its operators inside.', 'All arrows are multiples of one operator, and the way back holds the multiples of its inverse.', 'The operators kill a subspace and land in another. Those back kill what the first ones reach, so every round trip is 0.', 'All blocks are multiples of one block Λ, and the numbers in front are fixed.', 'Diagonal matrices inside pick out single entries. So any number may stand at certain places.'];
+  const lt = v => `<i>${v}</i>`, lm = (k, v) => (k === 0 ? 0 : k === 1 ? lt(v) : k === -1 ? `−${lt(v)}` : `${neg(k)}${lt(v)}`), insideM = (c, n, ls) => [...Array(n)].map((_, i) => [...Array(n)].map((__, j) => (c === 0 ? lt(ls[i * n + j]) : c === 1 ? (i === j ? lt(ls[0]) : 0) : c === 4 ? (i === j ? lt(ls[i]) : 0) : (i >> 1) === (j >> 1) ? lt(ls[(i % 2) * 2 + j % 2]) : 0)));
+  kind({
+    id: 'sort-type', sec: 'A.6', type: 'gen', name: 'Which case is it?', levels: 3,
+    make(level, seed) {
+      const t = tools(seed), four = c => { const o = t.shuffle([0, 1, 2, 3, 4].filter(x => x !== c)).slice(0, 3); return [c, ...o]; };
+      if (level === 0) {
+        const c = t.pick([0, 1, 3, 4]), n = c === 3 ? 4 : t.int(2, 3), m = c === 3 ? 4 : t.int(2, 3), names = { 0: CASES5[0], 1: 'One arrow and its inverse, or operators through a subspace', 3: CASES5[3], 4: CASES5[4] }, L = ['abcdefghi', 'pqrstuvwx'], why = { 0: 'Inside are all operators. Then one nonzero arrow gives them all.', 1: `Inside are only the multiples of ${IE}. Then round trips are 0, or there is one arrow and its inverse.`, 3: 'Inside, one block is repeated. If some round trip isn’t 0, all arrows are made of multiples of one block.', 4: 'Inside are all diagonal matrices. They pick out single entries, so a family is a set of places.' };
+        return choice({
+          data: { c, n, m }, prompt: `Inside ${oX} and ${oY} are all operators of these forms. What can the families between them look like?${named([[oX, insideM(c, n, L[0])], [oY, insideM(c, m, L[1])]])}`,
+          options: [c, ...t.shuffle([0, 1, 3, 4].filter(x => x !== c))].map(x => names[x]), correct: 0, hint: 'Count the free numbers inside, and look where they stand.', walk: () => [{ html: why[c] }]
+        }, seed);
+      }
+      if (level === 1) {
+        const c = t.int(0, 4), Sm = cornerS(t), Si = fixZ(invU(Sm)); let F, B;
+        if (c === 0) { const n = 2, m = t.int(2, 3); F = [...Array(m)].map((_, i) => [...Array(n)].map((__, j) => lt('abcdef'[i * n + j]))); B = [...Array(n)].map((_, i) => [...Array(m)].map((__, j) => lt('pqrstu'[i * m + j]))); }
+        if (c === 1) { F = Sm.map(r => r.map(v => lm(v, 'a'))); B = Si.map(r => r.map(v => lm(v, 'b'))); }
+        if (c === 2) { const u = [1, t.nz(-3, 3)], v = [1, t.nz(-3, 3)], ku = [-u[1], 1], kv = [-v[1], 1]; F = v.map(p => ku.map(q => lm(p * q, 'a'))); B = u.map(p => kv.map(q => lm(p * q, 'b'))); }
+        if (c === 3) { const K = (M, l) => M.flatMap(r => [0, 1].map(i => r.flatMap(s => [0, 1].map(j => lm(s, l[i * 2 + j]))))); F = K(Sm, 'abcd'); B = K(Si, 'pqrs'); }
+        if (c === 4) { const o = t.shuffle([0, 1, 2]), o2 = t.shuffle([0, 1, 2]), z = () => [0, 1, 2].map(() => [0, 0, 0]); F = z(); B = z(); F[o[0]][o2[0]] = lt('a'); F[o[1]][o2[1]] = lt('b'); B[o2[0]][o[0]] = lt('p'); B[o2[1]][o[1]] = lt('q'); }
+        return choice({
+          data: { c, F, B }, prompt: `These are all operators ${toH(oX, oY)} and all operators back. Each letter is any number. Which case is it?${named([[toH(oX, oY), F]])}${named([[toH(oY, oX), B]])}`,
+          options: four(c).map(x => CASES5[x]), correct: 0, hint: 'How many letters are there? Do they stand alone, or with fixed numbers in front? What is a round trip?', walk: () => [{ html: WHY5[c] }]
+        }, seed);
+      }
+      for (;;) {
+        const c = t.int(0, 4), two = t.int(0, 1); let n, m, a, b, f, g;
+        if (c === 0) { n = t.int(2, 4); m = t.int(2, 4); a = n * n; b = m * m; f = n * m; g = n * m; }
+        if (c === 1) { n = m = t.int(2, 5); a = b = f = g = 1; }
+        if (c === 2) { n = t.int(2, 4); m = t.int(2, 4); const p = t.int(1, n - 1), q = t.int(1, m - 1); a = b = 1; f = (n - p) * q; g = (m - q) * p; if (f === 1 && g === 1) continue; }
+        if (c === 3) { const k = t.int(2, 3), r = t.int(2, 4), s = t.int(2, 4); if (k === r || k === s) continue; n = k * r; m = k * s; a = r * r; b = s * s; f = g = r * s; }
+        if (c === 4) { n = t.pick([2, 3, 5]); m = t.pick([2, 3, 5]); a = n; b = m; const k = t.int(1, Math.min(n, m) - 1), x = t.int(0, n - k), y = t.int(0, m - k); f = k + x * y; g = k + (n - k - x) * (m - k - y); if (!f || !g) continue; }
+        return choice({
+          data: { c, n, m, a, b, f, g }, prompt: `${oX} has dimension ${n} and ${oY} has dimension ${m}. The families have these dimensions:${linesH([`${insH(oX)}: ${a}`, `${insH(oY)}: ${b}`, `${famH(oX, oY)}: ${f}`, `${famH(oY, oX)}: ${g}`])}Which of these cases can it be?`,
+          options: four(c).map(x => CASES5[x]), correct: 0, hint: 'Look inside first. All operators, one number, one repeated block or a diagonal: which dimension does each give?',
+          walk: () => [{ html: [`${a} = ${n}² and ${b} = ${m}²: all operators inside. ${WHY5[0]}`, `Inside are only multiples of ${IE}, and each way there is one arrow up to a number. ${WHY5[1]}`, `Inside are only multiples of ${IE}. One arrow and its inverse would give 1 and 1 each way. So every round trip is 0, and the operators go through a subspace.`, `${a} is the square of ${Math.sqrt(a)}, and ${n} is a multiple of ${Math.sqrt(a)}: a repeated block. The same in ${oY}, with ${Math.sqrt(b)}.`, `${a} and ${b} are the dimensions of the spaces themselves: diagonal matrices. ${WHY5[4]}`][c] }]
+        }, seed);
+      }
+    }
+  });
+
+  concept({
+    id: 'cA6-inside', sec: 'A.6', name: 'Pieces of one space',
+    prompt: `P and Q are two pieces of ${oX}. Building a category from pieces, why may there be no arrow from P to Q?`,
+    options: [`It would put a new operator into ${insH(oX)}`, 'P and Q could have different dimensions', 'It would have no inverse', 'It could not be joined with other arrows'], correct: 0,
+    explain: `Inside ${oX} there are only the operators that keep each piece. One from P to Q isn’t among them, but it would be a block of an operator ${toH(oX, oX)}.`
+  });
+  concept({
+    id: 'cA6-block', sec: 'A.6', name: 'One block of an operator',
+    prompt: `${arH(IA, oX, oY)} is in the category. Keep one of its blocks and make all others 0. Is the new operator in the category?`,
+    options: ['Yes', 'Only if the block is square', 'Only if the other blocks were 0', 'No'], correct: 0,
+    explain: `It is ${eP('Q')}${IA}${eP('P')}, with the units of two pieces. Those units are in the algebras inside, so the product is in the category.`
+  });
+  concept({
+    id: 'cA6-semisimple', sec: 'A.6', name: 'Which algebras?',
+    prompt: 'Shilov’s list tells which arrows can go between spaces. Which algebras may stand inside them?',
+    options: ['Semisimple ones', 'Any algebras', 'Only simple ones', 'Nilpotent ones'], correct: 0,
+    explain: 'A semisimple algebra cuts its space into pieces, with a simple algebra in each. Simple algebras are solid blocks, and these were studied before.'
+  });
+  concept({
+    id: 'cA6-left', sec: 'A.6', name: 'What is left?',
+    prompt: 'Which case does Shilov leave out, and only says that someone else has solved it?',
+    options: ['Nilpotent algebras inside', 'Diagonal algebras inside', 'Only multiples of <i>E</i> inside', 'More than two spaces'], correct: 0,
+    explain: 'He names A. Y. Khelemski for it. In a nilpotent algebra, long enough products are always 0, so there is no unit to pick out blocks with.'
+  });
+  proofOrder({
+    id: 'pA6-block', sec: 'A.6', name: 'Pieces make a category',
+    prompt: `P is a piece of ${oX}, Q of ${oY}, R of ${oZ}. Put the lines in order to prove: a block <i>F</i> from P to Q and a block <i>G</i> from Q to R give a block <i>GF</i> from P to R that is there too.`,
+    steps: [
+      [`Take ${IA} with the block <i>F</i> and 0 elsewhere, and ${IB} with the block <i>G</i> and 0 elsewhere`, 'each block of an operator can be picked out'],
+      [`${IB}${IA} is in the category`, 'joined arrows are arrows too'],
+      [`${IB}${IA} has the block <i>GF</i> from P to R, and 0 elsewhere`, 'multiply block by block'],
+      [`So <i>GF</i> is one of the blocks from P to R`, 'it is a block of an operator in the category']
+    ],
+    hint: 'Go from the pieces to the whole spaces, join there, and come back.', explain: 'So a category of spaces gives a category of their pieces, with smaller algebras inside.'
+  });
+  proofOrder({
+    id: 'pA6-product', sec: 'A.6', name: 'Products, block by block',
+    prompt: `The pieces form a category. ${arH(IA, oX, oY)} and ${arH(IB, oY, oZ)} are built from its arrows as blocks. Put the lines in order to prove that ${IB}${IA} is too.`,
+    steps: [
+      [`Pick a piece P of ${oX} and a piece R of ${oZ}`, 'one block of the product'],
+      [`The block of ${IB}${IA} from P to R is the sum of all <i>B</i><sub>RQ</sub><i>A</i><sub>QP</sub>, over the pieces Q of ${oY}`, 'the product of block matrices'],
+      [`Each <i>B</i><sub>RQ</sub><i>A</i><sub>QP</sub> is an arrow from P to R`, 'the pieces form a category'],
+      [`Their sum is one too, so ${IB}${IA} is built from arrows of the pieces`, 'a family is closed under sums']
+    ],
+    hint: 'Look at one block only.', explain: `If R and P are pieces of one space, the block must also fit the algebra inside. That is why nothing may go from one of its pieces to another.`
+  });
+  const Fb = '<i>F</i>', PA6I = [
+    [`Let P and Q be two different pieces of ${oX}, and ${Fb} an arrow from P to Q that isn’t 0`, 'to see what goes wrong'],
+    [`The operator ${IA} with the block ${Fb} from P to Q, and 0 elsewhere, would be in ${insH(oX)}`, 'operators are built from arrows as blocks'],
+    [`But every operator in ${insH(oX)} sends P into P`, `each one keeps the pieces of ${oX}`],
+    [`${IA} sends some vector of P to a nonzero vector of Q, which isn’t in P. So there is no such ${Fb}`, 'P and Q have only <b>0</b> in common']
+  ];
+  proofLine({
+    id: 'pA6-inside', sec: 'A.6', name: 'Nothing between pieces of one space',
+    prompt: `Spaces are built from pieces, and ${insH(oX)} is to hold only operators that keep each piece of ${oX}. These lines should prove that no arrow but 0 may go from one piece of ${oX} to another. One line is wrong. Tap it.`,
+    lines: PA6I.map((l, i) => (i === 3 ? [`${IA} sends some vector of P to a nonzero vector of Q, and Q = P. So there is no such ${Fb}`, `both are pieces of ${oX}`] : l)), wrong: 3,
+    hint: 'What was said about P and Q at the start?', explain: 'If Q were P, the arrow would be inside one piece, and there all is well. The proof needs two different pieces.'
+  });
+
+  kind({
+    id: 'bA6-whole', sec: 'A.6', type: 'boss', name: 'The whole category', levels: 1,
+    make(level, seed) {
+      const t = tools(seed);
+      for (const goal = t.int(1, 3); ;) {
+        const dims = [0, 0, 0].map(() => [...Array(t.int(1, 3))].map(() => t.int(1, 4))), cols = dims.map(d => d.length), es = [...fwdE(someQ(t, cols[0], cols[1], 35)), ...backE(someQ(t, cols[1], cols[0], 25)), ...someQ(t, cols[1], cols[2], 35).map(([j, k]) => [[1, j], [2, k]]), ...someQ(t, cols[2], cols[1], 25).map(([k, j]) => [[2, k], [1, j]])]; if (sum11(cols) < 5 || es.length < 3 || es.length > 7 || !apartQ(cols, es)) continue;
+        const f = moreE(cols, es), d = dims.map(sqD), w = arDim(dims, [...es, ...f]); if (f.length !== goal) continue;
+        return keypad({
+          data: { dims, es }, prompt: `${PIEC} Joined arrows are there too. Find the dimensions <i>a</i> of ${insH(oX)}, <i>b</i> of ${insH(oY)}, <i>c</i> of ${insH(oZ)}, and <i>d</i> of all families between different spaces together.${sizPic(dims, es)}`,
+          fields: ['a', 'b', 'c', 'd'], answer: [...d, w], answerHTML: `<i>a</i> = ${d[0]}, <i>b</i> = ${d[1]}, <i>c</i> = ${d[2]}, <i>d</i> = ${w}`, hint: 'Inside a space, each piece has the square of its dimension. For <i>d</i>, first look for forced arrows.',
+          diagnose: ans => { const i = [0, 1, 2].find(k => ans[k] !== d[k]); return i !== undefined ? `Inside ${oB(i)}: a square for each piece, ${sqHa(dims[i])}.` : ans[3] === arDim(dims, es) ? 'You counted only the drawn arrows. Some more are forced.' : `The first three are right. There are ${es.length} drawn arrows and ${goal} forced.`; },
+          walk: () => [{ html: `Inside: ${dims.map((v, i) => `${sqHa(v)} = ${d[i]}`).join(', ')}.` }, { html: `Forced: ${goal} arrow${goal > 1 ? 's' : ''}. All together:${sizPic(dims, [...es, ...f])}` }, { html: `Drawn: ${prodHa(dims, es)} = ${arDim(dims, es)}. Forced: ${prodHa(dims, f)} = ${arDim(dims, f)}.` }, { html: `<i>d</i> = ${arDim(dims, es)} + ${arDim(dims, f)} = ${w}.` }]
+        });
+      }
+    }
+  });
+  // The largest total of both ways: pairs of pieces, and all that is left one way.
+  const bestP = (X, Y) => { let best = [-1]; const go = (i, left, ps, rx) => { if (i === X.length) { const v = 2 * sum11(ps.map(([a, b]) => a * b)) + sum11(rx) * sum11(left); if (v > best[0]) best = [v, ps, rx, left]; return; } go(i + 1, left, ps, [...rx, X[i]]); left.forEach((b, j) => go(i + 1, left.filter((_, k) => k !== j), [...ps, [X[i], b]], rx)); }; go(0, Y, [], []); return best; };
+  kind({
+    id: 'bA6-largest', sec: 'A.6', type: 'boss', name: 'As much as possible', levels: 1,
+    make(level, seed) {
+      const t = tools(seed);
+      for (const goal = t.int(0, 2); ;) {
+        const X = [...Array(t.int(2, 3))].map(() => t.int(1, 6)), Y = [...Array(2)].map(() => t.int(1, 6)), [w, ps, rx, ry] = bestP(X, Y), one = sum11(X) * sum11(Y); if (ps.length !== goal) continue;
+        const L = sum11(rx), M = sum11(ry);
+        return keypad({
+          data: { X, Y }, prompt: `${oX} is cut into pieces of dimension ${cutH(X)}, and ${oY} into ${cutH(Y)}. Inside a piece there are all operators, and nothing goes from one piece to another piece of the same space. Find the largest dimension <i>d</i> that ${famH(oX, oY)} and ${famH(oY, oX)} can have together.`,
+          fields: ['d'], answer: [w], answerHTML: `<i>d</i> = ${w}`, hint: 'A paired piece has arrows both ways to its partner, and no others. The rest is best sent all one way. Which pairs pay?',
+          diagnose: ans => (ans[0] === one && one !== w ? `That is all of it one way. Try pairs: ${ps.map(([a, b]) => `${a} with ${b}`).join(', ')}.` : ans[0] > w ? 'That is too much. A paired piece can’t have any other arrows.' : `All one way gives ${sum11(X)} · ${sum11(Y)} = ${one}. Can pairs do better?`),
+          walk: () => [{ html: `A pair of pieces <i>a</i>, <i>b</i> gives 2<i>ab</i>. The rest, one way, gives the product of what is left on both sides.` }, { html: `Without pairs: ${sum11(X)} · ${sum11(Y)} = ${one}.` }, { html: goal ? `Best is to pair ${ps.map(([a, b]) => `${a} with ${b}`).join(', and ')}: ${ps.map(([a, b]) => `2·${a}·${b}`).join(' + ')}${L * M ? ` + ${L}·${M}` : ''} = ${w}.` : `Every choice of pairs gives less. So <i>d</i> = ${w}.` }]
+        });
+      }
+    }
+  });
+  kind({
+    id: 'bA6-hidden', sec: 'A.6', type: 'boss', name: 'Hidden pieces', levels: 1,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        const r = t.int(1, 2), p = t.int(1, 2), s = t.int(1, 2), n = r + p + s, m = t.int(p + s, 4), extra = m - p - s; if (n > 5) continue;
+        // In good bases: X = r, p, s; Y = extra, p, s.
+        const A0 = [...Array(m)].map((_, i) => [...Array(n)].map((__, j) => +(i >= extra && j - r === i - extra))), B0 = [...Array(n)].map((_, i) => [...Array(m)].map((__, j) => (i >= r && i < r + p ? +(j - extra === i - r) : i < r && j < extra ? t.int(-1, 1) : 0)));
+        const U = unimod(t, n, 2), V = unimod(t, m, 2), A = fixZ(mulMM(mulMM(V, A0), invU(U))), B = fixZ(mulMM(mulMM(U, B0), invU(V))), W = fixZ(mulMM(B, A)); if (!fitsQ(9, A, B) || A.flat().filter(v => !v).length > 5) continue;
+        return keypad({
+          data: { A, B, n }, prompt: `${oX} is cut into three pieces. One only receives, one is paired with a piece of ${oY}, one only sends. The bases don’t show it. ${IA}, ${toH(oX, oY)}, kills just the first piece. ${IB}${IA} is invertible on the paired piece, and kills the others. Find the dimensions <i>r</i>, <i>p</i>, <i>s</i> of the pieces that receive, are paired, and send.${named([[IA, A]])}${named([[IB, B]])}`,
+          fields: ['r', 'p', 's'], answer: [r, p, s], answerHTML: `<i>r</i> = ${r}, <i>p</i> = ${p}, <i>s</i> = ${s}`, hint: `What is the rank of ${IB}${IA}? And that of ${IA}?`,
+          diagnose: ans => (ans[0] + ans[1] + ans[2] !== n ? `The three must add up to ${n}, the dimension of ${oX}.` : ans[1] !== p ? `<i>p</i> is the rank of ${IB}${IA}.` : `<i>p</i> is right. The rank of ${IA} is <i>p</i> + <i>s</i>.`),
+          walk: () => [{ html: `${named([[IB + IA, W]])}It has rank ${p}. So <i>p</i> = ${p}.` }, { html: `${IA} kills just the piece that receives, so its rank ${p + s} is <i>p</i> + <i>s</i>. So <i>s</i> = ${s}.` }, { html: `<i>r</i> = ${n} − ${p + s} = ${r}.` }]
         });
       }
     }
@@ -28199,9 +28963,42 @@
       { title: 'Three spaces', html: `Now let all round trips be 0. In ${X1n(1)} mark what it <b>gets</b> from ${X1n(2)}, and what it gets from ${X1n(3)}. An operator ${toH(X1n(1), X1n(2))}${cases([['kills', `what ${X1n(1)} gets from ${X1n(2)}`], ['sends', `what ${X1n(1)} gets from ${X1n(3)} into what ${X1n(2)} gets from ${X1n(3)}`], ['lands', `in what ${X1n(2)} gets from ${X1n(1)}`]])}The middle line is the chain ${toH(X1n(3), toH(X1n(1), X1n(2)))}.` },
       { title: 'Left open', html: `Which marks can’t be enlarged when there are three spaces or more? Shilov writes that this isn’t clear.${rule('For two spaces: two cases. For many spaces: the book gives no list.')}A textbook ends where its author stopped, not where the subject does.` }
     ] },
-    { sec: 'A.4', title: 'The case of simple algebras', pages: '345–352', later: true, cards: [] },
-    { sec: 'A.5', title: 'The case of complete algebras of diagonal matrices', pages: '353–357', later: true, cards: [] },
-    { sec: 'A.6', title: 'Categories and direct sums', pages: '357–360', later: true, cards: [] }
+    { sec: 'A.4', title: 'The case of simple algebras', pages: '345–352', cards: [
+      { title: 'Repeated blocks', html: `A simple algebra repeats one block ${ICc} down the diagonal, and ${ICc} can be any matrix.${named([[insH(oX), [[ICc, 0], [0, ICc]]], [insH(oY), [['<i>D</i>', 0], [0, '<i>D</i>']]]])}What can go between two such spaces?` },
+      { title: 'Blocks of one matrix', html: `If some round trip isn’t 0, both spaces repeat their block equally often, and every operator ${toH(oX, oY)} looks like this:<div class="pair">${matx([[LM, `2${LM}`], [`3${LM}`, `7${LM}`]])}</div>${LM} is any matrix that fits. The numbers 1, 2, 3, 7 in front are the same for the whole family.` },
+      { title: 'The tensor product of two spaces', html: `The <b>tensor product</b> ${bXY} is made of pairs ${ox('<b>x</b>', '<b>y</b>')} and their sums. Pairs multiply out like products:${rule(`${ox('(<b>x</b> + <b>x</b>′)', '<b>y</b>')} = ${ox('<b>x</b>', '<b>y</b>')} + ${ox('<b>x</b>′', '<b>y</b>')}<br>${ox('(2<b>x</b>)', '<b>y</b>')} = 2(${ox('<b>x</b>', '<b>y</b>')}) = ${ox('<b>x</b>', '(2<b>y</b>)')}`)}The pairs ${ox('<b>e</b><sub><i>i</i></sub>', '<b>f</b><sub><i>j</i></sub>')} of basis vectors are a basis. So the dimensions multiply.` },
+      { title: 'Not every vector is a pair', html: `Write the number in front of ${ox('<b>e</b><sub><i>i</i></sub>', '<b>f</b><sub><i>j</i></sub>')} in row <i>i</i>, column <i>j</i>.${cases([[ox(`(<b>e</b><sub>1</sub> + 2<b>e</b><sub>2</sub>)`, `(<b>f</b><sub>1</sub> + 3<b>f</b><sub>2</sub>)`), matx([[1, 3], [2, 6]])], [`${ef(1, 1)} + ${ef(2, 2)}`, matx([[1, 0], [0, 1]])]])}A single pair gives rank 1. The second matrix has rank 2, so that vector is no single pair.` },
+      { title: 'The tensor product of two matrices', html: `${ox(IA, IB)} sends ${ox('<b>x</b>', '<b>y</b>')} to ${ox(`${IA}<b>x</b>`, `${IB}<b>y</b>`)}. Its matrix has the block <i>a<sub>ij</sub></i>${IB} in place of each <i>a<sub>ij</sub></i>.<div class="pair">${matx([[1, 2], [3, 4]])}<span>⊗</span>${matx([[0, 5], [6, 7]])}</div><div class="pair"><span>=</span>${matx(kron([[1, 2], [3, 4]], [[0, 5], [6, 7]]))}</div>Shilov lists the basis in another order. His blocks are <i>b<sub>ij</sub></i>${IA}.` },
+      { title: 'Whose product?', html: `The product of two matrices is usually named after Leopold Kronecker.${cases([['1858', 'Johann Georg Zehfuss publishes it first, with its determinant'], ['1938', 'Hassler Whitney’s paper “Tensor Products of Abelian Groups” has today’s name in its title']])}Names in mathematics often go to someone else than the first.` },
+      { title: 'It keeps products', html: `Each factor minds its own space:${rule(`(${ox(IA, IB)})(${ox(ICc, '<i>D</i>')}) = ${ox(`${IA}${ICc}`, `${IB}<i>D</i>`)}`)}Traces multiply too. In the example, tr ${IA} = 5 and tr ${IB} = 7, and the diagonal of the product is 0 + 7 + 0 + 28 = 35.` },
+      { title: 'Repeated blocks again', html: `Now the family from “Blocks of one matrix” can be written shortly.${cases([[`inside ${oX}`, `all ${ox(IE, ICc)}`], [toH(oX, oY), `all ${ox(ISq, LM)}, with one fixed ${ISq}`], [toH(oY, oX), `all ${ox(SIv, IMq)}`]])}${LM} and ${IMq} are any matrices that fit. A round trip is ${ox(IE, IMq + LM)}: repeated blocks, as it must be.` },
+      { title: 'What stays invariant', html: `All ${ox(IE, ICc)} act in ${ox(oY, oX)}. ${IE} leaves the part in ${oY} alone, and ${ICc} moves the part in ${oX} anywhere.${rule(`Invariant subspaces: ${ox('<b>Y</b><sub>0</sub>', oX)}, for each subspace <b>Y</b><sub>0</sub> of ${oY}`)}So the invariant subspaces of the large space match all subspaces of the small one.` },
+      { title: 'Related spaces', html: `Two spaces are <b>related</b> if some round trip between them isn’t 0. Shilov says <i>cognate</i>. If ${oX} is related to ${oY}, and ${oY} to ${oZ}, then ${oX} is related to ${oZ}. So the spaces fall into classes.${rule('Between two classes, all round trips are 0.')}There the operators go through subspaces, as with one-dimensional algebras.` },
+      { title: 'Two particles', html: `In quantum mechanics, the states of two systems together live in the tensor product of their spaces.${cases([['one qubit', 'dimension 2'], ['two qubits', '2 · 2 = 4']])}Some vectors are single pairs: each part has a state of its own. The others are called <b>entangled</b>.` }
+    ] },
+    { sec: 'A.5', title: 'The case of complete algebras of diagonal matrices', pages: '353–357', cards: [
+      { title: 'A family is a set of places', html: `Now each space has all diagonal matrices inside. On both sides of ${IA}, they can pick out one entry:<div class="pair">${matx([[1, 0], [0, 0]])}${matx([[4, 5], [6, 7]])}${matx([[0, 0], [0, 1]])}<span>=</span>${matx([[0, 5], [0, 0]])}</div>So a family is a set of <b>places</b>. There any numbers may stand, and everywhere else there is 0.` },
+      { title: 'Dots and arrows', html: `Draw each space as a column of dots, one for each basis vector. A place in row 2, column 1 is an arrow from dot 1 of ${oX} to dot 2 of ${oY}.${named([[IA, [[0, STAR], [STAR, 0]]]])}${dotPic([2, 2], [[[0, 0], [1, 1]], [[0, 1], [1, 0]]])}` },
+      { title: 'The two rules', html: `${cases([['joins', 'Two arrows that meet force the arrow that joins them'], ['columns', 'No arrow, drawn or forced, joins two different dots of one column']])}The second rule holds because only diagonal matrices are allowed inside a space. An entry off the diagonal would be an arrow within a column.` },
+      { title: 'The way back', html: `Take one arrow, ${toH(dA, dB)}. On the way back, ${dB} may go to ${dA}, but nowhere else. And nothing else may go to ${dA}.${dotPic([2, 2], [[[0, 0], [1, 0]], [[1, 0], [0, 0]]], { names: ['a', 'c', 'b', 'd'] })}If <b>d</b> went to ${dA}, it would go on to ${dB}, in its own column.` },
+      { title: 'Worked: two arrows', html: `Here 2 → 2 and 3 → 3 are drawn. What may come back?${dotPic([3, 3], [[[0, 1], [1, 1]], [[0, 2], [1, 2]]])}${cases([['1 → 1', 'both dots are free'], ['2 → 2, 3 → 3', 'each arrow is alone, so it can be turned round'], ['others', 'not allowed: 1 → 2 would go on to 2']])}Three places.` },
+      { title: 'A place that spoils it', html: `Three arrows, 1 → 1, 1 → 2 and 2 → 2:${dotPic([2, 2], [[[0, 0], [1, 0]], [[0, 0], [1, 1]], [[0, 1], [1, 1]]])}Nothing at all may come back. No dot is free, and no arrow is alone at both ends. Shilov sorts rows and columns by how many places they hold, and this case slips through his picture.` },
+      { title: 'The largest pairs', html: `When nothing more fits in, either way, the dots of each column fall into three groups.${cases([['receive', 'arrows only come in'], ['paired', 'one partner, with an arrow each way'], ['send', 'arrows only go out']])}Every sender of one column goes to every receiver of the other.` },
+      { title: 'It is an order', html: `Read an arrow as “comes before or is equal to”. Joined arrows are arrows, so this is a preorder on all the dots of all columns.${rule('Two dots of one column are never related.')}Before, the spaces themselves were in order. Now their basis vectors are.` },
+      { title: 'Three columns', html: `With a third space there are two kinds of conditions.${dotPic([2, 2, 2], [[[0, 0], [1, 0]], [[1, 0], [2, 1]], [[0, 0], [2, 1]]])}${cases([['must', `${goH([[0, 0], [2, 1]])}, as the other two join to it`], ['can’t', `${goH([[2, 1], [0, 1]])}, as ${dotHa('X', 0)} would then reach ${dotHa('X', 1)}`]])}` },
+      { title: 'An open end', html: `For two spaces the largest pairs are known: three groups each. For more spaces, Shilov closes with a wish: it would be interesting to describe the largest ones.${rule('Rules that fit in two lines can still leave open questions.')}You can try it yourself with a pencil: draw columns of dots, and add arrows until none fits.` }
+    ] },
+    { sec: 'A.6', title: 'Categories and direct sums', pages: '357–360', cards: [
+      { title: 'Cut the spaces', html: `A semisimple algebra has blocks, and they cut its space into <b>pieces</b>. Cut both spaces, and an operator ${toH(oX, oY)} becomes a matrix of blocks:${named([[IA, [['<i>A</i><sub>11</sub>', '<i>A</i><sub>12</sub>'], ['<i>A</i><sub>21</sub>', '<i>A</i><sub>22</sub>']]]])}<i>A</i><sub>21</sub> goes from piece 1 of ${oX} to piece 2 of ${oY}.` },
+      { title: 'Each block by itself', html: `Each piece P has its unit ${eP('P')}: it leaves P alone and kills the other pieces. Put two units around ${IA}:${rule(`${eP('Q')}${IA}${eP('P')} = the block of ${IA} from P to Q, and 0 elsewhere`)}The units are in the algebras inside. So each block is in the category by itself.` },
+      { title: 'From pieces to spaces and back', html: `So the pieces form a category of their own, with a simple algebra in each.${cases([['down', 'cut every space, and take the blocks'], ['up', 'sort pieces into groups, and add each group up to one space']])}What can go between spaces is known once it is known between pieces.` },
+      { title: 'One condition', html: `Going up, there is one thing to watch.${rule('Nothing may go from one piece to another piece of the same space.')}Otherwise a new operator appears inside that space, and its algebra grows. Shilov uses this without saying so when he builds a space from pieces.` },
+      { title: 'Pieces as dots', html: `Let each piece have all its operators inside. Then a block is all or nothing. So draw dots and arrows again, with its dimension in place of each dot.${sizPic([[2, 1], [2, 3]], [[[0, 0], [1, 0]], [[1, 0], [0, 0]], [[0, 1], [1, 1]]])}The rules are the same as for diagonal matrices. Only now an arrow counts for more than one number.` },
+      { title: 'Worked: all dimensions', html: `In that picture ${oX} = 2 + 1 and ${oY} = 2 + 3.${cases([[famH(oX, oY), '2·2 + 1·3 = 7'], [famH(oY, oX), '2·2 = 4'], [insH(oX), '2² + 1² = 5'], [insH(oY), '2² + 3² = 13']])}All operators ${toH(oX, oY)} would have dimension 3 · 5 = 15. The cuts allow only 7.` },
+      { title: 'When pieces repeat', html: `A block of the algebra may be repeated. Then its piece is a tensor product, and between two such pieces there are two cases:${cases([['related', `all ${ox(ISq, LM)}, and back all ${ox(SIv, IMq)}`], ['not related', 'operators through subspaces, with all round trips 0']])}` },
+      { title: 'The whole list', html: `${cases([['all operators inside', 'all or nothing'], ['only multiples of <i>E</i>', 'one arrow and its inverse, or operators through a subspace'], ['one repeated block', 'blocks of one matrix, or through a subspace'], ['diagonal matrices', 'sets of places'], ['semisimple', 'cut into pieces, then as above']])}Every category of finite-dimensional spaces with semisimple algebras inside fits into one built like this.` },
+      { title: 'The last page', html: `You began with one number made from a square table of numbers. You end with many spaces, and with what can go between them.${rule('Say what the things are. Then say what the arrows are.')}Much of today’s mathematics is written that way. This is where Shilov’s book ends.` }
+    ] }
   ];
 
   // =====================================================================
@@ -30538,7 +31335,70 @@
       slip: [3, [`${IA} ≠ 0, so λ = 0 and μ = 0`, `${IB}${IA} = λ${IE} isn’t 0`], `Only the difference must be 0: λ = μ. And λ ≠ 0 was given.`] },
     'pA3-single': { claim: `${IB}${IA} = λ${IE} with λ ≠ 0 makes every other ${arH(IA1, oX, oY)} a multiple of ${IA}`,
       slip: [3, [`So ${IA1} = (λ/μ)${IA}`, 'μ ≠ 0'], `λ${IA1} = μ${IA} is divided by λ. That gives μ/λ. And μ may well be 0.`] },
-    'pA3-zero': { claim: 'all round trips through a pair of subspaces are 0', fix: [`So ${IA}${IB}<b>y</b> = <b>0</b>`, `${IA} kills ${XS}`] }
+    'pA3-zero': { claim: 'all round trips through a pair of subspaces are 0', fix: [`So ${IA}${IB}<b>y</b> = <b>0</b>`, `${IA} kills ${XS}`] },
+    'cA4-dim': { more: [
+      { prompt: `${bXY} has dimension 6, and ${oX} has dimension 2. What is the dimension of ${oY}?`, options: ['3', '4', '12', '8'], correct: 0, explain: 'Dimensions multiply in a tensor product: 2 · 3 = 6.' },
+      { prompt: `${IA} is a 2 × 3 matrix and ${IB} is 4 × 5. What is the size of ${ox(IA, IB)}?`, options: ['8 × 15', '6 × 8', '10 × 12', 'It doesn’t exist'], correct: 0, explain: `Each of the 2 × 3 entries becomes a block of 4 × 5. So there are 2 · 4 rows and 3 · 5 columns. Any two matrices have a tensor product.` }
+    ] },
+    'cA4-order': { more: [
+      { prompt: `${IE} is of order 3 and ${ICc} of order 2. How does ${ox(IE, ICc)} look?`, options: [`Three blocks ${ICc} down the diagonal`, `Two blocks of order 3, multiples of ${IE}`, `Four blocks, each a multiple of ${IE}`, `Nine blocks, all equal to ${ICc}`], correct: 0, explain: `Each entry of ${IE} becomes that number times ${ICc}: ${ICc} on the diagonal, 0 elsewhere. In ${ox(ICc, IE)} there are four blocks, each a multiple of ${IE}.` },
+      { prompt: `Which of these numbers is always the same for ${ox(IA, IB)} and ${ox(IB, IA)}?`, options: ['The trace', 'The entry in row 1, column 2', 'The number of blocks', 'The size of the blocks'], correct: 0, explain: 'The two are one operator in two orders of the basis. The trace doesn’t depend on the basis.' }
+    ] },
+    'cA4-pair': { more: [
+      { prompt: `The numbers of a vector in ${bXY} make a matrix of rank 2. How many single pairs must you add, at least, to get it?`, options: ['2', '1', '4', 'It depends on the basis'], correct: 0, explain: 'Each single pair gives a matrix of rank 1 at most. A sum of <i>r</i> of them has rank <i>r</i> at most, and rank 2 can be reached with 2.' },
+      { prompt: `Which of these vectors is one single pair?`, options: [`${ef(1, 1)} + ${ef(1, 2)}`, `${ef(1, 1)} + ${ef(2, 2)}`, `${ef(1, 2)} + ${ef(2, 1)}`, `${ef(1, 1)} − ${ef(2, 2)}`], correct: 0, explain: `<b>e</b><sub>1</sub> is in both terms: it is ${ox('<b>e</b><sub>1</sub>', '(<b>f</b><sub>1</sub> + <b>f</b><sub>2</sub>)')}. The matrices of the others have rank 2.` }
+    ] },
+    'cA4-invariant': { more: [
+      { prompt: `All operators ${ox(IE, ICc)} act in ${ox(oY, oX)}, with any ${ICc} in ${oX}. ${oY} has dimension 1. How many invariant subspaces are there?`, options: ['2: {0} and the whole space', '1', 'Infinitely many', 'As many as the dimension of <b>X</b>'], correct: 0, explain: `They match the subspaces of ${oY}. A line has only {0} and itself. With one copy, the algebra is irreducible.` },
+      { prompt: `All operators ${ox(IE, ICc)} act in ${ox(oY, oX)}, with any ${ICc} in ${oX}. ${oY} is a plane. How many invariant subspaces are there?`, options: ['Infinitely many', '2', '4', '3'], correct: 0, explain: `They match the subspaces of ${oY}, and a plane has infinitely many lines.` }
+    ] },
+    'pA4-inverse': { claim: `if ${IA} and ${IB} have inverses, so does ${ox(IA, IB)}`,
+      slip: [0, [`(${ox(IA, IB)})(${ox(Bin, Ain)}) = ${ox(IA + Bin, IB + Ain)}`, 'the tensor product keeps products'], `Each factor stays in its own space, so the order must not turn round. ${IA}${Bin} need not even exist.`] },
+    'pA4-pair': { claim: `${ef(1, 1)} + ${ef(2, 2)} isn’t a single pair`,
+      slip: [2, [`${al(1)} ≠ 0, so ${be(1)} = 0`, `${al(1)}${be(1)} = 1 and ${al(1)}${be(2)} = 0`], `${al(1)}${be(1)} is 1, so ${be(1)} isn’t 0. The product that is 0 is ${al(1)}${be(2)}.`] },
+    'pA4-related': { claim: `if ${oX} and ${oY} are related, and ${oY} and ${oZ}, then ${oX} and ${oZ} are`, fix: [`${LM} and ${IMq} can be chosen so that ${IMq}${LM} isn’t 0`, 'both are free: take a single 1 in fitting places'] },
+    'cA5-family': { more: [
+      { prompt: `Each space has all diagonal matrices. How many different families ${toH(oX, oY)} can there be, if ${oX} is a line and ${oY} is a plane?`, options: ['4', '2', '3', 'Infinitely many'], correct: 0, explain: 'There are two places, and each belongs to the family or not: 2 · 2 = 4.' },
+      { prompt: `Each space has all diagonal matrices. ${famH(oX, oY)} holds ${IA} and ${IA1}. Which matrix need <b>not</b> be in it?`, options: ['Any matrix of the same size', `${IA} + ${IA1}`, `${IA} with all entries but one made 0`, `${IA} with one row made 0`], correct: 0, explain: 'Rows and entries can be picked out with diagonal matrices, and sums are in the family. But where both matrices have 0, the family may have no place.' }
+    ] },
+    'cA5-back': { more: [
+      { prompt: `${dA} is a dot of ${oX}. ${dB} and ${dC} are dots of ${oY}. There are arrows ${toH(dA, dB)} and ${toH(dB, dA)}. Can ${toH(dC, dA)} be there too?`, options: ['No', 'Yes', `Only if ${toH(dA, dC)} isn’t there`, `Only if ${toH(dB, dC)} is there`], correct: 0, explain: `${toH(dC, dA)} and ${toH(dA, dB)} would join ${dC} to ${dB}, in one column. A paired dot has no other arrows to or from that column.` },
+      { prompt: `${oX} and ${oY} have two dots each. All four arrows ${toH(oX, oY)} are there. How many arrows may come back?`, options: ['0', '1', '2', '4'], correct: 0, explain: 'No dot is free, and no arrow is alone at its ends. Any arrow back would lead on to another dot of its own column.' }
+    ] },
+    'cA5-product': { more: [
+      { prompt: `Each space has just the diagonal matrices. ${oX} and ${oY} are planes. Can a round trip be ${matx([[1, 0], [0, 0]])}?`, options: ['Yes', 'No, it must be a multiple of <i>E</i>', 'No, it must be 0', 'No, it must be invertible'], correct: 0, explain: 'One dot is paired, the other isn’t. The round trip is diagonal, and that is all that is asked.' },
+      { prompt: `Each space has just the diagonal matrices. ${oX} is a line, ${oY} is a plane. Both places ${toH(oX, oY)} are filled. What are the round trips?`, options: ['All 0', 'All diagonal matrices', 'Multiples of <i>E</i>', 'All matrices of rank 1'], correct: 0, explain: 'The one dot goes to two dots of a column. So nothing may come back, and every round trip is 0.' }
+    ] },
+    'cA5-order': { more: [
+      { prompt: `Read arrows between dots as an order. ${dA} and ${dB} are two dots with arrows both ways. What do you know?`, options: ['They are in different columns', 'They are the same dot', 'They are in one column', 'One of them has no other arrows at all'], correct: 0, explain: 'Two dots of one column are never related. A pair always has its two dots in different spaces. In a preorder, two different things may come before each other.' },
+      { prompt: 'Which rule says that two dots of one column can’t be compared?', options: ['Inside a space there are only diagonal matrices', 'Joined arrows are arrows too', 'A family is closed under sums', 'Each space has its unit <i>E</i>'], correct: 0, explain: 'An arrow between two dots of one column would be an entry off the diagonal, inside a space.' }
+    ] },
+    'pA5-places': { claim: `with all diagonal matrices inside ${oX} and ${oY}, ${famH(oX, oY)} is a set of places, with any numbers there`,
+      slip: [2, [`So if some ${IA} has <i>a<sub>ij</sub></i> = 0, no multiple of ${EUs('i', 'j')} is in the family`, `nothing can be picked out there`], `One matrix with 0 at a place says nothing. Another matrix of the family may have a number there. What counts is whether some ${IA} has an entry there that isn’t 0.`] },
+    'pA5-alone': { claim: `with arrows ${toH(dA, dB)} and ${toH(dB, dA)}, ${dA} has no arrow to another dot of ${oY}`,
+      slip: [1, [`${toH(dA, dB)} and ${toH(dA, dC)} join to ${toH(dB, dC)}`, 'joined arrows are arrows too'], `Both of these start at ${dA}, so they don’t join. The arrow that is needed is the way back, ${toH(dB, dA)}.`] },
+    'pA5-three': { claim: `if ${oY} and ${oZ} have only the arrows forced through ${oX}, round trips between them are diagonal`, fix: PA5T[2] },
+    'cA6-inside': { more: [
+      { prompt: `P is a piece of ${oX}, and Q and R are two pieces of ${oY}. Which two arrows may <b>not</b> be there together?`, options: [`${toH('Q', 'P')} and ${toH('P', 'R')}`, `${toH('P', 'Q')} and ${toH('P', 'R')}`, `${toH('Q', 'P')} and ${toH('R', 'P')}`, `${toH('P', 'Q')} and ${toH('Q', 'P')}`], correct: 0, explain: `${toH('Q', 'P')} and ${toH('P', 'R')} join to ${toH('Q', 'R')}, between two pieces of ${oY}. The others give no such join.` },
+      { prompt: `P and Q are pieces with arrows both ways. Can they be pieces of one space ${oX}, if ${insH(oX)} keeps each piece?`, options: ['No', 'Yes', 'Yes, if they have the same dimension', 'Yes, if all round trips are 0'], correct: 0, explain: 'Even one arrow between two pieces of a space would be a new operator inside it. So P and Q must be in different spaces.' }
+    ] },
+    'cA6-block': { more: [
+      { prompt: `${oX} is cut into 2 pieces and ${oY} into 3. The blocks from P to Q are 0 for all operators of ${famH(oX, oY)}. What about the other blocks?`, options: ['They can be chosen independently of each other', 'They must be 0 too', 'They are multiples of one block', 'Only one of them can be nonzero at a time'], correct: 0, explain: 'Each block can be picked out by itself, and blocks can be added. So each is chosen from its own family.' },
+      { prompt: `${eP('P')} is the unit of a piece P of ${oX}. What does ${IA}${eP('P')} keep of ${arH(IA, oX, oY)}?`, options: ['What A does to P', 'What of A lands in P', 'Only the diagonal of A', 'Nothing'], correct: 0, explain: `First ${eP('P')}, then ${IA}: all pieces but P are killed at the start. In the matrix, the columns of P stay.` }
+    ] },
+    'cA6-semisimple': { more: [
+      { prompt: 'What does a semisimple algebra do to its space?', options: ['It cuts it into pieces, with a simple algebra in each', 'It leaves only one line invariant', 'It sends every vector to <b>0</b> after some steps', 'It has no invariant subspaces'], correct: 0, explain: 'That is why arrows between spaces with semisimple algebras can be studied piece by piece.' },
+      { prompt: 'Why is it enough to know the arrows between spaces with simple algebras?', options: ['Semisimple ones are built from them, piece by piece', 'Every algebra is simple', 'Other algebras have no arrows', 'Simple algebras are the smallest'], correct: 0, explain: 'A space with a semisimple algebra is a direct sum of pieces with simple ones, and each block of an operator goes between two pieces.' }
+    ] },
+    'cA6-left': { more: [
+      { prompt: 'Why does the cutting into pieces fail when a nilpotent algebra stands inside?', options: ['It has no units of pieces to cut with', 'Its space has dimension 0', 'It holds too many operators', 'Its operators can’t be added'], correct: 0, explain: `A unit has ${IE}² = ${IE}, so its powers never become 0. In a nilpotent algebra every long enough product is 0.` },
+      { prompt: 'For which spaces does Shilov leave the form of the largest categories open?', options: ['Three spaces or more, with diagonal matrices inside', 'Two spaces, with all operators inside', 'Two spaces, with diagonal matrices inside', 'One space'], correct: 0, explain: 'For two spaces there are three groups of dots in each column. For more he writes that it would be interesting to describe them.' }
+    ] },
+    'pA6-block': { claim: 'the blocks between pieces form a category too',
+      slip: [2, [`${IB}${IA} has the block <i>FG</i> from P to R, and 0 elsewhere`, 'multiply block by block'], 'First <i>F</i>, then <i>G</i>: that is <i>GF</i>. <i>FG</i> would need R and P to fit together.'] },
+    'pA6-product': { claim: `if ${IA} and ${IB} are built from arrows between pieces, so is ${IB}${IA}`,
+      slip: [1, [`The block of ${IB}${IA} from P to R is <i>B</i><sub>RQ</sub><i>A</i><sub>QP</sub>, for one piece Q of ${oY}`, 'the product of block matrices'], `There is a way through every piece of ${oY}. All of them are added.`] },
+    'pA6-inside': { claim: `no arrow but 0 goes from one piece of ${oX} to another`, fix: PA6I[3] }
   });
 
   /* Unit and Chapter reviews on the path. A chapter is cut into units; each ends with a Unit review, which opens
@@ -30593,7 +31453,9 @@
     { id: 'R11.2', ch: 11, type: 'unit', unit: 2, name: 'One solid block', after: '11.6', title: 'Unit review: §11.4–§11.6', covers: ['11.4', '11.5', '11.6'] },
     { id: 'R11.3', ch: 11, type: 'unit', unit: 3, name: 'Taking an algebra apart', after: '11.9', title: 'Unit review: §11.7–§11.9', covers: ['11.7', '11.8', '11.9'] },
     { id: 'R11.C', ch: 11, type: 'chapter', after: '11.9', needs: 'R11.3', title: 'Chapter review', covers: ['11.2', '11.3', '11.4', '11.5', '11.6', '11.7', '11.8', '11.9'] },
-    { id: 'RA.1', ch: 'A', type: 'unit', unit: 1, name: 'Arrows between spaces', after: 'A.3', title: 'Unit review: §A.1–§A.3', covers: ['A.1', 'A.2', 'A.3'] }
+    { id: 'RA.1', ch: 'A', type: 'unit', unit: 1, name: 'Arrows between spaces', after: 'A.3', title: 'Unit review: §A.1–§A.3', covers: ['A.1', 'A.2', 'A.3'] },
+    { id: 'RA.2', ch: 'A', type: 'unit', unit: 2, name: 'Arrows between pieces', after: 'A.6', title: 'Unit review: §A.4–§A.6', covers: ['A.4', 'A.5', 'A.6'] },
+    { id: 'RA.C', ch: 'A', type: 'chapter', after: 'A.6', needs: 'RA.2', title: 'Appendix review', covers: ['A.1', 'A.2', 'A.3', 'A.4', 'A.5', 'A.6'] }
   ];
 
   /* The book's chapters, in order, as the Book home lists them. A chapter opens when it has a Lesson that is not

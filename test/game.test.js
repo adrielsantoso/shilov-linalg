@@ -2395,7 +2395,7 @@ test('Chapter 5’s Units 1 and 2 hold 66 stars each, and its Chapter review fol
   assert.equal(stars(['5.4', '5.5', '5.6']), 66);
   const built = S.KINDS.filter(k => S.LESSONS.some(l => l.sec === k.sec && !l.later));
   assert.equal(built.length, S.KINDS.length, 'no kind waits for a Lesson');
-  assert.equal(built.reduce((n, k) => n + k.levels, 0), 1850, 'the total in the comment above LADDER in js/ui.js');
+  assert.equal(built.reduce((n, k) => n + k.levels, 0), 1916, 'the total in the comment above LADDER in js/ui.js');
   assert.equal(S.byId['basis-change'].sec, '5.5', '§4.7’s old change of basis is §5.5’s, under its old id');
   assert.equal(S.byId['c47-similar'].sec, '5.5');
   for (const [id, u, covers] of [['R5.1', 1, ['5.1', '5.2', '5.3']], ['R5.2', 2, ['5.4', '5.5', '5.6']]]) {
@@ -4815,11 +4815,12 @@ const oneWayA = R => pairsA(R.length).every(([i, j]) => !R[i][j] || !R[j][i]), p
 // How many independent C go X → Y (m × n) with BC = 0 and CB = 0 for each given B: Y → X.
 const roomA = (n, m, Bs) => { const eqs = []; for (const B of Bs) { for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) eqs.push([...Array(m * n).keys()].map(k => (k % n === j ? B[i][Math.floor(k / n)] : 0))); for (let i = 0; i < m; i++) for (let j = 0; j < m; j++) eqs.push([...Array(m * n).keys()].map(k => (Math.floor(k / n) === i ? B[k % n][j] : 0))); } return n * m - (eqs.length ? O.bigRank(eqs) : 0); };
 
-test('the Appendix is a chapter called A: after Chapter 11, with its own name, addresses and first Unit', () => {
+test('the Appendix is a chapter called A: after Chapter 11, with its own name, addresses, two Units and review', () => {
   eq7([S.chapterOf('A.1'), S.chapterOf('11.2'), S.chapterName('A'), S.chapterName(11)], ['A', 11, 'Appendix', 'Chapter 11']);
   eq7(S.CHAPTERS.map(c => c.ch).slice(-2), [11, 'A']); assert.ok(!/appendix/i.test(S.CHAPTERS.find(c => c.ch === 'A').title), 'the title doesn’t repeat the name');
-  eq7(S.chapterSecs('A'), ['A.1', 'A.2', 'A.3']); for (const sec of S.chapterSecs('A')) eq7(S.KINDS.filter(k => k.sec === sec).reduce((n, k) => n + k.levels, 0), 22, sec);
+  eq7(S.chapterSecs('A'), ['A.1', 'A.2', 'A.3', 'A.4', 'A.5', 'A.6']); assert.ok(!S.LESSONS.some(l => l.later), 'every Lesson of the book is built'); for (const sec of S.chapterSecs('A')) eq7(S.KINDS.filter(k => k.sec === sec).reduce((n, k) => n + k.levels, 0), 22, sec);
   const r = S.REVIEWS.find(x => x.id === 'RA.1'); eq7([r.ch, r.unit, r.after, r.covers, r.name], ['A', 1, 'A.3', ['A.1', 'A.2', 'A.3'], 'Arrows between spaces']);
+  const q = S.REVIEWS.find(x => x.id === 'RA.2'), w = S.REVIEWS.find(x => x.id === 'RA.C'); eq7([q.ch, q.unit, q.after, q.covers, q.name], ['A', 2, 'A.6', ['A.4', 'A.5', 'A.6'], 'Arrows between pieces']); eq7([w.ch, w.type, w.after, w.needs, w.covers], ['A', 'chapter', 'A.6', 'RA.2', S.chapterSecs('A')]);
 });
 
 test('Appendix: cards, prompts, pictures, walkthroughs and notes never show NaN, undefined or a hyphen for a minus', () => {
@@ -4930,6 +4931,119 @@ test('the Appendix’s first Unit: the worked numbers on its cards hold', () => 
   eq7(mm11([[1, 1, 2]], [[1, 0], [2, 1], [0, 3]]), [[3, 7]]); eq7(mm11(unitA(2, 2, 1, 2), [[4, 1, 0], [2, 5, 3]], unitA(3, 2, 3, 2)), [[0, 3], [0, 0]]);
   eq7(mm11([[2, 1], [1, 1]], [[1, -1], [-1, 2]]), id11(2)); const A = [[1, -1], [2, -2]], B = [[2, -1], [2, -1]]; assert.ok(zero11(mm11(A, B)) && zero11(mm11(B, A))); eq7([mv(A, [1, 1]), mv(B, [1, 2])], [[0, 0], [0, 0]]);
   const R = reachA(4, [[0, 1], [1, 0], [1, 2], [3, 2]]), ds = [2, 1, 3, 1]; eq7(R.flatMap((r, i) => r.map((v, j) => v * ds[i] * ds[j])).reduce((a, b) => a + b, 0), 31);
+});
+
+// The tensor product by what it does: e_i ⊗ f_j goes to Ae_i ⊗ Bf_j. Pairs are numbered with e first.
+const kronA = (A, B) => { const m = A[0].length, n = B[0].length, cols = []; for (let i = 0; i < m; i++) for (let j = 0; j < n; j++) cols.push(A.flatMap(a => B.map(b => a[i] * b[j] + 0))); return cols[0].map((_, r) => cols.map(c => c[r])); };
+const cutA = (M, i, j, h, w) => M.slice(i * h, i * h + h).map(r => r.slice(j * w, j * w + w)), detA = M => O.bareissDet(M), invA = ([[a, b], [c, d]]) => { const e = a * d - b * c; assert.ok(Math.abs(e) === 1); return [[d * e + 0, -b * e + 0], [-c * e + 0, a * e + 0]]; };
+// Dots in columns: every way through the arrows, and whether two dots of one column stay apart.
+const dotsA = cols => cols.flatMap((n, c) => [...Array(n).keys()].map(i => [c, i])), numA = (cols, es) => { const at = dotsA(cols).map(String); return es.map(e => e.map(x => at.indexOf(String(x)))); };
+const closeA = (cols, es) => reachA(dotsA(cols).length, numA(cols, es)), apartA = (cols, es) => { const at = dotsA(cols), R = closeA(cols, es); return at.every((p, i) => at.every((q, j) => i === j || p[0] !== q[0] || !R[i][j])); };
+const goA = F => F.map(([i, j]) => [[0, i], [1, j]]), allA = (n, m) => [...Array(n * m).keys()].map(k => [k % n, Math.floor(k / n)]), backsA = (n, m, F) => { const ok = allA(n, m).filter(([i, j]) => apartA([n, m], [...goA(F), [[1, j], [0, i]]])); assert.ok(apartA([n, m], [...goA(F), ...ok.map(([i, j]) => [[1, j], [0, i]])]), 'all of them together are allowed too'); return ok; };
+// Pieces as real spaces: every basis vector is a dot, those of one piece are linked, an arrow links all of one piece to all of the other. Then count.
+const dimsA = (dims, es) => { const own = dims.flatMap((d, c) => d.flatMap((k, i) => Array(k).fill(`${c},${i}`))), R = reachA(own.length, own.flatMap((p, i) => own.flatMap((q, j) => (i !== j && (p === q || es.some(([a, b]) => String(a) === p && String(b) === q)) ? [[i, j]] : [])))), n = (a, b) => own.reduce((s, p, i) => s + own.filter((q, j) => R[i][j] && +p[0] === a && +q[0] === b).length, 0); return dims.map((_, a) => dims.map((__, b) => n(a, b))); };
+
+test('§A.4: tensor products, families of blocks and single pairs agree with their action on pairs', () => {
+  eq7(kronA([[1, 2], [3, 4]], [[0, 5], [6, 7]]).map((r, i) => r[i]).reduce((a, b) => a + b, 0), 35, 'the trace on the card');
+  each2('kron-entry', (p, l) => {
+    const x = p.solution; if (l === 0) return eq7([kronA(p.data.A, p.data.B)[p.data.r][p.data.c]], x);
+    if (l === 1) { const [i, j, k, q] = p.data.u, m = p.data.m, K = kronA(unitA(2, 2, i + 1, j + 1), unitA(m, m, k + 1, q + 1)); return eq7([K[x[0] - 1][x[1] - 1], K.flat().reduce((a, b) => a + b, 0)], [1, 1]); }
+    const { A, B, K, at: [i, j, k, q] } = p.data, a = A.map(r => r.slice()), b = B.map(r => r.slice()); a[i][j] = x[0]; b[k][q] = x[1]; eq7(kronA(a, b), K);
+  });
+  each2('kron-numbers', (p, l) => { const { A, B } = p.data, K = kronA(A, B); eq7(p.solution, l === 0 ? [K.reduce((t, r, i) => t + r[i], 0)] : l === 1 ? [O.bigRank(K), K.length - O.bigRank(K)] : [Number(detA(K))]); });
+  each2('block-family', (p, l) => {
+    const x = p.solution; if (l === 0) { const { K, i, j } = p.data, a = cutA(K, 0, 0, 2, 2); return eq7(cutA(K, i, j, 2, 2), a.map(r => r.map(v => v * x[0] + 0))); }
+    if (l === 1) return eq7(mm11([x], p.data.S), [id11(2)[p.data.r]]);
+    const { K, B, r } = p.data, W = mm11(B, K), C = cutA(W, 0, 0, 2, 2); eq7(W, kronA(id11(2), C)); eq7(x, C[r]);
+  });
+  each2('one-pair', (p, l, s) => {
+    const x = p.solution; if (l === 0) return eq7(x, kronA(p.data.x.map(v => [v]), p.data.y.map(v => [v])).flat());
+    if (l === 1) { const C = p.data.C.map(r => r.slice()); C[p.data.i][p.data.j] = x[0]; eq7(O.bigRank(C), 1); C[p.data.i][p.data.j] += 1; return eq7(O.bigRank(C), 2); }
+    const { C } = p.data, k = C.length, m = C[0].length; eq7(x, [O.bigRank(units11(m).map(E => mv(kronA(id11(k), E), C.flat())))]);
+  });
+  for (let k = 1; k <= 200; k++) {
+    const f = S.make('bA4-factor', 0, k), [a, b, c] = f.solution; eq7(kronA([[1, a], [b, c]], cutA(f.data.K, 0, 0, 2, 2)), f.data.K);
+    const g = S.make('bA4-roots', 0, k), K = kronA(g.data.A, g.data.B); for (const r of g.solution) eq7(Number(detA(lin11([1, -r], [K, id11(4)]))), 0); assert.ok(g.solution.every((v, i) => !i || v > g.solution[i - 1]));
+    const h = S.make('bA4-return', 0, k), { K: H, M, i, j } = h.data, L = cutA(H, 0, 0, 2, 2), at = L.flat().findIndex(v => v), sm = [0, 1].map(r => [0, 1].map(c => cutA(H, r, c, 2, 2).flat()[at] / L.flat()[at])), B = kronA(invA(sm), M); eq7(G2(h.solution, 2), cutA(B, i, j, 2, 2)); eq7(mm11(B, H), kronA(id11(2), mm11(M, L)));
+  }
+  for (const [id, m] of [['kron-entry', 0.4], ['kron-numbers', 0.4], ['block-family', 0.5], ['one-pair', 0.55]]) for (const l of [0, 1, 2]) spread(id, l, p => p.solution, m);
+  for (const id of ['bA4-factor', 'bA4-roots', 'bA4-return']) spread(id, 0, p => p.solution, 0.3);
+});
+
+test('§A.5: places, ways back and largest pairs agree with following every arrow and trying every set', () => {
+  each2('places-join', (p, l) => {
+    if (l === 0) return eq7(p.solution, [mm11(p.data.B, p.data.A).flat().filter(v => v).length]);
+    if (l === 1) { const { F, G } = p.data, j = (f, g) => new Set(f.flatMap(([a, b]) => g.filter(e => e[0] === b).map(e => a + ',' + e[1]))), on = [...F.filter(e => !j([e], G).size), ...G.filter(e => !j(F, [e]).size)]; return eq7(p.solution, [on.length]); }
+    const { cols, es } = p.data; assert.ok(apartA(cols, es)); eq7(p.solution, [offA(closeA(cols, es)) - es.length]);
+  });
+  each2('way-back', (p, l, s) => {
+    if (l < 2 && s > 150) return; const { n, m, F, add, i, j } = p.data;
+    if (l < 2) return eq7(p.solution, [backsA(n, m, add ? [...F, add] : F).length]);
+    const back = [[1, j], [0, i]], bad = F.filter(e => !apartA([n, m], [...goA([e]), back])); eq7(p.solution, [bad.length]); assert.ok(apartA([n, m], [...goA(F.filter(e => !bad.includes(e))), back]));
+  });
+  each2('diagonal-family', (p, l, s) => {
+    const { A, B } = p.data; if (l === 2) { const [a, b, r] = p.solution; return eq7(mm11([[a, 0], [0, b]], A, [[1, 0], [0, r]]), B); } if (s > 100) return;
+    const m = A.length, n = A[0].length; eq7(p.solution, [rk11([A, B].filter(x => x).flatMap(M => [...Array(m).keys()].flatMap(i => [...Array(n).keys()].map(j => mm11(unitA(m, m, i + 1, i + 1), M, unitA(n, n, j + 1, j + 1))))))]);
+  });
+  each2('largest-pair', (p, l, s) => {
+    const d = p.data; if (l === 2) return; if (l === 1) { const [k, q] = p.solution; return eq7([d.b * d.d + k, (d.m - d.d - k) * (d.n - d.b - k) + k], [d.f, q]); } if (s > 25 || d.a + d.k + d.b > 8 || d.c + d.k + d.d > 8) return;
+    const n = d.a + d.k + d.b, m = d.c + d.k + d.d, F = allA(n, m).filter(([i, j]) => (i >= d.a + d.k && j >= d.c + d.k) || (i >= d.a && i < d.a + d.k && i - d.a === j - d.c)), B = backsA(n, m, F); eq7(p.solution, [F.length, B.length]);
+    eq7(allA(n, m).filter(([i, j]) => apartA([n, m], [...goA([...F, [i, j]]), ...B.map(([a, b]) => [[1, b], [0, a]])])).length, F.length, 'nothing more fits in');
+  });
+  // The most arrows with exactly k pairs, over all sets of places.
+  const most = {}; for (const [n, m] of [[2, 2], [2, 3], [3, 2], [3, 3]]) for (let c = 0; c < 1 << n * m; c++) { const F = allA(n, m).filter((_, b) => c >> b & 1), B = allA(n, m).filter(([i, j]) => F.every(([a, b]) => (a === i) === (b === j))), k = B.filter(e => F.some(f => f.join() === e.join())).length, key = [n, m, k].join(); most[key] = Math.max(most[key] || 0, F.length + B.length); }
+  const top = (n, m, k) => (n - k) * (m - k) + 2 * k; for (const [key, v] of Object.entries(most)) { const [n, m, k] = key.split(',').map(Number); if (k < Math.min(n, m)) eq7(v, top(n, m, k), key); }
+  each2('largest-pair', (p, l) => { if (l === 2) eq7(p.solution, [top(p.data.N, p.data.M, p.data.k)]); });
+  for (let s = 1; s <= 60; s++) {
+    const b = S.make('bA5-back', 0, s), { n, m, F } = b.data, B = backsA(n, m, F), has = e => F.some(f => f.join() === e.join()), more = allA(n, m).filter(e => !has(e) && apartA([n, m], [...goA([...F, e]), ...B.map(([i, j]) => [[1, j], [0, i]])]));
+    eq7(b.solution, [B.length, B.filter(has).length, more.length]); assert.ok(apartA([n, m], [...goA([...F, ...more]), ...B.map(([i, j]) => [[1, j], [0, i]])]), 'they fit in together');
+    const c = S.make('bA5-closure', 0, s), { cols, es } = c.data, R = closeA(cols, es), at = dotsA(cols), n2 = (u, v) => at.reduce((t, p, i) => t + at.filter((q, j) => R[i][j] && p[0] === u && q[0] === v).length, 0); assert.ok(apartA(cols, es)); eq7(c.solution, [n2(0, 2), n2(2, 0), R.flat().filter(v => v).length]);
+    const w = S.make('bA5-count', 0, s), q = w.data, ps = allA(q.n, q.m); if (ps.length <= 6) { let t = 0; for (let k = 0; k < 1 << ps.length; k++) t += apartA([q.n, q.m], [...goA(q.F), ...ps.filter((_, b) => k >> b & 1).map(([i, j]) => [[1, j], [0, i]])]); eq7(w.solution, [t]); } else eq7(w.solution, [2 ** backsA(q.n, q.m, q.F).length]);
+  }
+  for (const id of ['places-join', 'way-back', 'diagonal-family', 'largest-pair']) for (const l of [0, 1, 2]) spread(id, l, p => p.solution, 0.5);
+  for (const id of ['bA5-back', 'bA5-closure', 'bA5-count']) spread(id, 0, p => p.solution, 0.4);
+});
+
+test('§A.6: pieces, blocks and dimensions agree with whole spaces, basis vector by basis vector', () => {
+  each2('block-arrows', (p, l, s) => {
+    if (s > 60) return; if (l === 2) { const { Y, F, n, N } = p.data, [x, y] = p.solution, ok = (a, b) => dimsA([[a, b], Y], goA(F))[0][1] === N; assert.ok(ok(x, y) && x + y === n); return eq7([...Array(n - 1).keys()].filter(k => ok(k + 1, n - k - 1)).length, 1, 'only one answer'); }
+    const D = dimsA(p.data.dims, p.data.es); eq7(p.solution, l ? [D[0][1], D[1][0], D[0][0] + D[1][1]] : [D[0][1]]);
+  });
+  each2('pick-block', (p, l) => {
+    const { A, r } = p.data; if (l === 1) { const { A1, A2, B1, B2 } = p.data; return eq7(p.solution, mm11(B1.map((q, i) => [...q, ...B2[i]]), [...A1, ...A2])[r]); }
+    if (l === 2) { const { P, Q } = p.data; eq7([mm11(P, P), mm11(Q, Q), O.bigRank(P), O.bigRank(Q)], [P, Q, 1, 1]); return eq7(p.solution, mm11(Q, A, P)[r].map(v => v + 0)); }
+    const { cx, cy, p: a, q: b } = p.data, un = (c, k) => c.flatMap((d, i) => Array(d).fill(+(i === k))).map((v, i, w) => w.map((_, j) => (i === j ? v : 0))), W = mm11(un(cy, b), A, un(cx, a)); eq7(p.solution, W[r].map(v => v + 0)); assert.ok(!zero11([W[r]]));
+  });
+  each2('pieces-order', (p, l, s) => {
+    if (s > 60) return; const { n, m, F, dims, es } = p.data; if (l === 0) return eq7(p.solution, [backsA(n, m, F).length]);
+    if (l === 1) return eq7(p.solution, [dimsA(dims, backsA(dims[0].length, dims[1].length, F).map(([i, j]) => [[1, j], [0, i]]))[1][0]]);
+    const cols = dims.map(d => d.length), D = dimsA(dims, es), drawn = es.reduce((t, [a, b]) => t + dims[a[0]][a[1]] * dims[b[0]][b[1]], 0); assert.ok(apartA(cols, es)); eq7(p.solution, [offA(closeA(cols, es)) - es.length, D.flatMap((r, i) => r.filter((_, j) => i !== j)).reduce((a, b) => a + b, 0) - drawn]);
+  });
+  const CASE = ['All or nothing', 'One arrow and its inverse', 'Operators through a subspace', 'Blocks of one matrix', 'A set of places'], val = (M, ls) => M.map(r => r.map(v => { if (v === 0) return 0; const [, sg, k, c] = String(v).replace(/<[^>]*>/g, '').match(/^(−?)(\d*)([a-z])$/); return (sg ? -1 : 1) * (k ? +k : 1) * ls[c]; }));
+  each2('sort-type', (p, l, s) => {
+    const right = p.input.options[p.solution], d = p.data; if (l === 0) return assert.ok(right.startsWith(CASE[d.c])); eq7(right, CASE[d.c]);
+    if (l === 1) {
+      const ls = Object.fromEntries('abcdefghijklmnopqrstuvwxyz'.split('').map((c, i) => [c, (i * i * 7 + s + 3) % 11 + 1])), W = mm11(val(d.B, ls), val(d.F, ls)), diag = W.every((r, i) => r.every((v, j) => i === j || !v)), letters = new Set(JSON.stringify([d.F, d.B]).match(/>[a-z]</g)).size;
+      if (d.c === 1) assert.ok(diag && W[0][0] && W[0][0] === W[1][1] && letters === 2); if (d.c === 2) assert.ok(zero11(W) && letters === 2); if (d.c === 3) assert.ok(letters === 8 && !zero11(W) && JSON.stringify(W) === JSON.stringify(kronA(id11(2), cutA(W, 0, 0, 2, 2)))); if (d.c === 4) assert.ok(diag && letters === 4 && W.some((r, i) => !r[i]) && !zero11(W)); if (d.c === 0) eq7(letters, 2 * d.F.length * d.F[0].length);
+      return;
+    }
+    // Which cases have these dimensions at all?
+    const { n, m, a, b, f, g } = d, sq = v => Number.isInteger(Math.sqrt(v)), fits = new Set(), up = k => [...Array(k + 1).keys()]; if (a === n * n && b === m * m && (f === n * m || !f) && (g === n * m || !g)) fits.add(0); if (a === 1 && b === 1 && n === m && f === 1 && g === 1) fits.add(1);
+    if (a === 1 && b === 1 && up(n).some(x => up(m).some(y => (n - x) * y === f && (m - y) * x === g)) && !(f === 1 && g === 1 && n === m && n > 2)) fits.add(2); if (sq(a) && sq(b) && a > 1 && b > 1 && a < n * n && n / Math.sqrt(a) === m / Math.sqrt(b) && f === Math.sqrt(a * b) && g === f) fits.add(3); if (a === n && b === m && n > 1) fits.add(4);
+    assert.ok(fits.has(d.c)); const shown = p.input.options.map(o => CASE.indexOf(o)).filter(c => fits.has(c)); assert.ok(shown.length === 1 || (d.c === 1 && n === 2 && shown.length === 2), `seed ${s}: only one option fits: ${shown}`);
+  });
+  for (let k = 1; k <= 60; k++) {
+    const w = S.make('bA6-whole', 0, k), D = dimsA(w.data.dims, w.data.es); assert.ok(apartA(w.data.dims.map(d => d.length), w.data.es)); eq7(w.solution, [D[0][0], D[1][1], D[2][2], D.flatMap((r, i) => r.filter((_, j) => i !== j)).reduce((a, b) => a + b, 0)]);
+    const g = S.make('bA6-largest', 0, k), { X, Y } = g.data, ps = allA(X.length, Y.length), size = v => v.reduce((t, [i, j]) => t + X[i] * Y[j], 0); let best = 0; for (let c = 0; c < 1 << ps.length; c++) { const F = ps.filter((_, b) => c >> b & 1), B = ps.filter(([i, j]) => F.every(([a, b]) => (a === i) === (b === j))); best = Math.max(best, size(F) + size(B)); } eq7(g.solution, [best]);
+    const h = S.make('bA6-hidden', 0, k), { A, B, n } = h.data, W = mm11(B, A), p = O.bigRank(W); eq7(O.bigRank(mm11(W, W)), p, 'invertible on the paired piece'); eq7(h.solution, [n - O.bigRank(A), p, O.bigRank(A) - p]);
+  }
+  eq7(dimsA([[2, 1], [2, 3]], [[[0, 0], [1, 0]], [[1, 0], [0, 0]], [[0, 1], [1, 1]]]), [[5, 7], [4, 13]], 'the worked card');
+  for (const id of ['block-arrows', 'pick-block', 'pieces-order']) for (const l of [0, 1, 2]) spread(id, l, p => p.solution, 0.4);
+  for (const l of [0, 1, 2]) spread('sort-type', l, p => p.data.c, 0.45); for (const id of ['bA6-whole', 'bA6-largest', 'bA6-hidden']) spread(id, 0, p => p.solution, 0.5);
+});
+
+test('§A.5’s worked cards hold: three places back, then none', () => {
+  eq7(backsA(3, 3, [[1, 1], [2, 2]]).map(String), ['0,0', '1,1', '2,2']); eq7(backsA(2, 2, [[0, 0], [0, 1], [1, 1]]), []); eq7(mm11([[1, 0], [0, 0]], [[4, 5], [6, 7]], [[0, 0], [0, 1]]), [[0, 5], [0, 0]]);
 });
 
 test('a save with the Appendix merges with one without it, and nothing is lost', () => {

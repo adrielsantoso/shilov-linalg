@@ -276,6 +276,7 @@
   const chapterReview = ch => S.chapterReviews(ch).find(r => r.type === 'chapter');
   const chapterFinished = ch => { const r = chapterReview(ch); return S.chapterSecs(ch).every(done) && (!r || done(r.id)); };
   const chapterAfter = ch => builtChapters(S.CHAPTERS.slice(chapterAt(ch) + 1))[0];
+  const wholeReview = ch => (chapterInfo(ch).name ? `${chapterInfo(ch).name} review` : 'Chapter review');
   const theChapter = ch => (chapterInfo(ch).name ? `the ${chapterInfo(ch).name}` : `Chapter ${ch}`); // inside a sentence
   const chapterOpen = ch => { const before = chapterBefore(ch); return !before || chapterFinished(before) || S.chapterSecs(ch).some(done); };
   const unlocked = sec => {
@@ -376,7 +377,7 @@
   /* Prestige: the colour of all your stars, set by how many you have in the whole book. A fixed ladder whose steps
      widen as it climbs. The gems go once round the colour wheel: deep red, coral red, yellow, green, ice blue, deep
      blue, violet; then Rainbow, every colour at once, at 2,000: about all the stars the whole book holds (Chapter 1's
-     198 × 11 chapters). Built so far: 1850 stars, Chapter 1's 198, Chapter 2's 154, Chapter 3's 134, Chapter 4's 198, Chapter 5's 132, Chapter 6's 176, Chapter 7's 198, Chapter 8's 176, Chapter 9's 88, Chapter 10's 154, Chapter 11's 176 and the Appendix's 66. Rainbow is the goal, so the stars in How stars work are drawn in it too. */
+     198 × 11 chapters). Built so far: 1916 stars, Chapter 1's 198, Chapter 2's 154, Chapter 3's 134, Chapter 4's 198, Chapter 5's 132, Chapter 6's 176, Chapter 7's 198, Chapter 8's 176, Chapter 9's 88, Chapter 10's 154, Chapter 11's 176 and the Appendix's 132. Rainbow is the goal, so the stars in How stars work are drawn in it too. */
   const LADDER = [['Stone', 0], ['Ruby', 100], ['Topaz', 200], ['Citrine', 400], ['Jade', 700], ['Diamond', 1000],
     ['Sapphire', 1300], ['Amethyst', 1600], ['Rainbow', 2000]];
   const prestiges = () => LADDER.map(([name, at]) => ({ name, at, id: name.toLowerCase() }));
@@ -751,7 +752,7 @@
   }
   // Asked before leaving partway: what is kept, and what is lost.
   function leaveHTML() {
-    const n = run.results.length, of = run.slots.length, rv = run.review && S.REVIEWS.find(r => r.id === run.review), what = run.mode === 'lesson' ? 'Lesson' : rv ? (rv.type === 'chapter' ? 'Chapter review' : 'Unit review') : null;
+    const n = run.results.length, of = run.slots.length, rv = run.review && S.REVIEWS.find(r => r.id === run.review), what = run.mode === 'lesson' ? 'Lesson' : rv ? (rv.type === 'chapter' ? wholeReview(rv.ch) : 'Unit review') : null;
     const lost = what ? `The ${what} counts as done only when you finish it, so next time it starts again from the first puzzle.` : 'Nothing else is lost.';
     return `<div class="sheet mid" role="alertdialog" aria-label="Leave now?"><div class="in"><h3>${what ? `Leave this ${what}?` : 'Leave now?'}</h3>
       <p>You’ve answered ${n} of ${of}. Their stars and mistakes are saved. ${lost}</p>
@@ -875,7 +876,7 @@
       <div class="nextup"><span class="ptl">Next</span>${nextLine}</div>
       ${frame(step('d', `§${s1} ✓`) + to + step('', `§${s2 || s1}`), 'Finish a Lesson’s puzzles to open the next Lesson. <b>You don’t need every star:</b> stars show how well you know a skill, they never lock anything.')}
       ${frame(step('d', `§${s2 || s1} ✓`) + to + step('r', '↻') + to + step('', `§${s3 || s2 || s1}`), 'Each unit ends with a <b>Unit review</b>. Finish it to open the next unit.')}
-      ${frame(step('r', '↻ ✓') + to + step('r', '★'), 'After the last unit, the <b>Chapter review</b> mixes the whole chapter. Finish it to finish the chapter.')}
+      ${frame(step('r', '↻ ✓') + to + step('r', '★'), `After the last unit, the <b>${wholeReview(chap)}</b> mixes ${chapterInfo(chap).name ? 'all of it' : 'the whole chapter'}. Finish it to finish ${chapterInfo(chap).name ? theChapter(chap) : 'the chapter'}.`)}
       <h4>Where your stars come from <span class="sc">★ ${all.got}<small>/${all.of}</small></span></h4>
       <p class="note">Each star belongs to a puzzle, each puzzle to a Lesson: open one to see its puzzles. Stars earned in a review count toward the Lessons it draws from.</p>
       ${units.map(unitHTML).join('')}
