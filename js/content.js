@@ -25517,6 +25517,790 @@
       });
     }
   });
+  // =====================================================================
+  // §11.7 Structure of semisimple algebras
+  // =====================================================================
+  const Is = k => `${Ie}<sub>${k}</sub>`, WQ = '<i>w</i>', SQq = '<i>s</i>', listH = v => (v.length === 1 ? String(v[0]) : `${v.slice(0, -1).join(', ')} and ${v[v.length - 1]}`), sqH = v => v.map(n => `${n}²`).join(' + ');
+  // All ways to write D as a sum of n squares, in growing order.
+  const sqSums = (D, n, from = 1) => { if (!n) return D ? [] : [[]]; const out = []; for (let k = from; k * k * n <= D; k++) for (const r of sqSums(D - k * k, n - 1, k)) out.push([k, ...r]); return out; };
+
+  kind({
+    id: 'square-sum', sec: '11.7', type: 'gen', name: 'Orders of the blocks', levels: 3,
+    make(level, seed) {
+      const t = tools(seed), F = ['p', 'q', 'r'];
+      if (level === 0) {
+        const ns = sortN([...Array(t.int(2, 4))].map(() => t.int(1, 6))), w = sum11(ns.map(n => n * n));
+        return keypad({
+          data: { ns }, prompt: `A semisimple algebra falls into ${ns.length} blocks: all matrices of order ${ns.join(', then of order ')}. Find its dimension <i>d</i>.`,
+          fields: ['d'], answer: [w], answerHTML: `<i>d</i> = ${w}`, hint: 'How many entries does each block have?',
+          diagnose: ans => (ans[0] === sum11(ns) ? 'That adds up the orders. A block of order <i>n</i> has <i>n</i>² entries.' : ans[0] === sum11(ns) ** 2 ? 'That would be one big block. Outside the blocks all entries are 0.' : `The blocks have ${listH(ns.map(n => n * n))} entries.`),
+          walk: () => [{ html: `A block of order <i>n</i> holds all matrices of that order, of dimension <i>n</i>².` }, { html: `<i>d</i> = ${sqH(ns)} = ${w}.` }]
+        });
+      }
+      for (;;) {
+        const n = level === 1 ? t.int(2, 3) : t.int(3, 4), ns = sortN([...Array(n)].map(() => t.int(1, level === 1 ? 8 : 7))), D = sum11(ns.map(x => x * x)), g = level === 1 ? null : t.pick(ns), all = sqSums(D, n).filter(v => g === null || v.includes(g)); if (all.length !== 1 || (g !== null && sqSums(D, n).length === 1 && t.int(0, 3))) continue;
+        const w = ns.slice(); if (g !== null) w.splice(w.indexOf(g), 1); const fs = F.slice(0, w.length), D0 = g === null ? D : D - g * g;
+        return keypad({
+          data: { D, n, g }, prompt: `${level === 1 ? `A semisimple algebra over the complex numbers has dimension ${D} and falls into ${n} simple pieces.` : `A semisimple algebra over the complex numbers has dimension ${D}, and its center has dimension ${n}. One of its blocks has order ${g}.`} Find the orders of ${level === 1 ? 'the' : 'the other'} blocks, ${fs.map(f => `<i>${f}</i>`).join(' ≤ ')}.`,
+          fields: fs, answer: w, answerHTML: `${fs.map((f, i) => `<i>${f}</i> = ${w[i]}`).join(', ')}`,
+          hint: level === 1 ? `Each piece is all matrices of some order. So write ${D} as a sum of ${n} squares.` : `The center has one dimension for each block. So how many squares make up ${D}?`,
+          diagnose: ans => { const s = sum11(ans.map(x => x * x)); return s === D0 && ans.every(x => x > 0) ? 'The squares fit. Put the smaller order first.' : `The squares of your numbers add up to ${s}. They should give ${D0}${g === null ? '' : `, which is ${D} − ${g}²`}.`; },
+          walk: () => [...(level === 1 ? [] : [{ html: `The center has dimension ${n}, so there are ${n} blocks. Without the block of order ${g}, the dimension ${D} − ${g * g} = ${D0} is left for ${w.length} of them.` }]), { html: `${D0} must be a sum of ${w.length} squares. Try the largest square first.` }, { html: `Only ${D0} = ${sqH(w)} works${g === null ? '' : ' here'}.` }]
+        });
+      }
+    }
+  });
+
+  kind({
+    id: 'cut-off', sec: '11.7', type: 'gen', name: 'Cut a piece off', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      if (level === 0) for (;;) {
+        const a = [0, 1, 2, 3].map(() => t.nz(-9, 9)), on = [0, 1, 2, 3].filter(() => t.int(0, 1)); if (!on.length || on.length === 4) continue;
+        const e = [0, 1, 2, 3].map(i => +on.includes(i)), w = a.map((v, i) => (e[i] ? 0 : v)), off = [0, 1, 2, 3].filter(i => !e[i]).map(i => i + 1);
+        return keypad({
+          data: { a, off: off.map(i => i - 1) }, prompt: `Rows of 4 numbers multiply place by place. All rows with 0 in place${off.length > 1 ? 's' : ''} ${listH(off)} form an ideal with a unit ${Ie}. Cut ${Ta} into ${Ta}${Ie} + (${Ta} − ${Ta}${Ie}), and find the second part, (<i>p</i>, <i>q</i>, <i>r</i>, <i>s</i>).${bigE(`${Ta} = ${vecH(a)}`)}`,
+          fields: F4, answer: w, answerHTML: vecH(w), hint: `First find ${Ie}. It lies in the ideal, and it changes nothing there.`,
+          diagnose: ans => (ans.every((v, i) => v === a[i] - w[i]) ? `That is ${Ta}${Ie}, the part in the ideal. The other part is asked for.` : `The unit of the ideal is ${Ie} = ${vecH(e)}. So ${Ta}${Ie} = ${vecH(a.map((v, i) => v * e[i] + 0))}.`),
+          walk: () => [{ html: `The unit of the ideal: ${Ie} = ${vecH(e)}.` }, { html: `${Ta}${Ie} = ${vecH(a.map((v, i) => v * e[i] + 0))}.` }, { html: `${Ta} − ${Ta}${Ie} = ${vecH(w)}. These second parts form an ideal too.` }]
+        });
+      }
+      if (level === 1) for (;;) {
+        const x = t.int(-5, 5), y = x + t.pick([1, -1]), f = x - y, e = [-f * y + 0, f], a = [t.nz(-7, 7), t.nz(-5, 5)], at = r => a[0] + a[1] * r + 0, u = at(x), v = at(y); if (!v || Math.abs(u) > 30) continue;
+        const w = [v * -f + 0, v * f * x + 0], ae = [u * e[0] + 0, u * f + 0]; if (w.some(z => Math.abs(z) > 60)) continue;   // v(1 − e), where 1 − e = −f(x − x₀)
+        return keypad({
+          data: { rs: [x, y], e, a }, prompt: `Work with the remainders modulo ${powH(sortN([x, y]))}. There ${Ie} = ${pL(e, Tx)} is idempotent. Cut ${Ta} = ${pL(a, Tx)} into ${Ta}${Ie} + (${Ta} − ${Ta}${Ie}), and find the second part, <i>p</i>${Tx} + <i>q</i>.`,
+          fields: ['p', 'q'], answer: w, answerHTML: pL([w[1], w[0]], Tx), hint: `A remainder is known by its values at the two roots, ${neg(x)} and ${neg(y)}. Which values does ${Ie} have there?`,
+          diagnose: ans => (ans[0] === ae[1] && ans[1] === ae[0] ? `That is ${Ta}${Ie}. The other part is asked for.` : `At ${neg(x)}, ${Ie} is 1. At ${neg(y)}, it is 0. So the second part must be 0 at ${neg(x)} and ${neg(v)} at ${neg(y)}. Yours is ${neg(ans[0] * x + ans[1] + 0)} and ${neg(ans[0] * y + ans[1] + 0)}.`),
+          walk: () => [{ html: `${Ie} is 1 at ${neg(x)} and 0 at ${neg(y)}.` }, { html: `${Ta} is ${neg(u)} at ${neg(x)} and ${neg(v)} at ${neg(y)}. So ${Ta} − ${Ta}${Ie} is 0 at ${neg(x)} and ${neg(v)} at ${neg(y)}.` }, { html: `That is ${sE(v, `(${pL([1 - e[0], -e[1] + 0], Tx)})`)} = ${pL([w[1], w[0]], Tx)}.` }]
+        });
+      }
+      const m = t.int(-5, 5), mid = t.int(0, 1), rs = [m - 1, m, m + 1], c = t.pick([1, 1, 2, -1, 3, -2]), sq = [m * m, -2 * m + 0, 1], w = (mid ? sq.map(v => -v) : sq).map((v, i) => v + (mid && !i ? 1 : 0) + 0), on = mid ? [m] : [m - 1, m + 1], off = rs.filter(r => !on.includes(r)), g = expand(off).map(v => v * c + 0);
+      return keypad({
+        data: { rs, g }, prompt: `Work with the remainders modulo ${powH(rs)}. The multiples of ${pL(g, Tx)} form an ideal. Find its unit, ${Ie} = <i>p</i>${Tx}² + <i>q</i>${Tx} + <i>r</i>.`,
+        fields: ['p', 'q', 'r'], answer: [w[2], w[1], w[0]], answerHTML: `${Ie} = ${pL(w, Tx)}`,
+        hint: `Look at the values at the three roots ${rs.map(neg).join(', ')}. Where are all multiples 0? The unit is 0 there, and 1 at the other roots.`,
+        diagnose: ans => { const f = r => ans[0] * r * r + ans[1] * r + ans[2] + 0, r = rs.find(z => f(z) !== +on.includes(z)); return `${Ie} must be ${on.includes(r) ? 1 : 0} at the root ${neg(r)}. Yours is ${neg(f(r))}.`; },
+        walk: () => [{ html: `${pL(g, Tx)} is 0 at ${listH(off.map(neg))}, and not at ${listH(on.map(neg))}. So the ideal holds all remainders that are 0 at ${listH(off.map(neg))}.` }, { html: `Its unit is 0 at ${listH(off.map(neg))} and 1 at ${listH(on.map(neg))}.` }, { html: `${Ie} = ${mid ? `1 − (${pL([-m + 0, 1], Tx)})²` : `(${pL([-m + 0, 1], Tx)})²`} = ${pL(w, Tx)} has these values.` }]
+      });
+    }
+  });
+
+  // Swaps g and h that commute, and the four pieces of 1, g, h, gh. And the numbers of a central element of the six rearrangements.
+  const PC4 = [[1, 1], [1, -1], [-1, 1], [-1, -1]], onS3 = ([a, b, c]) => [a + 2 * b + 3 * c + 0, a + 2 * b - 3 * c + 0, a - b + 0], sG = '<i>g</i>', sHq = '<i>h</i>', cenH = v => elH(v, ['1', WQ, SQq]);
+  kind({
+    id: 'central-idempotent', sec: '11.7', type: 'gen', name: 'The unit of a piece', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      if (level === 0) {
+        const a = t.int(-8, 8), b = a + t.pick([1, -1]), f = a - b, w = [f, -f * b + 0];
+        return keypad({
+          data: { a, b }, prompt: `The remainders modulo ${powH(sortN([a, b]))} fall into two pieces: ${Tx} ↦ ${neg(a)} and ${Tx} ↦ ${neg(b)}. Find the unit ${Ie} = <i>p</i>${Tx} + <i>q</i> of the piece ${Tx} ↦ ${neg(a)}.`,
+          fields: ['p', 'q'], answer: w, answerHTML: `${Ie} = ${pL([w[1], w[0]], Tx)}`, hint: `${Ie} is 1 on its own piece and 0 on the other.`,
+          diagnose: ans => `At ${Tx} = ${neg(a)} yours is ${neg(ans[0] * a + ans[1] + 0)}, and at ${Tx} = ${neg(b)} it is ${neg(ans[0] * b + ans[1] + 0)}. They should be 1 and 0.`,
+          walk: () => [{ html: `${Ie} must be 0 at ${neg(b)}, so it is a multiple of ${pL([-b + 0, 1], Tx)}.` }, { html: `At ${neg(a)} that is ${neg(f)}, and it must be 1. So ${Ie} = ${pL([w[1], w[0]], Tx)}.` }, { html: `The other piece has the unit 1 − ${Ie} = ${pL([1 - w[1], -w[0]], Tx)}.` }]
+        });
+      }
+      if (level === 1) for (;;) {
+        const on = [0, 1, 2, 3].filter(() => t.int(0, 1)); if (!on.length || on.length === 4) continue;
+        const col = ([x, y]) => [1, x, y, x * y], w = on.map(i => col(PC4[i])).reduce((p, q) => p.map((v, i) => v + q[i] + 0)), nm = ['1', sG, sHq, sG + sHq], say = i => `${sG} ↦ ${neg(PC4[i][0])}, ${sHq} ↦ ${neg(PC4[i][1])}`;
+        return keypad({
+          data: { on }, prompt: `Two swaps ${sG} and ${sHq} commute, and ${sG}² = ${sHq}² = 1. The algebra with the basis 1, ${sG}, ${sHq}, ${sG}${sHq} has four pieces: ${sG} and ${sHq} can each go to 1 or −1. Let ${Ie} be the unit of ${on.length > 1 ? 'these pieces together' : 'this piece'}.${linesH(on.map(say))}Find 4${Ie} = <i>p</i> + <i>q</i>${sG} + <i>r</i>${sHq} + <i>s</i>${sG}${sHq}.`,
+          fields: F4, answer: w, answerHTML: `4${Ie} = ${elH(w, nm)}`, hint: `For the piece ${sG} ↦ 1, ${sHq} ↦ 1 try 1 + ${sG} + ${sHq} + ${sG}${sHq}. What does it give on each of the four pieces?`,
+          diagnose: ans => { const v = i => col(PC4[i]).reduce((q, c, k) => q + c * ans[k], 0) + 0, i = [0, 1, 2, 3].find(j => v(j) !== (on.includes(j) ? 4 : 0)); return `On the piece ${say(i)}, yours is ${neg(v(i))}. It should be ${on.includes(i) ? 4 : 0}.`; },
+          walk: () => [...on.map(i => ({ html: `Piece ${say(i)}: ${elH(col(PC4[i]), nm)} is 4 there and 0 on the other three.` })), ...(on.length > 1 ? [{ html: `Units of different pieces add up: 4${Ie} = ${elH(w, nm)}.` }] : [{ html: `So 4${Ie} = ${elH(w, nm)}. Check: its square is 4 times itself.` }])]
+        });
+      }
+      for (;;) {
+        const z = [t.int(-5, 5), t.nz(-4, 4), t.nz(-4, 4)], w = onS3(z);
+        return keypad({
+          data: { z }, prompt: `In the algebra of the six rearrangements of three things, ${WQ} is the sum of the two turns, and ${SQq} the sum of the three swaps. They are central, so on each piece they are plain numbers:${linesH([`first line: ${WQ} ↦ 2, ${SQq} ↦ 3`, `second line: ${WQ} ↦ 2, ${SQq} ↦ −3`, `plane: a turn has the trace −1, a swap 0`])}Which numbers <i>p</i>, <i>q</i>, <i>r</i> does ${cenH(z)} give on the three pieces?`,
+          fields: ['p', 'q', 'r'], answer: w, answerHTML: `<i>p</i> = ${neg(w[0])}, <i>q</i> = ${neg(w[1])}, <i>r</i> = ${neg(w[2])}`,
+          hint: `On the plane, ${WQ} is λ${IE}, of trace 2λ. The traces of the two turns add up to it.`,
+          diagnose: ans => (ans[0] !== w[0] || ans[1] !== w[1] ? `On the two lines, put in ${WQ} = 2 and ${SQq} = 3 or −3.` : `<i>p</i> and <i>q</i> are right. On the plane, ${WQ} has the trace −1 − 1 = −2. It is λ${IE}, so 2λ = −2.`),
+          walk: () => [{ html: `First line: ${neg(z[0])} + ${par(z[1])}·2 + ${par(z[2])}·3 = ${neg(w[0])}. Second line: ${neg(z[0])} + ${par(z[1])}·2 + ${par(z[2])}·(−3) = ${neg(w[1])}.` }, { html: `On the plane ${WQ} has the trace −2, so ${WQ} ↦ −1. And ${SQq} has the trace 0, so ${SQq} ↦ 0.` }, { html: `There the number is ${neg(z[0])} + ${par(z[1])}·(−1) = ${neg(w[2])}.` }]
+        });
+      }
+    }
+  });
+
+  kind({
+    id: 'count-ideals', sec: '11.7', type: 'gen', name: 'Counting ideals', levels: 3,
+    make(level, seed) {
+      const t = tools(seed), say = ns => `all matrices of the orders ${ns.join(', ')}`;
+      if (level === 0) {
+        const poly = t.int(0, 1), n = t.int(2, 6), all = t.int(0, 1), rs = sortN(t.shuffle([-4, -3, -2, -1, 0, 1, 2, 3, 4]).slice(0, n)), ns = sortN([...Array(n)].map(() => t.int(1, 5))), w = 2 ** n - (all ? 0 : 2);
+        return keypad({
+          data: { n, all }, prompt: `${poly ? `Take the algebra of remainders modulo${bigE(powH(rs))}` : `A semisimple algebra falls into blocks: ${say(ns)}. `}How many two-sided ideals does it have, ${all ? 'with {0} and the whole algebra counted' : 'besides {0} and the whole algebra'}?`,
+          fields: ['n'], answer: [w], answerHTML: String(w), hint: 'Each piece is either in the ideal or not.',
+          diagnose: ans => (ans[0] === (all ? w - 2 : w + 2) ? (all ? 'Count {0} and the whole algebra too.' : 'Leave out {0} and the whole algebra.') : ans[0] === n ? 'That is the number of pieces. An ideal can hold several.' : `There are ${n} pieces. For each there are two choices: in or out.`),
+          walk: () => [{ html: poly ? `${n} different roots, so ${n} pieces of dimension 1.` : `${n} blocks. Two of the same order still count as two.` }, { html: `An ideal is a choice of pieces: 2<sup>${n}</sup> = ${2 ** n}.` }, ...(all ? [] : [{ html: `Without {0} and the whole algebra: ${2 ** n} − 2 = ${w}.` }])]
+        });
+      }
+      if (level === 1) for (;;) {
+        const n = t.int(3, 5), ns = sortN([...Array(n)].map(() => t.int(1, 4))), sets = [...Array(2 ** n).keys()].map(b => ns.filter((_, i) => b >> i & 1)), dim = v => sum11([0, ...v.map(x => x * x)]), d = dim(t.pick(sets)), good = sets.filter(v => dim(v) === d); if (!d || d === dim(ns) || (good.length === 1 && t.int(0, 14)) || (good.length === 2 && t.int(0, 1))) continue;
+        const kinds = [...new Set(good.map(v => v.join(', ')))];
+        return keypad({
+          data: { ns, d }, prompt: `A semisimple algebra falls into blocks: ${say(ns)}. How many of its two-sided ideals have dimension ${d}?`,
+          fields: ['n'], answer: [good.length], answerHTML: String(good.length), hint: `The blocks have the dimensions ${ns.map(x => x * x).join(', ')}. Which choices add up to ${d}?`,
+          diagnose: ans => (ans[0] < good.length ? 'There are more. Two blocks of the same order are different pieces, and each can be taken alone.' : `The blocks have the dimensions ${ns.map(x => x * x).join(', ')}. List the choices that add up to ${d}.`),
+          walk: () => [{ html: `The blocks have the dimensions ${ns.map(x => x * x).join(', ')}.` }, ...kinds.map(k => { const v = k.split(', ').map(Number), c = good.filter(g => g.join(', ') === k).length; return { html: `${d} = ${sqH(v)}: ${c === 1 ? 'one choice' : `${c} choices, as blocks of equal order can trade places`}.` }; }), { html: `Together ${good.length}.` }]
+        });
+      }
+      for (;;) {
+        const n = t.int(2, 4), ns = sortN([...Array(n)].map(() => t.int(1, 7))), D = sum11(ns.map(x => x * x)); if (sqSums(D, n).length !== 1 || ns[0] === 1 && t.int(0, 2)) continue;
+        const w = [ns[0] ** 2, D - ns[0] ** 2];
+        return keypad({
+          data: { D, n }, prompt: `A semisimple algebra over the complex numbers has dimension ${D} and falls into ${n} simple pieces. Find the dimension <i>p</i> of its smallest two-sided ideal besides {0}, and the dimension <i>q</i> of its largest one besides itself.`,
+          fields: ['p', 'q'], answer: w, answerHTML: `<i>p</i> = ${w[0]}, <i>q</i> = ${w[1]}`, hint: `First find the orders of the blocks: write ${D} as a sum of ${n} squares.`,
+          diagnose: ans => (ans[0] + ans[1] === D ? `Your two add up to ${D}, and they should. But ${D} is ${sqH(ns)}: which is the smallest piece?` : ans[0] === w[0] ? '<i>p</i> is right. The largest ideal leaves out just one piece. Which one?' : `As a sum of ${n} squares, ${D} is only ${sqH(ns)}.`),
+          walk: () => [{ html: `${D} = ${sqH(ns)}, and that is the only way with ${n} squares.` }, { html: `The smallest ideal is the smallest block: <i>p</i> = ${w[0]}.` }, { html: `The largest leaves only that block out: <i>q</i> = ${D} − ${w[0]} = ${w[1]}.` }]
+        });
+      }
+    }
+  });
+
+  concept({
+    id: 'c117-chain', sec: '11.7', name: 'An ideal of an ideal',
+    prompt: `${JI} is a two-sided ideal of ${OPA}, and <b>L</b> is a two-sided ideal of the algebra ${JI}. Must <b>L</b> be a two-sided ideal of ${OPA}?`,
+    options: ['No', 'Yes, always', `Yes, if ${JI} commutes`, 'Yes, if <b>L</b> has dimension 1'], correct: 0,
+    explain: `Take the upper triangular matrices of order 3, with ${JI} all multiples of ${EUn(1, 3)} and ${EUn(2, 3)} and their sums. In ${JI} all products are 0, so the multiples of ${EUn(2, 3)} are an ideal of it. But ${EUn(1, 2)}${EUn(2, 3)} = ${EUn(1, 3)} gets out.`
+  });
+  concept({
+    id: 'c117-unit', sec: '11.7', name: 'Is there a unit?',
+    prompt: 'Does every semisimple algebra have a unit?',
+    options: ['Yes: the units of its pieces, added up', 'No, only the simple ones do', 'Only if it commutes', 'Only if all its blocks have the same order'], correct: 0,
+    explain: 'Each piece is all matrices of some order, with the unit matrix as its unit. Units of different pieces have the product 0, and their sum changes nothing.'
+  });
+  concept({
+    id: 'c117-zero-ideal', sec: '11.7', name: 'An ideal of zeros',
+    prompt: `${JI} is a two-sided ideal of a semisimple algebra, and all products in ${JI} are 0. What is ${JI}?`,
+    options: ['{0}', 'A simple piece', 'The center', 'It can be anything'], correct: 0,
+    explain: `A two-sided ideal is a sum of some blocks. A block has products that aren’t 0. So ${JI} has no block in it.`
+  });
+  concept({
+    id: 'c117-center', sec: '11.7', name: 'A small center',
+    prompt: 'The center of a semisimple algebra holds only the multiples of 1. How many simple pieces does it have?',
+    options: ['1', '2', 'As many as its dimension', 'That can’t be told'], correct: 0,
+    explain: 'The center has one number for each piece, so its dimension counts the pieces. Here it is 1: the algebra is simple.'
+  });
+
+  proofOrder({
+    id: 'p117-cut', sec: '11.7', name: 'An ideal with a unit splits off',
+    prompt: `${JI} is a two-sided ideal of ${OPA} with a unit ${Ie} of its own. Put the lines in order to prove that ${OPA} is ${JI} and another ideal, side by side.`,
+    steps: [
+      [`For every ${Ta} in ${OPA}, ${Ie}${Ta} and ${Ta}${Ie} are in ${JI}`, `${JI} is a two-sided ideal`],
+      [`So ${Ie}${Ta} = ${Ie}${Ta}${Ie} = ${Ta}${Ie}`, `${Ie} is the unit of ${JI}, used on either side`],
+      [`So all ${Ta} − ${Ta}${Ie} form a two-sided ideal <b>L</b>: ${Tb}(${Ta} − ${Ta}${Ie}) = ${Tb}${Ta} − ${Tb}${Ta}${Ie}, and (${Ta} − ${Ta}${Ie})${Tb} = ${Ta}${Tb} − ${Ta}${Tb}${Ie}`, `${Ie}${Tb} = ${Tb}${Ie}`],
+      [`If <i>c</i> is in both <b>L</b> and ${JI}, then <i>c</i> = <i>c</i>${Ie} = 0`, `${Ie} changes nothing in ${JI}, and (${Ta} − ${Ta}${Ie})${Ie} = 0`],
+      [`And ${Ta} = ${Ta}${Ie} + (${Ta} − ${Ta}${Ie}). So ${OPA} is the direct sum of ${JI} and <b>L</b>`, 'every element splits, and in one way only']
+    ],
+    hint: `First show that ${Ie} commutes with everything.`,
+    explain: `In a semisimple algebra a smallest ideal is simple, so it has a unit. Take it off, then go on with what is left. That is the whole proof of the second structure theorem.`
+  });
+  proofOrder({
+    id: 'p117-powers', sec: '11.7', name: 'Powers that never vanish',
+    prompt: `${Ta} ≠ 0 is an element of a semisimple algebra. Put the lines in order to prove that some ${Tb} makes every power of ${Tb}${Ta} different from 0.`,
+    steps: [
+      [`${TAa} ≠ 0 for some irreducible representation <i>T</i>`, 'the algebra is semisimple'],
+      [`So ${TAa}${BX} ≠ ${ZV} for some vector ${BX}`, `${TAa} isn’t the zero operator`],
+      [`So some ${Tb} brings it back: ${TAb}(${TAa}${BX}) = ${BX}`, 'in an irreducible representation every nonzero vector is cyclic'],
+      [`Then ${TTq(Tb + Ta)}<sup><i>k</i></sup>${BX} = ${BX} for every <i>k</i>`, `${TTq(Tb + Ta)} = ${TAb}${TAa} keeps ${BX} as it is`],
+      [`So (${Tb}${Ta})<sup><i>k</i></sup> ≠ 0 for every <i>k</i>`, `its operator doesn’t send ${BX} to ${ZV}`]
+    ],
+    hint: `Find a vector that ${Tb}${Ta} keeps.`,
+    explain: `If ${Ta} lies in an ideal, all these powers do too. So an ideal of a semisimple algebra can’t have all its products 0.`
+  });
+  const Ak = `${OPA}<sub><i>k</i></sub>`, ek = `${Ie}<sub><i>k</i></sub>`, P117I = [
+    [`For each ${Tb} in ${JI}: ${Tb} = ${Tb}${Is(1)} + ⋯ + ${Tb}${Ie}<sub><i>n</i></sub>`, 'the units of the pieces add up to 1'],
+    [`Each ${Tb}${ek} is in ${JI} and in ${Ak}`, 'both are two-sided ideals'],
+    [`What ${JI} and ${Ak} share is a two-sided ideal of ${Ak}`, 'products with it stay in both'],
+    [`So it is {0} or all of ${Ak}`, `${Ak} is simple`],
+    [`So ${JI} is the sum of those ${Ak} that lie in it`, 'the lines above, for each <i>k</i>']
+  ];
+  proofLine({
+    id: 'p117-ideals', sec: '11.7', name: 'All the ideals',
+    prompt: `${OPA} is the direct sum of simple pieces ${OPA}<sub>1</sub>, …, ${OPA}<sub><i>n</i></sub>, with the units ${Is(1)}, …, ${Ie}<sub><i>n</i></sub>, and ${JI} is a two-sided ideal. These lines should find ${JI}. One line is wrong. Tap it.`,
+    lines: [...P117I.slice(0, 3), [`So it is {0}, or some columns of the block ${Ak}`, 'all matrices with one nonzero column form an ideal'], P117I[4]], wrong: 3,
+    hint: 'Which ideals does a simple algebra have, when both sides count?',
+    explain: 'Columns are left ideals only. A two-sided ideal can’t keep part of a simple block. So it takes each block whole or not at all, and there are 2<sup><i>n</i></sup> ideals.'
+  });
+
+  kind({
+    id: 'b117-three', sec: '11.7', type: 'boss', name: 'Three pieces, three units', levels: 1,
+    make(level, seed) {
+      const t = tools(seed), m = t.int(-4, 4), k = t.pick([-1, 0, 1]), rs = [m - 1, m, m + 1], r = m + k, sh = c => [c[0] - c[1] * m + c[2] * m * m + 0, c[1] - 2 * c[2] * m + 0, c[2]], E3 = [sh([0, -1, 1]), sh([2, 0, -2]), sh([0, 1, 1])], w = E3[k + 1];
+      return keypad({
+        data: { rs, r }, prompt: `The remainders modulo ${powH(rs)} fall into three pieces, one for each root. Let ${Ie} be the unit of the piece ${Tx} ↦ ${neg(r)}. To keep the numbers whole, find 2${Ie} = <i>p</i>${Tx}² + <i>q</i>${Tx} + <i>r</i>.`,
+        fields: ['p', 'q', 'r'], answer: [w[2], w[1], w[0]], answerHTML: `2${Ie} = ${pL(w, Tx)}`,
+        hint: `2${Ie} is 2 at ${neg(r)} and 0 at the two other roots. So it is a multiple of ${powH(rs.filter(x => x !== r))}.`,
+        diagnose: ans => { const f = x => ans[0] * x * x + ans[1] * x + ans[2] + 0, x = rs.find(z => f(z) !== (z === r ? 2 : 0)); return `At the root ${neg(x)} yours is ${neg(f(x))}. It should be ${x === r ? 2 : 0}.`; },
+        walk: () => [{ html: `0 at ${listH(rs.filter(x => x !== r).map(neg))}: a multiple of ${powH(rs.filter(x => x !== r))}.` }, { html: `At ${neg(r)} that product is ${k ? 2 : '−1'}, and it must be 2. So 2${Ie} = ${k ? '' : '−2'}${powH(rs.filter(x => x !== r))} = ${pL(w, Tx)}.` }, { html: `All three, doubled:${linesH(E3.map((c, i) => `${Tx} ↦ ${neg(rs[i])}: ${pL(c, Tx)}`))}They add up to 2, as the units of the pieces add up to 1.` }]
+      });
+    }
+  });
+  kind({
+    id: 'b117-six', sec: '11.7', type: 'boss', name: 'Six rearrangements', levels: 1,
+    make(level, seed) {
+      const t = tools(seed), [a, b, c, d, e] = [t.nz(-3, 3), t.nz(-3, 3), t.nz(-4, 4), t.int(-2, 2), t.nz(-3, 3)], w = [a * c + 3 * b * e + 0, a * d + 3 * b * e + 0, a * e + b * c + 2 * b * d + 0], u = onS3([a, 0, b]), v = onS3([c, d, e]);
+      return keypad({
+        data: { x: [a, 0, b], y: [c, d, e] }, prompt: `Six ways to rearrange three things: 1, two turns and three swaps. Let ${WQ} be the sum of the turns, and ${SQq} the sum of the swaps. Two different swaps make a turn, and a turn and a swap make a swap. Multiply out:${bigE(`(${cenH([a, 0, b])})(${cenH([c, d, e])}) = <i>p</i> + <i>q</i>${WQ} + <i>r</i>${SQq}`)}`,
+        fields: ['p', 'q', 'r'], answer: w, answerHTML: cenH(w),
+        hint: `${SQq}² has nine products of two swaps. Three are a swap times itself, which is 1. The other six are turns, each turn equally often. And in ${SQq}${WQ} there are six products, all of them swaps.`,
+        diagnose: ans => (ans[0] !== w[0] || ans[1] !== w[1] ? `${SQq}² = 3 + 3${WQ}, because three of its nine products are 1 and six are turns.` : `<i>p</i> and <i>q</i> are right. In ${SQq}${WQ} each of the three swaps appears twice: ${SQq}${WQ} = 2${SQq}.`),
+        walk: () => [{ html: `${SQq}² = 3 + 3${WQ}, and ${SQq}${WQ} = 2${SQq}.` }, { html: `So the product is ${cenH(w)}.` }, { html: `Check on the three pieces, where ${WQ} ↦ 2, 2, −1 and ${SQq} ↦ 3, −3, 0:${linesH([0, 1, 2].map(i => `${par(u[i])}·${par(v[i])} = ${neg(u[i] * v[i])}`))}The answer gives ${onS3(w).map(neg).join(', ')} too.` }]
+      });
+    }
+  });
+  // Blocks with copies along the diagonal; equal numbers are one letter.
+  const copyPat = parts => { let k = 0; return dirM(...parts.map(([n, m]) => { const B = [...Array(n)].map(() => [...Array(n)].map(() => ++k)); return copies(B, m); })); };
+  kind({
+    id: 'b117-orders', sec: '11.7', type: 'boss', name: 'Read the pattern', levels: 1,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        const parts = [...Array(t.int(2, 4))].map(() => [t.int(1, 3), t.int(1, 2)]), N = sum11(parts.map(([n, m]) => n * m)), d = sum11(parts.map(([n]) => n * n)), c = parts.length; if (N > 6 || N < 4 || Math.max(...parts.map(p => p[0])) < 2 || d > 14) continue;
+        const M = permM(t.perm(N), copyPat(parts)), w = [d, c, 2 ** c], B1 = parts.map(p => p[0]);
+        return keypad({
+          data: { M }, prompt: `${OPA} consists of all matrices of this shape. Each letter is any number, and equal letters are equal numbers. Find the dimension <i>d</i> of ${OPA}, the dimension <i>c</i> of its center, and the number <i>n</i> of its two-sided ideals, with {0} and ${OPA}.<div class="pair">${matx(letM(M))}</div>`,
+          fields: ['d', 'c', 'n'], answer: w, answerHTML: `<i>d</i> = ${d}, <i>c</i> = ${c}, <i>n</i> = ${2 ** c}`,
+          hint: 'Which rows and columns belong together? Letters that share a row or a column are in the same block. A block may appear twice.',
+          diagnose: ans => (ans[0] !== d ? '<i>d</i> is the number of different letters.' : ans[1] !== c ? `<i>d</i> is right. As a sum of squares it is ${sqH(sortN(B1))}, one square for each block. A copy with the same letters isn’t a new block.` : `<i>d</i> and <i>c</i> are right. An ideal takes each of the ${c} blocks whole or not at all.`),
+          walk: () => [{ html: `There are ${d} different letters: <i>d</i> = ${d}.` }, { html: `Rows and columns that share letters give blocks of the orders ${sortN(B1).join(', ')}: ${d} = ${sqH(sortN(B1))}.` }, { html: `The center has one number for each block: <i>c</i> = ${c}. The ideals are the choices of blocks: <i>n</i> = 2<sup>${c}</sup> = ${2 ** c}.` }]
+        });
+      }
+    }
+  });
+
+  // =====================================================================
+  // §11.8 Representations of simple and semisimple algebras
+  // =====================================================================
+  const Te = TTq(Ie), rowEl = Ms => `(${Ms.map(M => (M.length === 1 ? neg(M[0][0]) : matx(M))).join(', ')})`, elsH = ps => `<div class="pair">${ps.map(([n, Ms]) => `<span>${n} = ${rowEl(Ms)}</span>`).join('')}</div>`, ranM = (t, n, k) => [...Array(n)].map(() => [...Array(n)].map(() => t.int(-k, k))), trM = M => sum11(M.map((r, i) => r[i])) + 0;
+  const times = m => (m === 1 ? 'once' : m === 2 ? 'twice' : `${m} times`), cop = m => `${m} cop${m === 1 ? 'y' : 'ies'}`, ORD = ['first', 'second', 'third'], FM = ['m1', 'm2', 'm3'], mk = i => `<i>m</i><sub>${i + 1}</sub>`, dotH = (a, b) => a.map((v, i) => `${par(v)}·${par(b[i])}`).join(' + ');
+
+  kind({
+    id: 'copies', sec: '11.8', type: 'gen', name: 'How many copies?', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      if (level === 0) {
+        const n = t.int(2, 3), ns = sortN(t.shuffle([1, 2, 3, 4, 5]).slice(0, n)), ms = ns.map(() => t.int(1, 4)), z = t.int(0, 4), w = sum11(ns.map((v, i) => v * ms[i])) + z;
+        return keypad({
+          data: { ns, ms, z }, prompt: `A representation of a semisimple algebra holds these pieces down the diagonal. Find the dimension <i>N</i> of the space it acts in.${linesH([...ns.map((v, i) => `block of order ${v}: ${times(ms[i])}`), `zeros: ${z ? `a part of dimension ${z}` : 'none'}`])}`,
+          fields: ['N'], answer: [w], answerHTML: `<i>N</i> = ${w}`, hint: 'Each copy of a block of order <i>n</i> takes <i>n</i> places on the diagonal.',
+          diagnose: ans => (ans[0] === w - z && z ? 'The part where nothing acts belongs to the space too.' : `The copies take ${ns.map((v, i) => `${ms[i]}·${v}`).join(' + ')} places${z ? `, and the zeros ${z} more` : ''}.`),
+          walk: () => [{ html: `Copies: ${ns.map((v, i) => `${ms[i]}·${v}`).join(' + ')} = ${w - z}.` }, { html: `${z ? `With the zeros: ${w - z} + ${z} = ${w}.` : `No zeros, so <i>N</i> = ${w}.`}` }]
+        });
+      }
+      if (level === 1) {
+        const n = t.int(2, 3), ns = sortN(t.shuffle([1, 2, 3, 4, 5, 6]).slice(0, n)), ms = ns.map(() => t.int(0, 5)); if (isZero(ms)) ms[0] = 2;
+        return keypad({
+          data: { ns, ms }, prompt: `A semisimple algebra has blocks of the orders ${ns.join(', ')}, with the units ${ns.map((_, i) => Is(i + 1)).join(', ')}. In a representation <i>T</i> their operators have these traces. How often does each block appear?${linesH(ns.map((v, i) => `tr ${TTq(Is(i + 1))} = ${ms[i] * v}`))}`,
+          fields: FM.slice(0, n), answer: ms, answerHTML: ns.map((_, i) => `${mk(i)} = ${ms[i]}`).join(', '), hint: `${TTq(Is(1))} is the unit matrix on every copy of the first block, and 0 elsewhere.`,
+          diagnose: ans => { const i = ans.findIndex((v, j) => v !== ms[j]); return `Look at the ${ORD[i]} block, of order ${ns[i]}. One copy of it adds ${ns[i]} to tr ${TTq(Is(i + 1))}, which is ${ms[i] * ns[i]}.`; },
+          walk: () => [{ html: `${TTq(ek)} has a 1 on the diagonal for each place in a copy of block <i>k</i>. So its trace is <i>m<sub>k</sub>n<sub>k</sub></i>.` }, { html: linesH(ns.map((v, i) => `${mk(i)} = ${ms[i] * v}/${v} = ${ms[i]}`)) }]
+        });
+      }
+      for (;;) {
+        const ns = t.pick([[1, 2], [1, 3], [2, 2], [1, 2]]), A = ns.map(n => ranM(t, n, 4)), B = ns.map(n => ranM(t, n, 4)), a = A.map(trM), b = B.map(trM), ms = [t.int(0, 4), t.int(0, 4)], z = t.int(0, 3), D = a[0] * b[1] - a[1] * b[0]; if (!D || Math.abs(D) > 12 || isZero(ms) || [...a, ...b].filter(v => !v).length > 1) continue;
+        const u = [a, b].map(v => v[0] * ms[0] + v[1] * ms[1] + 0), N = ns[0] * ms[0] + ns[1] * ms[1] + z;
+        return keypad({
+          data: { ns, A, B, u, N }, prompt: `A semisimple algebra has two blocks. In a representation <i>T</i> of dimension ${N}, tr ${TAa} = ${neg(u[0])} and tr ${TAb} = ${neg(u[1])}. How often do the first and the second block appear, and how large is the part of zeros, <i>z</i>?${elsH([[Ta, A], [Tb, B]])}`,
+          fields: ['m1', 'm2', 'z'], answer: [...ms, z], answerHTML: `${mk(0)} = ${ms[0]}, ${mk(1)} = ${ms[1]}, <i>z</i> = ${z}`, hint: `tr ${TAa} is ${mk(0)} times the trace of ${Ta} in the first block, plus ${mk(1)} times its trace in the second.`,
+          diagnose: ans => { const g = [a, b].map(v => v[0] * ans[0] + v[1] * ans[1] + 0); return g[0] === u[0] && g[1] === u[1] ? `The copies are right. They take ${N - z} places of ${N}.` : g[0] !== u[0] ? `With your copies tr ${TAa} would be ${neg(g[0])}, not ${neg(u[0])}.` : `With your copies tr ${TAb} would be ${neg(g[1])}, not ${neg(u[1])}.`; },
+          walk: () => [{ html: `Traces in the two blocks: ${Ta} has ${neg(a[0])} and ${neg(a[1])}, ${Tb} has ${neg(b[0])} and ${neg(b[1])}.` }, { html: `So${linesH([a, b].map((v, i) => `${lcN(v, [mk(0), mk(1)])} = ${neg(u[i])}`))}This gives ${mk(0)} = ${ms[0]} and ${mk(1)} = ${ms[1]}.` }, { html: `They take ${ns.map((n, i) => `${ms[i]}·${n}`).join(' + ')} = ${N - z} places. So <i>z</i> = ${N} − ${N - z} = ${z}.` }]
+        });
+      }
+    }
+  });
+
+  kind({
+    id: 'zero-part', sec: '11.8', type: 'gen', name: 'Where nothing acts', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      if (level === 0) for (;;) {
+        const { e } = idemp(t, 2, 1, 9), x = [t.nz(-6, 6), t.nz(-6, 6)], y = fzV(mulMV(e, x)), o = x.map((v, i) => v - y[i] + 0); if (isZero(y) || isZero(o) || [...y, ...o].some(v => Math.abs(v) > 40)) continue;
+        return keypad({
+          data: { e, x }, prompt: `${Ie} is the unit of a semisimple algebra, and <i>T</i> a representation. Cut ${BX} = ${vecH(x)} into the part (<i>p</i>, <i>q</i>) = ${Te}${BX}, where the algebra acts, and the part (<i>r</i>, <i>s</i>) = ${BX} − ${Te}${BX}, where nothing acts.${named([[Te, e]])}`,
+          fields: F4, answer: [...y, ...o], answerHTML: `${vecH(y)} and ${vecH(o)}`, hint: `Multiply the matrix by ${BX} first.`,
+          diagnose: ans => (ans[0] !== y[0] || ans[1] !== y[1] ? `${Te}${BX}: row 1 gives ${vecH(e[0])}·${vecH(x)} = ${neg(y[0])}.` : `The first part is right. The two parts must add up to ${vecH(x)}.`),
+          walk: () => [{ html: `${Te}${BX} = ${vecH(y)}.` }, { html: `${BX} − ${Te}${BX} = ${vecH(o)}.` }, { html: `Check: ${Te} sends ${vecH(o)} to ${ZV}. And ${TAa} = ${TAa}${Te} for every ${Ta}, so every ${TAa} does.` }]
+        });
+      }
+      if (level === 1) {
+        const n = t.int(3, 5), r = t.int(1, n - 1), { e } = idemp(t, n, r, 7);
+        return keypad({
+          data: { e }, prompt: `${Ie} is the unit of a semisimple algebra, and <i>T</i> a representation of dimension ${n}. Find the dimension <i>d</i> of the part where nothing acts.${named([[Te, e]])}`,
+          fields: ['d'], answer: [n - r], answerHTML: `<i>d</i> = ${n - r}`, hint: `${Te} is idempotent: ${IE} on one part and 0 on the other. What does its trace count?`,
+          diagnose: ans => (ans[0] === r ? 'That is the part where the algebra acts. The rest is asked for.' : `tr ${Te} = ${e.map((q, i) => par(q[i])).join(' + ')} = ${r}. It counts the dimensions where ${Te} is ${IE}.`),
+          walk: () => [{ html: `${Te}² = ${Te}, so its roots are 1 and 0. The trace counts the 1’s: ${e.map((q, i) => par(q[i])).join(' + ')} = ${r}.` }, { html: `The part of zeros has dimension ${n} − ${r} = ${n - r}.` }]
+        });
+      }
+      const { e, P } = idemp(t, 3, 2, 7), w = prim(P.map(r => r[2]));
+      return keypad({
+        data: { e }, prompt: `${Ie} is the unit of a semisimple algebra, and <i>T</i> a representation. Find a vector (<i>x</i><sub>1</sub>, <i>x</i><sub>2</sub>, <i>x</i><sub>3</sub>) ≠ ${ZV} that every ${TAa} sends to ${ZV}. Any multiple is right.${named([[Te, e]])}`,
+        fields: ['x1', 'x2', 'x3'], answer: w, answerHTML: `${vecH(w)} or any multiple`,
+        test: ans => { const y = fzV(mulMV(e, ans)); return isZero(ans) ? { ok: false, why: `Find a vector other than ${ZV}.` } : isZero(y) ? { ok: true, why: '' } : { ok: false, why: `${Te} sends your vector to ${vecH(y)}, not to ${ZV}.` }; },
+        hint: `Solve ${Te}${BX} = ${ZV}. Or take any vector ${BX}, and subtract ${Te}${BX} from it.`,
+        walk: () => { const j = [0, 1, 2].find(i => P[i] && !isZero([0, 1, 2].map(k => +(k === i) - e[k][i]))), c = [0, 1, 2].map(k => +(k === j) - e[k][j] + 0); return [{ html: `Take ${BX} = ${vecH([0, 1, 2].map(k => +(k === j)))}. Then ${Te}${BX} is column ${j + 1}, ${vecH(e.map(r => r[j]))}.` }, { html: `${BX} − ${Te}${BX} = ${vecH(c)}, and ${Te} sends that to ${ZV}, as ${Te}² = ${Te}.` }, { html: `So ${vecH(w)} or any multiple. Every ${TAa} = ${TAa}${Te} sends it to ${ZV}.` }]; }
+      });
+    }
+  });
+
+  const At = `${IA}<sup>T</sup>`, crossq = (a, b) => [a[1] * b[2] - a[2] * b[1] + 0, a[2] * b[0] - a[0] * b[2] + 0, a[0] * b[1] - a[1] * b[0] + 0], dotVq = (a, b) => a.reduce((s, v, i) => s + v * b[i], 0) + 0;
+  kind({
+    id: 'star-complement', sec: '11.8', type: 'gen', name: 'The complement stays', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      if (level === 0) for (;;) {
+        const v = [t.nz(-5, 5), t.nz(-5, 5)], g = prim(v), k = t.nz(-3, 3), m = t.int(-5, 5), A = [[m + k * v[0] * v[0], k * v[0] * v[1]], [k * v[0] * v[1], m + k * v[1] * v[1]]]; if (A.flat().some(x => Math.abs(x) > 30) || g.join() !== v.join()) continue;
+        const w = prim([-v[1] + 0, v[0]]), im = fzV(mulMV(A, w));
+        return keypad({
+          data: { A, v }, prompt: `${OPB} is the algebra of all polynomials in ${IA}. ${IA} is symmetric, and so are all of these. One invariant line has the direction ${vecH(v)}. Find the direction (<i>x</i><sub>1</sub>, <i>x</i><sub>2</sub>) of the other. Any multiple is right.${named([[IA, A]])}`,
+          fields: ['x1', 'x2'], answer: w, answerHTML: `${vecH(w)} or any multiple`,
+          test: ans => (isZero(ans) ? { ok: false, why: `Find a vector other than ${ZV}.` } : dotVq(ans, v) === 0 ? { ok: true, why: '' } : { ok: false, why: `The product of your vector and ${vecH(v)} is ${neg(dotVq(ans, v))}. For orthogonal vectors it is 0.` }),
+          hint: 'The orthogonal complement of an invariant line is invariant here. No equation for the roots is needed.',
+          walk: () => [{ html: `The complement of an invariant line is invariant. In the plane it is a line too.` }, { html: `Orthogonal to ${vecH(v)}: ${vecH(w)}.` }, { html: `Check: ${IA}${vecH(w)} = ${vecH(im)}, a multiple of ${vecH(w)}.` }]
+        });
+      }
+      if (level === 1) for (;;) {
+        const v = [0, 1].map(() => prim([t.int(-3, 3), t.int(-3, 3), t.int(-3, 3)])), c = crossq(...v); if (isZero(c)) continue; const w = prim(c); if (w.some(x => Math.abs(x) > 9) || v.flat().filter(x => !x).length > 2) continue;
+        return keypad({
+          data: { v }, prompt: `An algebra ${OPB} of real matrices of order 3 holds ${At} with each ${IA}. Two of its invariant lines have the directions ${vecH(v[0])} and ${vecH(v[1])}. One line outside their plane must be invariant too. Find its direction (<i>x</i><sub>1</sub>, <i>x</i><sub>2</sub>, <i>x</i><sub>3</sub>). Any multiple is right.`,
+          fields: ['x1', 'x2', 'x3'], answer: w, answerHTML: `${vecH(w)} or any multiple`,
+          test: ans => { const i = [0, 1].find(j => dotVq(ans, v[j]) !== 0); return isZero(ans) ? { ok: false, why: `Find a vector other than ${ZV}.` } : i === undefined ? { ok: true, why: '' } : { ok: false, why: `The product of your vector and ${vecH(v[i])} is ${neg(dotVq(ans, v[i]))}. It should be 0.` }; },
+          hint: 'The two lines span an invariant plane. What is its orthogonal complement?',
+          walk: () => [{ html: `The plane of the two lines is invariant, so its orthogonal complement is an invariant line.` }, { html: `Its direction satisfies${linesH(v.map(r => `${linX(r, j => `<i>x</i><sub>${j + 1}</sub>`)} = 0`))}` }, { html: `The solutions are the multiples of ${vecH(w)}.` }]
+        });
+      }
+      for (;;) {
+        const D = [0, 1, 2].map(() => t.int(1, 6)); if (Math.abs(D.reduce((a, b) => gcd(a, b), 0)) !== 1 || new Set(D).size < 2) continue;
+        const lc = (a, b) => a * b / Math.abs(gcd(a, b)), S1q = [lc(D[0], D[1]) * t.nz(-2, 2), lc(D[1], D[2]) * t.nz(-2, 2), t.int(0, 1) ? lc(D[0], D[2]) * t.nz(-2, 2) : 0], A = [[t.int(-5, 5), S1q[0] / D[0], S1q[2] / D[0] + 0], [S1q[0] / D[1], t.int(-5, 5), S1q[1] / D[1]], [S1q[2] / D[2] + 0, S1q[1] / D[2], t.int(-5, 5)]]; if (A.flat().some(v => Math.abs(v) > 12)) continue;
+        const nm = ['<i>p</i>', '<i>q</i>', '<i>r</i>'], prs = [[0, 1], [1, 2], [0, 2]].filter(([i, j]) => A[i][j]);
+        return keypad({
+          data: { A }, prompt: `${IA} isn’t symmetric, but another scalar product can make it its own adjoint:${bigE(`(${BX}, ${BY}) = <i>p</i>ξ<sub>1</sub>η<sub>1</sub> + <i>q</i>ξ<sub>2</sub>η<sub>2</sub> + <i>r</i>ξ<sub>3</sub>η<sub>3</sub>`)}Find positive whole numbers <i>p</i>, <i>q</i>, <i>r</i> with (${IA}${BX}, ${BY}) = (${BX}, ${IA}${BY}) for all ${BX}, ${BY}. Any that work are right.${named([[IA, A]])}`,
+          fields: ['p', 'q', 'r'], answer: D, answerHTML: `${D.map((v, i) => `${nm[i]} = ${v}`).join(', ')}, or any multiple`,
+          test: ans => { if (ans.some(v => v <= 0)) return { ok: false, why: `A scalar product needs (${BX}, ${BX}) &gt; 0, so all three must be positive.` }; const b = prs.find(([i, j]) => ans[i] * A[i][j] !== ans[j] * A[j][i]); return b ? { ok: false, why: `ξ<sub>${b[1] + 1}</sub>η<sub>${b[0] + 1}</sub> has the coefficient ${neg(ans[b[0]] * A[b[0]][b[1]])} in (${IA}${BX}, ${BY}), and ${neg(ans[b[1]] * A[b[1]][b[0]])} in (${BX}, ${IA}${BY}).` } : { ok: true, why: '' }; },
+          hint: `Compare the coefficients of ξ<sub>2</sub>η<sub>1</sub>: on the left <i>p</i><i>a</i><sub>12</sub>, on the right <i>q</i><i>a</i><sub>21</sub>.`,
+          walk: () => [{ html: `The coefficients of ξ<sub><i>k</i></sub>η<sub><i>j</i></sub> must agree on both sides:${linesH(prs.map(([i, j]) => `${lcN([A[i][j]], [nm[i]])} = ${lcN([A[j][i]], [nm[j]])}`))}` }, { html: `${D.map((v, i) => `${nm[i]} = ${v}`).join(', ')} fits.` }, { html: `With this scalar product every polynomial in ${IA} is its own adjoint, when its coefficients are real. So complements of invariant subspaces stay invariant.` }]
+        });
+      }
+    }
+  });
+
+  // How many representations of dimension N: choose copies, and fill up with zeros.
+  const repsN = (N, ns) => (ns.length ? [...Array(Math.floor(N / ns[0]) + 1).keys()].flatMap(m => repsN(N - m * ns[0], ns.slice(1)).map(r => [m, ...r])) : [[]]);
+  kind({
+    id: 'rep-list', sec: '11.8', type: 'gen', name: 'All of them', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      if (level === 0) for (;;) {
+        const n = t.int(2, 5), ns = sortN([...Array(n)].map(() => t.int(1, 7))), D = sum11(ns.map(v => v * v)); if (sqSums(D, n).length !== 1) continue;
+        return keypad({
+          data: { D, n }, prompt: `A semisimple algebra over the complex numbers has dimension ${D}, and its center has dimension ${n}. How many irreducible representations does it have, <i>n</i>, and what is the largest dimension <i>d</i> among them? Count equivalent ones once.`,
+          fields: ['n', 'd'], answer: [n, ns[n - 1]], answerHTML: `<i>n</i> = ${n}, <i>d</i> = ${ns[n - 1]}`, hint: `There is one for each block. Write ${D} as a sum of squares to find the orders.`,
+          diagnose: ans => (ans[0] !== n ? 'The center has one dimension for each block, and each block gives one irreducible representation.' : `<i>n</i> is right. The orders are the ${n} numbers whose squares add up to ${D}.`),
+          walk: () => [{ html: `The center has dimension ${n}: ${n} blocks, and so ${n} irreducible representations.` }, { html: `${D} = ${sqH(ns)}, the only way with ${n} squares.` }, { html: `Taking block <i>k</i> is a representation of dimension <i>n<sub>k</sub></i>. The largest is ${ns[n - 1]}.` }]
+        });
+      }
+      if (level === 1) for (;;) {
+        const ns = t.pick([[1, 2], [1, 2, 2], [1, 1, 2], [2, 2], [1, 3]]), A = ns.map(n => ranM(t, n, 6)), a = A.map(trM), ms = ns.map(() => t.int(0, 4)), z = t.int(0, 3), w = a.reduce((s, v, i) => s + v * ms[i], 0) + 0; if (ms.filter(m => m > 1).length < 1 || a.filter(v => v).length < 2) continue;
+        return keypad({
+          data: { A, ms }, prompt: `The representation <i>T</i> holds ${listH(ns.map((_, i) => `${cop(ms[i])} of the ${ORD[i]} block`))}${z ? `, and zeros on a part of dimension ${z}` : ''}. Find the trace <i>t</i> of ${TAa}.${elsH([[Ta, A]])}`,
+          fields: ['t'], answer: [w], answerHTML: `<i>t</i> = ${neg(w)}`, hint: 'Each copy of a block adds the trace of that block. Zeros add nothing.',
+          diagnose: ans => (ans[0] === sum11(a) ? 'That counts each block once. Count the copies.' : `The traces of the blocks are ${listH(a.map(neg))}.`),
+          walk: () => [{ html: `The traces of the blocks: ${a.map(neg).join(', ')}.` }, { html: `<i>t</i> = ${dotH(ms, a)} = ${neg(w)}.` }, ...(z ? [{ html: 'The part of zeros adds nothing.' }] : [])]
+        });
+      }
+      const ns = t.pick([[1, 2], [2, 3], [1, 1], [1, 3], [2, 2], [1, 2, 2], [1, 2, 3], [1, 1, 2], [2, 3, 3]]), N = t.int(3, ns.length === 3 && ns[1] === 1 ? 4 : 6), all = repsN(N, ns), w = all.length, last = ns.length - 1, by = [...Array(Math.floor(N / ns[last]) + 1).keys()].map(m => all.filter(r => r[last] === m).length);
+      return keypad({
+        data: { ns, N }, prompt: `A semisimple algebra has ${ns.length} blocks, of the orders ${listH(ns)}. How many different representations of dimension ${N} does it have? Count equivalent ones once, and the one that is all zeros too.`,
+        fields: ['n'], answer: [w], answerHTML: String(w), hint: `A representation is told by how often each block appears. The copies may take at most ${N} places, and zeros fill up the rest.`,
+        diagnose: ans => (ans[0] === w - 1 ? 'Did you count the one with zeros only?' : ans[0] === all.filter(r => r.reduce((s, m, i) => s + m * ns[i], 0) === N).length ? 'Those have no zeros. Some representations have a part where nothing acts.' : `Go through the copies of the last block, of order ${ns[last]}: ${listH(by.map((_, m) => m))}. How many choices are left each time?`),
+        walk: () => [{ html: `Find all numbers of copies with ${ns.map((n, i) => `${n === 1 ? '' : n}${mk(i)}`).join(' + ')} ≤ ${N}. Zeros fill the rest.` }, { html: linesH(by.map((c, m) => `${mk(last)} = ${m}: ${c} choice${c === 1 ? '' : 's'}`)) }, { html: `Together ${by.join(' + ')} = ${w}.` }]
+      });
+    }
+  });
+
+  const EPSq = 'ε';
+  concept({
+    id: 'c118-split', sec: '11.8', name: 'Where splitting fails',
+    prompt: 'For which algebra is there a representation that isn’t a direct sum of irreducible ones and zeros?',
+    options: [`All <i>a</i> + <i>b</i>${EPSq}, with ${EPSq}² = 0`, 'All rows of 3 numbers', 'All matrices of order 2', 'All rows of a number and a matrix of order 2'], correct: 0,
+    explain: `Send ${EPSq} to ${matx([[0, 0], [1, 0]])}. The second coordinate axis is an invariant line, and there is no other to put beside it. The other three algebras are semisimple.`
+  });
+  concept({
+    id: 'c118-star', sec: '11.8', name: 'Adjoints inside',
+    prompt: `${OPB} is an algebra of operators, and with each ${IA} it holds the adjoint ${IA}*. <b>L</b> is invariant under ${OPB}. What about its orthogonal complement?`,
+    options: ['It is invariant too', 'It is invariant only if <b>L</b> is a line', `It is invariant only if ${OPB} commutes`, `Every operator of ${OPB} is 0 on it`], correct: 0,
+    explain: `For ${BX} in the complement and ${BY} in <b>L</b>: (${IA}${BX}, ${BY}) = (${BX}, ${IA}*${BY}) = 0, because ${IA}*${BY} is in <b>L</b>.`
+  });
+  concept({
+    id: 'c118-commutes', sec: '11.8', name: 'Semisimple and commuting',
+    prompt: 'A semisimple algebra of operators commutes. What do all its matrices look like in a suitable basis?',
+    options: ['They are all diagonal', `They are all multiples of ${IE}`, 'They are upper triangular, but not all diagonal', 'They have one block of order 2 or more'], correct: 0,
+    explain: 'A block of order 2 or more doesn’t commute. So all blocks have order 1, with copies and perhaps zeros: diagonal matrices.'
+  });
+  concept({
+    id: 'c118-trace', sec: '11.8', name: 'Told by the traces',
+    prompt: `Two representations of a semisimple algebra have the same dimension, and tr ${TAa} = tr <i>S<sub>a</sub></i> for every ${Ta}. Are they equivalent?`,
+    options: ['Yes', 'No', 'Only if they are irreducible', 'Only if they are faithful'], correct: 0,
+    explain: `The traces of the units ${ek} tell how often each block appears, and the dimension then tells the zeros. So both have the same blocks down the diagonal.`
+  });
+
+  const ej = `${Ie}<sub><i>j</i></sub>`, Aj = `${OPA}<sub><i>j</i></sub>`;
+  proofOrder({
+    id: 'p118-only', sec: '11.8', name: 'No others',
+    prompt: `<i>T</i> is an irreducible representation of a semisimple algebra with the simple pieces ${OPA}<sub>1</sub>, …, ${OPA}<sub><i>n</i></sub>. Put the lines in order to prove that <i>T</i> just picks one of the blocks.`,
+    steps: [
+      [`The kernel of <i>T</i> is a two-sided ideal, so it is a sum of some of the pieces`, 'every two-sided ideal is'],
+      [`Suppose two pieces ${Aj} and ${Ak} are outside it. The range of ${TTq(ek)} is invariant and not {${ZV}}, so it is the whole space`, `${ek} is central, and <i>T</i> is irreducible`],
+      [`But ${TTq(ej)}${TTq(ek)} = 0. So ${TTq(ej)} is 0 on the whole space`, `${ej}${ek} = 0`],
+      [`That can’t be, as ${ej} isn’t in the kernel. So only one piece ${Ak} is outside`, 'it can’t be none: <i>T</i> isn’t trivial'],
+      [`So <i>T</i> is an irreducible representation of the simple algebra ${Ak}, and those are all equivalent to the block itself`, 'shown for simple algebras']
+    ],
+    hint: 'Start with the kernel. Then see what goes wrong if two pieces act.',
+    explain: 'So a semisimple algebra has exactly as many irreducible representations as blocks, and their dimensions are the orders.'
+  });
+  proofOrder({
+    id: 'p118-complement', sec: '11.8', name: 'Closed under adjoints',
+    prompt: `An algebra ${OPB} of operators holds ${IA}* with each ${IA}, and <b>L</b> is invariant. Put the lines in order to prove that the space splits into two invariant parts.`,
+    steps: [
+      [`Take ${BX} orthogonal to <b>L</b>, ${BY} in <b>L</b> and ${IA} in ${OPB}. Then (${IA}${BX}, ${BY}) = (${BX}, ${IA}*${BY})`, 'the adjoint'],
+      [`${IA}*${BY} is in <b>L</b>`, `${IA}* is in ${OPB}, and <b>L</b> is invariant`],
+      [`So (${IA}${BX}, ${BY}) = 0`, `${BX} is orthogonal to all of <b>L</b>`],
+      [`So ${IA}${BX} is orthogonal to <b>L</b>`, `${BY} was any vector of <b>L</b>`],
+      [`So the orthogonal complement is invariant, and with <b>L</b> it gives the whole space`, `${IA} was any operator of ${OPB}`]
+    ],
+    hint: `Move ${IA} to the other side of the scalar product.`,
+    explain: `Go on splitting, and only irreducible pieces are left. So ${OPB} is semisimple. No theorem on blocks was needed, only a scalar product.`
+  });
+  const K1q = '<b>K</b><sub>1</sub>', K0q = '<b>K</b><sub>0</sub>', P118Z = [
+    [`${Te}² = ${Te}. So ${BX} = ${Te}${BX} + (${BX} − ${Te}${BX}) cuts the space into ${K1q} and ${K0q}`, `${Ie}² = ${Ie}`],
+    [`${TAa}${Te} = ${Te}${TAa} = ${TAa}, so both parts are invariant`, `${Ta}${Ie} = ${Ie}${Ta} = ${Ta}`],
+    [`On ${K0q}: ${TAa}(${BX} − ${Te}${BX}) = ${TAa}${BX} − ${TAa}${BX} = ${ZV}`, `${TAa}${Te} = ${TAa}`],
+    [`On ${K1q}, ${Te} is the unit operator`, `${Te}(${Te}${BX}) = ${Te}${BX}`],
+    [`So nothing acts on ${K0q}, and only ${K1q} is left to split into blocks`, 'the lines above']
+  ];
+  proofLine({
+    id: 'p118-zeros', sec: '11.8', name: 'The part of zeros',
+    prompt: `${Ie} is the unit of a semisimple algebra, and <i>T</i> any representation. These lines should cut off the part where nothing acts. One line is wrong. Tap it.`,
+    lines: [...P118Z.slice(0, 2), [`On ${K0q}: ${BX} − ${Te}${BX} = ${ZV}, so ${K0q} is only {${ZV}}`, `${Te} = ${IE}, as ${Ie} is the unit`], ...P118Z.slice(3)], wrong: 2,
+    hint: `Must a representation send the unit to ${IE}?`,
+    explain: `${Te} only has to be idempotent. The trivial representation even sends ${Ie} to 0. That is why zeros can stand beside the blocks.`
+  });
+
+  const S3P = [[0, 1, 2], [1, 2, 0], [2, 0, 1], [1, 0, 2], [0, 2, 1], [2, 1, 0]];
+  kind({
+    id: 'b118-three', sec: '11.8', type: 'boss', name: 'A line and a plane', levels: 1,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        const cs = S3P.map(() => t.int(-3, 3)), M = fixZ(S3P.reduce((A, p, k) => A.map((r, i) => r.map((v, j) => v + (p[j] === i ? cs[k] : 0))), zeroM(3))), s = sum11(M[0]) + 0, tm = trM(M) - s + 0; if (!s || cs.filter(c => c).length < 4 || new Set(M.flat()).size < 4) continue;
+        const d = Math.round(det(M) / s) + 0;
+        return keypad({
+          data: { M }, prompt: `${IA} is a combination of the six matrices that rearrange three coordinates. So it keeps the line of (1, 1, 1), and the plane ξ<sub>1</sub> + ξ<sub>2</sub> + ξ<sub>3</sub> = 0. Find the number <i>s</i> it gives on the line, and its trace <i>t</i> and determinant <i>d</i> on the plane.${named([[IA, M]])}`,
+          fields: ['s', 't', 'd'], answer: [s, tm, d], answerHTML: `<i>s</i> = ${neg(s)}, <i>t</i> = ${neg(tm)}, <i>d</i> = ${neg(d)}`,
+          hint: `Multiply ${IA} by (1, 1, 1). Then use that tr ${IA} adds up over the two parts, and that det ${IA} is a product.`,
+          diagnose: ans => (ans[0] !== s ? `${IA}(1, 1, 1) = ${vecH([s, s, s])}.` : ans[1] !== tm ? `<i>s</i> is right. tr ${IA} = ${neg(trM(M))} is <i>s</i> + <i>t</i>.` : `<i>s</i> and <i>t</i> are right. det ${IA} = ${neg(det(M))} is <i>s</i>·<i>d</i>.`),
+          walk: () => [{ html: `${IA}(1, 1, 1) = ${vecH([s, s, s])}, so <i>s</i> = ${neg(s)}.` }, { html: `tr ${IA} = ${neg(trM(M))} = <i>s</i> + <i>t</i>, so <i>t</i> = ${neg(tm)}.` }, { html: `det ${IA} = ${neg(det(M))} = <i>s</i>·<i>d</i>, so <i>d</i> = ${neg(d)}. No basis of the plane was needed.` }]
+        });
+      }
+    }
+  });
+  kind({
+    id: 'b118-trade', sec: '11.8', type: 'boss', name: 'Orders and copies', levels: 1,
+    make(level, seed) {
+      const t = tools(seed), k = t.int(2, 3), ns = [...Array(k)].map(() => t.int(1, 5)), ms = ns.map(() => t.int(1, 5)), w = [sum11(ns.map((n, i) => n * ms[i])), sum11(ns.map(n => n * n)), sum11(ms.map(n => n * n)), k], Bp = `${OPB}′`;
+      return keypad({
+        data: { ns, ms }, prompt: `A semisimple algebra ${OPB} of matrices holds ${IE} and has these blocks down the diagonal, free of each other. Find the order <i>N</i> of the matrices, the dimensions <i>p</i> of ${OPB} and <i>q</i> of its commutant ${Bp}, and the dimension <i>r</i> of what ${OPB} and ${Bp} share.${linesH(ns.map((n, i) => `order ${n}, ${cop(ms[i])}`))}`,
+        fields: ['N', 'p', 'q', 'r'], answer: w, answerHTML: `<i>N</i> = ${w[0]}, <i>p</i> = ${w[1]}, <i>q</i> = ${w[2]}, <i>r</i> = ${k}`,
+        hint: 'In the commutant, orders and copies trade places. What lies in both commutes with everything in the algebra.',
+        diagnose: ans => (ans[0] !== w[0] ? 'A block of order <i>n</i> with <i>m</i> copies takes <i>mn</i> places.' : ans[1] !== w[1] ? '<i>N</i> is right. A block of order <i>n</i> adds <i>n</i>² to the algebra, however many copies it has.' : ans[2] !== w[2] ? `<i>N</i> and <i>p</i> are right. <i>m</i> copies add <i>m</i>² to the commutant.` : 'Only <i>r</i> is wrong. What is in both is the center: one number for each kind of block.'),
+        walk: () => [{ html: `<i>N</i> = ${ns.map((n, i) => `${n}·${ms[i]}`).join(' + ')} = ${w[0]}.` }, { html: `<i>p</i> = ${sqH(ns)} = ${w[1]}, and <i>q</i> = ${sqH(ms)} = ${w[2]}.` }, { html: `In both lies the center of ${OPB}: a multiple of ${IE} on each kind of block. <i>r</i> = ${k}.` }]
+      });
+    }
+  });
+  kind({
+    id: 'b118-traces', sec: '11.8', type: 'boss', name: 'Three traces tell all', levels: 1,
+    make(level, seed) {
+      const t = tools(seed); let w; do w = [t.int(0, 5), t.int(0, 5), t.int(0, 5)]; while (w.filter(v => v).length < 2);
+      const [p, q, r] = w, N = p + q + 2 * r, g = p + q - r + 0, s = p - q + 0;
+      return keypad({
+        data: { tr: [N, g, s] }, prompt: `The algebra of the six rearrangements has three irreducible representations, with these traces for 1, a turn and a swap:${linesH(['first line: 1, 1, 1', 'second line: 1, 1, −1', 'plane: 2, −1, 0'])}In a representation <i>T</i> the traces are ${N}, ${neg(g)} and ${neg(s)}, and 1 goes to ${IE}. How often does it hold the first line, <i>p</i>, the second line, <i>q</i>, and the plane, <i>r</i>?`,
+        fields: ['p', 'q', 'r'], answer: w, answerHTML: `<i>p</i> = ${p}, <i>q</i> = ${q}, <i>r</i> = ${r}`,
+        hint: 'Traces add up over the pieces. That gives three equations. Take the second from the first.',
+        diagnose: ans => { const [a, b, c] = ans, y = [a + b + 2 * c, a + b - c, a - b], i = y.findIndex((v, k) => v !== [N, g, s][k]); return `With your numbers ${['1', 'a turn', 'a swap'][i]} would have the trace ${neg(y[i] + 0)}, not ${neg([N, g, s][i])}.`; },
+        walk: () => [{ html: `The traces add up:${linesH([`<i>p</i> + <i>q</i> + 2<i>r</i> = ${N}`, `<i>p</i> + <i>q</i> − <i>r</i> = ${neg(g)}`, `<i>p</i> − <i>q</i> = ${neg(s)}`])}` }, { html: `First minus second: 3<i>r</i> = ${N - g}, so <i>r</i> = ${r}. Then <i>p</i> + <i>q</i> = ${p + q}.` }, { html: `With <i>p</i> − <i>q</i> = ${neg(s)}: <i>p</i> = ${p}, <i>q</i> = ${q}.` }]
+      });
+    }
+  });
+
+  // =====================================================================
+  // §11.9 Nilpotent algebras and the radical
+  // =====================================================================
+  const Mf = k => `<b>M</b><sub>${k}</sub>`, PQR = ['<i>p</i>', '<i>q</i>', '<i>r</i>'], F3 = ['p', 'q', 'r'];
+  // All products of j of the given operators, and the dimensions of M₁, M₂, … up to the whole space.
+  const wordsJ = (As, j) => (j === 1 ? As : wordsJ(As, j - 1).flatMap(W => As.map(A => fixZ(mulMM(W, A))))), flagOf = As => { const n = As[0].length, ds = []; for (let j = 1; j <= n; j++) { ds.push(n - S.rank(wordsJ(As, j).flat())); if (ds[j - 1] === n) return ds; } return null; };
+  const strictM = (t, n, k, holes) => [...Array(n)].map((_, i) => [...Array(n)].map((__, j) => (j > i && t.int(0, 9) >= holes ? t.int(-k, k) : 0))), conjQ = (P, M) => fixZ(mulMM(mulMM(P, M), invU(P)));
+  // Two nilpotent operators with a common flag, in a basis that hides it.
+  const nilPair = (t, n, lim, ok) => { for (;;) { const h = t.int(0, 7), A0 = strictM(t, n, 2, h), B0 = strictM(t, n, 2, h); if (isZero(A0.flat()) || isZero(B0.flat())) continue; const ds = flagOf([A0, B0]); if (!ok(ds)) continue; const P = unimod(t, n, 2), A = conjQ(P, A0), B = conjQ(P, B0); if ([A, B].flat(2).every(v => Math.abs(v) <= lim) && [A, B].every(M => M.some((r, i) => r.some((v, j) => v && i >= j)))) return { A, B, ds }; } };
+  // A pattern above the diagonal that products can't leave: rel is closed. chainQ is the longest chain i₁ → i₂ → ….
+  const closeRel = (n, rel) => { const R = zeroM(n); rel.forEach(([i, j]) => { R[i][j] = 1; }); for (let k = 0; k < n; k++) for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) if (R[i][k] && R[k][j]) R[i][j] = 1; return R; };
+  const chainQ = R => { const n = R.length, full = i => { let best = []; R[i].forEach((v, j) => { if (v) { const c = full(j); if (c.length > best.length) best = c; } }); return [i, ...best]; }; return [...Array(n).keys()].map(full).sort((a, b) => b.length - a.length)[0]; };
+  const pairsUp = n => [...Array(n).keys()].flatMap(i => [...Array(n).keys()].filter(j => j > i).map(j => [i, j]));
+
+  kind({
+    id: 'nil-index', sec: '11.9', type: 'gen', name: 'How many factors?', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      if (level === 0) {
+        const n = t.int(3, 9), j = t.int(0, 2), g = j + 1, w = Math.ceil(n / g);
+        return keypad({
+          data: { n, j }, prompt: `An algebra consists of all matrices of order ${n} with zeros on the diagonal and below it${j ? `, and also on the ${j === 1 ? 'first line' : 'first two lines'} just above it` : ''}. Find the smallest <i>p</i> for which every product of <i>p</i> of its elements is 0.${n < 7 ? starM([...Array(n)].map((_, i) => [...Array(n)].map((__, k) => +(k - i >= g)))) : ''}`,
+          fields: ['p'], answer: [w], answerHTML: `<i>p</i> = ${w}`, hint: `Each factor moves the nonzero entries at least ${g === 1 ? 'one line' : `${g} lines`} further from the diagonal. How many lines are there?`,
+          diagnose: ans => (ans[0] < w && ans[0] > 0 ? `${ans[0]} factors move the entries ${ans[0] * g} line${ans[0] * g > 1 ? 's' : ''} up from the diagonal. In order ${n}, the corner is ${n - 1} lines up, so something can still be left.` : `A product is surely 0 once its entries would be ${n} or more lines up. Each factor gives ${g}.`),
+          walk: () => [{ html: `A nonzero entry stands at least ${g} line${g > 1 ? 's' : ''} above the diagonal. A product of <i>p</i> factors has its entries at least ${g === 1 ? '' : g}<i>p</i> lines above.` }, { html: `The corner is ${n - 1} lines above the diagonal. So all is 0 when ${g === 1 ? '' : g}<i>p</i> ≥ ${n}.` }, { html: `The smallest is <i>p</i> = ${w}.${w > 2 ? ` And ${w - 1} factors aren’t enough.` : ''}` }]
+        });
+      }
+      if (level === 1) for (const goal = t.int(2, 5); ;) {
+        const n = Math.max(goal, t.int(4, 5)), R = closeRel(n, pairsUp(n).filter(() => t.int(0, 9) < t.pick([1, 3, 5, 7]))), c = chainQ(R), p = c.length; if (p !== goal || sum11(R.flat()) < 3) continue;
+        const perm = t.perm(n), M = permM(perm, R), at = c.map(i => perm.indexOf(i) + 1);
+        return keypad({
+          data: { M }, prompt: `An algebra consists of all matrices of this pattern, each ${STAR} standing for any number. Find the smallest <i>p</i> for which every product of <i>p</i> of its elements is 0.${starM(M)}`,
+          fields: ['p'], answer: [p], answerHTML: `<i>p</i> = ${p}`, hint: `${EUs('i', 'j')}${EUs('j', 'k')} = ${EUs('i', 'k')}: a product goes on where the last ${STAR} ended. Look for the longest path from ${STAR} to ${STAR}.`,
+          diagnose: ans => (ans[0] < p ? `This product has ${p - 1} factors and isn’t 0: ${at.slice(1).map((k, i) => EUn(at[i], k)).join('')}.` : `The longest path is ${at.join(' → ')}, with ${p - 1} step${p > 2 ? 's' : ''}. One factor more always gives 0.`),
+          walk: () => [{ html: `A ${STAR} in row <i>i</i> and column <i>j</i> is a step <i>i</i> → <i>j</i>. A product of matrix units isn’t 0 when the steps join up.` }, { html: `The longest path: ${at.join(' → ')}, with ${p - 1} step${p > 2 ? 's' : ''}.` }, { html: `So ${p - 1} factor${p > 2 ? 's' : ''} can leave something, and ${p} can’t: <i>p</i> = ${p}.` }]
+        });
+      }
+      const n = t.pick([3, 4, 4]), goal = n === 3 ? t.int(2, 3) : t.int(2, 4), { A, B, ds } = nilPair(t, n, 9, d => d.length === goal), W = [2, 3].slice(0, goal - 1).map(j => [j, wordsJ([A, B], j)]);
+      const nameW = j => (j === 1 ? [IA, IB] : nameW(j - 1).flatMap(w => [w + IA, w + IB])), alive = W.map(([j, Ms]) => [j, Ms.findIndex(M => !isZero(M.flat()))]);
+      return keypad({
+        data: { A, B }, prompt: `${OPA} holds all sums and products of ${IA} and ${IB}, without ${IE}. Find the smallest <i>p</i> for which every product of <i>p</i> of its elements is 0.${named([[IA, A], [IB, B]])}`,
+        fields: ['p'], answer: [goal], answerHTML: `<i>p</i> = ${goal}`, hint: `It is enough to test products of ${IA} and ${IB}: first ${IA}², ${IA}${IB}, ${IB}${IA}, ${IB}². If one isn’t 0, go on with three factors.`,
+        diagnose: ans => { if (ans[0] < goal && ans[0] > 1) { const [j, i] = alive.find(a => a[0] === ans[0]); return `${nameW(j)[i]} isn’t 0.`; } return ans[0] < 2 ? `One factor isn’t enough: ${IA} itself isn’t 0.` : `All products of ${goal} of the letters ${IA} and ${IB} are 0 already.`; },
+        walk: () => [...alive.map(([j, i]) => ({ html: i < 0 ? `All products of ${j} letters are 0.` : `${j} factors aren’t enough: ${named([[nameW(j)[i], W.find(w => w[0] === j)[1][i]]])}` })), { html: goal === n && goal > 2 && alive.every(a => a[1] >= 0) ? `All products of ${goal} letters are 0. In order ${n} more than ${n} factors are never needed. So <i>p</i> = ${goal}.` : `So <i>p</i> = ${goal}.` }]
+      });
+    }
+  });
+
+  const pairTxt = `${IA} and ${IB} are nilpotent, and so is the algebra they make.`, eqM = Ms => { const r = Ms.flat().filter(x => !isZero(x)).map(prim); return [...new Map(r.map(x => [x.join(), x])).values()]; }, inKer = (Ms, x) => Ms.every(M => isZero(fzV(mulMV(M, x))));
+  kind({
+    id: 'nil-flag', sec: '11.9', type: 'gen', name: 'Up the flag', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      if (level === 0) {
+        const n = t.int(3, 4), goal = t.int(1, n - 1), { A, B, ds } = nilPair(t, n, 9, d => d[0] === goal), eq = eqM([A, B]).reduce((v, r) => (S.rank([...v, r]) > v.length ? [...v, r] : v), []);
+        return keypad({
+          data: { A, B }, prompt: `${pairTxt} Find the dimension <i>d</i> of ${Mf(1)}, the space of all vectors that both send to ${ZV}.${named([[IA, A], [IB, B]])}`,
+          fields: ['d'], answer: [goal], answerHTML: `<i>d</i> = ${goal}`, hint: `Put the rows of ${IA} and ${IB} together into one system. How many are independent?`,
+          diagnose: ans => (ans[0] === n - goal ? 'That is how many equations are independent. The solutions have the dimension that is left.' : `The rows of both together have the rank ${n - goal}, in ${n} unknowns.`),
+          walk: () => [{ html: `Each row of ${IA} and ${IB} gives an equation. ${eq.length === 1 ? 'All are multiples of one' : 'These are independent, and the others follow from them'}:${linesH(eq.map(r => `${linX(r)} = 0`))}` }, { html: `So the rank is ${n - goal}.` }, { html: `<i>d</i> = ${n} − ${n - goal} = ${goal}.` }]
+        });
+      }
+      if (level === 1) {
+        const goal = t.pick([[1, 2], [1, 2], [1, 3], [1, 3], [2, 3], [2, 3], [2, 4], [3, 4]]), { A, B, ds } = nilPair(t, 4, 9, d => d[0] === goal[0] && d[1] === goal[1]), W2 = wordsJ([A, B], 2);
+        return keypad({
+          data: { A, B }, prompt: `${pairTxt} ${Mf(1)} holds all vectors that both send to ${ZV}, and ${Mf(2)} all that both send into ${Mf(1)}. Find their dimensions <i>d</i><sub>1</sub> and <i>d</i><sub>2</sub>.${named([[IA, A], [IB, B]])}`,
+          fields: ['d1', 'd2'], answer: goal, answerHTML: `<i>d</i><sub>1</sub> = ${goal[0]}, <i>d</i><sub>2</sub> = ${goal[1]}`, hint: `${BX} is in ${Mf(2)} when ${IA}², ${IA}${IB}, ${IB}${IA} and ${IB}² all send it to ${ZV}.`,
+          diagnose: ans => (ans[0] !== goal[0] ? `The rows of ${IA} and ${IB} together have the rank ${4 - goal[0]}.` : `<i>d</i><sub>1</sub> is right. The rows of ${IA}², ${IA}${IB}, ${IB}${IA} and ${IB}² together have the rank ${4 - goal[1]}.`),
+          walk: () => [{ html: `The rows of ${IA} and ${IB} together have the rank ${4 - goal[0]}: <i>d</i><sub>1</sub> = 4 − ${4 - goal[0]} = ${goal[0]}.` }, { html: W2.every(M => isZero(M.flat())) ? `${IA}², ${IA}${IB}, ${IB}${IA} and ${IB}² are all 0. So ${Mf(2)} is the whole space.` : `Of the products of two, these aren’t 0:${named([[`${IA}²`, W2[0]], [IA + IB, W2[1]], [IB + IA, W2[2]], [`${IB}²`, W2[3]]].filter(([, M]) => !isZero(M.flat())))}` }, { html: `Their rows together have the rank ${4 - goal[1]}: <i>d</i><sub>2</sub> = ${goal[1]}.` }]
+        });
+      }
+      const { A, B } = nilPair(t, 3, 9, d => d[1] === 2), W2 = wordsJ([A, B], 2), b2 = nullB(W2.flat().filter(r => !isZero(r)), 3), w = b2.concat([b2[0].map((v, i) => v + b2[1][i])]).find(v => !inKer([A, B], v)), m1 = nullB([...A, ...B].filter(r => !isZero(r)), 3)[0], eq = prim(W2.flat().find(r => !isZero(r)));
+      return keypad({
+        data: { A, B }, prompt: `${pairTxt} ${Mf(1)} holds all vectors that both send to ${ZV}, and ${Mf(2)} all that both send into ${Mf(1)}. Find a vector (<i>x</i><sub>1</sub>, <i>x</i><sub>2</sub>, <i>x</i><sub>3</sub>) of ${Mf(2)} that isn’t in ${Mf(1)}. Any such vector is right.${named([[IA, A], [IB, B]])}`,
+        fields: ['x1', 'x2', 'x3'], answer: w, answerHTML: `for example ${vecH(w)}`,
+        test: ans => (isZero(ans) ? { ok: false, why: `${ZV} is in ${Mf(1)}.` } : inKer([A, B], ans) ? { ok: false, why: `Your vector is in ${Mf(1)} already: both send it to ${ZV}.` } : inKer(W2, ans) ? { ok: true, why: '' } : { ok: false, why: (() => { const i = [A, B].findIndex(M => !inKer([A, B], fzV(mulMV(M, ans)))), y = fzV(mulMV([A, B][i], ans)); return `${[IA, IB][i]} sends your vector to ${vecH(y)}, and that isn’t in ${Mf(1)}.`; })() }),
+        hint: `First find ${Mf(1)}. Then look for vectors whose images under ${IA} and ${IB} lie in it.`,
+        walk: () => [{ html: `${Mf(1)}: the multiples of ${vecH(m1)}.` }, { html: `${Mf(2)}: what ${IA}², ${IA}${IB}, ${IB}${IA} and ${IB}² send to ${ZV}. All their rows are multiples of one, so ${linX(eq)} = 0.` }, { html: `${vecH(w)} satisfies it. ${IA} sends it to ${vecH(fzV(mulMV(A, w)))}, and ${IB} to ${vecH(fzV(mulMV(B, w)))}: both in ${Mf(1)}, not both ${ZV}.` }]
+      });
+    }
+  });
+
+  // Algebras 1, x, y of dimension 3, by the type of their radical, in a basis that keeps 1. gramT is the table of the traces of T for products.
+  const T3D = [[1, [[[1, 0, 0], [0, 1, 0], [0, 0, 1]], [[0, 1, 0], [0, 0, 0], [0, 0, 0]], [[0, 0, 1], [0, 0, 0], [0, 0, 1]]]], [1, [[[1, 0, 0], [0, 1, 0], [0, 0, 1]], [[0, 1, 0], [0, 1, 0], [0, 0, 1]], [[0, 0, 1], [0, 0, 0], [0, 0, 0]]]], [2, [[[1, 0, 0], [0, 1, 0], [0, 0, 1]], [[0, 1, 0], [0, 0, 1], [0, 0, 0]], [[0, 0, 1], [0, 0, 0], [0, 0, 0]]]], [2, [[[1, 0, 0], [0, 1, 0], [0, 0, 1]], [[0, 1, 0], [0, 0, 0], [0, 0, 0]], [[0, 0, 1], [0, 0, 0], [0, 0, 0]]]], [0, [[[1, 0, 0], [0, 1, 0], [0, 0, 1]], [[0, 1, 0], [0, 1, 0], [0, 0, 0]], [[0, 0, 1], [0, 0, 0], [0, 0, 1]]]]];
+  const gramT = tab => tab.map(r => r.map(v => trM(leftM(tab, v)))), alg3 = (t, d, lim) => { for (;;) { const [, base] = t.pick(T3D.filter(b => b[0] === d)), u = unimod(t, 2, 3), P = [[1, 0, 0], [t.int(-2, 2), ...u[0]], [t.int(-2, 2), ...u[1]]], tab = newBasis(base, P), G = gramT(tab); if (tab.flat(2).every(v => Math.abs(v) <= lim) && G.flat().every(v => Math.abs(v) <= 60)) return { tab, G }; } };
+  const TRab = `tr ${TTq(Ta + Tb)}`, rels4 = tab => linesH([[1, 1, `${Tx}²`], [1, 2, Tx + Ty], [2, 1, Ty + Tx], [2, 2, `${Ty}²`]].map(([i, j, l]) => `${l} = ${elH(tab[i][j], N3)}`)), radTest = (G, v) => { const g = fzV(mulMV(G, v)); return isZero(v) ? { ok: false, why: 'Find an element other than 0.' } : isZero(g) ? { ok: true, why: '' } : { ok: false, why: `Call yours ${Ta}. For ${Tb} = ${N3[g.findIndex(x => x)]}, ${TRab} is ${neg(g.find(x => x))}, not 0.` }; };
+  const eqG = G => linesH(eqM([G]).map(r => `${linX(r, j => PQR[j])} = 0`));
+  kind({
+    id: 'radical-trace', sec: '11.9', type: 'gen', name: 'The radical by traces', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      if (level === 0) for (;;) {
+        const p = t.int(-5, 5), q = t.int(-6, 6), a = [t.int(-5, 5), t.nz(-4, 4)], b = [t.int(-5, 5), t.nz(-4, 4)], ab = algMul(tab2(p, q), a, b), w = 2 * ab[0] + p * ab[1] + 0; if ((!p && !q) || Math.abs(w) > 150) continue;
+        return keypad({
+          data: { p, q, a, b }, prompt: `An algebra has the basis 1, ${Tx}, with ${sqx(p, q)}. Find ${TRab} = <i>t</i>, the trace of multiplying by ${Ta}${Tb}.${linesH([`${Ta} = ${elH(a, N2)}`, `${Tb} = ${elH(b, N2)}`])}`,
+          fields: ['t'], answer: [w], answerHTML: `<i>t</i> = ${neg(w)}`, hint: `First multiply ${Ta}${Tb}. Then use tr ${TTq('1')} = 2 and tr ${TTq(Tx)}.`,
+          diagnose: ans => (ans[0] === 2 * ab[0] ? `${Tx} has a trace too: ${Tx}·1 = ${Tx} and ${Tx}·${Tx} = ${elH([q, p], N2)}, so tr ${TTq(Tx)} = ${neg(p)}.` : `${Ta}${Tb} = ${elH(ab, N2)}, and tr ${TTq('1')} = 2, tr ${TTq(Tx)} = ${neg(p)}.`),
+          walk: () => [{ html: `${Ta}${Tb} = ${elH([a[0] * b[0] + 0, a[0] * b[1] + a[1] * b[0] + 0], N2)} ${a[1] * b[1] < 0 ? '−' : '+'} ${Math.abs(a[1] * b[1]) === 1 ? '' : Math.abs(a[1] * b[1])}${Tx}² = ${elH(ab, N2)}.` }, { html: `Multiplying by 1 has the trace 2. Multiplying by ${Tx} has the matrix ${matx([[0, q], [1, p]])}, of trace ${neg(p)}.` }, { html: `<i>t</i> = 2·${par(ab[0])} + ${par(p)}·${par(ab[1])} = ${neg(w)}.` }]
+        });
+      }
+      if (level === 1) {
+        const d = t.int(0, 2), { tab, G } = alg3(t, d, 12);
+        return keypad({
+          data: { tab, G }, prompt: `An algebra has the basis 1, ${Tx}, ${Ty}. This table holds ${TRab}, with ${Ta} = 1, ${Tx}, ${Ty} down the side and ${Tb} = 1, ${Tx}, ${Ty} along the top. Find the dimension <i>d</i> of the radical.<div class="pair">${matx(G)}</div>`,
+          fields: ['d'], answer: [d], answerHTML: `<i>d</i> = ${d}`, hint: `${Ta} is in the radical when ${TRab} = 0 for every ${Tb}. So its coefficients solve a system with this matrix.`,
+          diagnose: ans => (ans[0] === 3 - d ? 'That is the rank of the table. The radical is what the system leaves free.' : `The table has the rank ${3 - d}.`),
+          walk: () => [{ html: `Let ${Ta} = <i>p</i> + <i>q</i>${Tx} + <i>r</i>${Ty}. It is in the radical when${eqG(G)}` }, { html: `${3 - d === 1 ? 'Only 1 of these is' : `${3 - d} of these are`} independent. So <i>d</i> = 3 − ${3 - d} = ${d}.${d ? '' : ' The algebra is semisimple.'}` }]
+        });
+      }
+      const { tab, G } = alg3(t, 1, 12), w = nullB(G, 3)[0];
+      return keypad({
+        data: { tab, G }, prompt: `An algebra has the basis 1, ${Tx}, ${Ty}. This table holds ${TRab}, with ${Ta} = 1, ${Tx}, ${Ty} down the side and ${Tb} = 1, ${Tx}, ${Ty} along the top. Find an element <i>p</i> + <i>q</i>${Tx} + <i>r</i>${Ty} ≠ 0 of the radical. Any multiple is right.<div class="pair">${matx(G)}</div>`,
+        fields: F3, answer: w, answerHTML: `${elH(w, N3)} or any multiple`, test: ans => radTest(G, ans), hint: `The trace must be 0 for ${Tb} = 1, for ${Tb} = ${Tx} and for ${Tb} = ${Ty}. That gives three equations for <i>p</i>, <i>q</i>, <i>r</i>.`,
+        walk: () => [{ html: `The three conditions:${eqG(G)}` }, { html: `Two are independent. The solutions are the multiples of ${vecH(w)}.` }, { html: `So the radical is spanned by ${elH(w, N3)}.` }]
+      });
+    }
+  });
+
+  const RS11 = [[[1, 2], [0, 3]], [[1, 2], [0, 1]], [[1, 2, 3], [0, 1, 4], [0, 0, 1]], [[1, 2, 3], [0, 1, 2], [0, 0, 1]], [[1, 2, 3], [0, 4, 5], [0, 0, 1]], [[1, 2, 3], [0, 4, 5], [0, 0, 6]], [[1, 2, 3], [4, 5, 6], [0, 0, 7]], [[1, 2, 5, 6], [3, 4, 7, 8], [0, 0, 1, 2], [0, 0, 3, 4]], [[1, 2, 0], [0, 1, 0], [0, 0, 3]], [[1, 2, 5, 6], [3, 4, 7, 8], [0, 0, 9, 10], [0, 0, 0, 11]], [[1, 0, 2, 3], [0, 1, 4, 5], [0, 0, 6, 0], [0, 0, 0, 6]], [[1, 2, 3, 4], [0, 1, 2, 3], [0, 0, 1, 2], [0, 0, 0, 1]], [[1, 2, 0, 0], [0, 1, 0, 0], [0, 0, 3, 4], [0, 0, 5, 6]], [[1, 2, 3, 4], [0, 5, 6, 7], [0, 8, 9, 10], [0, 0, 0, 1]], [[1, 2, 0, 0], [3, 4, 0, 0], [0, 0, 5, 6], [0, 0, 0, 7]]];
+  // The semisimple part has as many dimensions as the table of traces tr(ab) has rank.
+  const ssDim = B => S.rank(B.map(a => B.map(b => trM(mulMM(a, b)))));
+  kind({
+    id: 'radical-split', sec: '11.9', type: 'gen', name: 'Semisimple plus radical', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      if (level === 0) {
+        const a = t.nz(-3, 3), c = [t.int(-6, 6), t.int(-6, 6), t.int(-4, 4), t.pick([-1, 1, 1, 2])], p = c[0] + c[1] * a + c[2] * a * a + c[3] * a ** 3 + 0, q = c[1] + 2 * c[2] * a + 3 * c[3] * a * a + 0, xa = `(${pL([-a + 0, 1], Tx)})`;
+        return keypad({
+          data: { a, c }, prompt: `Work with the remainders modulo ${xa}². The semisimple part holds the plain numbers, and the radical the multiples of ${xa}. Split${bigE(`${pL(c, Tx)} = <i>p</i> + <i>q</i>${xa}`)}`,
+          fields: ['p', 'q'], answer: [p, q], answerHTML: `<i>p</i> = ${neg(p)}, <i>q</i> = ${neg(q)}`, hint: `Put ${Tx} = ${neg(a)}. What is left on the right? For <i>q</i>, take derivatives first.`,
+          diagnose: ans => (ans[0] !== p ? `At ${Tx} = ${neg(a)} the polynomial is ${neg(p)}, and the radical part is 0.` : `<i>p</i> is right. <i>q</i> is the derivative at ${neg(a)}: ${pL([c[1], 2 * c[2] + 0, 3 * c[3]], Tx)} there.`),
+          walk: () => [{ html: `Multiples of ${xa}² become 0. So only the value and the derivative at ${neg(a)} count.` }, { html: `Value: <i>p</i> = ${neg(p)}.` }, { html: `Derivative ${pL([c[1], 2 * c[2] + 0, 3 * c[3]], Tx)}: <i>q</i> = ${neg(q)}.` }]
+        });
+      }
+      if (level === 1) {
+        const M0 = t.pick(RS11), M = permM(t.perm(M0.length), M0), B = patB(M), n = B.length, s = ssDim(B);
+        return keypad({
+          data: { M }, prompt: `An algebra consists of all matrices of this shape. Each letter stands for any number, and equal letters for equal ones. Find the dimension <i>s</i> of its semisimple part, and <i>r</i> of its radical.<div class="pair">${matx(letM(M))}</div>`,
+          fields: ['s', 'r'], answer: [s, n - s], answerHTML: `<i>s</i> = ${s}, <i>r</i> = ${n - s}`, hint: `Two rows <i>i</i> and <i>j</i> are in one block when both places <i>i</i>, <i>j</i> and <i>j</i>, <i>i</i> are filled. A block with the same letters as another counts once.`,
+          diagnose: ans => (ans[0] + ans[1] === n ? `They add up to ${n}, the number of letters. But compare the blocks: the same letters in two blocks count once.` : `There are ${n} different letters, so <i>s</i> + <i>r</i> = ${n}.`),
+          walk: () => { const gs = []; M.forEach((r, i) => { const g = gs.find(h => M[h[0]][i] && M[i][h[0]]); if (g) g.push(i); else gs.push([i]); }); const L = letM(M), sg = g => [...new Set(g.flatMap(i => g.map(j => L[i][j])))], seen = new Map; gs.forEach(g => { const l = sg(g); seen.set(l.slice().sort().join(), l); }); return [{ html: `There are ${n} different letters: <i>s</i> + <i>r</i> = ${n}.` }, { html: `The blocks on the diagonal hold the letters${linesH([...seen.values()].map(l => l.join(', ')))}Blocks with the same letters count once. <i>s</i> = ${s}.` }, { html: `The radical is what is left when all of these are 0: <i>r</i> = ${n} − ${s} = ${n - s}.` }]; }
+        });
+      }
+      const a = t.nz(-7, 7), f = t.pick([1, -1]), b = a + f, w = [a + f * a * a + 0, -2 * f * a + 0, f], xa = `(${pL([-a + 0, 1], Tx)})`;
+      return keypad({
+        data: { a, b }, prompt: `Modulo <i>Q</i>(${Tx}) = ${powH([a, a])}${powH([b])}, split ${Tx} = <i>s</i> + <i>n</i>, with <i>n</i> in the radical and <i>s</i> in the semisimple part. There <i>s</i> is ${neg(a)} near the double root, with derivative 0, and ${neg(b)} at the simple one. Find <i>s</i> = <i>p</i>${Tx}² + <i>q</i>${Tx} + <i>r</i>.`,
+        fields: F3, answer: [w[2], w[1], w[0]], answerHTML: `<i>s</i> = ${pL(w, Tx)}`, hint: `Try ${neg(a)} + <i>c</i>${xa}². It has the right value and derivative at ${neg(a)}. Choose <i>c</i>.`,
+        diagnose: ans => { const v = x => ans[0] * x * x + ans[1] * x + ans[2] + 0, d = 2 * ans[0] * a + ans[1] + 0; return v(a) !== a ? `At ${neg(a)} yours is ${neg(v(a))}, not ${neg(a)}.` : d ? `At ${neg(a)} the derivative of yours is ${neg(d)}, not 0.` : `At ${neg(b)} yours is ${neg(v(b))}, not ${neg(b)}.`; },
+        walk: () => [{ html: `<i>s</i> = ${neg(a)} + <i>c</i>${xa}² has the value ${neg(a)} and the derivative 0 at ${neg(a)}.` }, { html: `At ${neg(b)} it is ${neg(a)} + <i>c</i>, and it must be ${neg(b)}. So <i>c</i> = ${neg(f)}.` }, { html: `<i>s</i> = ${pL(w, Tx)}. The rest, ${Tx} − <i>s</i>, is 0 at both roots, so it is in the radical.` }]
+      });
+    }
+  });
+
+  concept({
+    id: 'c119-sum', sec: '11.9', name: 'Adding nilpotents',
+    prompt: `${IA} and ${IB} are nilpotent matrices. Is ${IA} + ${IB} nilpotent?`,
+    options: ['Not always', 'Yes, always', 'No, never', 'Only if one of them is 0'], correct: 0,
+    explain: `${EUn(1, 2)} and ${EUn(2, 1)} are nilpotent. But (${EUn(1, 2)} + ${EUn(2, 1)})² = ${IE}, so no power of the sum is 0.`
+  });
+  const ICq = '<i>C</i>';
+  concept({
+    id: 'c119-all', sec: '11.9', name: 'It must shrink',
+    prompt: `Every element of an algebra ${OPB} ≠ {0} is nilpotent, and ${ICq} is one of them. Can the products ${ICq}${IB}, with ${IB} in ${OPB}, fill all of ${OPB}?`,
+    options: ['No', 'Yes, always', `Yes, if ${OPB} commutes`, `Yes, if ${ICq} ≠ 0`], correct: 0,
+    explain: `Then ${ICq} itself would be some ${ICq}${IA}. So ${ICq} = ${ICq}${IA} = ${ICq}${IA}² = ⋯, and some power of ${IA} is 0. That makes ${ICq} = 0, and all products with it 0.`
+  });
+  concept({
+    id: 'c119-idempotent', sec: '11.9', name: 'Idempotents in the radical',
+    prompt: 'Which idempotents lie in the radical of an algebra?',
+    options: ['Only 0', 'Only 0 and 1', 'All of them', 'None at all'], correct: 0,
+    explain: `An element of the radical has a power that is 0. But all powers of an idempotent ${Ie} are ${Ie}. So ${Ie} = 0.`
+  });
+  concept({
+    id: 'c119-quotient', sec: '11.9', name: 'After the radical is gone',
+    prompt: 'Count two elements of an algebra as the same when they differ by an element of its radical. That gives a new algebra. What is its radical?',
+    options: ['{0}', 'As large as before', 'Everything', 'That depends on the algebra'], correct: 0,
+    explain: 'The irreducible representations send the radical to 0, so they work on the new algebra too. An element they all send to 0 was in the radical already. So the new algebra is semisimple, or {0}.'
+  });
+
+  const Ap2 = `${IA}<sup><i>k</i></sup>`;
+  proofOrder({
+    id: 'p119-shrink', sec: '11.9', name: 'Products lose something',
+    prompt: `Every element of an algebra ${OPB} is nilpotent. Suppose the products ${ICq}${IB} with one ${ICq} fill all of ${OPB}. Put the lines in order to prove that ${OPB} = {0}.`,
+    steps: [
+      [`${ICq} is in ${OPB}, so ${ICq} = ${ICq}${IA} for some ${IA} in ${OPB}`, `the products ${ICq}${IB} fill ${OPB}`],
+      [`So ${ICq} = ${ICq}${IA} = ${ICq}${IA}² = ⋯ = ${ICq}${Ap2} for every <i>k</i>`, `put ${ICq}${IA} in place of ${ICq}, again and again`],
+      [`So ${ICq} = 0`, `${Ap2} = 0 for some <i>k</i>, as ${IA} is nilpotent`],
+      [`So ${OPB} = {0}`, `every element is some ${ICq}${IB} = 0·${IB}`]
+    ],
+    hint: `${ICq} is itself an element of ${OPB}.`,
+    explain: `So multiplying by any ${ICq} makes a nonzero ${OPB} smaller. That is the engine of the proof that such an algebra is nilpotent as a whole.`
+  });
+  const Mj = '<b>M</b><sub><i>j</i></sub>', Mj1 = '<b>M</b><sub><i>j</i>+1</sub>', Aq = k => `${IA}<sub>${k}</sub>`;
+  proofOrder({
+    id: 'p119-flag', sec: '11.9', name: 'The flag keeps growing',
+    prompt: `Any product of <i>p</i> elements of ${OPB} is 0. ${Mj1} holds all vectors that every operator of ${OPB} sends into ${Mj}. Put the lines in order to prove that ${Mj1} is larger than ${Mj}, unless ${Mj} is the whole space.`,
+    steps: [
+      [`Suppose ${Mj1} = ${Mj}, and take ${BX} outside ${Mj}`, `${Mj} isn’t the whole space`],
+      [`Then ${BX} is outside ${Mj1}. So ${Aq(1)}${BX} is outside ${Mj} for some ${Aq(1)} in ${OPB}`, `what ${Mj1} means`],
+      [`In the same way ${Aq(2)}${Aq(1)}${BX} is outside ${Mj} for some ${Aq(2)}, and so on`, `now with ${Aq(1)}${BX} in place of ${BX}`],
+      [`So some product of <i>p</i> factors sends ${BX} outside ${Mj}, and not to ${ZV}`, `${ZV} is in ${Mj}`],
+      [`But every product of <i>p</i> factors is 0. So ${Mj1} ≠ ${Mj}`, `${OPB} is nilpotent`]
+    ],
+    hint: `If the flag stops, you can walk around outside ${Mj} forever.`,
+    explain: `So the dimensions grow at every step. The flag reaches the whole space after exactly as many steps as the index of nilpotency.`
+  });
+  const Rq = '<b>P</b>', Qq = '<b>Q</b>', P119I = [
+    [`Multiply out a product of <i>p</i> + <i>q</i> − 1 sums, each of an element of ${Rq} and one of ${Qq}. Each term is a product of <i>p</i> + <i>q</i> − 1 factors from ${Rq} and ${Qq}`, 'distributivity'],
+    [`In each term at least <i>p</i> factors are from ${Rq}, or at least <i>q</i> from ${Qq}`, 'otherwise there are at most <i>p</i> + <i>q</i> − 2'],
+    [`Say <i>p</i> are from ${Rq}. Join each with the factors of ${Qq} just after it: that is an element of ${Rq} again`, `${Rq} is a right ideal`],
+    [`So the term ends in a product of <i>p</i> elements of ${Rq}, which is 0`, `${Rq} is nilpotent. The other case is the same`],
+    [`So all products of <i>p</i> + <i>q</i> − 1 elements of ${Rq} + ${Qq} are 0`, 'every term is 0']
+  ];
+  proofLine({
+    id: 'p119-ideals', sec: '11.9', name: 'Two nilpotent ideals',
+    prompt: `${Rq} and ${Qq} are nilpotent right ideals of an algebra: products of <i>p</i> elements of ${Rq} are 0, and of <i>q</i> elements of ${Qq}. These lines should prove that ${Rq} + ${Qq} is nilpotent. One line is wrong. Tap it.`,
+    lines: [...P119I.slice(0, 2), [`Say <i>p</i> are from ${Rq}. Move them all to the end, one after the other`, 'factors can trade places'], ...P119I.slice(3)], wrong: 2,
+    hint: 'Which rule isn’t among the rules of an algebra?',
+    explain: `Factors can’t trade places here. But ${Rq} takes in whatever stands to the right of its elements, so the factors of ${Qq} in between are swallowed.`
+  });
+
+  kind({
+    id: 'b119-flag', sec: '11.9', type: 'boss', name: 'The whole flag', levels: 1,
+    make(level, seed) {
+      const t = tools(seed), goal = t.pick([[1, 2, 3, 4], [1, 2, 4], [1, 3, 4], [2, 3, 4], [2, 4], [3, 4]]), { A, B } = nilPair(t, 4, 9, d => d.join() === goal.join()), d3 = goal[2] || 4, w = [goal.length, goal[0], goal[1], d3], W = [1, 2, 3].map(j => 4 - S.rank(wordsJ([A, B], j).flat()));
+      return keypad({
+        data: { A, B }, prompt: `${pairTxt} Find its index <i>p</i>: every product of <i>p</i> elements is 0, and not every one of fewer. Then find the dimensions of ${Mf(1)}, ${Mf(2)} and ${Mf(3)} in its flag. ${Mf(1)} goes to ${ZV}, ${Mf(2)} into ${Mf(1)}, ${Mf(3)} into ${Mf(2)}.${named([[IA, A], [IB, B]])}`,
+        fields: ['p', 'd1', 'd2', 'd3'], answer: w, answerHTML: `<i>p</i> = ${w[0]}, dimensions ${w.slice(1).join(', ')}`,
+        hint: `${BX} is in ${Mf(2)} when all products of two of the letters ${IA} and ${IB} send it to ${ZV}, and in ${Mf(3)} when all products of three do.`,
+        diagnose: ans => { const j = [1, 2, 3].find(i => ans[i] !== w[i]); return j ? `${Mf(j)} is what all products of ${j === 1 ? 'one letter' : `${j} letters`} send to ${ZV}. Their rows together have the rank ${4 - W[j - 1]}.` : '<i>p</i> is the number of steps the flag needs to reach dimension 4.'; },
+        walk: () => [1, 2, 3].filter(j => j <= goal.length).map(j => ({ html: W[j - 1] === 4 ? `All products of ${j} letters are 0: ${Mf(j)} is the whole space, of dimension 4.` : `The rows of ${j === 1 ? `${IA} and ${IB}` : `all products of ${j} letters`} have the rank ${4 - W[j - 1]}: ${Mf(j)} has dimension ${W[j - 1]}.` })).concat([{ html: `The flag is full after ${goal.length} steps, so <i>p</i> = ${goal.length}.${goal.length < 3 ? ` ${Mf(3)} is the whole space too.` : ''}` }])
+      });
+    }
+  });
+  kind({
+    id: 'b119-table', sec: '11.9', type: 'boss', name: 'The radical of a table', levels: 1,
+    make(level, seed) {
+      const t = tools(seed), d = t.pick([1, 1, 2]), { tab, G } = alg3(t, d, 9), w = nullB(G, 3)[0], tx = [1, 2].map(i => trM(leftM(tab, [0, 1, 2].map(k => +(k === i)))));
+      return keypad({
+        data: { tab, G }, prompt: `An algebra has the basis 1, ${Tx}, ${Ty}, with the unit 1 and these products. Find the dimension <i>d</i> of its radical, and an element <i>p</i> + <i>q</i>${Tx} + <i>r</i>${Ty} ≠ 0 of the radical. Any one is right.${rels4(tab)}`,
+        fields: ['d', ...F3], answer: [d, ...w], answerHTML: `<i>d</i> = ${d}, and for example ${elH(w, N3)}`,
+        test: ans => (ans[0] !== d ? { ok: false, why: `Make the table of the traces ${TRab} for ${Ta} and ${Tb} = 1, ${Tx}, ${Ty}. Its rank is ${3 - d}.` } : radTest(G, ans.slice(1))),
+        hint: `tr ${TTq('1')} = 3. Find tr ${TTq(Tx)} and tr ${TTq(Ty)} from the table of products. Then all traces ${TRab} follow.`,
+        walk: () => [{ html: `tr ${TTq('1')} = 3, tr ${TTq(Tx)} = ${neg(tx[0])}, tr ${TTq(Ty)} = ${neg(tx[1])}. For each, add up how much of 1, ${Tx} and ${Ty} comes back to itself.` }, { html: `The table of ${TRab}, for 1, ${Tx}, ${Ty}:<div class="pair">${matx(G)}</div>` }, { html: `<i>p</i> + <i>q</i>${Tx} + <i>r</i>${Ty} is in the radical when${eqG(G)}Of these ${3 - d === 1 ? '1 is' : `${3 - d} are`} independent: <i>d</i> = ${d}. For example ${elH(w, N3)}.` }]
+      });
+    }
+  });
+  kind({
+    id: 'b119-pattern', sec: '11.9', type: 'boss', name: 'Blocks and what is above them', levels: 1,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        const ns = [...Array(t.int(2, 4))].map(() => t.int(1, 3)), n = sum11(ns); if (n > 5 || n < 4) continue;
+        const R = closeRel(ns.length, pairsUp(ns.length).filter(() => t.int(0, 2))), rel = R.flatMap((r, i) => r.map((v, j) => [i, j, v])).filter(x => x[2]), c = chainQ(R), p = c.length; if (p < 2) continue;
+        const perm = t.perm(n), M = permM(perm, blockPat(ns, rel)), s = sum11(ns.map(x => x * x)), r = sum11(rel.map(([i, j]) => ns[i] * ns[j])), at = ns.flatMap((x, i) => Array(x).fill(i)), nm = i => `{${sortN(at.map((b, k) => (b === i ? perm.indexOf(k) + 1 : 0)).filter(x => x)).join(', ')}}`;
+        return keypad({
+          data: { M }, prompt: `An algebra consists of all matrices of this pattern, each ${STAR} standing for any number. Find the dimension <i>s</i> of its semisimple part, the dimension <i>r</i> of its radical, and the smallest <i>p</i> for which every product of <i>p</i> elements of the radical is 0.${starM(M)}`,
+          fields: ['s', 'r', 'p'], answer: [s, r, p], answerHTML: `<i>s</i> = ${s}, <i>r</i> = ${r}, <i>p</i> = ${p}`,
+          hint: `First find the blocks: <i>i</i> and <i>j</i> belong together when both places <i>i</i>, <i>j</i> and <i>j</i>, <i>i</i> hold a ${STAR}. The other ${STAR}s lead from one block to another.`,
+          diagnose: ans => (ans[0] !== s ? `The blocks are ${ns.map((_, i) => nm(i)).join(', ')}. Each adds the square of its size.` : ans[1] !== r ? `<i>s</i> is right. There are ${s + r} ${STAR}s in all.` : `<i>s</i> and <i>r</i> are right. The longest way through the blocks is ${c.map(nm).join(' → ')}.`),
+          walk: () => [{ html: `The blocks: ${ns.map((_, i) => nm(i)).join(', ')}. So <i>s</i> = ${sqH(ns)} = ${s}.` }, { html: `There are ${s + r} ${STAR}s, so <i>r</i> = ${s + r} − ${s} = ${r}.` }, { html: `Each element of the radical leads from a block to a later one. The longest way is ${c.map(nm).join(' → ')}, with ${p - 1} step${p > 2 ? 's' : ''}. So <i>p</i> = ${p}.` }]
+        });
+      }
+    }
+  });
+
 
   const LESSONS = [
     { sec: '1.1', title: 'Number fields', pages: '1–3', cards: [
@@ -26545,9 +27329,41 @@
       { title: 'Over other numbers', html: `Over the <b>real</b> numbers there are more. The quaternions are simple, of dimension 4, but they aren’t the real 2 × 2 matrices. Let complex numbers in, and they become matrices too:${named([[II, [[II, 0], [0, `−${II}`]]], ['<i>j</i>', [[0, 1], [-1, 0]]], ['<i>k</i>', [[0, II], [II, 0]]]])}Then ${II}<i>j</i> = <i>k</i> is a product of matrices.` },
       { title: 'Who found it?', html: `${cases([['1893', 'Theodor Molien, for the complex numbers. Élie Cartan found it too, on his own.'], ['1907', 'Joseph Wedderburn, for any field. There the entries may come from a system like the quaternions.']])}Today the theorem goes by Wedderburn’s name, often together with Emil Artin’s.` }
     ] },
-    { sec: '11.7', title: 'Structure of semisimple algebras', pages: '323–327', later: true, cards: [] },
-    { sec: '11.8', title: 'Representations of simple and semisimple algebras', pages: '327–331', later: true, cards: [] },
-    { sec: '11.9', title: 'Some further results', pages: '331–332', later: true, cards: [] }
+    { sec: '11.7', title: 'Structure of semisimple algebras', pages: '323–327', cards: [
+      { title: 'An ideal with a unit splits off', html: `Let a two-sided ideal ${JI} have a unit ${Ie} of its own. Then every element falls into two parts:${rule(`${Ta} = ${Ta}${Ie} + (${Ta} − ${Ta}${Ie})`)}The first part is in ${JI}. The second parts form an ideal too, and products between the two are 0.` },
+      { title: 'With rows of numbers', html: `Let ${JI} be all rows (${Ta}, 0, 0). Its unit is ${Ie} = (1, 0, 0).${rule('(4, 7, 2) = (4, 0, 0) + (0, 7, 2)')}Each part multiplies on its own, and neither sees the other.` },
+      { title: 'The second structure theorem', html: `In a semisimple algebra a smallest two-sided ideal is simple. So it has a unit and splits off. Go on with what is left.${rule('Every semisimple algebra is a row of blocks, each holding all matrices of some order.')}<div class="pair">${matx([['<i>a</i>', '<i>b</i>', 0], ['<i>c</i>', '<i>d</i>', 0], [0, 0, '<i>f</i>']])}</div>Here the blocks have the orders 2 and 1. They are the <b>simple pieces</b>.` },
+      { title: 'Counting', html: `A block of order <i>n</i> has dimension <i>n</i>². So the dimension is a sum of squares:${cases([['blocks of orders 2 and 1', '4 + 1 = 5'], ['dimension 13, two blocks', '13 = 4 + 9 only: orders 2 and 3']])}Often the dimension and the number of blocks tell everything.` },
+      { title: 'Central idempotents', html: `Each piece has a unit ${ek}. It commutes with the whole algebra, so it is called a <b>central idempotent</b>.${rule(`${Is(1)} + ${Is(2)} + ⋯ + ${Ie}<sub><i>n</i></sub> = 1, and ${ej}${ek} = 0 for <i>j</i> ≠ <i>k</i>`)}Multiplying by ${ek} picks out piece <i>k</i>.` },
+      { title: 'With remainders', html: `Modulo ${powH([0, 1])} there are two pieces: ${Tx} ↦ 0 and ${Tx} ↦ 1. A unit is 1 on its piece and 0 on the other.${cases([[`piece ${Tx} ↦ 0`, `${Is(1)} = 1 − ${Tx}`], [`piece ${Tx} ↦ 1`, `${Is(2)} = ${Tx}`]])}They add up to 1. And ${Tx}² = ${Tx} here, as it should.` },
+      { title: 'All the ideals', html: `A two-sided ideal can’t hold just a part of a block, as a block is simple. So it takes each block whole or leaves it out.${rule('<i>n</i> blocks: 2<sup><i>n</i></sup> two-sided ideals')}{0} and the whole algebra are among them.` },
+      { title: 'The center', html: `The <b>center</b> holds all elements that commute with everything. In a block those are the multiples of ${IE}. So a central element is one number for each block.${rule('The dimension of the center is the number of blocks.')}` },
+      { title: 'Six rearrangements', html: `Three things can be rearranged in six ways: leave them, two turns, three swaps. Put numbers in front, add, and multiply by doing one after the other. That is an algebra of dimension 6.${cases([[WQ, 'the sum of the two turns'], [SQq, 'the sum of the three swaps']])}The center is spanned by 1, ${WQ} and ${SQq}. So there are three blocks: 6 = 1 + 1 + 4.` },
+      { title: 'Why it mattered', html: `The ways to rearrange things, or to turn a cube, form a <b>group</b>. Each finite group makes such an algebra, its <b>group algebra</b>.${cases([['1898–99', 'Heinrich Maschke proves that over the complex numbers it is always semisimple.']])}So questions about groups became questions about matrix blocks.` }
+    ] },
+    { sec: '11.8', title: 'Representations of simple and semisimple algebras', pages: '327–331', cards: [
+      { title: 'Pick a block', html: `Let a semisimple algebra be a row of blocks. Taking just one block is a representation:${rule(`(${Ta}<sub>1</sub>, …, ${Ta}<sub><i>n</i></sub>) ↦ ${Ta}<sub><i>k</i></sub>`)}It gives all matrices of that order, so it is irreducible.` },
+      { title: 'There are no others', html: `The kernel of an irreducible representation is a two-sided ideal, so it is made of whole blocks. Two blocks can’t both act: their products are 0, and one of them would already fill the space.${rule('<i>n</i> blocks: exactly <i>n</i> irreducible representations')}Equivalent ones are counted once.` },
+      { title: 'Any representation', html: `Every other representation repeats these, with perhaps some zeros. Here the first block stands once, the second twice, and one place is zero:<div class="pair">${matx([['<i>a</i>', '<i>b</i>', 0, 0, 0], ['<i>c</i>', '<i>d</i>', 0, 0, 0], [0, 0, '<i>f</i>', 0, 0], [0, 0, 0, '<i>f</i>', 0], [0, 0, 0, 0, 0]])}</div>How often a block appears is its <b>multiplicity</b>, <i>m<sub>k</sub></i>.` },
+      { title: 'The part of zeros', html: `The unit ${Ie} needn’t go to ${IE}. But ${Te} is idempotent, so it splits each vector:${rule(`${BX} = ${Te}${BX} + (${BX} − ${Te}${BX})`)}On the second part nothing acts: ${TAa} = ${TAa}${Te}, so every ${TAa} sends it to ${ZV}.` },
+      { title: 'Counting by traces', html: `Let ${ek} be the unit of block <i>k</i>, of order <i>n<sub>k</sub></i>. Its operator has a 1 for each place that copies of the block take:${rule(`tr ${TTq(ek)} = <i>m<sub>k</sub>n<sub>k</sub></i>`)}A trace is the same in every basis. So you can count the copies without finding the right basis.` },
+      { title: 'It takes “semisimple”', html: `Take all <i>a</i> + <i>b</i>ε, with ε² = 0, and send ε to${`<div class="pair">${matx([[0, 0], [1, 0]])}</div>`}The second axis is an invariant line, but no invariant line stands beside it. This representation doesn’t split. Those that do are called <b>completely reducible</b>.` },
+      { title: 'A test with a scalar product', html: `Let ${OPB} hold the adjoint ${IA}* with each ${IA}. If <b>L</b> is invariant, its orthogonal complement is too:${rule(`(${IA}${BX}, ${BY}) = (${BX}, ${IA}*${BY}) = 0`)}So the space splits again and again, and ${OPB} is semisimple. And each semisimple ${OPB} has a scalar product that does this.` },
+      { title: 'Three coordinates rearranged', html: `Six matrices of order 3 rearrange the coordinates. All of them keep${cases([['the line of (1, 1, 1)', 'dimension 1'], ['the plane ξ<sub>1</sub> + ξ<sub>2</sub> + ξ<sub>3</sub> = 0', 'dimension 2']])}The plane has no invariant line. So this representation of the six rearrangements has two irreducible pieces.` },
+      { title: 'Orders and copies', html: `Let ${OPB} hold ${IE}, and blocks of order <i>n<sub>k</sub></i>, each <i>m<sub>k</sub></i> times.${cases([[`dimension of ${OPB}`, `<i>n</i><sub>1</sub>² + <i>n</i><sub>2</sub>² + ⋯`], [`dimension of ${OPB}′`, `<i>m</i><sub>1</sub>² + <i>m</i><sub>2</sub>² + ⋯`]])}In the commutant, orders and copies trade places. ${OPB} and ${OPB}′ share the center: one number for each block.` },
+      { title: 'Modules', html: `A representation lets the elements of an algebra multiply vectors. So why not treat the space as the main thing?${cases([['1929', 'Emmy Noether does. A space that an algebra multiplies is a <b>module</b>.']])}Ideals and representations became one subject: a left ideal is a module too. Today it is mostly taught this way.` }
+    ] },
+    { sec: '11.9', title: 'Some further results', pages: '331–332', cards: [
+      { title: 'A nilpotent algebra', html: `An algebra is <b>nilpotent</b> when every product of <i>p</i> elements is 0, for some <i>p</i>. The elements needn’t be equal. The smallest such <i>p</i> is its <b>index</b>.${starM([[0, 1, 1], [0, 0, 1], [0, 0, 0]])}Here <i>p</i> = 3: ${EUn(1, 2)}${EUn(2, 3)} = ${EUn(1, 3)} is left, but a third factor makes it 0.` },
+      { title: 'One by one is not enough', html: `Two nilpotent matrices can add up to one that isn’t:<div class="pair">${matx([[0, 1], [0, 0]])}<span>+</span>${matx([[0, 0], [1, 0]])}<span>=</span>${matx([[0, 1], [1, 0]])}</div>The square of the sum is ${IE}. So these two can’t be in one nilpotent algebra.` },
+      { title: 'For a whole algebra it is', html: `Let <b>every</b> element of a finite-dimensional algebra be nilpotent, sums included.${rule('Then the algebra itself is nilpotent.')}The reason: multiplying by one element always makes the algebra smaller, and its dimension is finite.` },
+      { title: 'A flag', html: `Let a nilpotent algebra of operators act in a space.${cases([[Mf(1), `all vectors that every operator sends to ${ZV}`], [Mf(2), `all that every operator sends into ${Mf(1)}`], [Mf(3), `all that every operator sends into ${Mf(2)}`]])}Each is larger than the last. After exactly <i>p</i> steps it is the whole space.` },
+      { title: 'A basis along the flag', html: `Take a basis of ${Mf(1)}, add vectors up to a basis of ${Mf(2)}, and so on. Every operator moves each vector down the flag.${starM([[0, 1, 1, 1], [0, 0, 1, 1], [0, 0, 0, 1], [0, 0, 0, 0]])}So every matrix has zeros on the diagonal and below it, all in the same basis.` },
+      { title: 'The radical again', html: `The radical holds what every irreducible representation sends to 0. It is also something you can meet by multiplying:${rule('The radical is the largest nilpotent two-sided ideal.')}So a radical algebra and a nilpotent algebra are the same thing.` },
+      { title: 'Finding it with traces', html: `Let the algebra have a unit. Then ${Ta} is in the radical exactly when${rule(`${TRab} = 0 for every ${Tb}`)}Check it for ${matx([['<i>a</i>', '<i>b</i>'], [0, '<i>d</i>']])}: with ${Tb} = ${EUn(1, 1)} the trace is <i>a</i>, and with ${Tb} = ${EUn(2, 2)} it is 2<i>d</i>. So <i>a</i> = <i>d</i> = 0, as before.` },
+      { title: 'Wedderburn’s splitting', html: `Every algebra is a semisimple algebra plus its radical:<div class="pair">${matx([['<i>a</i>', '<i>b</i>'], [0, '<i>d</i>']])}<span>=</span>${matx([['<i>a</i>', 0], [0, '<i>d</i>']])}<span>+</span>${matx([[0, '<i>b</i>'], [0, 0]])}</div>The sum is one of spaces. The two parts still multiply each other, so in general it isn’t a row of two algebras.` },
+      { title: 'The end of the road', html: `${cases([['Semisimple algebras', 'known completely: rows of matrix blocks'], ['Nilpotent algebras', 'no such list']])}You began with a table of numbers and its determinant. It ends here: matrices aren’t just one example of an algebra. Among the semisimple ones over the complex numbers, there is nothing else.` }
+    ] }
   ];
 
   // =====================================================================
@@ -28758,7 +29574,70 @@
       slip: [1, [`Take ${Tb} = 1: ${ISq}(${Ta}) = ${S1}${Ta}`, `${Ta}·1 = ${Ta}`], `With ${Tb} = 1 the first line gives ${ISq}(${Ta}) = ${Ta}${S1}. The element ${Ta} stays on the left.`] },
     'p116-first': { claim: 'every simple algebra over the complex numbers is the algebra of all operators of some space',
       slip: [2, [`So ${App} holds only the multiples λ${IE} too`, `they commute with λ${IE}`], `The smaller an algebra, the larger its commutant. Every operator commutes with λ${IE}, so ${App} is everything.`] },
-    'p116-copies': { claim: 'the commutant of all matrices that hold <i>M</i> twice down the diagonal has dimension 4', fix: P116C[3] }
+    'p116-copies': { claim: 'the commutant of all matrices that hold <i>M</i> twice down the diagonal has dimension 4', fix: P116C[3] },
+    'c117-chain': { more: [
+      { prompt: `${JI} is a two-sided ideal of ${OPA}. <b>L</b> is a two-sided ideal of ${JI}, and <b>L</b> <b>has a unit</b>. Must <b>L</b> be a two-sided ideal of ${OPA}?`, options: ['Yes', 'No', `Only if ${OPA} commutes`, `Only if ${JI} has a unit too`], correct: 0, explain: `With the unit ${Ie} of <b>L</b>, for ${Tb} in <b>L</b>: ${Ta}${Tb} = (${Ta}${Ie})${Tb}. Here ${Ta}${Ie} is in ${JI}, so the product is in <b>L</b>. The other side works in the same way.` },
+      { prompt: `${OPA} is <b>semisimple</b>, ${JI} is a two-sided ideal of it, and <b>L</b> is a two-sided ideal of ${JI}. Must <b>L</b> be a two-sided ideal of ${OPA}?`, options: ['Yes', 'No', 'Only if <b>L</b> is simple', `Only if ${JI} is simple`], correct: 0, explain: `${JI} is made of some of the blocks of ${OPA}. So it is semisimple too, and <b>L</b> is made of some of those.` }
+    ] },
+    'c117-unit': { more: [
+      { prompt: `${Is(1)} and ${Is(2)} are the units of two different simple pieces. What is ${Is(1)}${Is(2)}?`, options: ['0', '1', Is(1), `${Is(1)} + ${Is(2)}`], correct: 0, explain: 'The product lies in both pieces, and they share only 0.' },
+      { prompt: `An algebra has a unit. Must it be semisimple?`, options: ['No', 'Yes', 'Yes, if it commutes', 'Yes, if its dimension is a square'], correct: 0, explain: `The upper triangular matrices of order 2 hold ${IE}, but their radical is not {0}. A unit is needed, but it isn’t enough.` }
+    ] },
+    'c117-zero-ideal': { more: [
+      { prompt: `${Ta} ≠ 0 is an element of a semisimple algebra that commutes. Can some power of ${Ta} be 0?`, options: ['No', 'Yes', 'Only its square', 'Only if the dimension is large enough'], correct: 0, explain: `All blocks have order 1, so ${Ta} is a row of numbers. One of them isn’t 0, and neither are its powers.` },
+      { prompt: `${Ta} ≠ 0 is an element of a semisimple algebra. What is sure?`, options: [`Some ${Tb} makes every power of ${Tb}${Ta} different from 0`, `Every power of ${Ta} is different from 0`, `${Ta} has an inverse`, `${Ta} commutes with everything`], correct: 0, explain: `${EUn(1, 2)} has the square 0. But with ${Tb} = ${EUn(2, 1)}, ${Tb}${Ta} = ${EUn(2, 2)}, and all its powers are itself.` }
+    ] },
+    'c117-center': { more: [
+      { prompt: 'A semisimple algebra commutes. What is its center?', options: ['The whole algebra', 'Only the multiples of 1', '{0}', 'One of its pieces'], correct: 0, explain: 'Everything commutes with everything. The dimension is then the number of blocks, so all blocks have order 1.' },
+      { prompt: 'A semisimple algebra over the complex numbers has dimension 10, and its center has dimension 2. What are the orders of its blocks?', options: ['1 and 3', '2 and 2', '5 and 5', '1 and 9'], correct: 0, explain: 'Two blocks, and the squares of their orders add up to 10: 1 + 9.' }
+    ] },
+    'p117-cut': { claim: `a two-sided ideal ${JI} with a unit ${Ie} of its own splits off from the whole algebra ${OPA}`,
+      slip: [1, [`So ${Ie}${Ta} = ${Ta} = ${Ta}${Ie}`, `${Ie} is a unit`], `${Ie} is only the unit of ${JI}, and ${Ta} can be outside. But ${Ie}${Ta} and ${Ta}${Ie} are in ${JI}, and there ${Ie} changes nothing.`] },
+    'p117-powers': { claim: `for ${Ta} ≠ 0 in a semisimple algebra, some ${Tb} makes every power of ${Tb}${Ta} different from 0`,
+      slip: [2, [`So some ${Tb} brings it back: ${TAb}(${TAa}${BX}) = ${BX}`, `${TAb} is the inverse operator of ${TAa}`], `${TAa} need not have an inverse. The line is true for another reason: ${TAa}${BX} is a cyclic vector, so its images fill the space, and ${BX} is among them.`] },
+    'p117-ideals': { claim: 'every two-sided ideal of a semisimple algebra is a sum of some of its simple pieces', fix: P117I[3] },
+    'c118-split': { more: [
+      { prompt: `Which representation of the algebra of all <i>a</i> + <i>b</i>ε, with ε² = 0, <b>is</b> a direct sum of irreducible ones?`, options: ['The one on a plane that sends ε to 0 and 1 to <i>E</i>', `The one on a plane that sends ε to ${matx([[0, 0], [1, 0]])}`, 'The left regular one', 'None'], correct: 0, explain: 'If ε goes to 0, only multiples of <i>E</i> are left, and every line is invariant. The left regular one sends ε to a nonzero matrix with square 0, and that doesn’t split.' },
+      { prompt: 'Every representation of an algebra with a unit is a direct sum of irreducible ones and zeros. What can you say about the algebra?', options: ['It is semisimple', 'It is simple', 'It commutes', 'Nothing'], correct: 0, explain: 'Its left regular representation is faithful. If it splits into irreducible ones, then each nonzero element is seen by one of them. That is what semisimple means.' }
+    ] },
+    'c118-star': { more: [
+      { prompt: `Real matrices make an algebra ${OPB} that holds the transposed matrix with each matrix. What is sure?`, options: [`${OPB} is semisimple`, `${OPB} is simple`, `${OPB} commutes`, `All matrices in ${OPB} are symmetric`], correct: 0, explain: 'Transposing is the adjoint for the usual scalar product. So complements of invariant subspaces are invariant, and the space splits into irreducible pieces.' },
+      { prompt: `Which algebra of matrices of order 2 <b>doesn’t</b> hold the transposed matrix with each matrix?`, options: ['All upper triangular matrices', 'All matrices', 'All diagonal matrices', `All multiples of ${IE}`], correct: 0, explain: 'Transposing puts the upper entry below the diagonal. This algebra isn’t semisimple either.' }
+    ] },
+    'c118-commutes': { more: [
+      { prompt: 'A semisimple algebra commutes. What dimensions do its irreducible representations have?', options: ['All 1', 'All equal, but not always 1', 'All the dimension of the algebra', 'Any'], correct: 0, explain: 'Its blocks commute, so they have order 1. Each irreducible representation picks one of them.' },
+      { prompt: `${IA} is a matrix with a Jordan block of order 2. Is the algebra of all polynomials in ${IA} semisimple?`, options: ['No', 'Yes', 'Yes, if its roots are different from 0', 'Yes, because it commutes'], correct: 0, explain: `It commutes. If it were semisimple, all its matrices would be diagonal in one basis, and ${IA} isn’t.` }
+    ] },
+    'c118-trace': { more: [
+      { prompt: `Two representations of <i>a</i> + <i>b</i>ε, with ε² = 0, act on a plane. One sends ε to 0, the other to ${matx([[0, 0], [1, 0]])}. Both send 1 to ${IE}. What is true?`, options: ['Their traces agree for every element, but they aren’t equivalent', 'Their traces differ, so they aren’t equivalent', 'Their traces agree, so they are equivalent', 'They are equivalent, though their traces differ'], correct: 0, explain: 'Both give 2<i>a</i>. But one is zero on ε and the other isn’t. Traces tell everything only when the algebra is semisimple.' },
+      { prompt: `<i>T</i> is a representation of a semisimple algebra with the unit ${Ie}. What does tr ${Te} count?`, options: ['The dimension of the part where the algebra acts', 'The dimension of the whole space', 'The number of blocks', 'The number of copies of all blocks'], correct: 0, explain: `${Te} is ${IE} where the algebra acts, and 0 on the part of zeros.` }
+    ] },
+    'p118-only': { claim: 'an irreducible representation of a semisimple algebra picks one of its blocks',
+      slip: [2, [`But ${TTq(ej)} + ${TTq(ek)} = 0. So ${TTq(ej)} is 0 on the whole space`, `${ej}${ek} = 0`], `The product is 0, not the sum: ${TTq(ej)}${TTq(ek)} = 0. As ${TTq(ek)} reaches the whole space, ${TTq(ej)} must be 0 on all of it.`] },
+    'p118-complement': { claim: `if ${OPB} holds ${IA}* with each ${IA}, the orthogonal complement of an invariant subspace <b>L</b> is invariant`,
+      slip: [1, [`${IA}*${BY} is orthogonal to <b>L</b>`, `${IA}* is in ${OPB}, and <b>L</b> is invariant`], `${BY} is in <b>L</b>, and operators of ${OPB} keep it there: ${IA}*${BY} is in <b>L</b>. It is ${BX} that is orthogonal to <b>L</b>.`] },
+    'p118-zeros': { claim: 'any representation of a semisimple algebra splits into a part where nothing acts and a part where the unit is the unit operator', fix: P118Z[2] },
+    'c119-sum': { more: [
+      { prompt: `${IA} and ${IB} are nilpotent matrices, and ${IA}${IB} = ${IB}${IA}. Is ${IA} + ${IB} nilpotent?`, options: ['Yes', 'No', 'Not always', 'Only if both have the square 0'], correct: 0, explain: `Because they commute, a high power of the sum has only terms with many factors ${IA} or many factors ${IB}. All of those are 0.` },
+      { prompt: `${IA} and ${IB} lie in one nilpotent algebra. Is ${IA} + ${IB} nilpotent?`, options: ['Yes', 'Not always', 'No, never', `Only if ${IA}${IB} = ${IB}${IA}`], correct: 0, explain: 'The sum is in the algebra too, and every product of <i>p</i> of its elements is 0. So its power <i>p</i> is 0.' }
+    ] },
+    'c119-all': { more: [
+      { prompt: `${IA} ≠ 0 is an element of a nilpotent algebra. Can ${IA} = ${IA}${IB} for some ${IB} in the algebra?`, options: ['No', 'Yes, always', `Yes, if ${IB} is large enough`, `Yes, for ${IB} = ${IA}`], correct: 0, explain: `Then ${IA} = ${IA}${IB} = ${IA}${IB}² = ⋯, and a power of ${IB} is 0. So ${IA} would be 0.` },
+      { prompt: `Every element of a finite-dimensional algebra has a power that is 0. What is sure?`, options: ['One number <i>p</i> makes every product of <i>p</i> elements 0', 'All products are 0', 'The algebra commutes', 'Nothing more'], correct: 0, explain: 'The algebra as a whole is nilpotent. All strictly upper triangular matrices are an example: not all products are 0, and they don’t all commute.' }
+    ] },
+    'c119-idempotent': { more: [
+      { prompt: 'Can the radical of an algebra hold the unit?', options: ['No, unless the algebra is {0}', 'Yes, always', 'Yes, if the algebra commutes', 'Yes, if the radical is large'], correct: 0, explain: 'All powers of the unit are the unit, and an element of the radical has a power that is 0.' },
+      { prompt: `${Ta} is in the radical of an algebra with a unit. What about 1 − ${Ta}?`, options: ['It has an inverse', 'It is in the radical too', 'It is idempotent', 'It has a power that is 0'], correct: 0, explain: `Some power of ${Ta} is 0. So (1 − ${Ta})(1 + ${Ta} + ${Ta}² + ⋯) = 1, and the sum ends.` }
+    ] },
+    'c119-quotient': { more: [
+      { prompt: 'An algebra has dimension 7 and a radical of dimension 2. What is the dimension of its semisimple part?', options: ['5', '9', '2', '14'], correct: 0, explain: 'As a space, the algebra is the sum of the two parts. For example 5 = 4 + 1, with blocks of orders 2 and 1.' },
+      { prompt: 'What are the irreducible representations of an algebra, compared with those of its semisimple part?', options: ['The same ones, with the radical sent to 0', 'Twice as many', 'There are none', 'They have larger dimensions'], correct: 0, explain: 'Every irreducible representation sends the radical to 0. So it is told by what it does on the semisimple part.' }
+    ] },
+    'p119-shrink': { claim: `if every element of ${OPB} is nilpotent and the products ${ICq}${IB} fill ${OPB}, then ${OPB} = {0}`,
+      slip: [2, [`So ${ICq} = 0`, `${ICq} = ${ICq}${IA}, and ${IA} isn’t the unit`], `${ICq} = ${ICq}${IA} can hold for a nonzero ${ICq}, if ${IA} is idempotent, for example. What rules it out is that ${Ap2} = 0 for some <i>k</i>.`] },
+    'p119-flag': { claim: `in the flag of a nilpotent algebra ${OPB}, ${Mj1} is larger than ${Mj}, unless ${Mj} is the whole space`,
+      slip: [1, [`Then ${BX} is outside ${Mj1}. So ${Aq(1)}${BX} is outside ${Mj} for every ${Aq(1)} in ${OPB}`, `what ${Mj1} means`], `${BX} is in ${Mj1} when <b>every</b> operator sends it into ${Mj}. So outside it, only <b>some</b> operator has to miss ${Mj}. The operator 0 never does.`] },
+    'p119-ideals': { claim: `two nilpotent right ideals ${Rq} and ${Qq} have a nilpotent sum`, fix: P119I[2] }
   });
 
   /* Unit and Chapter reviews on the path. A chapter is cut into units; each ends with a Unit review, which opens
@@ -28810,7 +29689,9 @@
     { id: 'R10.3', ch: 10, type: 'unit', unit: 3, name: 'Complex forms again', after: '10.7', title: 'Unit review: §10.7', covers: ['10.7'] },
     { id: 'R10.C', ch: 10, type: 'chapter', after: '10.7', needs: 'R10.3', title: 'Chapter review', covers: ['10.1', '10.2', '10.3', '10.4', '10.5', '10.6', '10.7'] },
     { id: 'R11.1', ch: 11, type: 'unit', unit: 1, name: 'Algebras as matrices', after: '11.3', title: 'Unit review: §11.2–§11.3', covers: ['11.2', '11.3'] },
-    { id: 'R11.2', ch: 11, type: 'unit', unit: 2, name: 'One solid block', after: '11.6', title: 'Unit review: §11.4–§11.6', covers: ['11.4', '11.5', '11.6'] }
+    { id: 'R11.2', ch: 11, type: 'unit', unit: 2, name: 'One solid block', after: '11.6', title: 'Unit review: §11.4–§11.6', covers: ['11.4', '11.5', '11.6'] },
+    { id: 'R11.3', ch: 11, type: 'unit', unit: 3, name: 'Taking an algebra apart', after: '11.9', title: 'Unit review: §11.7–§11.9', covers: ['11.7', '11.8', '11.9'] },
+    { id: 'R11.C', ch: 11, type: 'chapter', after: '11.9', needs: 'R11.3', title: 'Chapter review', covers: ['11.2', '11.3', '11.4', '11.5', '11.6', '11.7', '11.8', '11.9'] }
   ];
 
   /* The book's chapters, in order, as the Book home lists them. A chapter opens when it has a Lesson that is not

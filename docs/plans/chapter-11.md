@@ -1,6 +1,6 @@
 # Chapter 11, Finite-dimensional algebras and their representations: the plan
 
-Drafted on 2026-12-22, with Lessons of Chapter 1's size from the start. Units 1 and 2 are built. Written from the book itself (the scan in `library/math/linear-algebra-shilov.pdf`, pp. 312–334, and its answers on pp. 376–377; book page = PDF page − 12).
+Drafted on 2026-12-22, with Lessons of Chapter 1's size from the start. All three Units and the Chapter review are built. Written from the book itself (the scan in `library/math/linear-algebra-shilov.pdf`, pp. 312–334, and its answers on pp. 376–377; book page = PDF page − 12).
 
 ## The chapter, from the book
 
@@ -285,9 +285,9 @@ The book: a semisimple algebra has no chain of ideals ending in one with all pro
 | Kind | Level 1 | Level 2 | Level 3 (deeper) |
 |---|---|---|---|
 | `square-sum`: Orders of the blocks | the dimension, from the orders | the orders, from the dimension and how many (only one way) | the orders, from the dimensions of the algebra and its center, with one order given |
-| `cut-off`: Cut a piece off | *ae* and *a* − *ae* in a row of numbers | the coefficients of *a* − *ae* modulo a polynomial | *e*, when the ideal is given by its generator |
-| `central-idempotent`: The unit of a piece | *e* modulo (*x* − *a*)(*x* − *b*), *b* = *a* ± 1 | twice *e*, or four times, for swaps that commute | the numbers a central element gives on each piece |
-| `count-ideals`: Counting ideals | how many two-sided ideals | how many of a given dimension | the dimension of the largest proper one, and of the smallest |
+| `cut-off`: Cut a piece off | the second part, *a* − *ae*, of a row of numbers; the player finds *e* | the coefficients of *a* − *ae* modulo a polynomial, with *e* given | *e*, when the ideal is given by its generator |
+| `central-idempotent`: The unit of a piece | *e* modulo (*x* − *a*)(*x* − *b*), *b* = *a* ± 1 | four times *e*, for one or several pieces together, for two swaps that commute | the numbers a central element gives on each piece |
+| `count-ideals`: Counting ideals | how many two-sided ideals, sometimes without {0} and the whole algebra | how many of a given dimension | the dimension of the smallest and of the largest proper one, from the algebra's dimension and the number of pieces |
 
 - **Concept** `c117-chain`, 11.74: is an ideal of an ideal always an ideal? No: *E*<sub>23</sub>'s multiples are an ideal in the span of *E*<sub>13</sub> and *E*<sub>23</sub>, but *E*<sub>12</sub>*E*<sub>23</sub> = *E*<sub>13</sub> gets out. ✓ With a unit in it, yes.
 - **Concept** `c117-unit`: does every semisimple algebra have a unit? Yes: the sum of its pieces' units.
@@ -296,9 +296,9 @@ The book: a semisimple algebra has no chain of ideals ending in one with all pro
 - **Proof** `p117-cut`, 11.75 (`proofOrder`, 5 lines).
 - **Proof** `p117-powers`, 11.72 (`proofOrder`, 5 lines): for *a* ≠ 0 there is *b* with no power of *ba* equal to 0.
 - **Proof** `p117-ideals`, 11.79 (`proofLine`, 5 lines). The wrong line keeps part of a simple block.
-- **Boss** `b117-three`: three idempotents modulo *x*(*x* − 1)(*x* + 1), each doubled so it is whole. Find one, and check that they add up.
-- **Boss** `b117-six`: in the algebra of card 9, *t* is the sum of the three swaps. *t*² = 3 + 3(the two turns). ✓ Find *t*² and the number *t* gives on each piece: 3, −3, 0.
-- **Boss** `b117-orders`: an algebra of matrices of order 5, by its pattern of blocks and copies: the dimension, the number of pieces, the center's dimension and the number of ideals.
+- **Boss** `b117-three`: modulo three roots in a row, one of the three idempotents, doubled so it is whole. The walkthrough shows that all three add up.
+- **Boss** `b117-six`: in the algebra of card 9, *w* is the sum of the turns and *s* of the swaps. *s*² = 3 + 3*w*. ✓ Multiply two central elements out. The numbers on each piece are in `central-idempotent`, level 3.
+- **Boss** `b117-orders`: an algebra of matrices of order 4 to 6, by its pattern of blocks and copies: the dimension, the center's dimension and the number of ideals.
 
 ### §11.8 Representations of Simple and Semisimple Algebras (pp. 327–331)
 
@@ -321,10 +321,10 @@ The book: a row of *n* blocks has just *n* irreducible representations, one for 
 
 | Kind | Level 1 | Level 2 | Level 3 (deeper) |
 |---|---|---|---|
-| `copies`: How many copies? | the dimension, from the copies and the zeros | the copies, from the traces of the *e<sub>k</sub>* | the copies and the zeros, from three traces and the order |
+| `copies`: How many copies? | the dimension, from the copies and the zeros | the copies, from the traces of the *e<sub>k</sub>* | the copies and the zeros, from the traces of two elements and the dimension |
 | `zero-part`: Where nothing acts | *T<sub>e</sub>x* and *x* − *T<sub>e</sub>x* | the dimension of the part where nothing acts | a vector of that part (any multiple) |
-| `star-complement`: The complement stays | a vector orthogonal to an invariant line, for an algebra closed under *A*\* | the third invariant line, two given, order 3 | the *k* that closes the algebra of ‖*a* *k*; *b* *c*‖ and *E* under transposing |
-| `rep-list`: All of them | how many irreducible representations, and the largest dimension | the possible traces of a given element in them | how many different representations of dimension *N*, zeros allowed |
+| `star-complement`: The complement stays | a vector orthogonal to an invariant line, for an algebra closed under *A*\* | the third invariant line, two given, order 3 | the scalar product *p*ξ<sub>1</sub>η<sub>1</sub> + *q*ξ<sub>2</sub>η<sub>2</sub> + *r*ξ<sub>3</sub>η<sub>3</sub> that makes a matrix its own adjoint (Problem 4) |
+| `rep-list`: All of them | how many irreducible representations, and the largest dimension, from the dimensions of the algebra and its center | the trace of an element in a given representation | how many different representations of dimension *N*, zeros allowed |
 
 - **Concept** `c118-split`: every representation splits into irreducible ones. For which algebra does this fail: rows of numbers, 2 × 2 matrices, 1 and ε? The last.
 - **Concept** `c118-star`, **Problem 5**: *B* is closed under *A*\*. The complement of an invariant subspace is …? Invariant.
@@ -333,9 +333,9 @@ The book: a row of *n* blocks has just *n* irreducible representations, one for 
 - **Proof** `p118-only`, 11.81 (`proofOrder`, 5 lines).
 - **Proof** `p118-complement`, **Problem 5** (`proofOrder`, 5 lines).
 - **Proof** `p118-zeros`, 11.84 (`proofLine`, 4 lines): card 4. The wrong line takes *T<sub>e</sub>* = *E*.
-- **Boss** `b118-three`: a 3 × 3 matrix *aE* + *b*(turn) + *c*(turn back) + *d*(sum of swaps). Its number on the line (1, 1, 1), and its trace on the plane of sum 0.
+- **Boss** `b118-three`: a combination of the six 3 × 3 matrices, shown as one matrix. Its number on the line (1, 1, 1), and its trace and determinant on the plane of sum 0.
 - **Boss** `b118-trade`: from *n<sub>k</sub>* and *m<sub>k</sub>*: the order of the matrices, dim *B*, dim *B*′ and dim(*B* ∩ *B*′).
-- **Boss** `b118-traces`: three commuting idempotents of order 6 or so, given as matrices, for an algebra with blocks of orders 1, 2 and 3. The copies of each, and the zeros.
+- **Boss** `b118-traces`: a representation of the six rearrangements, by its traces for 1, a turn and a swap. The copies of each of the three irreducible ones.
 
 ### §11.9 Some Further Results (pp. 331–332, with Problems 13–17)
 
@@ -357,10 +357,10 @@ The book, without proof: every algebra is its radical plus a semisimple algebra,
 
 | Kind | Level 1 | Level 2 | Level 3 (deeper) |
 |---|---|---|---|
-| `nil-index`: How many factors? | the index of the strictly upper triangular matrices of order *n* | of a block pattern | of the algebra two given matrices make |
+| `nil-index`: How many factors? | of strictly upper triangular matrices of order *n*, perhaps with more diagonals of zeros | of a pattern of places, by its longest path | of the algebra two given matrices make |
 | `nil-flag`: Up the flag | dim *M*<sub>1</sub> | dim *M*<sub>1</sub>, *M*<sub>2</sub> | a vector of *M*<sub>2</sub> outside *M*<sub>1</sub> (any one) |
-| `radical-trace`: The radical by traces | tr *T<sub>ab</sub>* for two elements | the radical's dimension, from the table of traces | an element of the radical (any multiple) |
-| `radical-split`: Semisimple plus radical | both parts of a triangular matrix | both dimensions, for a block pattern | the idempotent part of *x* modulo (*x* − *a*)²(*x* − *b*), *b* = *a* ± 1 |
+| `radical-trace`: The radical by traces | tr *T<sub>ab</sub>* for two elements, with *x*² given | the radical's dimension, from the table of traces | an element of the radical (any multiple) |
+| `radical-split`: Semisimple plus radical | both parts of a polynomial modulo (*x* − *a*)² | both dimensions, for a shape with repeated letters | the semisimple part of *x* modulo (*x* − *a*)²(*x* − *b*), *b* = *a* ± 1 |
 
 - **Concept** `c119-sum`: *A* and *B* are nilpotent. Is *A* + *B*? Not always: card 2. Other version: if they commute, yes.
 - **Concept** `c119-all`, **Problem 13**: every element of *B* ≠ {0} is nilpotent. Can *CB* = *B* for some *C* in *B*? No.
@@ -370,8 +370,8 @@ The book, without proof: every algebra is its radical plus a semisimple algebra,
 - **Proof** `p119-flag`, **Problem 16** (`proofOrder`, 5 lines): if *M<sub>j</sub>* = *M*<sub>*j*+1</sub> isn't everything, some product of any length isn't 0.
 - **Proof** `p119-ideals`, **Problem 14** (`proofLine`, 5 lines): two nilpotent right ideals have a nilpotent sum. The wrong line lets the factors change places.
 - **Boss** `b119-flag`, **Problems 16 and 17**: two operators of order 4. The index *p*, and the dimensions of *M*<sub>1</sub>, *M*<sub>2</sub>, *M*<sub>3</sub>.
-- **Boss** `b119-table`: an algebra of dimension 3 by its table. The dimension of its radical, and an element of it (any multiple).
-- **Boss** `b119-pattern`: matrices with a pattern of places allowed to be nonzero: the dimension of the algebra, of its radical, and the orders of the blocks left.
+- **Boss** `b119-table`: an algebra of dimension 3 by its table. The dimension of its radical, and an element of it (any one).
+- **Boss** `b119-pattern`: matrices with a pattern of places allowed to be nonzero: the dimensions of its semisimple part and of its radical, and the radical's index.
 
 ---
 
@@ -386,7 +386,7 @@ The book, without proof: every algebra is its radical plus a semisimple algebra,
 | 1 | `b115-left` | 10 | `c116-larger` |
 | 2 | `b115-right` | 11 | card 6 of §11.6 (corrected), `second-commutant` |
 | 3 | `c115-maximal` | 12 | `c116-self` (corrected) |
-| 4 | card 7 of §11.8 | 13 | `c119-all`, `p119-shrink` |
+| 4 | card 7 of §11.8, `star-complement` | 13 | `c119-all`, `p119-shrink` |
 | 5 | `c118-star`, `p118-complement` | 14 | `p119-ideals` |
 | 6 | `c117-center` | 15 | card 3 of §11.9 |
 | 7 | `p116-copies`, `b116-copies` | 16 | `p119-flag`, `b119-flag` |
