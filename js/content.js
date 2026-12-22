@@ -8301,7 +8301,8 @@
   const cij = (i, j) => `<i>c</i><sub>${i + 1}${j + 1}</sub>`;
   const colOf = (M, j) => M.map(r => r[j]);
   const rowCol = (A, B, i, j) => `${A[i].map((a, k) => `${par(a)}·${par(B[k][j])}`).join(' + ')} = ${neg(dotV(A[i], colOf(B, j)))}`;
-  const named = (pairs) => `<div class="pair">${pairs.map(([n, M]) => `<span>${n} =</span>${typeof M === 'string' ? M : matx(M)}`).join('')}</div>`;
+  // Each name stays on one line with its matrix, also where the row wraps on a phone.
+  const named = (pairs) => `<div class="pair">${pairs.map(([n, M]) => `<span>${n} = ${typeof M === 'string' ? M : matx(M)}</span>`).join('')}</div>`;
   const randMat = (t, m, n, lo = -3, hi = 3) => [...Array(m)].map(() => [...Array(n)].map(() => t.int(lo, hi)));
   const prodCases = (A, B) => cases(mulMM(A, B).flatMap((r, i) => r.map((_, j) => [cij(i, j), rowCol(A, B, i, j)])));
   const IA = '<i>A</i>', IB = '<i>B</i>', IC = '<i>C</i>';
@@ -24099,6 +24100,579 @@
     }
   });
 
+  // =====================================================================
+  // §11.2 Representations of abstract algebras, with §11.1. An algebra is its table: tab[i][j] is the product of basis elements i and j, as coefficients.
+  // =====================================================================
+  const TTq = a => `<i>T</i><sub>${a}</sub>`, Ta = '<i>a</i>', Tb = '<i>b</i>', Tx = '<i>x</i>', Ty = '<i>y</i>', TAa = TTq(Ta), TAb = TTq(Tb), Aplus = `${OPA}<sup>+</sup>`;
+  const algMul = (tab, a, b) => a.reduce((s, v, i) => s.map((w, k) => w + b.reduce((q, u, j) => q + v * u * tab[i][j][k], 0)), a.map(() => 0)).map(v => v + 0);
+  const elH = (v, names) => (isZero(v) ? '0' : lcH(v, names)), N2 = ['1', Tx], N3 = ['1', Tx, Ty], bigE = h => `<div class="big">${h}</div>`;
+  const linesH = ls => `<div class="sys">${ls.map(l => `<div>${l}</div>`).join('')}</div>`, sqx = (p, q) => `${Tx}² = ${elH([q, p], N2)}`;
+  // Left multiplication by a, column by column, and an algebra 1, x, y with x² = px + q, xy = ry, yx = sy, y² = 0, where r and s are the roots.
+  const leftM = (tab, a) => tr(tab.map((_, j) => algMul(tab, a, tab.map((__, i) => +(i === j)))));
+  const tab2 = (p, q) => [[[1, 0], [0, 1]], [[0, 1], [q, p]]];
+  const tab3 = (r, s) => [[[1, 0, 0], [0, 1, 0], [0, 0, 1]], [[0, 1, 0], [-r * s, r + s, 0], [0, 0, r]], [[0, 0, 1], [0, 0, s], [0, 0, 0]]].map(m => fixZ(m));
+  const rels3 = (r, s) => linesH([sqx(r + s, -r * s), `${Tx}${Ty} = ${elH([r], [Ty])}`, `${Ty}${Tx} = ${elH([s], [Ty])}`, `${Ty}² = 0`]);
+  // Without a unit: ab = φ(a)b, or ab = φ(b)a. φ is given by its values on x and y.
+  const tabPhi = (f, left) => [0, 1].map(i => [0, 1].map(j => (left ? [0, 1].map(k => (k === j ? f[i] : 0)) : [0, 1].map(k => (k === i ? f[j] : 0)))));
+  const relsPhi = (tab, names) => linesH([[0, 0], [0, 1], [1, 0], [1, 1]].map(([i, j]) => `${i === j ? `${names[i]}²` : names[i] + names[j]} = ${elH(tab[i][j], names)}`));
+  const nzv = (t, n, lim) => { for (;;) { const v = [...Array(n)].map(() => t.int(-lim, lim)); if (v.filter(x => x).length > 1) return v; } };
+
+  kind({
+    id: 'algebra-table', sec: '11.2', type: 'gen', name: 'Multiply by the table', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      if (level === 0) {
+        const f = [t.int(-3, 3), t.nz(-3, 3)], left = !!t.int(0, 1), tab = tabPhi(f, left), a = nzv(t, 2, 4), b = nzv(t, 2, 4), w = algMul(tab, a, b), nm = [Tx, Ty], back = algMul(tab, b, a);
+        return keypad({
+          data: { tab, a, b }, prompt: `An algebra has the basis ${Tx}, ${Ty} and this table of products:${relsPhi(tab, nm)}Find (${elH(a, nm)})(${elH(b, nm)}) = <i>u</i>${Tx} + <i>v</i>${Ty}.`,
+          fields: ['u', 'v'], answer: w, answerHTML: elH(w, nm),
+          hint: 'Multiply out into four products, keeping the order of the factors, and look each one up in the table.',
+          diagnose: ans => (ans.every((v, i) => v === back[i]) ? `That is the product the other way round. Here ${Tx}${Ty} and ${Ty}${Tx} differ.` : `The four products come with the numbers ${neg(a[0] * b[0])}, ${neg(a[0] * b[1])}, ${neg(a[1] * b[0])} and ${neg(a[1] * b[1])}, for ${Tx}², ${Tx}${Ty}, ${Ty}${Tx} and ${Ty}².`),
+          walk: () => [{ html: `Multiplied out: ${elH([a[0] * b[0], a[0] * b[1], a[1] * b[0], a[1] * b[1]], [`${Tx}²`, Tx + Ty, Ty + Tx, `${Ty}²`])}.` }, { html: `From the table: ${linesH([[0, 0], [0, 1], [1, 0], [1, 1]].filter(([i, j]) => a[i] * b[j]).map(([i, j]) => `${par(a[i] * b[j])}·${i === j ? `${nm[i]}²` : nm[i] + nm[j]} = ${elH(tab[i][j].map(v => v * a[i] * b[j] + 0), nm)}`))}` }, { html: `Together: ${elH(w, nm)}.` }]
+        });
+      }
+      if (level === 1) for (;;) {
+        const r = t.int(-3, 3), s = t.int(-3, 3), tab = tab3(r, s), a = nzv(t, 3, 3), b = nzv(t, 3, 3), w = algMul(tab, a, b), back = algMul(tab, b, a); if (r === s || !a[2] && !b[2] || !a[1] || !b[1]) continue;
+        return keypad({
+          data: { tab, a, b }, prompt: `An algebra has the basis 1, ${Tx}, ${Ty}, where 1 is the unit, and${rels3(r, s)}Find (${elH(a, N3)})(${elH(b, N3)}) = <i>u</i> + <i>v</i>${Tx} + <i>w</i>${Ty}.`,
+          fields: ['u', 'v', 'w'], answer: w, answerHTML: elH(w, N3),
+          hint: `Multiply out, keeping the order: ${Tx}${Ty} and ${Ty}${Tx} are different here.`,
+          diagnose: ans => (ans.every((v, i) => v === back[i]) ? `That is the product the other way round. ${Tx}${Ty} and ${Ty}${Tx} differ.` : `${Tx}² comes with ${neg(a[1] * b[1])}, ${Tx}${Ty} with ${neg(a[1] * b[2])} and ${Ty}${Tx} with ${neg(a[2] * b[1])}. The rest are products with 1.`),
+          walk: () => [{ html: `The products with 1 give ${elH([a[0] * b[0], a[0] * b[1] + a[1] * b[0], a[0] * b[2] + a[2] * b[0]].map(v => v + 0), N3)}.` }, { html: `The others give ${elH([a[1] * b[1], a[1] * b[2], a[2] * b[1]].map(v => v + 0), [`${Tx}²`, Tx + Ty, Ty + Tx])}, and ${Ty}² = 0. By the table that is ${elH([-r * s * a[1] * b[1], (r + s) * a[1] * b[1], r * a[1] * b[2] + s * a[2] * b[1]].map(v => v + 0), N3)}.` }, { html: `Together: ${elH(w, N3)}.` }]
+        });
+      }
+      for (;;) {
+        const r = t.int(-9, 9), s = t.int(-9, 9), p = r + s, q = -r * s; if (r === s || !q && !p) continue;
+        return keypad({
+          data: { p, q }, prompt: `In an algebra, ${sqx(p, q)} and ${Tx}${Ty} = <i>k</i>${Ty}, with ${Ty} ≠ 0. Find a whole number <i>k</i> for which (${Tx}${Tx})${Ty} = ${Tx}(${Tx}${Ty}), as associativity demands.`,
+          fields: ['k'], answer: [r], answerHTML: `<i>k</i> = ${neg(r)} or <i>k</i> = ${neg(s)}`,
+          test: ans => { const k = ans[0]; return k === r || k === s ? { ok: true, why: '' } : { ok: false, why: `(${Tx}${Tx})${Ty} = (${elH([q, p], N2)})${Ty} = ${elH([p * k + q], [Ty])}, but ${Tx}(${Tx}${Ty}) = ${elH([k * k], [Ty])}.` }; },
+          hint: `Work out both sides as multiples of ${Ty}. On the left use ${Tx}², on the right ${Tx}${Ty} twice.`,
+          walk: () => [{ html: `Left: ${Tx}²${Ty} = (${elH([q, p], N2)})${Ty} = (${polyH([q, p], KK)})${Ty}.` }, { html: `Right: ${Tx}(<i>k</i>${Ty}) = <i>k</i>²${Ty}.` }, { html: `So ${pL([-q, -p, 1], KK)} = 0, and <i>k</i> = ${neg(r)} or ${neg(s)}.` }]
+        });
+      }
+    }
+  });
+
+  kind({
+    id: 'add-unit', sec: '11.2', type: 'gen', name: 'With a unit added', levels: 3,
+    make(level, seed) {
+      const t = tools(seed), nm = [Tx, Ty, '1'];
+      if (level < 2) {
+        const f = level ? [t.nz(-3, 3), t.int(-3, 3)] : [0, 0], left = !!t.int(0, 1), tab = tabPhi(f, left), a = nzv(t, 2, 4), b = nzv(t, 2, 4), l = t.nz(-5, 5), m = t.nz(-5, 5), ab = algMul(tab, a, b), w = [...ab.map((v, i) => v + l * b[i] + m * a[i] + 0), l * m];
+        return keypad({
+          data: { tab, a, b, l, m }, prompt: `${OPA} has the basis ${Tx}, ${Ty}, and ${level ? `these products:${relsPhi(tab, [Tx, Ty])}` : 'every product in it is 0. '}Add a unit, as in ${Aplus}, and find (${elH([...a, l], nm)})(${elH([...b, m], nm)}) = <i>u</i>${Tx} + <i>v</i>${Ty} + <i>w</i>.`,
+          fields: ['u', 'v', 'w'], answer: w, answerHTML: elH(w, nm),
+          hint: `(${Ta} + λ)(${Tb} + μ) = ${Ta}${Tb} + λ${Tb} + μ${Ta} + λμ${level ? '' : `, and ${Ta}${Tb} = 0 here`}.`,
+          diagnose: ans => (ans[2] !== w[2] ? `The number at the end is ${par(l)}·${par(m)}.` : level && ans[0] === w[0] - ab[0] && ans[1] === w[1] - ab[1] ? `That leaves out ${Ta}${Tb} = ${elH(ab, nm)}.` : `Each number multiplies the <b>other</b> factor: ${neg(l)} times (${elH(b, nm)}), and ${neg(m)} times (${elH(a, nm)}).`),
+          walk: () => [{ html: `${Ta}${Tb} = ${level ? `(${elH(a, nm)})(${elH(b, nm)}) = ${elH(ab, nm)}, from the table` : '0'}.` }, { html: `λ${Tb} = ${elH(b.map(v => l * v + 0), nm)} and μ${Ta} = ${elH(a.map(v => m * v + 0), nm)}.` }, { html: `λμ = ${neg(l * m)}. Together: ${elH(w, nm)}.` }]
+        });
+      }
+      const a = t.nz(-6, 6), b = t.int(-9, 9), w = [-a, a * a - b];
+      return keypad({
+        data: { a, b }, prompt: `${OPA} has the basis ${Tx}, ${Tx}², with ${Tx}³ = 0. It has no unit, so add one. In ${Aplus}, find the inverse of ${elH([1, a, b], ['1', Tx, `${Tx}²`])}, as 1 + <i>u</i>${Tx} + <i>v</i>${Tx}².`,
+        fields: ['u', 'v'], answer: w, answerHTML: elH([1, ...w], ['1', Tx, `${Tx}²`]),
+        hint: `Multiply the two and make the coefficients of ${Tx} and ${Tx}² equal to 0. ${Tx}³ and ${Tx}⁴ are 0 already.`,
+        diagnose: ans => (ans[0] !== w[0] ? `The coefficient of ${Tx} in the product is <i>u</i> ${a < 0 ? '−' : '+'} ${Math.abs(a)}, and it must be 0.` : `<i>u</i> is right. The coefficient of ${Tx}² in the product is <i>v</i> + ${par(a)}<i>u</i> + ${par(b)}.`),
+        walk: () => [{ html: `The coefficient of ${Tx} in the product is <i>u</i> + ${par(a)} = 0, so <i>u</i> = ${neg(-a)}.` }, { html: `The coefficient of ${Tx}² is <i>v</i> + ${par(a)}·${par(-a)} + ${par(b)} = 0, so <i>v</i> = ${neg(w[1])}.` }, { html: `In short, (1 + ${Ta})<sup>−1</sup> = 1 − ${Ta} + ${Ta}² when ${Ta}³ = 0.` }]
+      });
+    }
+  });
+
+  kind({
+    id: 'left-regular', sec: '11.2', type: 'gen', name: `The matrix of multiplying by a`, levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      if (level === 0) {
+        const p = t.int(-4, 4), q = t.nz(-5, 5), a = [t.int(-5, 5), t.nz(-4, 4)], M = leftM(tab2(p, q), a), w = [M[0][0], M[0][1], M[1][0], M[1][1]];
+        return keypad({
+          data: { p, q, a }, prompt: `In the algebra with basis 1, ${Tx} and ${sqx(p, q)}, find the matrix of ${TAa}, multiplying by ${Ta} = ${elH(a, N2)}, in this basis.${named([[TAa, [0, 1].map(i => [0, 1].map(j => `<i>t</i><sub>${i + 1}${j + 1}</sub>`))]])}`,
+          fields: ['t11', 't12', 't21', 't22'], answer: w, answerHTML: matx(M),
+          hint: `The columns are the images of the basis: ${Ta}·1 and ${Ta}·${Tx}, each written as (number, coefficient of ${Tx}).`,
+          diagnose: ans => (ans[0] === w[0] && ans[1] === w[2] && ans[2] === w[1] && ans[3] === w[3] ? 'The images of 1 and of <i>x</i> are the columns, not the rows.' : ans[0] !== w[0] || ans[2] !== w[2] ? `The first column is ${Ta}·1 = ${elH(a, N2)}.` : `The second column is ${Ta}${Tx} = ${elH(a, [Tx, `${Tx}²`])}. Put ${elH([q, p], N2)} for ${Tx}².`),
+          walk: () => [{ html: `${Ta}·1 = ${elH(a, N2)}: the first column is ${vecH(a)}.` }, { html: `${Ta}·${Tx} = ${elH(a, [Tx, `${Tx}²`])} = ${elH([M[0][1], M[1][1]], N2)}: the second column is ${vecH([M[0][1], M[1][1]])}.` }, { html: named([[TAa, M]]) }]
+        });
+      }
+      if (level === 1) for (;;) {
+        const r = t.int(-4, 4), s = t.int(-4, 4), a = [t.int(-5, 5), t.nz(-4, 4), t.int(-4, 4)]; if (r === s) continue;
+        const M = leftM(tab3(r, s), a), w = trace(M);
+        return keypad({
+          data: { tab: tab3(r, s), a }, prompt: `An algebra has the basis 1, ${Tx}, ${Ty}, with${rels3(r, s)}Find the trace <i>t</i> of ${TAa}, multiplying from the left by ${Ta} = ${elH(a, N3)}.`,
+          fields: ['t'], answer: [w], answerHTML: `<i>t</i> = ${neg(w)}`,
+          hint: `Only the diagonal counts: the 1 in ${Ta}·1, the ${Tx} in ${Ta}${Tx}, and the ${Ty} in ${Ta}${Ty}.`,
+          diagnose: ans => (ans[0] === 3 * a[0] + a[1] * (r + 2 * s) + 0 ? `That multiplies ${Ty} from the right. ${Ta}${Ty} needs ${Tx}${Ty}, not ${Ty}${Tx}.` : `${Ta}·1 has ${neg(M[0][0])} for 1, ${Ta}${Tx} has ${neg(M[1][1])} for ${Tx}, and ${Ta}${Ty} has ${neg(M[2][2])} for ${Ty}. Add these.`),
+          walk: () => [{ html: `${Ta}·1 = ${elH(a, N3)}: the 1 has ${neg(M[0][0])}.` }, { html: `${Ta}${Tx} = ${elH(tr(M)[1], N3)}: ${Tx} has ${neg(M[1][1])}.` }, { html: `${Ta}${Ty} = ${elH(tr(M)[2], N3)}: ${Ty} has ${neg(M[2][2])}.` }, { html: `<i>t</i> = ${par(M[0][0])} + ${par(M[1][1])} + ${par(M[2][2])} = ${neg(w)}.` }]
+        });
+      }
+      for (;;) {
+        const p = t.int(-3, 3), q = t.nz(-4, 4), a = [t.int(-4, 4), t.nz(-3, 3)], b = nzv(t, 2, 5), T = tab2(p, q), M = leftM(T, a), c = algMul(T, a, b); if (!det(M) || !a[0]) continue;
+        return keypad({
+          data: { p, q, a, c }, prompt: `In the algebra with basis 1, ${Tx} and ${sqx(p, q)}, find the ${Tb} = <i>u</i> + <i>v</i>${Tx} with ${Ta}${Tb} = <i>c</i>, for ${linesH([`${Ta} = ${elH(a, N2)}`, `<i>c</i> = ${elH(c, N2)}`])}`,
+          fields: ['u', 'v'], answer: b, answerHTML: `${Tb} = ${elH(b, N2)}`,
+          hint: `Write the matrix of ${TAa}. Then ${Ta}${Tb} = <i>c</i> is a system of two equations for <i>u</i> and <i>v</i>.`,
+          diagnose: ans => `${Ta} times ${elH(ans, N2)} is ${elH(algMul(T, a, ans), N2)}, not ${elH(c, N2)}.`,
+          walk: () => [{ html: named([[TAa, M]]) }, { html: `So ${linesH(M.map((r, i) => `${lcH(r, ['<i>u</i>', '<i>v</i>'])} = ${neg(c[i])}`))}` }, { html: `The determinant is ${neg(det(M))}, and the solution is <i>u</i> = ${neg(b[0])}, <i>v</i> = ${neg(b[1])}.` }]
+        });
+      }
+    }
+  });
+
+  const R1 = `<i>R</i>′<sub>${Tx}</sub>`, R2x = `<i>R</i>″<sub>${Tx}</sub>`, RX = `<i>R</i><sub>${Tx}</sub>`;
+  const conjD = (t, d, lim) => { for (;;) { const P = unimod(t, d.length, 3), M = fixZ(mulMM(mulMM(P, diagMq(d)), invU(P))); if (M.flat().every(v => Math.abs(v) <= lim) && M.flat().filter(v => v).length > d.length + 1) return M; } };
+  const diagMq = d => d.map((v, i) => d.map((_, j) => (i === j ? v : 0))), factH = rs => rs.map(r => (r ? `(${Tx} ${r < 0 ? '+' : '−'} ${Math.abs(r)})` : Tx)).join('');
+  const powH = rs => [...new Set(rs)].map(r => { const n = rs.filter(v => v === r).length; return factH([r]) + (n > 1 ? `<sup>${n}</sup>` : ''); }).join('');
+  kind({
+    id: 'rep-or-not', sec: '11.2', type: 'gen', name: 'Fit the representation', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      if (level === 0) for (;;) {
+        const a = t.int(-5, 5), c = t.nz(-4, 4), k = t.nz(-6, 6), l = t.int(-6, 6), p = a + l, q = k * c - a * l; if (Math.abs(q) > 30 || !q) continue;
+        return keypad({
+          data: { a, c, p, q }, prompt: `An algebra has the basis 1, ${Tx}, with ${sqx(p, q)}. A representation sends 1 to ${IE} and ${Tx} to this matrix. Find <i>k</i> and <i>l</i>.${named([[RX, [[a, '<i>k</i>'], [c, '<i>l</i>']]]])}`,
+          fields: ['k', 'l'], answer: [k, l], answerHTML: `<i>k</i> = ${neg(k)}, <i>l</i> = ${neg(l)}`,
+          hint: `Products must stay products, so ${RX}² = ${elH([p, q], [RX, IE])}. Compare the first columns.`,
+          diagnose: ans => { const M = [[a, ans[0]], [c, ans[1]]], S2 = fixZ(mulMM(M, M)), W = fixZ([[p * a + q, p * ans[0]], [p * c, p * ans[1] + q]]); return `With your numbers ${RX}² = ${matx(S2)} but ${elH([p, q], [RX, IE])} = ${matx(W)}`; },
+          walk: () => [{ html: `The matrix must satisfy ${RX}² = ${elH([p, q], [RX, IE])}.` }, { html: `Row 2, column 1: ${par(c)}·${par(a)} + ${par(c)}<i>l</i> = ${par(p)}·${par(c)}, so <i>l</i> = ${neg(p)} − ${par(a)} = ${neg(l)}.` }, { html: `Row 1, column 1: ${par(a)}² + ${par(c)}<i>k</i> = ${par(p)}·${par(a)} ${q < 0 ? '−' : '+'} ${Math.abs(q)} = ${neg(p * a + q)}, so <i>k</i> = ${neg(k)}.` }]
+        });
+      }
+      if (level === 1) for (;;) {
+        // remainders modulo Q; x goes to a 3 × 3 matrix whose minimal polynomial divides Q
+        const rs = t.shuffle([-3, -2, -1, 0, 1, 2, 3]), n = t.int(3, 5), way = t.int(0, 3), [a, b, c] = rs, double = way === 3;
+        const D = [[a, a, b], [a, b, c], [a, a, a], [a, a, b]][way], Q = double ? [a, a, ...rs.slice(1, n - 1)] : rs.slice(0, n), deg = [2, 3, 1, 3][way]; if (n < deg || way === 2 && t.int(0, 2) || Q.length !== n) continue;
+        const J = diagMq(D); if (double) J[0][1] = 1; const P = [[1, t.int(-2, 2), 0], [0, 1, t.int(-2, 2)], [0, 0, 1]], M = fixZ(mulMM(mulMM(P, J), invU(P))); if (M.flat().some(v => Math.abs(v) > 9)) continue;
+        const Qs = sortN(Q), dd = [...new Set(D)], min = double ? [a, a, b] : dd, w = n - deg;
+        return keypad({
+          data: { Q: Qs, M }, prompt: `The remainders modulo <i>Q</i>(${Tx}) = ${powH(Qs)} form an algebra of dimension ${n}. A representation of it sends 1 to ${IE} and ${Tx} to this matrix. Find the dimension <i>d</i> of its kernel.${named([[RX, M]])}`,
+          fields: ['d'], answer: [w], answerHTML: `<i>d</i> = ${w}`,
+          hint: `${IE}, ${RX}, ${RX}², … : how many are independent? That is the dimension of the image. Look for the polynomial of least degree that ${RX} satisfies.`,
+          diagnose: ans => (ans[0] === deg ? `That is the dimension of the image. The kernel has the rest of the ${n}.` : `The polynomial of least degree that gives 0 for ${RX} has degree ${deg}. So the image has dimension ${deg}.`),
+          walk: () => [{ html: `The roots of ${RX} stand on its diagonal: ${D.map(neg).join(', ')}.` }, { html: way === 2 ? `${RX} = ${sE(a)}, so the image holds only the multiples of ${IE}.` : `${double ? `${RX} − ${par(a)}${IE} and ${RX} − ${par(b)}${IE} multiply to a matrix that isn’t 0, so the factor for ${neg(a)} is needed twice` : `One factor for each different root is enough here`}: ${powH(sortN(min))} gives 0, and no lower degree does.` }, { html: `So ${deg === 1 ? `${IE} alone spans` : `${[IE, RX, `${RX}²`].slice(0, deg).join(', ')} span`} the image, of dimension ${deg}. The kernel has dimension ${n} − ${deg} = ${w}.` }]
+        });
+      }
+      for (;;) {
+        const r = t.int(-4, 5), s = t.int(-4, 5), d = [r, r, s]; if (r === s) continue;
+        const A = conjD(t, d, 9), B = conjD(t, d, 9), i = t.int(0, 2), k = B[i][i], T = 2 * r + s, Bk = B.map((x, a) => x.map((v, b) => (a === i && b === i ? KK : v))), o = [0, 1, 2].filter(j => j !== i).map(j => B[j][j]);
+        return keypad({
+          data: { A, B, i, p: r + s, q: -r * s }, prompt: `An algebra has the basis 1, ${Tx}, with ${sqx(r + s, -r * s)}. Two of its representations send ${Tx} to these matrices, and they are equivalent. Find <i>k</i>.${named([[R1, A], [R2x, Bk]])}`,
+          fields: ['k'], answer: [k], answerHTML: `<i>k</i> = ${neg(k)}`,
+          hint: 'Equivalent representations have the same matrices in suitable bases. What does a change of basis leave alone?',
+          diagnose: ans => `The first trace is ${neg(T)}. The second, with your <i>k</i>, is ${neg(o[0] + o[1] + ans[0])}.`,
+          walk: () => [{ html: `Equivalent means <i>U</i>${R1} = ${R2x}<i>U</i>, with <i>U</i> invertible. So the two matrices have the same trace.` }, { html: `The first trace is ${A.map((x, j) => par(x[j])).join(' + ')} = ${neg(T)}.` }, { html: `${par(o[0])} + ${par(o[1])} + <i>k</i> = ${neg(T)}, so <i>k</i> = ${neg(k)}.` }]
+        });
+      }
+    }
+  });
+
+  concept({
+    id: 'c112-unit', sec: '11.2', name: 'Is there always a unit?',
+    prompt: `In an algebra ${OPA} ≠ {0}, every product is 0. Does it have a unit?`,
+    options: ['No', 'Yes: every algebra has one', 'Yes: 0 is its unit', 'Only if its dimension is 1'], correct: 0,
+    explain: `A unit <i>e</i> would give <i>e</i>${Ta} = ${Ta} for every ${Ta}. But <i>e</i>${Ta} = 0 here, so every ${Ta} would be 0. A unit can be added from outside, as in ${Aplus}.`
+  });
+  concept({
+    id: 'c112-kernel', sec: '11.2', name: 'Products with the kernel',
+    prompt: `<i>T</i> is a representation with ${TAa} = 0, and ${Tb} is any element. What are ${TTq(Ta + Tb)} and ${TTq(Tb + Ta)}?`,
+    options: ['Both are 0', `Only ${TTq(Ta + Tb)} is sure to be 0`, `Only ${TTq(Tb + Ta)} is sure to be 0`, `Both are ${TAb}`], correct: 0,
+    explain: `${TTq(Ta + Tb)} = ${TAa}${TAb} and ${TTq(Tb + Ta)} = ${TAb}${TAa}, and each has the factor ${TAa} = 0. So the kernel is a two-sided ideal: products with it, on either side, stay in it.`
+  });
+  concept({
+    id: 'c112-trace', sec: '11.2', name: 'Different traces',
+    prompt: `Two representations of ${OPA} act on spaces of the same dimension. For one element ${Ta}, the first gives an operator of trace 3 and the second one of trace 5. Can they be equivalent?`,
+    options: ['No', 'Yes, in suitable bases', `Yes, if both are faithful`, 'It depends on the other elements'], correct: 0,
+    explain: `Equivalent representations give every element the same matrix, in suitable bases, and a change of basis keeps the trace. One element with two different traces settles it.`
+  });
+  concept({
+    id: 'c112-self', sec: '11.2', name: 'Why the unit is needed',
+    prompt: `With a unit in ${OPA}, the left regular representation ${TAa}${Tb} = ${Ta}${Tb} is faithful. What can go wrong without one?`,
+    options: [`Some ${Ta} ≠ 0 may have ${Ta}${Tb} = 0 for every ${Tb}`, `${TAa} may fail to be linear`, `${TTq(Ta + Tb)} may differ from ${TAa}${TAb}`, 'Nothing: it is faithful for every algebra'], correct: 0,
+    explain: `Then ${TAa} = 0 though ${Ta} ≠ 0. With a unit that can’t happen, since ${TAa}1 = ${Ta}. If every product is 0, for example, all of ${OPA} goes to 0.`
+  });
+
+  const Tc = '<i>c</i>';
+  proofOrder({
+    id: 'p112-regular', sec: '11.2', name: 'An algebra acts on itself',
+    prompt: `Put the lines in order to prove that ${TAa}${Tb} = ${Ta}${Tb} respects products: ${TTq(Ta + Tb)} = ${TAa}${TAb}.`,
+    steps: [
+      [`Let ${Tc} be any element of ${OPA}`, `operators are equal when they agree on every element`],
+      [`${TTq(Ta + Tb)}${Tc} = (${Ta}${Tb})${Tc}`, `the definition of ${TTq(Ta + Tb)}`],
+      [`= ${Ta}(${Tb}${Tc})`, 'associativity in the algebra'],
+      [`= ${TAa}(${TAb}${Tc})`, `the definitions of ${TAb} and ${TAa}`],
+      [`So ${TTq(Ta + Tb)} = ${TAa}${TAb}`, `${Tc} was any element`]
+    ],
+    hint: `Follow one element ${Tc} from the left side to the right.`,
+    explain: `Sums and numbers are easier: (${Ta} + ${Tb})${Tc} = ${Ta}${Tc} + ${Tb}${Tc}. So ${Ta} ↦ ${TAa} is a representation. Associativity is what turns products into products.`
+  });
+  proofOrder({
+    id: 'p112-embed', sec: '11.2', name: 'Every algebra is matrices',
+    prompt: `Put the lines in order to prove that every algebra ${OPA} has a faithful representation.`,
+    steps: [
+      [`Add a unit: ${OPA} lies inside ${Aplus}, which has a unit 1`, `the sums ${Ta} + λ`],
+      [`Let ${Aplus} act on itself: ${TAa}${Tb} = ${Ta}${Tb}`, 'the left regular representation'],
+      [`Then ${TAa}1 = ${Ta}`, '1 is the unit'],
+      [`So ${TAa} ≠ 0 for every ${Ta} ≠ 0`, 'it moves 1 to something that isn’t 0'],
+      [`So ${Ta} ↦ ${TAa}, kept to the ${Ta} in ${OPA}, is a faithful representation of ${OPA}`, `only 0 goes to 0`]
+    ],
+    hint: 'The unit comes first: without it, the action on itself may lose elements.',
+    explain: `The space acted on is ${Aplus}, one dimension larger than ${OPA}. So an algebra of dimension <i>n</i> is always found among the matrices of order <i>n</i> + 1.`
+  });
+  const LI = '<b>L</b>', P112I = [
+    [`A subspace ${LI} is invariant when ${TAa}${Tb} is in ${LI} for every ${Ta} in ${OPA} and ${Tb} in ${LI}`, 'invariant for all the operators'],
+    [`${TAa}${Tb} = ${Ta}${Tb}`, 'left multiplication'],
+    [`So ${LI} is invariant exactly when ${Ta}${Tb} is in ${LI} for every ${Ta} in ${OPA} and ${Tb} in ${LI}`, 'put the second line into the first'],
+    [`That is what makes a subspace a left ideal`, 'the definition']
+  ];
+  proofLine({
+    id: 'p112-ideals', sec: '11.2', name: 'Invariant means left ideal',
+    prompt: `These lines should prove that the invariant subspaces of the left regular representation are the left ideals. One line is wrong. Tap it.`,
+    lines: [P112I[0], P112I[1], [`So ${LI} is invariant exactly when ${Tb}${Ta} is in ${LI} for every ${Ta} in ${OPA} and ${Tb} in ${LI}`, 'put the second line into the first'], P112I[3]], wrong: 2,
+    hint: 'On which side does each factor stand?',
+    explain: `The element of the algebra multiplies from the left: ${Ta}${Tb}, not ${Tb}${Ta}. Products ${Tb}${Ta} belong to right ideals.`
+  });
+
+  // Quaternions: [a, b, c, d] for a + bi + cj + dk.
+  const qMul = ([a, b, c, d], [e, f, g, h]) => [a * e - b * f - c * g - d * h, a * f + b * e + c * h - d * g, a * g - b * h + c * e + d * f, a * h + b * g - c * f + d * e].map(v => v + 0), QNq = ['1', II, '<i>j</i>', '<i>k</i>'], qH = v => elH(v, QNq);
+  kind({
+    id: 'b112-quaternion', sec: '11.2', type: 'boss', name: 'Hamilton’s product', levels: 1,
+    make(level, seed) {
+      const t = tools(seed); let x, y; do { x = [0, 0, 0, 0].map(() => t.int(-3, 3)); y = [0, 0, 0, 0].map(() => t.int(-3, 3)); } while (x.filter(v => v).length < 3 || y.filter(v => v).length < 3 || prop(x.slice(1), y.slice(1)));
+      const w = qMul(x, y), back = qMul(y, x), [a, b, c, d] = x, [e, f, g, h] = y;
+      return keypad({
+        data: { x, y }, prompt: `Quaternions have the basis 1, ${II}, <i>j</i>, <i>k</i>, with ${linesH([`${II}² = <i>j</i>² = <i>k</i>² = −1`, `${II}<i>j</i> = <i>k</i>, <i>j</i><i>k</i> = ${II}, <i>k</i>${II} = <i>j</i>`, `<i>j</i>${II} = −<i>k</i>, <i>k</i><i>j</i> = −${II}, ${II}<i>k</i> = −<i>j</i>`])}Find the product <i>s</i> + <i>u</i>${II} + <i>v</i><i>j</i> + <i>w</i><i>k</i>.${bigE(`(${qH(x)})<br>·&nbsp;(${qH(y)})`)}`,
+        fields: ['s', 'u', 'v', 'w'], answer: w, answerHTML: qH(w),
+        hint: `Collect one part at a time. For the number <i>s</i>, only 1·1, ${II}${II}, <i>j</i><i>j</i> and <i>k</i><i>k</i> count.`,
+        diagnose: ans => (ans.every((v, i) => v === back[i]) ? `That is the product the other way round. ${II}<i>j</i> = <i>k</i>, but <i>j</i>${II} = −<i>k</i>.` : ans[0] !== w[0] ? `<i>s</i> = ${par(a)}·${par(e)} − ${par(b)}·${par(f)} − ${par(c)}·${par(g)} − ${par(d)}·${par(h)}.` : ans[1] !== w[1] ? `<i>s</i> is right. ${II} comes from 1·${II}, ${II}·1, <i>j</i><i>k</i> and <i>k</i><i>j</i>, the last with a minus sign.` : ans[2] !== w[2] ? `<i>s</i> and <i>u</i> are right. <i>j</i> comes from 1·<i>j</i>, <i>j</i>·1, <i>k</i>${II} and ${II}<i>k</i>, the last with a minus sign.` : `Only <i>w</i> is off. <i>k</i> comes from 1·<i>k</i>, <i>k</i>·1, ${II}<i>j</i> and <i>j</i>${II}, the last with a minus sign.`),
+        walk: () => [{ html: `<i>s</i> = ${par(a)}·${par(e)} − ${par(b)}·${par(f)} − ${par(c)}·${par(g)} − ${par(d)}·${par(h)} = ${neg(w[0])}.` }, { html: `<i>u</i> = ${par(a)}·${par(f)} + ${par(b)}·${par(e)} + ${par(c)}·${par(h)} − ${par(d)}·${par(g)} = ${neg(w[1])}.` }, { html: `<i>v</i> = ${par(a)}·${par(g)} + ${par(c)}·${par(e)} + ${par(d)}·${par(f)} − ${par(b)}·${par(h)} = ${neg(w[2])}.` }, { html: `<i>w</i> = ${par(a)}·${par(h)} + ${par(d)}·${par(e)} + ${par(b)}·${par(g)} − ${par(c)}·${par(f)} = ${neg(w[3])}.` }]
+      });
+    }
+  });
+  kind({
+    id: 'b112-remainder', sec: '11.2', type: 'boss', name: 'Three dimensions of remainders', levels: 1,
+    make(level, seed) {
+      const t = tools(seed), p = t.nz(-5, 5), q = t.int(-6, 6), r = t.nz(-6, 6), X2 = `${Tx}²`, nm = ['1', Tx, X2], M = [[0, 0, r], [1, 0, q], [0, 1, p]], M2 = fixZ(mulMM(M, M)), w = trace(M2);
+      return keypad({
+        data: { p, q, r }, prompt: `An algebra has the basis 1, ${Tx}, ${X2}, with ${Tx}³ = ${pL([r, q, p], Tx)}. The last column of the matrix of ${TTq(Tx)} is (<i>u</i>, <i>v</i>, <i>w</i>), from the top. Find it, and the trace <i>t</i> of the matrix of ${TTq(X2)}.`,
+        fields: ['u', 'v', 'w', 't'], answer: [r, q, p, w], answerHTML: `(${[r, q, p].map(neg).join(', ')}), and <i>t</i> = ${neg(w)}`,
+        hint: `The last column is ${Tx}·${X2} = ${Tx}³. And ${TTq(X2)} = ${TTq(Tx)}², because products stay products.`,
+        diagnose: ans => (ans[0] === p && ans[1] === q && ans[2] === r && p !== r ? `The basis is 1, ${Tx}, ${X2}, so the number stands at the top.` : ans[0] !== r || ans[1] !== q || ans[2] !== p ? `The last column holds ${Tx}·${X2} = ${pL([r, q, p], Tx)}, the number first.` : `The column is right. The diagonal of ${TTq(Tx)}² is ${M2.map((x, i) => neg(x[i])).join(', ')}.`),
+        walk: () => [{ html: `${Tx}·1 = ${Tx}, ${Tx}·${Tx} = ${X2}, ${Tx}·${X2} = ${Tx}³ = ${pL([r, q, p], Tx)}.${named([[TTq(Tx), M]])}` }, { html: `${TTq(X2)} = ${TTq(Tx)}²:${named([[TTq(X2), M2]])}` }, { html: `Its trace is ${M2.map((x, i) => par(x[i])).join(' + ')} = ${neg(w)}.` }]
+      });
+    }
+  });
+  kind({
+    id: 'b112-table', sec: '11.2', type: 'boss', name: 'Find the table', levels: 1,
+    make(level, seed) {
+      const t = tools(seed), MX = '<i>X</i>', MY = '<i>Y</i>';
+      for (;;) {
+        const m = () => [[t.int(-3, 3), t.int(-3, 3)], [t.int(-3, 3), t.int(-3, 3)]], A = m(), B = m(), AB = fixZ(mulMM(A, B)), BA = fixZ(mulMM(B, A)), E = idM(2); if (S.rank([E, A, B, AB].map(x => x.flat())) < 4 || !trace(A) && !trace(B)) continue;
+        const w = [trace(AB) - trace(A) * trace(B) + 0, trace(B), trace(A), -1], nm = [IE, MX, MY, MX + MY], mk = c => E.map((r, i) => r.map((_, j) => c[0] * E[i][j] + c[1] * A[i][j] + c[2] * B[i][j] + c[3] * AB[i][j] + 0));
+        return keypad({
+          data: { A, B }, prompt: `${IE}, ${MX}, ${MY} and ${MX}${MY} are a basis of the 2 × 2 matrices. To know their table of products you need ${MY}${MX} in that basis. Find ${MY}${MX} = α${IE} + β${MX} + γ${MY} + δ${MX}${MY}.${named([[MX, A], [MY, B]])}`,
+          fields: ['al', 'be', 'ga', 'del'], answer: w, answerHTML: `${MY}${MX} = ${lcH(w, nm)}`,
+          hint: `Work out ${MX}${MY} and ${MY}${MX}. Compare the four entries: four equations. Or add the two products first and look at the sum.`,
+          diagnose: ans => `Your numbers give ${matx(mk(ans))} and ${MY}${MX} is ${matx(BA)}`,
+          walk: () => [{ html: named([[MX + MY, AB], [MY + MX, BA]]) }, { html: `Comparing entries, the only solution is ${MY}${MX} = ${lcH(w, nm)}.` }, { html: `There is a shortcut. For 2 × 2 matrices ${MX}${MY} + ${MY}${MX} is always (tr ${MY})${MX} + (tr ${MX})${MY} plus a multiple of ${IE}. So δ = −1, β = tr ${MY} = ${neg(w[1])}, γ = tr ${MX} = ${neg(w[2])}, and one diagonal entry gives α = ${neg(w[0])}.` }]
+        });
+      }
+    }
+  });
+
+  // =====================================================================
+  // §11.3 Irreducible representations and Schur's lemma
+  // =====================================================================
+  const Cz = bv('z'), SSm = '<i>S</i>', MXx = '<i>X</i>', MYy = '<i>Y</i>', MHh = '<i>H</i>', commM = (A, B) => fixZ(subMM(mulMM(A, B), mulMM(B, A)));
+  // Is v an eigenvector of M? 0 as an image counts: then the root is 0.
+  const eigOf = (M, v) => { const w = mulMV(M, v), i = v.findIndex(x => x); return i < 0 ? null : w.every((x, j) => x * v[i] === w[i] * v[j]) ? w[i] / v[i] : null; };
+  // Two 3 × 3 matrices that share the first column of P as an eigenvector, and no other line.
+  function shared3(t) {
+    for (;;) {
+      const P = unimod(t, 3, 2), Pi = invU(P), rs = t.shuffle([-3, -2, -1, 0, 1, 2, 3, 4]).slice(0, 3), up = () => [[t.int(-3, 3), t.int(-2, 2), t.int(-2, 2)], [0, t.int(-2, 2), t.int(-2, 2)], [0, t.int(-2, 2), t.int(-2, 2)]];
+      const TA3 = [[rs[0], t.int(-2, 2), t.int(-2, 2)], [0, rs[1], t.int(-2, 2)], [0, 0, rs[2]]], TB3 = up(), A = fixZ(mulMM(mulMM(P, TA3), Pi)), B = fixZ(mulMM(mulMM(P, TB3), Pi)); if ([...A, ...B].flat().some(v => Math.abs(v) > 7)) continue;
+      const v = P.map(r => r[0]), lines = rs.map(l => { const M = subMM(A, mulC(l, idM(3))), c = [[0, 1], [0, 2], [1, 2]].map(([i, j]) => [M[i][1] * M[j][2] - M[i][2] * M[j][1], M[i][2] * M[j][0] - M[i][0] * M[j][2], M[i][0] * M[j][1] - M[i][1] * M[j][0]]).find(x => !isZero(x)); return prim(c); });
+      const good = lines.filter(x => eigOf(B, x) !== null), rows = [A, B].map(tr); if (good.length !== 1) continue;
+      const dual = lines.length && rs.map(l => { const M = subMM(rows[0], mulC(l, idM(3))), c = [[0, 1], [0, 2], [1, 2]].map(([i, j]) => [M[i][1] * M[j][2] - M[i][2] * M[j][1], M[i][2] * M[j][0] - M[i][0] * M[j][2], M[i][0] * M[j][1] - M[i][1] * M[j][0]]).find(x => !isZero(x)); return prim(c); }).filter(x => eigOf(rows[1], x) !== null);
+      if (dual.length) continue;   // no common invariant plane as well
+      return { A, B, v: prim(v), rs, lines };
+    }
+  }
+  const eigTestq = (Ms, names, x) => { if (isZero(x)) return { ok: false, why: `It must not be ${ZV}.` }; const i = Ms.findIndex(M => eigOf(M, x) === null); return i < 0 ? { ok: true, why: '' } : { ok: false, why: `${names[i]} sends ${vecH(x)} to ${vecH(fzV(mulMV(Ms[i], x)))}, which isn’t a multiple of it.` }; };
+
+  // Two columns with determinant ±1: the first any short vector, the second a neighbour of it.
+  const lines2 = t => { for (;;) { const [a, b, c, d] = [t.int(-4, 4), t.int(-4, 4), t.int(-3, 3), t.int(-3, 3)]; if (Math.abs(a * d - b * c) === 1 && a && b && (Math.abs(a * b) > 1 || !t.int(0, 7))) return [[a, c], [b, d]]; } };
+  kind({
+    id: 'common-line', sec: '11.3', type: 'gen', name: 'A line for both', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      if (level === 0) for (;;) {
+        const P = lines2(t), Pi = invU(P), T2 = () => [[t.int(-4, 5), t.nz(-3, 3)], [0, t.int(-4, 5)]], TX = T2(), TY = T2(); if (TX[0][0] === TX[1][1] || TY[0][0] === TY[1][1]) continue;
+        const A = fixZ(mulMM(mulMM(P, TX), Pi)), B = fixZ(mulMM(mulMM(P, TY), Pi)); if ([...A, ...B].flat().some(v => Math.abs(v) > 14) || !commM(A, B).flat().some(v => v)) continue;
+        const v = prim(P.map(r => r[0])), l = [TX[0][0], TY[0][0]], u = TX[1][1], ls = sortN([l[0], u]), o = prim(A[0][1] || u !== A[0][0] ? [A[0][1], u - A[0][0]] : [u - A[1][1], A[1][0]]);
+        return keypad({
+          data: { A, B }, prompt: `The algebra that ${IA} and ${IB} make has one invariant line. Find a vector on it: an eigenvector of both. Any multiple is right.${named([[IA, A], [IB, B]])}`,
+          fields: XF(2), answer: v, answerHTML: `${vecH(v)}, or any multiple`, test: ans => eigTestq([A, B], [IA, IB], ans),
+          hint: `Find the two eigenvectors of ${IA}. Then try each of them in ${IB}.`,
+          walk: () => [{ html: `The roots of ${IA} are ${ls.map(neg).join(' and ')}, with the eigenvectors ${vecH(l[0] === ls[0] ? v : o)} and ${vecH(l[0] === ls[0] ? o : v)}.` }, { html: `${IB}${vecH(o)} = ${vecH(fzV(mulMV(B, o)))}, no multiple of ${vecH(o)}.` }, { html: `${IB}${vecH(v)} = ${vecH(fzV(mulMV(B, v)))} = ${neg(l[1])}·${vecH(v)}. So ${vecH(v)} spans the common line.` }]
+        });
+      }
+      if (level === 1) for (;;) {
+        const P = unimod(t, 2, 3), A = fixZ(mulMM(mulMM(P, diagMq([t.int(-4, 5), t.int(-4, 5)])), invU(P))), vs = [0, 1].map(j => prim(P.map(r => r[j]))), v = vs[0], a = t.int(-4, 4), b = t.nz(-4, 4), m = a + (b * v[1]) / v[0]; if (!v[0] || !v[1] || !vs[1][0] || !vs[1][1] || !Number.isInteger(m) || A.flat().some(x => Math.abs(x) > 9) || !A[0][1] || !A[1][0]) continue;
+        const c = t.nz(-5, 5), k = m - (c * v[0]) / v[1], K = u => a + (b * u[1]) / u[0] - (c * u[0]) / u[1], k2 = K(vs[1]); if (!Number.isInteger(k) || Math.abs(k) > 12) continue;
+        const mk = x => [[a, b], [c, x]], two = Number.isInteger(k2) && k2 !== k;
+        return keypad({
+          data: { A, B: [[a, b], [c, null]], vs }, prompt: `For most <i>k</i> the algebra that ${IA} and ${IB} make is irreducible. Find a whole number <i>k</i> for which the two have an eigenvector in common.${named([[IA, A], [IB, mk(KK)]])}`,
+          fields: ['k'], answer: [k], answerHTML: `<i>k</i> = ${neg(k)}${two ? ` or <i>k</i> = ${neg(k2)}` : ''}`,
+          test: ans => (vs.some(u => eigOf(mk(ans[0]), u) !== null) ? { ok: true, why: '' } : { ok: false, why: `The eigenvectors of ${IA} are ${vecH(vs[0])} and ${vecH(vs[1])}. With your <i>k</i>, ${IB} sends them to ${vecH(fzV(mulMV(mk(ans[0]), vs[0])))} and ${vecH(fzV(mulMV(mk(ans[0]), vs[1])))}: no multiples.` }),
+          hint: `Find the eigenvectors of ${IA}. ${IB} must send one of them to a multiple of itself. Its first row tells you which multiple.`,
+          walk: () => [{ html: `The eigenvectors of ${IA} are ${vecH(vs[0])} and ${vecH(vs[1])}.` }, { html: `The first row of ${IB} sends ${vecH(v)} to ${neg(a * v[0] + b * v[1])} = ${neg(m)}·${par(v[0])}. So the multiple must be ${neg(m)}.` }, { html: `The second row: ${par(c)}·${par(v[0])} + <i>k</i>·${par(v[1])} = ${neg(m)}·${par(v[1])}, so <i>k</i> = ${neg(k)}.${two ? ` In the same way ${vecH(vs[1])} gives <i>k</i> = ${neg(k2)}.` : ''}` }]
+        });
+      }
+      const { A, B, v, rs, lines } = shared3(t);
+      return keypad({
+        data: { A, B }, prompt: `${IA} has the roots ${rs.slice().sort((x, y) => x - y).map(neg).join(', ')}. Find a vector that is an eigenvector of both ${IA} and ${IB}. Any multiple is right.${named([[IA, A], [IB, B]])}`,
+        fields: XF(3), answer: v, answerHTML: `${vecH(v)}, or any multiple`, test: ans => eigTestq([A, B], [IA, IB], ans),
+        hint: `Each root of ${IA} gives one line. Find a vector on each and try it in ${IB}.`,
+        walk: () => [{ html: `The eigenvectors of ${IA}: ${linesH(rs.map((l, i) => `root ${neg(l)}: ${vecH(lines[i])}`))}` }, { html: `${IB} sends them to ${lines.map(x => vecH(fzV(mulMV(B, x)))).join(', ')}, in this order.` }, { html: `Only ${vecH(v)} goes to a multiple of itself: ${neg(eigOf(B, v))}·${vecH(v)}.` }]
+      });
+    }
+  });
+
+  // Patterns of block matrices of order 4 or 3: which entries may be anything. Each pattern is an algebra.
+  const PATT = [['1100', '1100', '0011', '0011'], ['1111', '1111', '0011', '0011'], ['1000', '0111', '0111', '0111'], ['1111', '0111', '0111', '0111'], ['1111', '1111', '1111', '0001'], ['1000', '0100', '0011', '0011'], ['1111', '0100', '0011', '0011'], ['1110', '0100', '0010', '0001']];
+  kind({
+    id: 'cyclic-vector', sec: '11.3', type: 'gen', name: `How far does z reach?`, levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      if (level === 0) for (;;) {
+        const A = [0, 1].map(() => [t.int(-4, 4), t.int(-4, 4)]), z = [t.int(-3, 3), t.int(-3, 3)], Az = fzV(mulMV(A, z)), u = t.int(-5, 5), v = t.nz(-4, 4), y = z.map((x, i) => u * x + v * Az[i] + 0); if (!det([z, Az]) || y.some(x => Math.abs(x) > 40)) continue;
+        return keypad({
+          data: { A, z, y }, prompt: `${Cz} = ${vecH(z)} is cyclic for the algebra of all <i>u</i>${IE} + <i>v</i>${IA}. Find the element that takes ${Cz} to ${BY} = ${vecH(y)}: the <i>u</i> and <i>v</i> with (<i>u</i>${IE} + <i>v</i>${IA})${Cz} = ${BY}.${named([[IA, A]])}`,
+          fields: ['u', 'v'], answer: [u, v], answerHTML: `<i>u</i> = ${neg(u)}, <i>v</i> = ${neg(v)}`,
+          hint: `Work out ${IA}${Cz}. Then write ${BY} as <i>u</i>${Cz} + <i>v</i>(${IA}${Cz}).`,
+          diagnose: ans => `Your numbers take ${Cz} to ${vecH(z.map((x, i) => ans[0] * x + ans[1] * Az[i] + 0))}.`,
+          walk: () => [{ html: `${IA}${Cz} = ${vecH(Az)}.` }, { html: `<i>u</i>${vecH(z)} + <i>v</i>${vecH(Az)} = ${vecH(y)}:${entryEqs([z, Az], ['<i>u</i>', '<i>v</i>'], y)}` }, { html: `<i>u</i> = ${neg(u)} and <i>v</i> = ${neg(v)}.` }]
+        });
+      }
+      if (level === 1) for (;;) {
+        const p0 = t.pick(PATT), n = 4, perm = t.perm(n), M = perm.map(i => perm.map(j => +p0[i][j])), z = [...Array(n)].map(() => (t.int(0, 1) ? t.nz(-3, 3) : 0)); if (isZero(z)) continue;
+        const units = []; M.forEach((r, i) => r.forEach((v, j) => { if (v) units.push([i, j]); }));
+        const imgs = units.map(([i, j]) => z.map((_, h) => (h === i ? z[j] : 0) + 0)), d = S.rank(imgs), live = [0, 1, 2, 3].filter(i => M[i].some((v, j) => v && z[j])); let c = 0; const L = 'abcdefghlmnpqrst';
+        const show4 = M.map(r => r.map(v => (v ? `<i>${L[c++]}</i>` : 0)));
+        return keypad({
+          data: { M, z }, prompt: `An algebra consists of all matrices of this pattern, each letter standing for any number. Find the dimension <i>d</i> of all the images of ${Cz} = ${vecH(z)}, the space of all ${TAa}${Cz}.${matx(show4)}`,
+          fields: ['d'], answer: [d], answerHTML: `<i>d</i> = ${d}`,
+          hint: `Multiply the pattern by ${Cz}. Which components of the result can be anything, and which are always 0?`,
+          diagnose: () => `Row by row, look for a letter that meets a nonzero component of ${Cz}. Letters in different rows are free of each other.`,
+          walk: () => [{ html: `A component of ${TAa}${Cz} can be anything when its row has a letter that meets a nonzero component of ${Cz}. Otherwise it is always 0.` }, { html: `That happens in row${live.length === 1 ? '' : 's'} ${live.map(i => i + 1).join(', ')}, so <i>d</i> = ${d}.` }, { html: d === 4 ? `The images fill the space: ${Cz} is cyclic.` : `They don’t fill the space, so ${Cz} isn’t cyclic, and the images form a proper invariant subspace.` }]
+        });
+      }
+      for (;;) {
+        const P = unimod(t, 2, 3), l = [t.int(-4, 5), t.int(-4, 5)]; if (l[0] === l[1]) continue;
+        const A = fixZ(mulMM(mulMM(P, diagMq(l)), invU(P))), vs = [0, 1].map(j => prim(P.map(r => r[j]))); if (A.flat().some(v => Math.abs(v) > 12) || vs.some(v => !v[0] || !v[1])) continue;
+        const m = t.nz(-3, 3) * vs[0][0], ks = vs.map(v => (m * v[1]) / v[0]), whole = ks.filter(Number.isInteger); if (Math.abs(m) > 8) continue;
+        return keypad({
+          data: { A, m }, prompt: `For the algebra of all <i>u</i>${IE} + <i>v</i>${IA}, almost every vector is cyclic. Find a whole number <i>k</i> for which ${Cz} = (${neg(m)}, <i>k</i>) is <b>not</b>.${named([[IA, A]])}`,
+          fields: ['k'], answer: [ks[0]], answerHTML: whole.map(k => `<i>k</i> = ${neg(k)}`).join(' or '),
+          test: ans => (eigOf(A, [m, ans[0]]) !== null ? { ok: true, why: '' } : { ok: false, why: `${IA} sends (${neg(m)}, ${neg(ans[0])}) to ${vecH(fzV(mulMV(A, [m, ans[0]])))}. The two are independent, so they fill the plane.` }),
+          hint: `The images of ${Cz} are the combinations of ${Cz} and ${IA}${Cz}. When do those stay on one line?`,
+          walk: () => [{ html: `${Cz} isn’t cyclic exactly when ${IA}${Cz} is a multiple of ${Cz}: when ${Cz} is an eigenvector.` }, { html: `The roots of ${IA} are ${neg(l[0])} and ${neg(l[1])}, with the eigenvectors ${vecH(vs[0])} and ${vecH(vs[1])}.` }, { html: `Stretched to the first component ${neg(m)}, ${whole.length > 1 ? 'they give' : `${vecH(vs[ks.findIndex(Number.isInteger)])} gives`} ${whole.map(k => `<i>k</i> = ${neg(k)}`).join(' and ')}.` }]
+        });
+      }
+    }
+  });
+
+  // H, X, Y of order 3 with XY − YX a multiple of H, in a basis turned by signs and a shuffle: H² + k(XY + YX) is a multiple of E for one k.
+  const LAD = [[[2, 0, 0], [0, 0, 0], [0, 0, -2]], [[0, 2, 0], [0, 0, 1], [0, 0, 0]], [[0, 0, 0], [1, 0, 0], [0, 2, 0]]];
+  function ladder(t) {
+    const p = t.perm(3), s = p.map(() => t.pick([1, -1])), [H0, X0, Y0] = LAD.map(M => p.map((i, a) => p.map((j, b) => s[a] * s[b] * M[i][j] + 0)));
+    const g = t.pick([1, 1, 2, 3]), [al, be] = t.pick({ 1: [[1, 1], [2, 1], [1, 2], [-1, 1], [1, -1], [-2, 1], [1, -2]], 2: [[1, 1], [2, 1], [1, 2], [2, 2], [-1, 1], [1, -2], [2, -2]], 3: [[1, 1], [2, 1], [3, 1], [1, 3], [-1, 1], [3, -1], [3, 3], [1, 2]] }[g]);
+    return { H: mulC(g, H0), X: mulC(al, X0), Y: mulC(be, Y0), k: (2 * g * g) / (al * be), l: 8 * g * g };
+  }
+  kind({
+    id: 'schur-scalar', sec: '11.3', type: 'gen', name: 'Which multiple of E?', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      if (level === 0) {
+        const n = t.int(2, 5), l = t.nz(-4, 4), T = n * l, D = l ** n;
+        return keypad({
+          data: { n, T }, prompt: `An algebra acts irreducibly on ${Cn9(n)}. An operator ${SSm} commutes with all of it and has the trace ${neg(T)}. Then ${SSm} = λ${IE}. Find λ and the determinant <i>d</i> of ${SSm}.`,
+          fields: ['la', 'd'], answer: [l, D], answerHTML: `λ = ${neg(l)}, <i>d</i> = ${neg(D)}`,
+          hint: `λ${IE} has λ in each of its ${n} diagonal places.`,
+          diagnose: ans => (ans[0] !== l ? `${n} equal diagonal entries add up to ${neg(T)}.` : `λ is right. The determinant multiplies λ by itself, ${n} factors in all.`),
+          walk: () => [{ html: `By Schur’s lemma ${SSm} = λ${IE}, so its trace is ${n}λ = ${neg(T)} and λ = ${neg(l)}.` }, { html: `<i>d</i> = λ<sup>${n}</sup> = ${neg(D)}.` }]
+        });
+      }
+      if (level === 1) for (;;) {
+        const [a, b, c, d, e] = [0, 0, 0, 0, 0].map(() => t.int(-4, 4)); if (!c) continue; const f = -(2 * a * d + c * e) / b; if (!b || !Number.isInteger(f) || Math.abs(f) > 6) continue;
+        const A = [[a, b], [c, -a + 0]], B = [[d, e], [f + 0, -d + 0]], l1 = a * a + b * c, l2 = d * d + e * f + 0; if (!l1 || !l2) continue;
+        return keypad({
+          data: { A, B }, prompt: `Here ${IA}${IB} = −${IB}${IA}, and the algebra they make is irreducible. ${SSm} = ${IA}² + ${IB}² commutes with both, so it is λ${IE}. Find λ.${named([[IA, A], [IB, B]])}`,
+          fields: ['la'], answer: [l1 + l2], answerHTML: `λ = ${neg(l1 + l2)}`,
+          hint: `If you trust Schur’s lemma, one diagonal entry of ${SSm} is enough.`,
+          diagnose: () => `The first diagonal entry of ${IA}² is ${par(a)}² + ${par(b)}·${par(c)}, and that of ${IB}² is ${par(d)}² + ${par(e)}·${par(f)}.`,
+          walk: () => [{ html: `${IA}²${IB} = −${IA}${IB}${IA} = ${IB}${IA}², so ${IA}² commutes with ${IB}, and of course with ${IA}. The same holds for ${IB}².` }, { html: `First diagonal entry of ${IA}²: ${par(a)}² + ${par(b)}·${par(c)} = ${neg(l1)}. Of ${IB}²: ${par(d)}² + ${par(e)}·${par(f)} = ${neg(l2)}.` }, { html: `λ = ${par(l1)} + ${par(l2)} = ${neg(l1 + l2)}.` }]
+        });
+      }
+      const { H, X, Y, k, l } = ladder(t), W = fixZ(sumM(mulMM(X, Y), mulMM(Y, X))), h = fixZ(mulMM(H, H)).map((r, j) => r[j]), w = W.map((r, j) => r[j]), i = w.findIndex(v => v !== w[0]);
+      return keypad({
+        data: { H, X, Y }, prompt: `${MHh}, ${MXx} and ${MYy} make an irreducible algebra. For one number <i>k</i>, ${SSm} = ${MHh}² + <i>k</i>(${MXx}${MYy} + ${MYy}${MXx}) commutes with all three. Find <i>k</i>, and the λ with ${SSm} = λ${IE}.${named([[MHh, H], [MXx, X], [MYy, Y]])}`,
+        fields: ['k', 'la'], answer: [k, l], answerHTML: `<i>k</i> = ${neg(k)}, λ = ${neg(l)}`,
+        hint: `${MHh}² and ${MXx}${MYy} + ${MYy}${MXx} are both diagonal. By Schur’s lemma all diagonal entries of ${SSm} must be equal.`,
+        diagnose: ans => `With your <i>k</i>, the diagonal of ${SSm} is ${h.map((v, j) => neg(v + ans[0] * w[j])).join(', ')}.${ans[0] === k ? ' That is λ, in each place.' : ' Its entries must all be equal.'}`,
+        walk: () => [{ html: `The diagonal of ${MHh}² is ${h.map(neg).join(', ')}. That of ${MXx}${MYy} + ${MYy}${MXx} is ${w.map(neg).join(', ')}. All other entries are 0.` }, { html: `Equal entries: ${neg(h[0])} + ${par(w[0])}<i>k</i> = ${neg(h[i])} + ${par(w[i])}<i>k</i>, so <i>k</i> = ${neg(k)}.` }, { html: `Then each entry is ${neg(h[0])} + ${par(w[0])}·${par(k)} = ${neg(l)} = λ.` }]
+      });
+    }
+  });
+
+  kind({
+    id: 'one-line-reps', sec: '11.3', type: 'gen', name: 'Commuting algebras', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      if (level === 0) {
+        let r, s; do { r = t.int(-8, 8); s = t.int(-8, 8); } while (r === s || !r && !s); const p = r + s, q = -r * s;
+        return keypad({
+          data: { p, q }, prompt: `An algebra has the basis 1, ${Tx}, with ${sqx(p, q)}. It commutes, so its irreducible representations have dimension 1. They send 1 to 1 and ${Tx} to a number. Find both possible numbers.`,
+          fields: ['r', 's'], answer: sortN([r, s]), answerHTML: `${neg(r)} and ${neg(s)}`,
+          test: twoRoots([r, s], v => `If ${Tx} goes to ${neg(v)}, then ${Tx}² goes to ${neg(v * v)}, but ${elH([q, p], N2)} goes to ${neg(p * v + q)}.`),
+          hint: `If ${Tx} goes to <i>r</i>, then ${Tx}² goes to <i>r</i>², because products stay products.`,
+          walk: () => [{ html: `<i>r</i>² = ${polyH([q, p], '<i>r</i>')}, so ${pL([-q, -p, 1], '<i>r</i>')} = 0.` }, { html: `Its roots are ${neg(r)} and ${neg(s)}. Each gives one representation.` }]
+        });
+      }
+      if (level === 1) for (;;) {
+        const r = t.pick([-3, -2, -1, 1, 2, 3]), s = t.nz(-5, 5), m = r * s, [a, b, c, d] = [t.int(-6, 6), t.int(-4, 4), t.nz(-3, 3), t.nz(-4, 4)], w = a + b * r + c * r * r + d * s; if (!b && !a) continue;
+        return keypad({
+          data: { r, m, cs: [a, b, c, d] }, prompt: `In a commuting algebra ${Tx}${Ty} = ${neg(m)}·1. A representation of dimension 1 sends 1 to 1 and ${Tx} to ${neg(r)}. To which number <i>n</i> does it send ${elH([a, b, c, d], ['1', Tx, `${Tx}²`, Ty])}?`,
+          fields: ['n'], answer: [w], answerHTML: `<i>n</i> = ${neg(w)}`,
+          hint: `First find where ${Ty} goes, from ${Tx}${Ty} = ${neg(m)}·1.`,
+          diagnose: ans => (ans[0] === a + b * r + c * r * r + d * m ? `${neg(m)} is the image of ${Tx}${Ty}, not of ${Ty}.` : `${Ty} goes to ${neg(m)}/${par(r)} = ${neg(s)}. Then put the numbers in.`),
+          walk: () => [{ html: `${Tx}${Ty} goes to ${par(r)}·(image of ${Ty}) = ${neg(m)}, so ${Ty} goes to ${neg(s)}.` }, { html: `${Tx}² goes to ${par(r)}² = ${r * r}.` }, { html: `<i>n</i> = ${[a && neg(a), b && `${par(b)}·${par(r)}`, `${par(c)}·${r * r}`, `${par(d)}·${par(s)}`].filter(x => x).join(' + ')} = ${neg(w)}.` }]
+        });
+      }
+      for (;;) {
+        const list = () => { const n = t.int(2, 4), rs = t.shuffle([-3, -2, -1, 0, 1, 2, 3]).slice(0, t.int(Math.max(1, n - 1), n)); while (rs.length < n) rs.push(rs[0]); return sortN(rs); }, P = list(), Q = list(), ps = [...new Set(P)], qs = [...new Set(Q)], c = t.int(0, 1) ? (ps.includes(0) || qs.includes(0) ? 0 : t.pick(ps) * t.pick(qs)) : null, prs = ps.flatMap(r => qs.map(s => [r, s])), ok = c === null ? prs : prs.filter(([r, s]) => r * s === c);
+        return keypad({
+          data: { P, Q, c }, prompt: `An algebra is made by 1 and two commuting elements ${Tx} and ${Ty}, with ${linesH([`${powH(P)} = 0`, `${powH(Q).replace(/<i>x<\/i>/g, Ty)} = 0`, ...(c === null ? [] : [`${Tx}${Ty} = ${neg(c)}·1`.replace('= 0·1', '= 0')])])}and no other rules. How many representations of dimension 1 does it have, with 1 going to 1?`,
+          fields: ['n'], answer: [ok.length], answerHTML: `${ok.length}`,
+          hint: `Such a representation is a pair of numbers (<i>r</i>, <i>s</i>), for ${Tx} and ${Ty}. ${c === null ? 'Each must solve its own equation.' : 'Each must solve its own equation, and the last rule ties them together.'}`,
+          diagnose: ans => (c !== null && ans[0] === prs.length ? `That counts all pairs of roots. The last rule asks for <i>rs</i> = ${neg(c)} too.` : `The possible <i>r</i> are ${ps.map(neg).join(', ')}, and the possible <i>s</i> are ${qs.map(neg).join(', ')}. A double root is still one number.`),
+          walk: () => [{ html: `${Tx} goes to one of ${ps.map(neg).join(', ')}, and ${Ty} to one of ${qs.map(neg).join(', ')}.` }, { html: c === null ? `Every pair will do: ${ps.length}·${qs.length} = ${ok.length}.` : `The last rule keeps the pairs with <i>rs</i> = ${neg(c)}: ${ok.map(vecH).join(', ')}.` }, { html: `So there ${ok.length === 1 ? 'is 1' : `are ${ok.length}`}.` }]
+        });
+      }
+    }
+  });
+
+  concept({
+    id: 'c113-irreducible', sec: '11.3', name: 'One operator is not enough',
+    prompt: `${IA} is one operator on ${Cn9('<i>n</i>')}, <i>n</i> ≥ 2. Can the algebra of all polynomials in ${IA} be irreducible?`,
+    options: ['No, never', `Yes, if ${IA} has <i>n</i> different roots`, `Yes, if ${IA} is invertible`, `Yes, if ${IA} isn’t diagonal`], correct: 0,
+    explain: `Over ${bv('C')} every operator has an eigenvector ${BX}. The line of ${BX} is invariant for ${IA}, and so for every polynomial in ${IA}. It takes at least two operators to leave no line.`
+  });
+  concept({
+    id: 'c113-real', sec: '11.3', name: 'Where complex numbers enter',
+    prompt: `Rotations of the real plane leave no line in place, yet they all commute with each other. Which step in the proof of Schur’s lemma fails for them?`,
+    options: [`${SSm} has an eigenvector ${BX}`, `${SSm}(${TAa}${BX}) = ${TAa}(${SSm}${BX})`, `${BX} ≠ ${ZV} is cyclic`, `If ${SSm}${BX} = λ${BX}, then ${TAa}(${SSm}${BX}) = λ${TAa}${BX}`], correct: 0,
+    explain: `A rotation by 90° has the roots ±${II}, and so no real eigenvector. The other steps hold over any numbers.`
+  });
+  concept({
+    id: 'c113-trivial', sec: '11.3', name: 'The trivial one',
+    prompt: `A representation on a space of dimension 1 has every ${TAa} = 0. It has no proper invariant subspace. Is it irreducible?`,
+    options: ['No: a trivial representation doesn’t count', 'Yes: nothing proper is invariant', 'Yes: dimension 1 is always irreducible', 'Only if the algebra has a unit'], correct: 0,
+    explain: `The definition asks for a representation that isn’t trivial. Without that, “every nonzero vector is cyclic” would fail: here all images of a vector are ${ZV}.`
+  });
+  concept({
+    id: 'c113-cyclic', sec: '11.3', name: 'One cyclic vector',
+    prompt: 'A representation has a cyclic vector. Must it be irreducible?',
+    options: ['No: every nonzero vector must be cyclic', 'Yes', 'Yes, if the space is complex', 'No: an irreducible one has no cyclic vectors'], correct: 0,
+    explain: `For the diagonal matrices of order 2, (1, 1) is cyclic, as (${Ta}, ${Tb}) can be anything. But (1, 0) isn’t: its images stay on the first axis, which is invariant.`
+  });
+
+  const KZ = `<b>K</b><sub>${Cz}</sub>`, KK3 = '<b>K</b>';
+  proofOrder({
+    id: 'p113-cyclic', sec: '11.3', name: 'Irreducible: every vector is cyclic',
+    prompt: `<i>T</i> is a representation in ${KK3} that is irreducible. Put the lines in order to prove that every ${Cz} ≠ ${ZV} is cyclic.`,
+    steps: [
+      [`Let ${KZ} be the set of all images ${TAa}${Cz}`, `${Ta} runs through the algebra`],
+      [`${KZ} is an invariant subspace`, `${TAb}(${TAa}${Cz}) = ${TTq(Tb + Ta)}${Cz} is in it again`],
+      [`So ${KZ} is {${ZV}} or all of ${KK3}`, '<i>T</i> is irreducible'],
+      [`If it were {${ZV}}, the line of ${Cz} would be invariant, with every ${TAa} = 0 on it. So it would be all of ${KK3}, and <i>T</i> would be trivial`, 'an invariant subspace that isn’t 0 is everything'],
+      [`An irreducible <i>T</i> isn’t trivial. So ${KZ} = ${KK3}, and ${Cz} is cyclic`, 'the definition of irreducible']
+    ],
+    hint: `Look at all images of ${Cz} together. What kind of set is that?`,
+    explain: `The other direction is short. If every nonzero vector is cyclic, an invariant subspace with a vector ${Cz} ≠ ${ZV} holds all images of ${Cz}, and so everything.`
+  });
+  proofOrder({
+    id: 'p113-schur', sec: '11.3', name: 'Schur’s lemma',
+    prompt: `<i>T</i> is irreducible on a complex space, and ${SSm} commutes with every ${TAa}. Put the lines in order to prove that ${SSm} = λ${IE}.`,
+    steps: [
+      [`${SSm} has an eigenvector: ${SSm}${BX} = λ${BX}, ${BX} ≠ ${ZV}`, 'every operator on a complex space has one'],
+      [`${SSm}(${TAa}${BX}) = ${TAa}(${SSm}${BX})`, `${SSm} commutes with ${TAa}`],
+      [`= λ${TAa}${BX}`, `${SSm}${BX} = λ${BX}`],
+      [`Every vector ${BY} is ${TAa}${BX} for some ${Ta}`, `<i>T</i> is irreducible, so ${BX} is cyclic`],
+      [`So ${SSm}${BY} = λ${BY} for every ${BY}`, 'put the last lines together']
+    ],
+    alts: [[0, 1, 2, 3, 4], [0, 3, 1, 2, 4]],
+    hint: 'Start from one vector where you know what the operator does, then carry it everywhere.',
+    explain: `One eigenvector is enough: the algebra carries it to every place, and ${SSm} can’t tell the places apart.`
+  });
+  const Tp = `<i>T</i>′<sub>${Ta}</sub>`, Tpp = `<i>T</i>″<sub>${Ta}</sub>`, UU = '<i>U</i>', P113T = [
+    [`If ${UU}${BX} = ${ZV}, then ${UU}${Tp}${BX} = ${Tpp}${UU}${BX} = ${ZV}`, `${UU}${Tp} = ${Tpp}${UU}`],
+    [`So the null space of ${UU} is invariant for <i>T</i>′`, `${Tp}${BX} is in it with ${BX}`],
+    [`${Tpp}(${UU}${BX}) = ${UU}(${Tp}${BX}), so the range of ${UU} is invariant for <i>T</i>″`, `${UU}${Tp} = ${Tpp}${UU}`],
+    [`If ${UU} ≠ 0, its null space isn’t everything, so it is {${ZV}}. Its range isn’t {${ZV}}, so it is everything`, 'both representations are irreducible'],
+    [`So ${UU} is 0 or an isomorphism`, 'one-to-one, and onto the whole space']
+  ];
+  proofLine({
+    id: 'p113-two', sec: '11.3', name: 'Between two representations',
+    prompt: `<i>T</i>′ and <i>T</i>″ are irreducible, and ${UU}${Tp} = ${Tpp}${UU} for every ${Ta}. These lines should prove that ${UU} is 0 or an isomorphism. One line is wrong. Tap it.`,
+    lines: [P113T[0], [`So the null space of ${UU} is invariant for <i>T</i>″`, `${Tp}${BX} is in it with ${BX}`], ...P113T.slice(2)], wrong: 1,
+    hint: `${UU} goes from the space of <i>T</i>′ to the space of <i>T</i>″. Where does its null space lie?`,
+    explain: `The null space lies where ${UU} starts, in the space of <i>T</i>′. So it is invariant for <i>T</i>′. The range lies in the other space, and belongs to <i>T</i>″. Many books call this form Schur’s lemma.`
+  });
+
+  kind({
+    id: 'b113-ladder', sec: '11.3', type: 'boss', name: 'Not irreducible after all', levels: 1,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        const P = unimod(t, 3, 2), Pi = invU(P), [al, be] = t.pick([[1, 1], [2, 1], [1, 2], [-1, 1], [1, -1], [3, 1], [1, 3], [2, 2], [-2, 1]]), up = M => fixZ(mulMM(mulMM(P, [[...M[0], 0], [...M[1], 0], [0, 0, 0]]), Pi)), X = up([[0, al], [0, 0]]), Y = up([[0, 0], [be, 0]]); if ([...X, ...Y].flat().some(v => Math.abs(v) > 9)) continue;
+        const H = commM(X, Y), m = 2 * al * be, f = prim(P.map(r => r[2])), W = fixZ(sumM(mulMM(X, Y), mulMM(Y, X))), l = 3 * (al * be) ** 2, Sm = fixZ(sumM(mulMM(H, H), mulC(m, W))); if (f.filter(v => v).length < 2) continue;
+        const e = prim(P.map(r => r[0]));
+        return keypad({
+          data: { X, Y, m }, prompt: `Put ${MHh} = ${MXx}${MYy} − ${MYy}${MXx}. Then ${SSm} = ${MHh}² ${m < 0 ? '−' : '+'} ${Math.abs(m)}(${MXx}${MYy} + ${MYy}${MXx}) commutes with ${MXx} and ${MYy}, but it isn’t a multiple of ${IE}: it has the root 0 once and a root λ ≠ 0 twice. So by Schur’s lemma some line or plane is invariant. Find λ, and a vector (<i>x</i><sub>1</sub>, <i>x</i><sub>2</sub>, <i>x</i><sub>3</sub>) that both ${MXx} and ${MYy} send to ${ZV}.${named([[MXx, X], [MYy, Y]])}`,
+          fields: ['la', ...XF(3)], answer: [l, ...f], answerHTML: `λ = ${neg(l)}, with ${vecH(f)} or any multiple`,
+          test: ans => { const v = ans.slice(1); if (ans[0] !== l) return { ok: false, why: `The roots of ${SSm} are 0, λ and λ, so its trace is 2λ. That trace is ${neg(trace(Sm))}.` }; if (isZero(v)) return { ok: false, why: `λ is right. The vector must not be ${ZV}.` }; const i = [X, Y].findIndex(M => !isZero(mulMV(M, v))); return i < 0 ? { ok: true, why: '' } : { ok: false, why: `λ is right. ${[MXx, MYy][i]} sends your vector to ${vecH(fzV(mulMV([X, Y][i], v)))}, not to ${ZV}.` }; },
+          hint: `The vector comes from two systems, ${MXx}${BX} = ${ZV} and ${MYy}${BX} = ${ZV}. For λ, the trace of ${SSm} is 2λ, and tr ${MXx}${MYy} = tr ${MYy}${MXx}.`,
+          walk: () => [{ html: `${MXx}${BX} = ${ZV} and ${MYy}${BX} = ${ZV} together leave the multiples of ${vecH(f)}. That line is invariant.` }, { html: `${named([[MXx + MYy, fixZ(mulMM(X, Y))], [MHh, H]])}` }, { html: `tr ${MHh}² = ${neg(trace(mulMM(H, H)))}, and tr (${MXx}${MYy} + ${MYy}${MXx}) = 2 tr ${MXx}${MYy} = ${neg(trace(W))}. So tr ${SSm} = ${neg(trace(mulMM(H, H)))} + ${par(m)}·${par(trace(W))} = ${neg(trace(Sm))}.` }, { html: `The roots are 0, λ, λ, so λ = ${neg(l)}. For example ${SSm}${vecH(e)} = ${vecH(fzV(mulMV(Sm, e)))}.` }]
+        });
+      }
+    }
+  });
+  kind({
+    id: 'b113-average', sec: '11.3', type: 'boss', name: 'Average it out', levels: 1,
+    make(level, seed) {
+      const t = tools(seed), MM = '<i>M</i>', NN = '<i>N</i>', gg = '<i>g</i>', m2 = () => [0, 1].map(() => [t.int(-7, 7), t.int(-7, 7)]), M = m2(), N = m2(), i = t.int(0, 1), k = N[i][i], T = trace(M), mu = 2 * trace(N) + 0, Nk = N.map((r, a) => r.map((v, b) => (a === i && b === i ? KK : v)));
+      const ds = [[1, 0], [0, -1]], sw = [[0, 1], [1, 0]], G = [idM(2), ds, sw, fixZ(mulMM(ds, sw))], parts = G.map(g => fixZ(mulMM(mulMM(g, M), invU(g))));
+      return keypad({
+        data: { M, N, i, mu }, prompt: `Let ${gg} run through these four matrices, which make an irreducible algebra:${named(G.map((g, j) => [`${gg}<sub>${j + 1}</sub>`, g]))}The sum of the four ${gg}${MM}${gg}<sup>−1</sup> commutes with every ${gg}, so it is λ${IE}. Find λ. With ${NN} in place of ${MM} the sum is ${mu ? sE(mu) : '0'}. Find <i>k</i>.${named([[MM, M], [NN, Nk]])}`,
+        fields: ['la', 'k'], answer: [2 * T + 0, k], answerHTML: `λ = ${neg(2 * T)}, <i>k</i> = ${neg(k)}`,
+        hint: `You don’t need the four products. Each ${gg}${MM}${gg}<sup>−1</sup> has the same trace as ${MM}.`,
+        diagnose: ans => (ans[0] !== 2 * T + 0 ? (ans[0] === 4 * T ? `4 tr ${MM} is the trace of the sum. The trace of λ${IE} is 2λ.` : `The sum has the trace 4 tr ${MM} = ${neg(4 * T)}, and λ${IE} has the trace 2λ.`) : `λ is right. For ${NN} the number is 2 tr ${NN}, and it must be ${neg(mu)}.`),
+        walk: () => [{ html: `Each ${gg}${MM}${gg}<sup>−1</sup> has the trace of ${MM}, ${neg(T)}. The four add up to the trace ${neg(4 * T)}.` }, { html: `λ${IE} has the trace 2λ, so λ = ${neg(2 * T)}. To check, the four are ${parts.map(matx).join('')}` }, { html: `For ${NN}: 2 tr ${NN} = ${neg(mu)}, so ${neg(N[1 - i][1 - i])} + <i>k</i> = ${neg(mu / 2)} and <i>k</i> = ${neg(k)}.` }]
+      });
+    }
+  });
+  kind({
+    id: 'b113-pair', sec: '11.3', type: 'boss', name: 'A plane for both', levels: 1,
+    make(level, seed) {
+      const t = tools(seed), { A: A1, B: B1, v, rs, lines } = shared3(t), A = tr(A1), B = tr(B1), row = (w, M) => fzV(mulMV(tr(M), w)), eqP = `<i>a</i>${xi(0)} + <i>b</i>${xi(1)} + <i>c</i>${xi(2)} = 0`;
+      return keypad({
+        data: { A, B }, prompt: `No line is invariant for both ${IA} and ${IB}, but one plane is: ${eqP}. Find <i>a</i>, <i>b</i> and <i>c</i>. Any multiple is right. The roots of ${IA} are ${sortN(rs).map(neg).join(', ')}.${named([[IA, A], [IB, B]])}`,
+        fields: ['a', 'b', 'c'], answer: v, answerHTML: `${linX(v)} = 0`,
+        test: ans => { if (isZero(ans)) return { ok: false, why: 'They can’t all be 0.' }; const i = [A, B].findIndex(M => eigOf(tr(M), ans) === null); return i < 0 ? { ok: true, why: '' } : { ok: false, why: `The row ${vecH(ans)} times ${[IA, IB][i]} is ${vecH(row(ans, [A, B][i]))}, which isn’t a multiple of the row.` }; },
+        hint: `If ${BX} is in the plane, ${IA}${BX} must be too. So the row (<i>a</i>, <i>b</i>, <i>c</i>) times ${IA} is a multiple of that row, and the same with ${IB}: an eigenvector of both transposed matrices.`,
+        walk: () => [{ html: `The plane is invariant when (<i>a</i>, <i>b</i>, <i>c</i>)${IA} = λ(<i>a</i>, <i>b</i>, <i>c</i>), and the same for ${IB}.` }, { html: `For ${IA} the rows are ${linesH(rs.map((l, i) => `λ = ${neg(l)}: ${vecH(lines[i])}`))}` }, { html: `Times ${IB} they give ${lines.map(x => vecH(row(x, B))).join(', ')}, in this order.` }, { html: `Only ${vecH(v)} gives a multiple of itself. The plane is ${linX(v)} = 0.` }]
+      });
+    }
+  });
+
   const LESSONS = [
     { sec: '1.1', title: 'Number fields', pages: '1–3', cards: [
       { title: 'What a field is', html: `A <b>number field</b> is a set <i>K</i> where +, −, × and ÷ always give an answer back in <i>K</i>. You never divide by 0.${rule('Nine rules, the <b>axioms</b>, make this exact. The next card lists them.')}` },
@@ -25066,7 +25640,37 @@
       { title: 'Largest and least', html: `On the unit sphere, everything from §10.2 stays:${cases([['largest value', `λ<sub>1</sub>, at its axis`], ['least value', 'λ<sub><i>n</i></sub>, at its axis'], ['stationary', 'at every axis, and only there']])}One thing is new. If ${BX} gives the largest value, so does ${BX} times any number of size 1, such as ${II}${BX}.` },
       { title: 'Two forms at once', html: `If ${FB} is positive definite, one basis is canonical for both ${FA} and ${FB}, as in §10.3. The roots of${rule(`det(${IA} − μ${IB}) = 0`)}are real, and ${BX} with the columns of ${IA} − μ${IB} gives ${ZV}. Beside the diagonal a number meets its conjugate, so the 2 × 2 determinant takes off |<i>a</i><sub>12</sub> − μ<i>b</i><sub>12</sub>|².` },
       { title: 'The ground state', html: `In quantum mechanics a system’s state is a vector ${BX} of length 1, and its mean energy is a Hermitian form.${cases([['energy levels', 'the λ’s, all real'], ['ground state energy', 'the least of them'], ['ground state', 'a state that reaches it']])}Any trial state gives an energy at or above the lowest one. So trying states and keeping the lowest value estimates the ground state energy. This is the <b>variational method</b>, used for atoms and molecules.` }
-    ] }
+    ] },
+    { sec: '11.2', title: 'Representations of abstract algebras', pages: '312–314', cards: [
+      { title: 'A table is enough', html: `An <b>algebra</b> is a linear space whose elements also multiply (§6.2). The products of its basis elements decide everything.${cases([['complex numbers', `1 and ${II}, with ${II}² = −1`], ['dual numbers', '1 and ε, with ε² = 0'], ['remainders', `1 and ${Tx}, with ${sqx(3, -2)}`]])}So (2 + 3ε)(1 + ε) = 2 + 5ε: the ε² has gone.` },
+      { title: 'When the order counts', html: `The matrices of order 2 have the basis <i>E</i><sub>11</sub>, <i>E</i><sub>12</sub>, <i>E</i><sub>21</sub>, <i>E</i><sub>22</sub>. A <b>matrix unit</b> <i>E</i><sub><i>jk</i></sub> has a single 1, in row <i>j</i> and column <i>k</i>.${rule('<i>E</i><sub>12</sub><i>E</i><sub>21</sub> = <i>E</i><sub>11</sub>, but <i>E</i><sub>21</sub><i>E</i><sub>12</sub> = <i>E</i><sub>22</sub>')}Where the inner numbers don’t match, the product is 0: <i>E</i><sub>12</sub><i>E</i><sub>12</sub> = 0. In a table, ${Tx}${Ty} and ${Ty}${Tx} are two entries.` },
+      { title: 'No unit? Add one', html: `An algebra ${OPA} need not have a unit. In one where every product is 0, nothing can be a unit. But you can always add one: take the sums ${Ta} + λ, and multiply out.${rule(`(${Ta} + λ)(${Tb} + μ) = (${Ta}${Tb} + λ${Tb} + μ${Ta}) + λμ`)}The new algebra is called ${Aplus}. It has one dimension more, and ${OPA} lies inside it.` },
+      { title: 'A representation', html: `A <b>representation</b> gives every element ${Ta} an operator ${TAa}, so that sums stay sums, products stay products and numbers come out.${rule(`${TTq(Ta + Tb)} = ${TAa}${TAb}`)}For the complex numbers, <i>a</i> + <i>b</i>${II} ↦ ${matx([['<i>a</i>', '−<i>b</i>'], ['<i>b</i>', '<i>a</i>']])}The image of ${II} squares to −${IE}, as it must.` },
+      { title: 'Faithful or not', html: `The elements that go to 0 form the <b>kernel</b>. If only 0 does, the representation is <b>faithful</b>. Shilov says “exact” too.${cases([['faithful', `${matx([['<i>a</i>', '<i>b</i>'], [0, '<i>d</i>']])} goes to itself`], ['not faithful', `${matx([['<i>a</i>', '<i>b</i>'], [0, '<i>d</i>']])} goes to <i>a</i>. The kernel has <i>a</i> = 0, dimension 2`]])}The kernel is an ideal on both sides. If ${TAa}&nbsp;=&nbsp;0, then ${TAa}${TAb} = ${TAb}${TAa} = 0.` },
+      { title: 'An algebra acts on itself', html: `Multiplying from the left by ${Ta} is an operator on the algebra: ${TAa}${Tb} = ${Ta}${Tb}. This is the <b>left regular representation</b>. The columns of its matrix are ${Ta} times each basis element.<br>For ${Ta} = 2 + 3ε: ${Ta}·1 = 2 + 3ε and ${Ta}·ε = 2ε.${named([[TAa, [[2, 0], [3, 2]]]])}` },
+      { title: 'So every algebra is matrices', html: `If ${OPA} has a unit, then ${TAa}1 = ${Ta}. So ${Ta} ≠ 0 gives ${TAa} ≠ 0, and the left regular representation is faithful.${rule('Every algebra is an algebra of matrices.')}Without a unit, add one first and let ${OPA} act on ${Aplus}.` },
+      { title: 'The same in another basis', html: `Two representations <i>T</i>′ and <i>T</i>″ are <b>equivalent</b> when one invertible ${UU} turns the first into the second, for every ${Ta} at once:${rule(`${UU}${Tp} = ${Tpp}${UU}`)}Then ${Tp} and ${Tpp} have the same matrix in suitable bases. So they have the same trace. Different traces for a single ${Ta} show that two representations are not equivalent.` },
+      { title: 'Quaternions', html: `William Rowan Hamilton looked for numbers to multiply points of space, as complex numbers do in the plane. Three dimensions wouldn’t work, but four did. He saw it on 16 October 1843, on a walk along a canal in Dublin, and cut the rule into a bridge:${rule(`${II}² = <i>j</i>² = <i>k</i>² = ${II}<i>j</i><i>k</i> = −1`)}The price is order: ${II}<i>j</i> = <i>k</i>, but <i>j</i>${II} = −<i>k</i>. Today quaternions turn objects in games, robots and spacecraft.` },
+      { title: 'From al-jabr to algebras', html: `The word comes from <i>al-jabr</i>, “restoring”, in the title of a book on equations by al-Khwarizmi, of 9th-century Baghdad. After Hamilton, people asked which other systems can be multiplied.${cases([['1843', 'Hamilton: the quaternions'], ['1870', 'Benjamin Peirce, <i>Linear Associative Algebra</i>: a list of the possible ones, up to dimension 6']])}This chapter answers the question in another way: not a list, but a structure.` }
+    ] },
+    { sec: '11.3', title: 'Irreducible representations and Schur’s lemma', pages: '314–315', cards: [
+      { title: 'Invariant for all of them', html: `A subspace is <b>invariant</b> for a representation when <i>every</i> ${TAa} keeps it. One matrix alone always leaves something:${cases([[matx([[1, 0], [0, 2]]), 'keeps both axes'], [matx([[0, 1], [1, 0]]), 'keeps the lines of (1, 1) and (1, −1)']])}From here on, spaces are complex.` },
+      { title: 'Together, nothing is left', html: `Those two matrices have no line in common. So the algebra they make, all their sums and products, leaves no line in place. Such a representation is <b>irreducible</b>:${rule('not trivial, and with no invariant subspace but {<b>0</b>} and the whole space')}Trivial means that every ${TAa} is 0.` },
+      { title: 'One that is reducible', html: `All upper triangular matrices send the first axis into itself:${matx([['<i>a</i>', '<i>b</i>'], [0, '<i>d</i>']])}(1, 0) goes to (<i>a</i>, 0). So this representation is not irreducible. To test two matrices, find the eigenvectors of one and try them in the other.` },
+      { title: 'Cyclic vectors', html: `Take one vector ${Cz} and apply every ${TAa} to it. The images ${TAa}${Cz} form a subspace. If they fill the whole space, ${Cz} is <b>cyclic</b>.${cases([['diagonal matrices, (1, 1)', `images (<i>a</i>, <i>b</i>): cyclic`], ['diagonal matrices, (1, 0)', `images (<i>a</i>, 0): not cyclic`]])}` },
+      { title: 'Every vector reaches everything', html: `The images of ${Cz} form an invariant subspace: another ${TAb} makes ${TTq(Tb + Ta)}${Cz}, again an image.${rule(`Irreducible means: every ${Cz} ≠ ${ZV} is cyclic.`)}In an irreducible representation, any nonzero vector can be carried to any place by some ${TAa}.` },
+      { title: 'Schur’s lemma', html: `What can commute with a whole irreducible representation? Almost nothing:${rule(`If ${SSm}${TAa} = ${TAa}${SSm} for every ${Ta}, then ${SSm} = λ${IE}.`)}So if you know that ${SSm} commutes with everything, one diagonal entry, or the trace, tells you all of ${SSm}.` },
+      { title: 'Why it holds', html: `${SSm} has an eigenvector: ${SSm}${BX} = λ${BX}. Now carry ${BX} around:${rule(`${SSm}(${TAa}${BX}) = ${TAa}(${SSm}${BX}) = λ(${TAa}${BX})`)}Every vector is some ${TAa}${BX}, so ${SSm} multiplies every vector by the same λ.` },
+      { title: 'It needs complex numbers', html: `The rotations of the real plane leave no line in place, and yet they commute with each other:${matx([[0, -1], [1, 0]])}This one isn’t a multiple of ${IE}. The step that fails is the first: a rotation by 90° has no real eigenvector. Its roots are ±${II}.` },
+      { title: 'When everything commutes', html: `If the algebra commutes, each ${TAa} commutes with all the others. So in an irreducible representation each ${TAa} is a multiple of ${IE}, every line is invariant, and the dimension is 1.${rule('Commuting algebra: irreducible means one number for each element.')}With ${sqx(3, -2)}, ${Tx} goes to a number <i>r</i> with <i>r</i>² = 3<i>r</i> − 2: to 1 or to 2.` },
+      { title: 'Who was Schur?', html: `Issai Schur was a student of Georg Frobenius, one of the founders of the theory of representations. In 1905 he built that theory up again from simple beginnings, and this lemma was his main tool. It still is. In quantum mechanics, for example, it explains why states that symmetry turns into each other have the same energy.` }
+    ] },
+    { sec: '11.4', title: 'Basic types of finite-dimensional algebras', pages: '315–318', later: true, cards: [] },
+    { sec: '11.5', title: 'The left regular representation of a simple algebra', pages: '318–320', later: true, cards: [] },
+    { sec: '11.6', title: 'Structure of simple algebras', pages: '320–322', later: true, cards: [] },
+    { sec: '11.7', title: 'Structure of semisimple algebras', pages: '323–327', later: true, cards: [] },
+    { sec: '11.8', title: 'Representations of simple and semisimple algebras', pages: '327–331', later: true, cards: [] },
+    { sec: '11.9', title: 'Some further results', pages: '331–332', later: true, cards: [] }
   ];
 
   // =====================================================================
@@ -27172,7 +27776,49 @@
       slip: [2, [`${formAt(eJ('j'), eJ('k'))} = (${LJ}${eJ('j')}, ${eJ('k')}) = ${LJ} for all <i>j</i> and <i>k</i>`, 'the basis is orthonormal'], `For <i>j</i> ≠ <i>k</i> the two vectors are orthogonal, so the product is 0. Only for <i>j</i> = <i>k</i> is it ${LJ}.`] },
     'p107-stationary': { claim: 'a Hermitian form is stationary on the unit sphere only at eigenvectors',
       slip: [2, [`So ${LJ} = λ for every <i>j</i>`, 'the derivatives in σ and τ, halved'], `The derivatives give (${LJ} − λ)${SJ} = 0 and (${LJ} − λ)${TJ} = 0. Where ${SJ} and ${TJ} are both 0, ${LJ} can be anything.`] },
-    'p107-pencil': { claim: `if ${FB} is positive definite, ${FA} and ${FB} have a common canonical basis`, fix: P107P[0] }
+    'p107-pencil': { claim: `if ${FB} is positive definite, ${FA} and ${FB} have a common canonical basis`, fix: P107P[0] },
+    'c112-unit': { more: [
+      { prompt: `${OPA} has a unit <i>e</i>. A new unit 1 is added all the same. What is <i>e</i> in the larger algebra ${Aplus}?`, options: ['An element with <i>e</i>² = <i>e</i>, but not the unit', 'Still the unit, equal to 1', '0', 'It no longer belongs to the algebra'], correct: 0, explain: `<i>e</i>·<i>e</i> = <i>e</i> still holds. But <i>e</i>·1 = <i>e</i>, not 1, so <i>e</i> is no unit for ${Aplus}. An algebra has only one unit.` },
+      { prompt: `${OPA} has dimension 4. What is the dimension of ${Aplus}, the algebra with a unit added?`, options: ['5', '4', '8', `4 if ${OPA} has a unit already, 5 if not`], correct: 0, explain: `Its elements are the sums ${Ta} + λ. The number λ brings one more dimension, whether ${OPA} had a unit or not.` }
+    ] },
+    'c112-kernel': { more: [
+      { prompt: `${OPA} has a unit 1, and a representation <i>T</i> has 1 in its kernel. What is <i>T</i>?`, options: [`Trivial: every ${TAa} is 0`, 'Faithful', `Every ${TAa} is ${IE}`, 'That can’t happen'], correct: 0, explain: `${TAa} = ${TTq(`${Ta}·1`)} = ${TAa}${TTq('1')} = 0 for every ${Ta}. An ideal that holds the unit holds everything.` },
+      { prompt: `${TAa} = ${TAb} for two different elements. What follows?`, options: [`${Ta} − ${Tb} is in the kernel`, `${Ta}${Tb} is in the kernel`, `${Ta} and ${Tb} are in the kernel`, 'The representation is trivial'], correct: 0, explain: `${TTq(`${Ta}−${Tb}`)} = ${TAa} − ${TAb} = 0, and ${Ta} − ${Tb} ≠ 0. So faithful, with only 0 in the kernel, means the same as different operators for different elements.` }
+    ] },
+    'c112-trace': { more: [
+      { prompt: `<i>T</i>′ is faithful and <i>T</i>″ isn’t. Can they be equivalent?`, options: ['No', 'Yes', 'Only if they have the same traces', 'Only over the complex numbers'], correct: 0, explain: `If ${Tpp} = 0, then ${UU}${Tp} = 0 with ${UU} invertible, so ${Tp} = 0. Equivalent representations have the same kernel.` },
+      { prompt: `ε² = 0. One representation sends ε to ${matx([[0, 0], [1, 0]])} and another sends ε to 0, both on a plane, with 1 going to ${IE}. All traces agree. Are they equivalent?`, options: ['No', 'Yes, as all traces agree', 'Yes, as ε² = 0 in both', 'Yes, but only over the complex numbers'], correct: 0, explain: 'A change of basis can’t turn 0 into a matrix that isn’t 0. Equal traces are needed, but they aren’t always enough.' }
+    ] },
+    'c112-self': { more: [
+      { prompt: `In the left regular representation of an algebra with a unit, which ${Ta} have ${TAa} = ${IE}?`, options: ['Only the unit', `Every ${Ta} with ${Ta}² = ${Ta}`, 'None', `Every invertible ${Ta}`], correct: 0, explain: `${TAa}1 = ${Ta}, and ${IE} leaves 1 where it is. So ${Ta} = 1.` },
+      { prompt: `${OPA} has dimension 3 and a unit. Of which order are the matrices of its left regular representation?`, options: ['3', '9', '4', '6'], correct: 0, explain: `${OPA} acts on itself, a space of dimension 3. Without a unit you would let it act on ${Aplus}, and get matrices of order 4.` }
+    ] },
+    'p112-regular': { claim: `${TTq(Ta + Tb)} = ${TAa}${TAb} for left multiplications`,
+      slip: [2, [`= (${Tb}${Ta})${Tc}`, 'the factors change places'], `The algebra need not commute. What is needed is associativity: (${Ta}${Tb})${Tc} = ${Ta}(${Tb}${Tc}).`] },
+    'p112-embed': { claim: 'every algebra has a faithful representation',
+      slip: [1, [`Let ${OPA} act on itself: ${TAa}${Tb} = ${Ta}${Tb}`, 'the left regular representation'], `${OPA} may have no unit, and then 1 isn’t in the space it acts on. It must act on ${Aplus}.`] },
+    'p112-ideals': { claim: 'the invariant subspaces of the left regular representation are the left ideals', fix: P112I[2] },
+    'c113-irreducible': { more: [
+      { prompt: `${IA} and ${IB} act on a plane, and each has two different roots. When is the algebra they make irreducible?`, options: ['When they have no eigenvector in common', 'Always', 'When they commute', 'Never'], correct: 0, explain: 'In a plane, a proper invariant subspace is a line, and an invariant line for both is a common eigenvector.' },
+      { prompt: `Two operators on a complex space of dimension 2 or more commute. Can the algebra they make be irreducible?`, options: ['No, never', 'Yes, if neither is a multiple of <i>E</i>', 'Yes, if they have different roots', 'Yes, always'], correct: 0, explain: `The whole algebra commutes. By Schur’s lemma every element would be a multiple of ${IE}, and then every line is invariant.` }
+    ] },
+    'c113-real': { more: [
+      { prompt: `Over the <b>real</b> numbers, all matrices ${matx([['<i>a</i>', '−<i>b</i>'], ['<i>b</i>', '<i>a</i>']])} act on the plane without an invariant line. Which matrices commute with all of them?`, options: ['Exactly the matrices of this same form', `Only the multiples of ${IE}`, 'All matrices', 'Only the rotations'], correct: 0, explain: 'They act as the complex numbers do, and complex numbers commute. So over the real numbers more than λ<i>E</i> can commute with an irreducible representation.' },
+      { prompt: `The same matrices ${matx([['<i>a</i>', '−<i>b</i>'], ['<i>b</i>', '<i>a</i>']])} act on the <b>complex</b> plane. Are they irreducible there?`, options: [`No: (1, −${II}) spans an invariant line`, 'Yes, as in the real plane', 'Yes: they still commute', 'No: every line is invariant'], correct: 0, explain: `(1, −${II}) goes to (<i>a</i> + <i>b</i>${II})(1, −${II}). An algebra that commutes always has such a line in a complex space.` }
+    ] },
+    'c113-trivial': { more: [
+      { prompt: `A representation on a space of dimension 1 has some ${TAa} ≠ 0. Is it irreducible?`, options: ['Yes', 'No', 'Only if it is faithful', 'Only if the algebra commutes'], correct: 0, explain: 'A space of dimension 1 has no proper subspaces at all, and this representation isn’t trivial.' },
+      { prompt: 'In an irreducible representation, which vectors are sent to <b>0</b> by every operator?', options: ['Only <b>0</b>', 'None, not even <b>0</b>', 'A line of them', 'It depends on the algebra'], correct: 0, explain: 'Every nonzero vector is cyclic: its images fill the space. So they can’t all be <b>0</b>.' }
+    ] },
+    'c113-cyclic': { more: [
+      { prompt: `Upper triangular matrices of order 2 act on the plane. Which vectors are cyclic?`, options: ['Those whose second component isn’t 0', 'All nonzero vectors', 'Those whose first component isn’t 0', 'None'], correct: 0, explain: `(${xi(0)}, ${xi(1)}) goes to (<i>a</i>${xi(0)} + <i>b</i>${xi(1)}, <i>d</i>${xi(1)}). If ${xi(1)} ≠ 0, both can be anything. If ${xi(1)} = 0, the images stay on the first axis.` },
+      { prompt: `In an irreducible representation, ${BX} and ${BY} are any two vectors, and ${BX} ≠ ${ZV}. What is sure?`, options: [`Some ${TAa} takes ${BX} to ${BY}`, `Some ${TAa} takes ${BX} to ${BY} and ${BY} to ${BX}`, `Every ${TAa} takes ${BX} to a multiple of ${BY}`, `${BX} and ${BY} are independent`], correct: 0, explain: `${BX} is cyclic, so its images fill the space, and ${BY} is among them. If ${BY} = ${ZV}, there is no way back.` }
+    ] },
+    'p113-cyclic': { claim: 'in an irreducible representation every nonzero vector is cyclic',
+      slip: [2, [`So ${KZ} is all of ${KK3}`, '<i>T</i> is irreducible'], `Irreducible leaves two choices: ${KZ} could still be {${ZV}}. That case needs its own reason, and it comes in the next line.`] },
+    'p113-schur': { claim: `an operator that commutes with an irreducible representation is λ${IE}`,
+      slip: [3, [`Every vector ${BY} is an eigenvector of ${TAa} for some ${Ta}`, `<i>T</i> is irreducible, so ${BX} is cyclic`], `Cyclic says that every ${BY} is an image: ${BY} = ${TAa}${BX}. It says nothing about eigenvectors of ${TAa}.`] },
+    'p113-two': { claim: `${UU} with ${UU}${Tp} = ${Tpp}${UU}, between irreducible representations, is 0 or an isomorphism`, fix: P113T[1] }
   });
 
   /* Unit and Chapter reviews on the path. A chapter is cut into units; each ends with a Unit review, which opens
@@ -27222,7 +27868,8 @@
     { id: 'R10.1', ch: 10, type: 'unit', unit: 1, name: 'Axes that fit a form', after: '10.3', title: 'Unit review: §10.1–§10.3', covers: ['10.1', '10.2', '10.3'] },
     { id: 'R10.2', ch: 10, type: 'unit', unit: 2, name: 'Quadric surfaces', after: '10.6', title: 'Unit review: §10.4–§10.6', covers: ['10.4', '10.5', '10.6'] },
     { id: 'R10.3', ch: 10, type: 'unit', unit: 3, name: 'Complex forms again', after: '10.7', title: 'Unit review: §10.7', covers: ['10.7'] },
-    { id: 'R10.C', ch: 10, type: 'chapter', after: '10.7', needs: 'R10.3', title: 'Chapter review', covers: ['10.1', '10.2', '10.3', '10.4', '10.5', '10.6', '10.7'] }
+    { id: 'R10.C', ch: 10, type: 'chapter', after: '10.7', needs: 'R10.3', title: 'Chapter review', covers: ['10.1', '10.2', '10.3', '10.4', '10.5', '10.6', '10.7'] },
+    { id: 'R11.1', ch: 11, type: 'unit', unit: 1, name: 'Algebras as matrices', after: '11.3', title: 'Unit review: §11.2–§11.3', covers: ['11.2', '11.3'] }
   ];
 
   /* The book's chapters, in order, as the Book home lists them. A chapter opens when it has a Lesson that is not
@@ -27239,7 +27886,7 @@
     { ch: 8, title: 'Euclidean spaces', pages: '214–246' },
     { ch: 9, title: 'Unitary spaces', pages: '247–272' },
     { ch: 10, title: 'Quadratic forms in Euclidean and unitary spaces', pages: '273–311' },
-    { ch: 11, title: 'Finite-dimensional algebras and their representations' },
+    { ch: 11, title: 'Finite-dimensional algebras and their representations', pages: '312–334' },
     { ch: 'A', title: 'Appendix: categories of finite-dimensional spaces' }
   ];
   const chapterOf = sec => +String(sec).split('.')[0];

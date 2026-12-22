@@ -2395,7 +2395,7 @@ test('Chapter 5’s Units 1 and 2 hold 66 stars each, and its Chapter review fol
   assert.equal(stars(['5.4', '5.5', '5.6']), 66);
   const built = S.KINDS.filter(k => S.LESSONS.some(l => l.sec === k.sec && !l.later));
   assert.equal(built.length, S.KINDS.length, 'no kind waits for a Lesson');
-  assert.equal(built.reduce((n, k) => n + k.levels, 0), 1608, 'the total in the comment above LADDER in js/ui.js');
+  assert.equal(built.reduce((n, k) => n + k.levels, 0), 1652, 'the total in the comment above LADDER in js/ui.js');
   assert.equal(S.byId['basis-change'].sec, '5.5', '§4.7’s old change of basis is §5.5’s, under its old id');
   assert.equal(S.byId['c47-similar'].sec, '5.5');
   for (const [id, u, covers] of [['R5.1', 1, ['5.1', '5.2', '5.3']], ['R5.2', 2, ['5.4', '5.5', '5.6']]]) {
@@ -4453,4 +4453,125 @@ test('§10.7: the claims on its cards and in its Concepts hold for actual number
   const A = [[2, '1−i'], ['1+i', 3]]; herm9(A); eq7(spec9(A), [4, 1]); axis9(A, ['1+i', 2], 4); axis9(A, ['1+i', -1], 1); eq7(spec10(R9(A)), [4, 4, 1, 1]);
   const x = ['1+i', 2], ix = times9('i', x); eqz(form9(A, x, x), form9(A, ix, ix)); eqz(form9(A, times9('2i', x), times9('2i', x)), 4 * form9(A, x, x).re);
   const P = [[1, 0], [0, -1]], Q = [[0, 1], [1, 0]]; for (let m = -9; m <= 9; m++) eq7(O.bareissDet(P.map((r, i) => r.map((v, j) => v - m * Q[i][j]))), -1 - m * m);
+});
+
+// ---------- Chapter 11 ----------
+// The oracle for Chapter 11: an algebra given by its table is checked by multiplying out, basis element by basis
+// element, and turned into matrices here, apart from the game's own code. Dimensions are ranks (O.bigRank).
+const mm11 = (...Ms) => Ms.reduce((A, B) => O.matMul(A, B)), id11 = n => diag7(Array(n).fill(1)), lin11 = (cs, Ms) => Ms[0].map((r, i) => r.map((_, j) => cs.reduce((s, c, k) => s + c * Ms[k][i][j], 0) + 0));
+const mul11 = (tab, a, b) => { const w = a.map(() => 0); a.forEach((u, i) => b.forEach((v, j) => tab[i][j].forEach((c, k) => { w[k] += u * v * c; }))); return w.map(v => v + 0); };
+const unit11 = (n, i) => [...Array(n)].map((_, j) => +(i === j)), assoc11 = tab => { const n = tab.length, e = i => unit11(n, i); for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) for (let k = 0; k < n; k++) eq7(mul11(tab, mul11(tab, e(i), e(j)), e(k)), mul11(tab, e(i), mul11(tab, e(j), e(k))), 'the table is associative'); };
+const left11 = (tab, a) => tr7(a.map((_, j) => mul11(tab, a, unit11(a.length, j)))), quad11 = (p, q) => [[[1, 0], [0, 1]], [[0, 1], [q, p]]];
+const span11 = gens => { const n = gens[0].length, B = [id11(n)]; for (let more = true; more;) { more = false; for (const b of B.slice()) for (const g of gens) { const c = O.matMul(b, g); if (O.bigRank([...B, c].map(M => M.flat())) > B.length) { B.push(c); more = true; } } } return B; };   // the algebra some matrices make, with E
+const commDim11 = gens => { const n = gens[0].length, eqs = []; for (const G of gens) for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const r = Array(n * n).fill(0); for (let k = 0; k < n; k++) { r[i * n + k] += G[k][j]; r[k * n + j] -= G[i][k]; } eqs.push(r); } return n * n - O.bigRank(eqs); };   // how much commutes with all of them
+const eig11 = (M, v) => v.some(x => x) && O.bigRank([v, mv(M, v)]) === 1;
+
+test('Chapter 11’s first Unit holds 44 stars, with its Unit review, and the later Lessons wait', () => {
+  for (const sec of ['11.2', '11.3']) { eq7(S.KINDS.filter(k => k.sec === sec).reduce((n, k) => n + k.levels, 0), 22, sec); assert.ok(!S.LESSONS.find(l => l.sec === sec).later); }
+  for (const n of [4, 5, 6, 7, 8, 9]) assert.ok(S.LESSONS.find(l => l.sec === `11.${n}`).later);
+  const r = S.REVIEWS.find(x => x.id === 'R11.1'); eq7([r.ch, r.unit, r.after, r.covers, r.name], [11, 1, '11.3', ['11.2', '11.3'], 'Algebras as matrices']);
+});
+
+test('Chapter 11: cards, prompts, walkthroughs and wrong-answer notes never show NaN, undefined or a hyphen for a minus', () => {
+  const bad = /NaN|undefined|\[object|Infinity|[\s(>]-\d|\+ −|− −|− \+|\+ \+|(^|[\s(])−?[01][ξη]/, plain = x => String(x).replace(/<br>|<\/div>|<\/span>/g, ' / ').replace(/<[^>]*>/g, '');
+  for (const l of S.LESSONS.filter(l => S.chapterOf(l.sec) === 11)) for (const c of l.cards) assert.ok(!bad.test(plain(c.title + c.html)), `§${l.sec} card ${c.title}`);
+  for (const k of S.KINDS.filter(k => S.chapterOf(k.sec) === 11)) for (let l = 0; l < k.levels; l++) for (let s = 1; s <= 150; s++) {
+    const p = S.make(k.id, l, s), text = [p.prompt, p.hint, p.answerHTML, ...(p.input.options || []), ...p.walk(p.solution).map(w => w.html)];
+    if (p.input.type === 'keypad') { assert.ok(p.input.fields.length <= 4 && !p.input.complex && !p.input.fraction && p.solution.every(Number.isInteger)); for (const v of [1, 0, -7]) { const r = p.check(p.solution.map(() => v)); text.push(r.why); if (!r.ok) assert.ok(r.why, `${k.id} level ${l} seed ${s}: no note for ${v}`); } }
+    for (const x of text) assert.ok(!bad.test(plain(x)), `${k.id} level ${l} seed ${s}: ${x}`);
+  }
+});
+
+test('§11.2: products, added units, regular matrices and representations agree with the tables', () => {
+  each2('algebra-table', (p, l) => {
+    if (l === 2) { const { p: a, q } = p.data, ok = [...Array(41)].map((_, i) => i - 20).filter(k => a * k + q === k * k); assert.ok(ok.includes(p.solution[0]) && ok.every(k => p.check([k]).ok) && !p.check([ok[0] + 100]).ok); return eq7(ok.length, 2); }
+    const { tab, a, b } = p.data; assoc11(tab); eq7(p.solution, mul11(tab, a, b));
+  });
+  each2('add-unit', (p, l) => {
+    if (l === 2) { const { a, b } = p.data, N = [[0, 0, 0], [1, 0, 0], [0, 1, 0]], N2 = mm11(N, N), I = id11(3); return eq7(mm11(lin11([1, a, b], [I, N, N2]), lin11([1, ...p.solution], [I, N, N2])), I); }
+    const { tab, a, b, l: x, m } = p.data; assoc11(tab);
+    const plus = [0, 1, 2].map(i => [0, 1, 2].map(j => (i < 2 && j < 2 ? [...tab[i][j], 0] : unit11(3, Math.min(i, j) === 2 ? 2 : i === 2 ? j : i)))); assoc11(plus);
+    eq7(p.solution, mul11(plus, [...a, x], [...b, m]));
+  });
+  each2('left-regular', (p, l) => {
+    if (l === 1) { const { tab, a } = p.data; assoc11(tab); return eq7(p.solution, [tr10(left11(tab, a))]); }
+    const T = quad11(p.data.p, p.data.q); assoc11(T);
+    if (l === 0) return eq7(p.solution, left11(T, p.data.a).flat());
+    eq7(mul11(T, p.data.a, p.solution), p.data.c); assert.ok(O.bareissDet(left11(T, p.data.a)) !== 0, 'only one b');
+  });
+  each2('rep-or-not', (p, l) => {
+    const s = p.solution, poly = (M, a, b) => eq7(mm11(M, M), lin11([a, b], [M, id11(M.length)]), 'x² = px + q holds for the matrix');
+    if (l === 0) { const { a, c } = p.data; return poly([[a, s[0]], [c, s[1]]], p.data.p, p.data.q); }
+    if (l === 1) {
+      const { Q, M } = p.data, I = id11(3); eq7(Q.reduce((P, r) => mm11(P, sub10(M, r)), I), diag7([0, 0, 0]), 'Q gives 0, so this is a representation');
+      return eq7(s, [Q.length - span11([M]).length]);
+    }
+    const { A, B, i } = p.data; eq7(s, [B[i][i]]); eq7(tr10(A), tr10(B)); poly(A, p.data.p, p.data.q); poly(B, p.data.p, p.data.q);
+    const r = -60; for (let h = -9; h <= 9; h++) eq7(O.bigRank(sub10(A, h)), O.bigRank(sub10(B, h)), 'equivalent: the same roots, as often'); assert.ok(r < 0);
+  });
+  // Quaternions as real matrices of order 4, built from i and j alone.
+  const QI = [[0, -1, 0, 0], [1, 0, 0, 0], [0, 0, 0, -1], [0, 0, 1, 0]], QJ = [[0, 0, -1, 0], [0, 0, 0, 1], [1, 0, 0, 0], [0, -1, 0, 0]], QQ = [id11(4), QI, QJ, mm11(QI, QJ)];
+  eq7(mm11(QI, QI), diag7([-1, -1, -1, -1])); eq7(mm11(QJ, QJ), diag7([-1, -1, -1, -1])); eq7(mm11(QJ, QI), lin11([-1], [QQ[3]])); eq7(mm11(QI, QJ, QQ[3]), diag7([-1, -1, -1, -1]));
+  for (let k = 1; k <= 200; k++) {
+    const a = S.make('b112-quaternion', 0, k); eq7(mm11(lin11(a.data.x, QQ), lin11(a.data.y, QQ)), lin11(a.solution, QQ));
+    const b = S.make('b112-remainder', 0, k), { p, q, r } = b.data, C = [[0, 0, r], [1, 0, q], [0, 1, p]]; eq7(mm11(C, C, C), lin11([r, q, p], [id11(3), C, mm11(C, C)])); eq7(b.solution, [...C.map(x => x[2]), tr10(mm11(C, C))]);
+    const c = S.make('b112-table', 0, k), { A, B } = c.data, all = [id11(2), A, B, mm11(A, B)]; eq7(O.bigRank(all.map(M => M.flat())), 4); eq7(lin11(c.solution, all), mm11(B, A));
+  }
+  for (const id of ['algebra-table', 'add-unit', 'left-regular', 'rep-or-not']) for (let l = 0; l < 3; l++) spread(id, l, p => p.solution, 0.4);
+  for (const id of ['b112-quaternion', 'b112-remainder', 'b112-table']) spread(id, 0, p => p.solution);
+});
+
+test('§11.3: common lines, cyclic vectors, Schur’s λ and one-line representations agree with ranks and products', () => {
+  const lines2 = (A, B) => { const out = []; for (let x = -40; x <= 40; x++) for (let y = 0; y <= 40; y++) if ((x || y) && eig11(A, [x, y]) && eig11(B, [x, y]) && !out.some(v => O.bigRank([v, [x, y]]) === 1)) out.push([x, y]); return out; };
+  each2('common-line', (p, l, s) => {
+    const { A, B } = p.data, v = p.solution;
+    if (l === 1) { const mk = k => [B[0], [B[1][0], k]]; assert.ok(p.data.vs.every(u => eig11(A, u)) && p.data.vs.some(u => eig11(mk(v[0]), u))); eq7(span11([A, mk(v[0])]).length < 4, true); return assert.ok(!p.check([v[0] + 50]).ok && span11([A, mk(v[0] + 50)]).length === 4); }
+    assert.ok(eig11(A, v) || !mv(A, v).some(x => x)); assert.ok(eig11(B, v) || !mv(B, v).some(x => x)); assert.ok(p.check(v.map(x => -3 * x)).ok && !p.check(v.map(() => 0)).ok);
+    if (l === 0 && s < 60) assert.ok(lines2(A, B).length <= 1, 'only one common line');
+    if (l === 2) eq7(span11([A, B]).length, 7, 'all matrices that keep the line, and nothing less');
+  });
+  each2('cyclic-vector', (p, l) => {
+    const s = p.solution;
+    if (l === 0) { const { A, z, y } = p.data; eq7(z.map((v, i) => s[0] * v + s[1] * mv(A, z)[i] + 0), y); return eq7(O.bigRank([z, mv(A, z)]), 2); }
+    if (l === 1) {
+      const { M, z } = p.data, E = []; M.forEach((r, i) => r.forEach((v, j) => { if (v) E.push(M.map((_, a) => M.map((__, b) => +(a === i && b === j)))); }));
+      for (const a of E) for (const b of E) mm11(a, b).forEach((r, i) => r.forEach((v, j) => assert.ok(!v || M[i][j], 'the pattern is an algebra')));
+      return eq7(s, [O.bigRank(E.map(e => mv(e, z)))]);
+    }
+    const { A, m } = p.data; for (let k = -30; k <= 30; k++) eq7(p.check([k]).ok, O.bigRank([[m, k], mv(A, [m, k])]) === 1, 'cyclic or not'); assert.ok(p.check(s).ok);
+  });
+  each2('schur-scalar', (p, l) => {
+    const s = p.solution;
+    if (l === 0) { const L = diag7(Array(p.data.n).fill(s[0])); eq7(tr10(L), p.data.T); return eq7(s[1], O.bareissDet(L)); }
+    if (l === 1) { const { A, B } = p.data; eq7(mm11(A, B), lin11([-1], [mm11(B, A)])); eq7(span11([A, B]).length, 4, 'irreducible'); return eq7(lin11([1, 1], [mm11(A, A), mm11(B, B)]), diag7([s[0], s[0]])); }
+    const { H, X, Y } = p.data; eq7(span11([H, X, Y]).length, 9, 'irreducible'); eq7(commDim11([H, X, Y]), 1);
+    const at = k => lin11([1, k, k], [mm11(H, H), mm11(X, Y), mm11(Y, X)]); eq7(at(s[0]), diag7([s[1], s[1], s[1]])); assert.ok(new Set(at(s[0] + 1).map((r, i) => r[i])).size > 1, 'only one k');
+  });
+  each2('one-line-reps', (p, l) => {
+    const s = p.solution;
+    if (l === 0) { s.forEach(r => eq7(r * r, p.data.p * r + p.data.q)); return assert.ok(s[0] !== s[1] && p.check([s[1], s[0]]).ok); }
+    if (l === 1) { const { r, m, cs } = p.data, y = m / r; eq7(r * y, m); return eq7(s, [cs[0] + cs[1] * r + cs[2] * r * r + cs[3] * y]); }
+    const { P, Q, c } = p.data, at = (R, v) => R.reduce((q, r) => q * (v - r), 1); let n = 0; for (let x = -5; x <= 5; x++) for (let y = -5; y <= 5; y++) if (at(P, x) === 0 && at(Q, y) === 0 && (c === null || x * y === c)) n++;
+    eq7(s, [n]); assert.ok(n > 0);
+  });
+  for (let k = 1; k <= 200; k++) {
+    const a = S.make('b113-ladder', 0, k), { X, Y, m } = a.data, H = lin11([1, -1], [mm11(X, Y), mm11(Y, X)]), SS = lin11([1, m, m], [mm11(H, H), mm11(X, Y), mm11(Y, X)]), [la, ...v] = a.solution;
+    for (const M of [X, Y]) { eq7(mm11(SS, M), mm11(M, SS), 'S commutes'); eq7(mv(M, v).map(x => x + 0), [0, 0, 0]); } eq7(O.bigRank(SS), 2); eq7(O.bigRank(sub10(SS, la)), 1); assert.ok(a.check([la, ...v.map(x => 2 * x)]).ok && !a.check([la, 0, 0, 0]).ok && !a.check([la + 1, ...v]).ok); eq7(O.bigRank([...X, ...Y]), 2, 'only one such line');
+    const b = S.make('b113-average', 0, k), G = [[[1, 0], [0, 1]], [[1, 0], [0, -1]], [[0, 1], [1, 0]], [[0, 1], [-1, 0]]], avg = M => lin11([1, 1, 1, 1], G.map(g => mm11(g, M, tr7(g)))); eq7(span11(G).length, 4);
+    eq7(avg(b.data.M), diag7([b.solution[0], b.solution[0]])); eq7(avg(b.data.N), diag7([b.data.mu, b.data.mu])); eq7(b.solution[1], b.data.N[b.data.i][b.data.i]);
+    const c = S.make('b113-pair', 0, k), { A, B } = c.data, w = c.solution; for (const M of [A, B]) assert.ok(O.bigRank([w, mv(tr7(M), w)]) === 1); eq7(span11([A, B]).length, 7); assert.ok(c.check(w.map(x => -x)).ok && !c.check([0, 0, 0]).ok);
+  }
+  for (const id of ['common-line', 'schur-scalar', 'one-line-reps']) for (let l = 0; l < 3; l++) spread(id, l, p => p.solution, 0.4);
+  spread('cyclic-vector', 0, p => p.solution); spread('cyclic-vector', 2, p => [p.data.A, p.data.m]); for (const id of ['b113-ladder', 'b113-average']) spread(id, 0, p => p.solution); spread('b113-pair', 0, p => p.data.A);
+});
+
+test('Chapter 11’s first Unit: the claims on its cards and in its Concepts hold for actual numbers', () => {
+  const dual = quad11(0, 0); assoc11(dual); eq7(mul11(dual, [2, 3], [1, 1]), [2, 5]); eq7(left11(dual, [2, 3]), [[2, 0], [3, 2]]);
+  const E = (i, j) => [1, 2].map(a => [1, 2].map(b => +(a === i && b === j))), Z = [[0, 0], [0, 0]]; eq7(mm11(E(1, 2), E(2, 1)), E(1, 1)); eq7(mm11(E(2, 1), E(1, 2)), E(2, 2)); eq7(mm11(E(1, 2), E(1, 2)), Z);
+  const D = [[1, 0], [0, 2]], W = [[0, 1], [1, 0]]; eq7(span11([D, W]).length, 4); eq7(commDim11([D, W]), 1); eq7(commDim11([[[0, -1], [1, 0]]]), 2);
+  for (const v of [[1, 1], [1, -1]]) assert.ok(eig11(W, v) && !eig11(D, v));
+  for (const r of [1, 2]) eq7(r * r, 3 * r - 2);
+  eq7(tr10([[0, 0], [1, 0]]), tr10(Z)); eq7(O.bigRank([[0, 0], [1, 0]]), 1);                    // ε as a matrix and ε as 0: the same traces, not equivalent
+  const upper = [E(1, 1), E(1, 2), E(2, 2)], diagonal = [E(1, 1), E(2, 2)], reach = (Ms, z) => O.bigRank(Ms.map(M => mv(M, z)));
+  eq7([reach(upper, [0, 1]), reach(upper, [1, 0]), reach(diagonal, [1, 1]), reach(diagonal, [1, 0])], [2, 1, 2, 1]);
 });
