@@ -26301,6 +26301,805 @@
     }
   });
 
+  // =====================================================================
+  // The Appendix. §A.1 Categories: objects and arrows
+  // =====================================================================
+  const OBa = ['X', 'Y', 'Z', 'U', 'V'], oB = i => bv(OBa[i]), toH = (a, b) => `${a}&nbsp;→&nbsp;${b}`, arH = (f, a, b) => `${f}: ${toH(a, b)}`, famH = (a, b) => `<b>B</b>(${toH(a, b)})`, insH = a => `<b>B</b>(${a})`, IDa = '<i>D</i>', IPa = '<i>P</i>', IQa = '<i>Q</i>', IRa = '<i>R</i>';
+  // A drawing of objects and arrows. The objects stand on a circle, so no arrow runs through a third one; at gives other places. In words for screen readers.
+  const arrowPic = (n, es, o = {}) => {
+    const W = 260, H = o.h || (n < 4 ? 150 : 200), nm = o.names || OBa, at = o.at || [...Array(n)].map((_, i) => { const a = (n === 4 ? -3 : -2) * Math.PI / 4 + 2 * Math.PI * i / n; return [W / 2 + 88 * Math.cos(a), (n === 3 ? 92 : H / 2) + (n === 3 ? 66 : 74) * Math.sin(a)]; });
+    const f = v => v.toFixed(1), line = ([a, b, lab]) => {
+      const [x, y] = at[a], [u, v] = at[b], L = Math.hypot(u - x, v - y), p = (u - x) / L, q = (v - y) / L, two = es.some(e => e[0] === b && e[1] === a) ? 6 : 0, r = 19, X0 = x + p * r - q * two, Y0 = y + q * r + p * two, X1 = u - p * r - q * two, Y1 = v - q * r + p * two;
+      return `<line x1="${f(X0)}" y1="${f(Y0)}" x2="${f(X1 - p * 5)}" y2="${f(Y1 - q * 5)}" stroke="currentColor" stroke-width="1.8"/><polygon fill="currentColor" points="${f(X1)},${f(Y1)} ${f(X1 - p * 10 - q * 5)},${f(Y1 - q * 10 + p * 5)} ${f(X1 - p * 10 + q * 5)},${f(Y1 - q * 10 - p * 5)}"/>${lab ? `<text x="${f((X0 + X1) / 2 + q * 13)}" y="${f((Y0 + Y1) / 2 - p * 13 + 5)}" text-anchor="middle" class="m" font-size="18" font-style="italic" fill="currentColor">${lab}</text>` : ''}`;
+    };
+    return `<div class="pair"><svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Arrows: ${es.map(([a, b, lab]) => `${lab ? lab + ', ' : ''}${nm[a]} to ${nm[b]}`).join('; ')}">${es.map(line).join('')}${at.map(([x, y], i) => `<text x="${f(x)}" y="${f(y + 6)}" text-anchor="middle" font-size="17" font-weight="700" fill="currentColor">${nm[i]}</text>`).join('')}</svg></div>`;
+  };
+  const SQAT = [[50, 28], [210, 28], [50, 122], [210, 122]];
+  // Ways from i to j along the arrows, for a drawing without circles.
+  const waysTo = (n, es) => { const W = [...Array(n)].map((_, i) => [...Array(n)].map((__, j) => +(i === j))), go = (i, j) => (i === j ? 1 : sum11(es.filter(e => e[0] === i).map(e => go(e[1], j)))); return W.map((r, i) => r.map((_, j) => go(i, j))); };
+  // What the arrows force: reach[i][j] is 1 when there is a way from i to j, or i = j.
+  const reachQ = (n, es) => { const R = [...Array(n)].map((_, i) => [...Array(n)].map((__, j) => +(i === j || es.some(e => e[0] === i && e[1] === j)))); for (let k = 0; k < n; k++) for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) if (R[i][k] && R[k][j]) R[i][j] = 1; return R; };
+  const offD = R => R.flatMap((r, i) => r.map((v, j) => [i, j, v])).filter(([i, j, v]) => v && i !== j).map(([i, j]) => [i, j]);
+  // Some arrows without circles, on shuffled names.
+  const dagQ = (t, n, lo, hi) => { for (;;) { const p = t.perm(n), es = pairsUp(n).filter(() => t.int(0, 1)); if (es.length < lo || es.length > hi || [...Array(n).keys()].some(i => !es.some(e => e.includes(i)))) continue; return t.shuffle(es.map(([i, j]) => [p[i], p[j]])); } };
+  const smallM = (t, m, n, k) => { for (;;) { const M = [...Array(m)].map(() => [...Array(n)].map(() => t.int(-k, k))); if (M.every(r => r.some(v => v))) return M; } }, fitsQ = (lim, ...Ms) => Ms.every(M => M.flat().every(v => Math.abs(v) <= lim)), pathH = v => v.map(oB).join('&nbsp;→&nbsp;');
+  const waysL = (n, es, i, j) => (i === j ? [[j]] : es.filter(e => e[0] === i).flatMap(e => waysL(n, es, e[1], j).map(w => [i, ...w])));
+
+  kind({
+    id: 'arrow-join', sec: 'A.1', type: 'gen', name: 'Which way does it go?', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      if (level === 0) {
+        const n = t.int(4, 5), p = t.perm(n), ds = t.shuffle([1, 2, 3, 4, 5, 6]).slice(0, n), ls = t.shuffle([IA, IB, '<i>C</i>', IDa]).slice(0, n - 1), ch = ls.map((l, i) => [l, p[i], p[i + 1]]), a = p[0], b = p[n - 1];
+        return keypad({
+          data: { ds, ch: ch.map(c => c.slice(1)) }, prompt: `These arrows between spaces can be joined in just one order, into a single operator.${linesH(t.shuffle(ch).map(([l, i, j]) => arH(l, oB(i), oB(j))))}The dimensions of ${oB(0)}, ${ds.slice(1).map((_, i) => oB(i + 1)).join(', ')} are ${ds.join(', ')}. How many rows <i>m</i> and columns <i>n</i> does the matrix of the join have?`,
+          fields: ['m', 'n'], answer: [ds[b], ds[a]], answerHTML: `<i>m</i> = ${ds[b]}, <i>n</i> = ${ds[a]}`, hint: 'Start at the space no arrow ends in. Follow the arrows to the last space.',
+          diagnose: ans => (ans[0] === ds[a] && ans[1] === ds[b] ? 'You have the right spaces. But the columns belong to the space where the join starts, and the rows to the one where it ends.' : `The way is ${pathH(p)}. Only its two ends count.`),
+          walk: () => [{ html: `No arrow ends in ${oB(a)}, so the join starts there: ${pathH(p)}.` }, { html: `Joined: ${ls.slice().reverse().join('')}, from ${oB(a)} to ${oB(b)}.` }, { html: `Columns: the dimension of ${oB(a)}, <i>n</i> = ${ds[a]}. Rows: the dimension of ${oB(b)}, <i>m</i> = ${ds[b]}.` }]
+        });
+      }
+      if (level === 1) for (const goal = t.int(2, 5); ;) {
+        const n = 5, es = dagQ(t, n, 5, 8), W = waysTo(n, es), c = pairsUp(n).flatMap(([i, j]) => [[i, j], [j, i]]).filter(([i, j]) => W[i][j] === goal); if (!c.length) continue;
+        const [i, j] = t.pick(c), all = waysL(n, es, i, j);
+        return keypad({
+          data: { n, es, i, j }, prompt: `Different ways count as different arrows here. How many arrows go from ${oB(i)} to ${oB(j)}, joined ones included?${arrowPic(n, es)}`,
+          fields: ['n'], answer: [goal], answerHTML: `${goal}`, hint: `Go backwards: which arrows end in ${oB(j)}? How many ways lead to each of their starts?`,
+          diagnose: ans => (ans[0] < goal ? 'Some way is missing. Also try the long ones, through three or four arrows.' : `That is too many. Each way must follow the arrows, never against them.`),
+          walk: () => [{ html: `All ways from ${oB(i)} to ${oB(j)}:${linesH(all.map(pathH))}` }, { html: `Together ${goal}.` }]
+        });
+      }
+      const n = 4, es = dagQ(t, n, 3, 6), W = waysTo(n, es), tot = sum11(W.flat());
+      return keypad({
+        data: { n, es }, prompt: `Different ways count as different arrows here. How many arrows does this category hold in all, with the joined ones and the four arrows 1?${arrowPic(n, es)}`,
+        fields: ['n'], answer: [tot], answerHTML: `${tot}`, hint: 'Count by the starting object. The ways from it, plus its own arrow 1.',
+        diagnose: ans => (ans[0] === tot - n ? 'You left out the arrows 1, one for each object.' : ans[0] === es.length + n ? 'You left out the joined arrows.' : `From ${[0, 1, 2, 3].map(oB).join(', ')} there start ${W.map(r => sum11(r)).join(', ')} arrows, the 1’s included.`),
+        walk: () => [...W.map((r, i) => ({ html: `From ${oB(i)}: ${sum11(r) === 1 ? 'only its arrow 1' : `its arrow 1, and ${r.map((v, j) => [v, j]).filter(([v, j]) => v && j !== i).map(([v, j]) => `${v} to ${oB(j)}`).join(', ')}`}. That is ${sum11(r)}.` })), { html: `Together ${W.map(r => sum11(r)).join(' + ')} = ${tot}.` }]
+      });
+    }
+  });
+
+  const SQE = [[0, 1, 'A'], [1, 3, 'B'], [0, 2, 'C'], [2, 3, 'D']], sqPic = arrowPic(4, SQE, { at: SQAT, h: 150 }), ICc = '<i>C</i>';
+  kind({
+    id: 'square-commutes', sec: 'A.1', type: 'gen', name: 'Two ways round', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      if (level < 2) for (;;) {
+        const A = unimod(t, 2, 2), C = unimod(t, 2, 2), D = smallM(t, 2, 2, 4), k = level ? t.pick([2, 3, 4, 5, -2, -3, -4]) : 1, B = fixZ(mulMM(mulMM(D, C), invU(A)).map(r => r.map(v => v * k))); if (!fitsQ(level ? 15 : 9, A, B, C)) continue;
+        const BA = fixZ(mulMM(B, A)), DC = fixZ(mulMM(D, C));
+        if (level) return keypad({
+          data: { A, B, C, D }, prompt: `The two ways round this square agree only up to a number: ${IB}${IA} = <i>k</i>·${IDa}${ICc}. Find <i>k</i>.${sqPic}${named([[IA, A], [IB, B], [ICc, C], [IDa, D]])}`,
+          fields: ['k'], answer: [k], answerHTML: `<i>k</i> = ${neg(k)}`, hint: 'One entry of each product is enough, if it isn’t 0.',
+          diagnose: () => { const i = DC.findIndex(r => r.some(v => v)), j = DC[i].findIndex(v => v); return `In row ${i + 1}, column ${j + 1}, ${IB}${IA} has ${neg(BA[i][j])} and ${IDa}${ICc} has ${neg(DC[i][j])}.`; },
+          walk: () => [{ html: `One way round: ${named([[IB + IA, BA]])}` }, { html: `The other: ${named([[IDa + ICc, DC]])}` }, { html: `So <i>k</i> = ${neg(k)}.` }]
+        });
+        const i = t.int(0, 1), j = t.int(0, 1), x = D[i][j], c = C[j].findIndex(v => v), o = 1 - j, rest = D[i][o] * C[o][c] + 0, DX = D.map((r, a) => r.map((v, b) => (a === i && b === j ? '<i>x</i>' : v)));
+        return keypad({
+          data: { A, B, C, D, i, j }, prompt: `This square commutes: ${IB}${IA} = ${IDa}${ICc}. Find the missing entry <i>x</i> of ${IDa}.${sqPic}${named([[IA, A], [IB, B], [ICc, C], [IDa, DX]])}`,
+          fields: ['x'], answer: [x], answerHTML: `<i>x</i> = ${neg(x)}`, hint: `Find ${IB}${IA} first. Then look at row ${i + 1} of ${IDa}${ICc}.`,
+          diagnose: ans => `With your number, ${IDa}${ICc} has ${neg(rest + ans[0] * C[j][c] + 0)} in row ${i + 1}, column ${c + 1}. But ${IB}${IA} has ${neg(BA[i][c])} there.`,
+          walk: () => [{ html: `One way round:${named([[IB + IA, BA]])}` }, { html: `Row ${i + 1}, column ${c + 1} of ${IDa}${ICc} must be the same: ${rest ? `${neg(rest)} ${C[j][c] < 0 ? '−' : '+'} ${Math.abs(C[j][c]) === 1 ? '' : Math.abs(C[j][c])}<i>x</i>` : sE(C[j][c], '<i>x</i>')} = ${neg(BA[i][c])}.` }, { html: `<i>x</i> = ${neg(x)}.` }]
+        });
+      }
+      for (;;) {
+        const A = unimod(t, 2, 3), w = [t.nz(-6, 6), t.int(-6, 6)], C = fixZ(mulMM([w], A)), Ai = fixZ(invU(A)); if (!fitsQ(20, C) || !fitsQ(7, A) || A[0][1] === 0 && A[1][0] === 0) continue;
+        return keypad({
+          data: { A, C }, prompt: `Close the triangle, so that both ways from ${oB(0)} to ${oB(2)} agree: ${IDa}${IA} = ${ICc}. Find ${IDa} = (<i>p</i>, <i>q</i>), a matrix with one row.${arrowPic(3, [[0, 1, 'A'], [1, 2, 'D'], [0, 2, 'C']], { at: [[50, 28], [210, 28], [130, 122]], h: 150 })}${named([[IA, A], [ICc, C]])}`,
+          fields: ['p', 'q'], answer: w, answerHTML: `${IDa} = ${vecH(w)}`, hint: `${IA} has an inverse. Or write out ${IDa}${IA} = ${ICc}: two equations for <i>p</i> and <i>q</i>.`,
+          diagnose: ans => `Yours gives ${IDa}${IA} = ${vecH(fixZ(mulMM([ans], A))[0])}, not ${vecH(C[0])}.`,
+          walk: () => [{ html: `${IDa} = ${ICc}${IA}<sup>−1</sup>, with${named([[`${IA}<sup>−1</sup>`, Ai]])}` }, { html: `${IDa} = ${vecH(w)}.` }, { html: `Check: ${IDa}${IA} = ${vecH(C[0])}.` }]
+        });
+      }
+    }
+  });
+
+  const moveH = (r, i, j, c) => `${EUn(r, i)}${IA}${EUn(j, c)}`, rectM = (t, m, n) => { const v = t.shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]); return [...Array(m)].map((_, i) => [...Array(n)].map((__, j) => v[i * n + j] * (t.int(0, 2) ? 1 : -1))); };
+  kind({
+    id: 'entry-mover', sec: 'A.1', type: 'gen', name: 'Move one entry', levels: 3,
+    make(level, seed) {
+      const t = tools(seed), [m, n] = t.pick([[2, 3], [3, 2], [2, 4], [3, 4]]), A = rectM(t, m, n), size = () => { for (;;) { const M = t.int(1, 4), N = t.int(1, 4); if (M !== m || N !== n) return [M, N]; } }, [M, N] = size(), i = t.int(1, m), j = t.int(1, n), r = t.int(1, M), c = t.int(1, N), v = A[i - 1][j - 1];
+      if (level === 0) return keypad({
+        data: { A, M, N, u: [r, i, j, c] }, prompt: `${EUn(r, i)} is a ${M}&nbsp;×&nbsp;${m} matrix and ${EUn(j, c)} a ${n}&nbsp;×&nbsp;${N} matrix. Each has a single 1. Then ${moveH(r, i, j, c)} has one entry that isn’t 0. Find its row <i>r</i>, its column <i>s</i> and its value <i>v</i>.${named([[IA, A]])}`,
+        fields: ['r', 's', 'v'], answer: [r, c, v], answerHTML: `row ${r}, column ${c}, value ${neg(v)}`, hint: `The inner indices pick an entry of ${IA}. The outer ones say where it goes.`,
+        diagnose: ans => (ans[2] !== v ? `The inner indices are ${i} and ${j}: the entry in row ${i} and column ${j} of ${IA}.` : `The value is right. The outer indices are ${r} and ${c}.`),
+        walk: () => [{ html: `Inner indices ${i}, ${j}: row ${i}, column ${j} of ${IA} holds ${neg(v)}.` }, { html: `Outer indices ${r}, ${c}: it lands in row ${r}, column ${c} of a ${M}&nbsp;×&nbsp;${N} matrix.` }]
+      });
+      if (level === 1) return keypad({
+        data: { A, M, N, i, j, r, c }, prompt: `Move the entry ${neg(v)} of ${IA} to row ${r}, column ${c} of a ${M}&nbsp;×&nbsp;${N} matrix, and make all else 0. Which matrix units do it? Find the indices in <i>E<sub>pq</sub></i>${IA}<i>E<sub>rs</sub></i>.${named([[IA, A]])}`,
+        fields: F4, answer: [r, i, j, c], answerHTML: moveH(r, i, j, c), hint: `${neg(v)} stands in row ${i}. Which index picks a row of ${IA}, and which says where it goes?`,
+        diagnose: ans => (ans[1] !== i || ans[2] !== j ? `The inner indices, <i>q</i> and <i>r</i>, must pick ${neg(v)}: row ${i} and column ${j} of ${IA}.` : `The inner indices are right. The outer ones, <i>p</i> and <i>s</i>, are the new row and column.`),
+        walk: () => [{ html: `${neg(v)} stands in row ${i}, column ${j}. So <i>q</i> = ${i} and <i>r</i> = ${j}.` }, { html: `It must land in row ${r}, column ${c}. So <i>p</i> = ${r} and <i>s</i> = ${c}.` }, { html: `${moveH(r, i, j, c)}.` }]
+      });
+      for (;;) {
+        const M2 = 2, N2 = 2, at = [t.int(1, 2), t.int(1, 2)], a = [t.int(1, m), t.int(1, n)], b = [t.int(1, m), t.int(1, n)], d = [t.int(1, m), t.int(1, n)], off = [t.int(1, 2), t.int(1, 2)]; if (a.join() === b.join() || off.join() === at.join()) continue;
+        const ks = [t.pick([1, 2, 3, -1]), t.pick([2, 3, -1, -2]), t.pick([1, 2, 3])], ms = t.shuffle([[ks[0], at, a], [ks[1], at, b], [ks[2], off, d]]), val = x => A[x[0] - 1][x[1] - 1], w = ks[0] * val(a) + ks[1] * val(b) + 0, term = ([k, p, x], z) => `${z ? (k < 0 ? ' − ' : ' + ') : k < 0 ? '−' : ''}${Math.abs(k) === 1 ? '' : Math.abs(k)}${moveH(p[0], x[0], x[1], p[1])}`, hit = ms.filter(x => x[1] === at);
+        return keypad({
+          data: { A, ms, at }, prompt: `Find the entry <i>v</i> in row ${at[0]}, column ${at[1]} of this ${M2}&nbsp;×&nbsp;${N2} matrix:${bigE(ms.map(term).join(''))}${named([[IA, A]])}`,
+          fields: ['v'], answer: [w], answerHTML: `<i>v</i> = ${neg(w)}`, hint: `Look at the outer indices first. Only the terms with ${at[0]} and ${at[1]} land there.`,
+          diagnose: ans => (ans[0] === w + ks[2] * val(d) ? 'You added all three terms. One of them lands in another place.' : `Two terms land in row ${at[0]}, column ${at[1]}. They bring ${neg(val(hit[0][2]))} and ${neg(val(hit[1][2]))}, each times the number in front.`),
+          walk: () => [{ html: `The terms with outer indices ${at[0]} and ${at[1]} are ${hit.map(x => moveH(x[1][0], x[2][0], x[2][1], x[1][1])).join(' and ')}. The third lands elsewhere.` }, { html: `They pick ${neg(val(hit[0][2]))} and ${neg(val(hit[1][2]))} out of ${IA}.` }, { html: `<i>v</i> = ${neg(hit[0][0])}·${par(val(hit[0][2]))} + ${par(hit[1][0])}·${par(val(hit[1][2]))} = ${neg(w)}.` }]
+        });
+      }
+    }
+  });
+
+  // Conditions on the entries of an m × n matrix, each with its equations.
+  const condsQ = (m, n) => { const eq = f => [...Array(m)].flatMap((_, i) => [...Array(n)].map((__, j) => f(i, j))), all = k => [...Array(k).keys()]; return [
+    [`row 1 is 0`, all(n).map(c => eq((i, j) => +(i === 0 && j === c)))], [`column ${n} is 0`, all(m).map(r => eq((i, j) => +(i === r && j === n - 1)))], ['each row adds up to 0', all(m).map(r => eq(i => +(i === r)))], ['each column adds up to 0', all(n).map(c => eq((i, j) => +(j === c)))], ['the first two rows are equal', all(n).map(c => eq((i, j) => (j === c ? (i === 0) - (i === 1) : 0)))], ['the first two columns are equal', all(m).map(r => eq((i, j) => (i === r ? (j === 0) - (j === 1) : 0)))], ['all entries together add up to 0', [eq(() => 1)]]
+  ]; };
+  const rankOne = t => { const u = [t.int(-2, 2), t.int(-2, 2)], v = [t.int(-2, 2), t.int(-2, 2)]; return u.map(a => v.map(b => a * b + 0)); }, sameLine = (A, B) => S.rank([A.flat(), B.flat()]) < 2;
+  kind({
+    id: 'closed-family', sec: 'A.1', type: 'gen', name: 'Does it close?', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      if (level === 0) for (;;) {
+        const m = t.int(2, 4), n = t.int(2, 4), cs = t.shuffle(condsQ(m, n)).slice(0, t.int(1, 2)), rows = cs.flatMap(c => c[1]), rk = S.rank(rows), w = m * n - rk; if (w < 1) continue;
+        return keypad({
+          data: { m, n, rows }, prompt: `${famH(oB(0), oB(1))} holds all ${m}&nbsp;×&nbsp;${n} matrices for which${linesH(cs.map(c => c[0]))}Sums and multiples of such matrices are of this kind again. Find the dimension <i>d</i> of the family.`,
+          fields: ['d'], answer: [w], answerHTML: `<i>d</i> = ${w}`, hint: `There are ${m * n} entries. How many of the conditions on them are independent?`,
+          diagnose: ans => (rk < rows.length && ans[0] === m * n - rows.length ? 'One of your equations follows from the others.' : `${m * n} entries, and ${rk} independent ${rk === 1 ? 'equation' : 'equations'}.`),
+          walk: () => [{ html: `An ${m}&nbsp;×&nbsp;${n} matrix has ${m * n} entries.`.replace('An', 'A') }, { html: `The conditions are ${rows.length} equation${rows.length > 1 ? 's' : ''}${rk < rows.length ? `, but only ${rk} are independent` : rk > 1 ? ', all independent' : ''}.` }, { html: `<i>d</i> = ${m * n} − ${rk} = ${w}.` }]
+        });
+      }
+      if (level === 1) for (;;) {
+        const A = smallM(t, 2, 2, 5), u = A[0][0] + A[0][1] + 0, v = A[1][0] + A[1][1] + 0, k0 = gcdOf([u, v]); if (!u || !v) continue;
+        const s = t.pick([1, 2, -1, -2, 3]), w = [s * v / k0 + 0, -s * u / k0 + 0], z = t.pick([1, -1, 2]), B2 = [v / k0 * z + 0, -u / k0 * z + 0], j = t.int(0, 1), B = [w, B2], BX1 = B.map((r, a) => r.map((x, b) => (a === 0 && b === j ? '<i>k</i>' : x))); if (!fitsQ(12, B)) continue;
+        return keypad({
+          data: { A, B, j }, prompt: `${famH(oB(0), oB(2))} holds just the matrices in which each row adds up to 0. ${arH(IA, oB(0), oB(1))} and ${arH(IB, oB(1), oB(2))} are in the category too. So ${IB}${IA} must be in ${famH(oB(0), oB(2))}. Find <i>k</i>.${named([[IA, A], [IB, BX1]])}`,
+          fields: ['k'], answer: [w[j]], answerHTML: `<i>k</i> = ${neg(w[j])}`, hint: `Only row 1 of ${IB}${IA} has <i>k</i> in it. The rows of ${IA} add up to ${neg(u)} and ${neg(v)}.`,
+          diagnose: ans => `With your number, row 1 of ${IB}${IA} adds up to ${neg((j ? w[0] : ans[0]) * u + (j ? ans[0] : w[1]) * v + 0)}, not to 0.`,
+          walk: () => [{ html: `The rows of ${IA} add up to ${neg(u)} and ${neg(v)}.` }, { html: `Row 1 of ${IB}${IA} is made of them, so it adds up to ${j ? `${neg(w[0])}·${par(u)} ${v < 0 ? '−' : '+'} ${Math.abs(v) === 1 ? '' : Math.abs(v)}<i>k</i>` : `${sE(u, '<i>k</i>')} + ${par(w[1])}·${par(v)}`} = 0.` }, { html: `<i>k</i> = ${neg(w[j])}.` }]
+        });
+      }
+      for (const goal = t.int(1, 4); ;) {
+        const mk1 = () => (t.int(0, 1) ? rankOne(t) : smallM(t, 2, 2, 2)), A1 = mk1(), A2 = mk1(), B1 = mk1(), B2 = mk1(); if ([A1, A2, B1, B2].some(M => isZero(M.flat())) || sameLine(A1, A2) || sameLine(B1, B2)) continue;
+        const ps = [[B1, A1, 1, 1], [B1, A2, 1, 2], [B2, A1, 2, 1], [B2, A2, 2, 2]].map(([B, A, i, j]) => [`${IB}<sub>${i}</sub>${IA}<sub>${j}</sub>`, fixZ(mulMM(B, A))]); if (S.rank(ps.map(p => p[1].flat())) !== goal) continue;
+        const z = ps.filter(p => isZero(p[1].flat())).length;
+        return keypad({
+          data: { A1, A2, B1, B2 }, prompt: `${famH(oB(0), oB(1))} is spanned by ${IA}<sub>1</sub>, ${IA}<sub>2</sub>, and ${famH(oB(1), oB(2))} by ${IB}<sub>1</sub>, ${IB}<sub>2</sub>. Find the smallest dimension <i>d</i> that ${famH(oB(0), oB(2))} can have.${named([[`${IA}<sub>1</sub>`, A1], [`${IA}<sub>2</sub>`, A2], [`${IB}<sub>1</sub>`, B1], [`${IB}<sub>2</sub>`, B2]])}`,
+          fields: ['d'], answer: [goal], answerHTML: `<i>d</i> = ${goal}`, hint: `It must hold the four products ${IB}<sub><i>i</i></sub>${IA}<sub><i>j</i></sub>. How many of them are independent?`,
+          diagnose: ans => (ans[0] === 4 ? `There are four products, but they are dependent${z ? `: ${z === 1 ? 'one is' : `${z} are`} 0` : ''}.` : `The four products have the rank ${goal}, each read as a row of four numbers.`),
+          walk: () => [{ html: `The products:${named(ps)}` }, { html: `Read each as a row of four numbers. ${goal === 4 ? 'All four are' : goal === 1 ? 'Only one is' : `${goal} of them are`} independent.` }, { html: `Their span is enough: sums and multiples of the products. So <i>d</i> = ${goal}.` }]
+        });
+      }
+    }
+  });
+
+  const [oX, oY, oZ] = [0, 1, 2].map(oB);
+  concept({
+    id: 'cA1-join', sec: 'A.1', name: 'Joining arrows',
+    prompt: `${arH(IA, oX, oY)} and ${arH(IB, oY, oZ)} are arrows of a category. Which join must exist?`,
+    options: [`${IB}${IA}, from ${oX} to ${oZ}`, `${IA}${IB}, from ${oX} to ${oZ}`, `Both ${IA}${IB} and ${IB}${IA}`, 'Neither, unless the spaces are the same'], correct: 0,
+    explain: `First ${IA}, then ${IB}: that is written ${IB}${IA}, as for operators. ${IA}${IB} would start with ${IB}, which ends in ${oZ}, and ${IA} starts in ${oX}.`
+  });
+  concept({
+    id: 'cA1-one', sec: 'A.1', name: 'One object',
+    prompt: 'A linear category has just one object. What are its arrows?',
+    options: ['An algebra with a unit', 'A space, without products', 'Only the multiples of 1', 'All matrices of some order'], correct: 0,
+    explain: 'All arrows start and end at the same object, so any two can be joined. They also add and take numbers in front, and 1 is there. That is an algebra with a unit, and any such algebra will do.'
+  });
+  concept({
+    id: 'cA1-unit', sec: 'A.1', name: 'Two arrows that do nothing',
+    prompt: `Can an object ${oX} have two different arrows that both change nothing when joined with others?`,
+    options: ['No', 'Yes', 'Yes, if the category is linear', `Yes, if no other arrow meets ${oX}`], correct: 0,
+    explain: 'Join the two. The result must be the first, as the second changes nothing. And it must be the second, as the first changes nothing. So they are equal.'
+  });
+  concept({
+    id: 'cA1-iso', sec: 'A.1', name: 'Isomorphic in a category',
+    prompt: `${oX} and ${oY} are spaces of dimension 3 in some category. When are they isomorphic <b>there</b>?`,
+    options: ['When the category holds an invertible operator between them and its inverse', 'Always, as the dimensions agree', 'When the category holds some operator between them', 'When the category holds operators both ways'], correct: 0,
+    explain: 'A category needn’t hold all operators. If it holds no invertible one between them, or not its inverse, the two objects aren’t isomorphic in it.'
+  });
+  const O1 = '1', O1p = '1′';
+  proofOrder({
+    id: 'pA1-unit', sec: 'A.1', name: 'Only one arrow 1',
+    prompt: `Two arrows ${toH(oX, oX)}, called 1 and 1′, both change nothing when joined with others. Put the lines in order to prove that they are equal.`,
+    steps: [
+      [`Join the two: look at ${O1}·${O1p}`, `both go from ${oX} to ${oX}`],
+      [`${O1} = ${O1}·${O1p}`, `${O1p} changes nothing, here ${O1}`],
+      [`= ${O1p}`, `${O1} changes nothing, here ${O1p}`],
+      [`So ${O1} = ${O1p}, and each object has only one such arrow`, 'the two ends of the line']
+    ],
+    hint: 'One product, read in two ways.', explain: 'The same proof shows that an algebra has only one unit. That is the case of a single object.'
+  });
+  proofOrder({
+    id: 'pA1-inverse', sec: 'A.1', name: 'Only one inverse',
+    prompt: `${arH(IA, oX, oY)} is an arrow. ${IB} and ${ICc} go from ${oY} to ${oX}, with ${IB}${IA} = 1 and ${IA}${ICc} = 1. Put the lines in order to prove ${IB} = ${ICc}.`,
+    steps: [
+      [`${IB} = ${IB}·1`, `1 changes nothing`],
+      [`= ${IB}(${IA}${ICc})`, `${IA}${ICc} = 1`],
+      [`= (${IB}${IA})${ICc}`, 'joining is associative'],
+      [`= 1·${ICc}`, `${IB}${IA} = 1`],
+      [`= ${ICc}`, '1 changes nothing']
+    ],
+    hint: `Start from ${IB}, and bring in ${ICc}.`, explain: 'So an arrow has at most one inverse. Only the rules of a category were used: no matrix, no basis.'
+  });
+  const EIa = (a, b) => EUs(a, b), PA1M = [
+    [`${IA} = Σ<i>a<sub>kl</sub></i>${EIa('k', 'l')}, a sum over all rows <i>k</i> and columns <i>l</i>`, 'each entry times its matrix unit'],
+    [`${EIa('r', 'i')}${EIa('k', 'l')} is 0 unless <i>k</i> = <i>i</i>, and then it is ${EIa('r', 'l')}`, 'row times column'],
+    [`So ${EIa('r', 'i')}${IA} = Σ<i>a<sub>il</sub></i>${EIa('r', 'l')}: row <i>i</i> of ${IA}, now in row <i>r</i>`, 'only <i>k</i> = <i>i</i> is left'],
+    [`So ${EIa('r', 'i')}${IA}${EIa('j', 'c')} = <i>a<sub>ij</sub></i>${EIa('r', 'c')}`, 'in the same way, only <i>l</i> = <i>j</i> is left']
+  ];
+  proofLine({
+    id: 'pA1-move', sec: 'A.1', name: 'Why one entry moves',
+    prompt: `These lines should prove what ${EIa('r', 'i')}${IA}${EIa('j', 'c')} is, for any ${IA} of a fitting size. One line is wrong. Tap it.`,
+    lines: [...PA1M.slice(0, 3), [`So ${EIa('r', 'i')}${IA}${EIa('j', 'c')} = <i>a<sub>ji</sub></i>${EIa('r', 'c')}`, 'in the same way, only <i>l</i> = <i>j</i> is left']], wrong: 3,
+    hint: 'Which row was picked, and which column?', explain: `Row <i>i</i> was picked first, then column <i>j</i>. That is the entry <i>a<sub>ij</sub></i>. If ${IA} isn’t square, there may be no <i>a<sub>ji</sub></i> at all.`
+  });
+
+  kind({
+    id: 'bA1-cube', sec: 'A.1', type: 'boss', name: 'Two squares in a row', levels: 1,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        const A = unimod(t, 2, 2), B = unimod(t, 2, 2), P = unimod(t, 2, 2), C = smallM(t, 2, 2, 2), D = smallM(t, 1, 2, 3), Qm = fixZ(mulMM(mulMM(C, P), invU(A))), R = fixZ(mulMM(mulMM(D, Qm), invU(B))), DCP = fixZ(mulMM(D, mulMM(C, P))), BA = fixZ(mulMM(B, A)); if (!fitsQ(20, R, Qm, DCP) || !fitsQ(4, A, B, P) || isZero(R[0]) || Math.abs(det(C)) === 0) continue;
+        return keypad({
+          data: { A, B, C, D, P }, prompt: `Both squares commute: ${IQa}${IA} = ${ICc}${IPa} and ${IRa}${IB} = ${IDa}${IQa}. Find ${IRa} = (<i>p</i>, <i>q</i>), a matrix with one row.${arrowPic(6, [[0, 1, 'A'], [1, 2, 'B'], [3, 4, 'C'], [4, 5, 'D'], [0, 3, 'P'], [1, 4, 'Q'], [2, 5, 'R']], { names: ['X', 'Y', 'Z', 'U', 'V', 'W'], at: [[34, 28], [130, 28], [226, 28], [34, 122], [130, 122], [226, 122]], h: 150 })}${named([[IA, A], [IB, B], [IPa, P], [ICc, C], [IDa, D]])}`,
+          fields: ['p', 'q'], answer: R[0], answerHTML: `${IRa} = ${vecH(R[0])}`, hint: `You don’t need ${IQa}. Go round the outside: ${IRa}${IB}${IA} = ${IDa}${ICc}${IPa}.`,
+          diagnose: ans => `Yours gives ${IRa}${IB}${IA} = ${vecH(fixZ(mulMM([ans], BA))[0])}. But ${IDa}${ICc}${IPa} = ${vecH(DCP[0])}.`,
+          walk: () => [{ html: `Round the outside: ${IRa}${IB}${IA} = ${IDa}${IQa}${IA} = ${IDa}${ICc}${IPa}. So ${IQa} isn’t needed.` }, { html: `${IDa}${ICc}${IPa} = ${vecH(DCP[0])}, and${named([[IB + IA, BA]])}` }, { html: `${IRa} = ${IDa}${ICc}${IPa}(${IB}${IA})<sup>−1</sup> = ${vecH(R[0])}.` }]
+        });
+      }
+    }
+  });
+  // The smallest families that hold E, A: X → Y and B: Y → X: the dimensions of B(X), B(Y), B(X → Y).
+  const wholeFam = (A, B) => { const pr = M => { const v = prim(M.flat()), n = M[0].length; return M.map((_, i) => v.slice(i * n, i * n + n)); }, grow = (M0, step) => { const L = [M0]; for (;;) { const N = fixZ(step(L[L.length - 1])); if (isZero(N.flat()) || S.rank([...L, N].map(M => M.flat())) === L.length) return L.length; L.push(pr(N)); } }, U = mulMM(B, A), V = mulMM(A, B); return [grow(idM(U.length), M => mulMM(M, U)), grow(idM(V.length), M => mulMM(M, V)), isZero(A.flat()) ? 0 : grow(A, M => mulMM(M, U))]; };
+  kind({
+    id: 'bA1-closure', sec: 'A.1', type: 'boss', name: 'The smallest category', levels: 1,
+    make(level, seed) {
+      const t = tools(seed);
+      for (const goal = t.pick(['2,2,1', '2,2,2', '2,3,2', '2,3,2', '1,1,1', '1,2,1', '2,2,1', '3,2,2', '2,1,1']); ;) {
+        const [n, m] = t.pick([[2, 2], [2, 3], [3, 2]]), A = smallM(t, m, n, 2), B = smallM(t, n, m, 2), w = wholeFam(A, B); if (w.join() !== goal) continue;
+        const BA = fixZ(mulMM(B, A)), AB = fixZ(mulMM(A, B));
+        return keypad({
+          data: { A, B }, prompt: `${arH(IA, oX, oY)} and ${arH(IB, oY, oX)} are given. Take the smallest linear category with these two and the 1’s. Find the dimensions <i>p</i> of ${insH(oX)}, <i>q</i> of ${insH(oY)} and <i>r</i> of ${famH(oX, oY)}.${named([[IA, A], [IB, B]])}`,
+          fields: ['p', 'q', 'r'], answer: w, answerHTML: `<i>p</i> = ${w[0]}, <i>q</i> = ${w[1]}, <i>r</i> = ${w[2]}`, hint: `${insH(oX)} is spanned by ${IE}, ${IB}${IA}, (${IB}${IA})², …. Stop when a power depends on the ones before it.`,
+          diagnose: ans => (ans[0] !== w[0] ? `Look at ${IE}, ${IB}${IA}, (${IB}${IA})², …: the first ${w[0]} ${w[0] === 1 ? 'is' : 'are'} independent, and the next one isn’t.` : ans[1] !== w[1] ? `<i>p</i> is right. In ${oY} look at ${IE}, ${IA}${IB}, (${IA}${IB})², …` : `<i>p</i> and <i>q</i> are right. From ${oX} to ${oY} go ${IA}, ${IA}${IB}${IA}, ${IA}${IB}${IA}${IB}${IA}, …`),
+          walk: () => [{ html: `The round trips:${named([[IB + IA, BA], [IA + IB, AB]])}` }, { html: `In ${oX}: of ${IE}, ${IB}${IA}, (${IB}${IA})², … the first ${w[0]} ${w[0] === 1 ? 'is' : 'are'} independent. <i>p</i> = ${w[0]}.` }, { html: `In ${oY}: of ${IE}, ${IA}${IB}, (${IA}${IB})², … the first ${w[1]}. <i>q</i> = ${w[1]}.` }, { html: `From ${oX} to ${oY}: of ${IA}, ${IA}${IB}${IA}, … the first ${w[2]}. <i>r</i> = ${w[2]}.` }]
+        });
+      }
+    }
+  });
+  kind({
+    id: 'bA1-forced', sec: 'A.1', type: 'boss', name: 'Forced arrows', levels: 1,
+    make(level, seed) {
+      const t = tools(seed), n = 5;
+      for (const goal = t.int(0, 2); ;) {
+        const es = pairsUp(n).flatMap(([i, j]) => [[i, j], [j, i]]).filter(() => t.int(0, 9) < 3); if (es.length < 4 || es.length > 7 || [0, 1, 2, 3, 4].some(i => !es.some(e => e.includes(i)))) continue;
+        const R = reachQ(n, es), f = offD(R).filter(([i, j]) => !es.some(e => e[0] === i && e[1] === j)), iso = [1, 2, 3, 4].filter(j => R[0][j] && R[j][0]), no = [1, 2, 3, 4].filter(j => !R[0][j]); if (iso.length !== goal || !f.length || !R[0].slice(1).some(v => v)) continue;
+        return keypad({
+          data: { n, es }, prompt: `In this category there is never more than one arrow from one object to another. The 1’s aren’t drawn, and some joins may be missing too. How many arrows, <i>p</i>, are missing in the picture, not counting the 1’s? How many other objects, <i>q</i>, are isomorphic to ${oX}? And how many, <i>r</i>, can’t be reached from ${oX}?${arrowPic(n, es)}`,
+          fields: ['p', 'q', 'r'], answer: [f.length, iso.length, no.length], answerHTML: `<i>p</i> = ${f.length}, <i>q</i> = ${iso.length}, <i>r</i> = ${no.length}`, hint: `If there are arrows both ways, their join ${toH(oX, oX)} can only be 1. So the two objects are isomorphic.`,
+          diagnose: ans => (ans[2] !== no.length ? `From ${oX} you get to ${listH([1, 2, 3, 4].filter(j => R[0][j]).map(oB))}.` : ans[1] !== iso.length ? `<i>r</i> is right. For <i>q</i>, look which of the objects you reach also lead back to ${oX}.` : `<i>q</i> and <i>r</i> are right. Go through the objects one by one: where can you get by two or more arrows, with no arrow drawn?`),
+          walk: () => [{ html: `Joined arrows that aren’t drawn: ${f.map(([i, j]) => toH(oB(i), oB(j))).join(', ')}. So <i>p</i> = ${f.length}.` }, { html: iso.length ? `Both ways between ${oX} and ${listH(iso.map(oB))}. Their joins can only be 1: <i>q</i> = ${iso.length}.` : `No object that you reach from ${oX} leads back: <i>q</i> = 0.` }, { html: no.length ? `Not reached from ${oX}: ${listH(no.map(oB))}. <i>r</i> = ${no.length}.` : `All objects are reached from ${oX}: <i>r</i> = 0.` }]
+        });
+      }
+    }
+  });
+
+  // =====================================================================
+  // §A.2 All operators, or none
+  // =====================================================================
+  const leH = (a, b) => `${a}&nbsp;≤&nbsp;${b}`, dimsL = ds => `The dimensions of ${listH(ds.map((_, i) => oB(i)))} are ${listH(ds)}.`, ALLIN = 'In this category each space has all its operators.';
+  // The classes of a preorder: spaces with arrows both ways.
+  const classesOf = R => { const out = []; R.forEach((r, i) => { const c = out.find(c => R[i][c[0]] && R[c[0]][i]); if (c) c.push(i); else out.push([i]); }); return out; }, setH = v => `{${v.map(oB).join(', ')}}`;
+  // The arrows of a partial order that the others don't force.
+  const coverQ = R => offD(R).filter(([i, j]) => !R.some((_, k) => k !== i && k !== j && R[i][k] && R[k][j]));
+  // Some arrows on n points, circles allowed, every point met.
+  const digraphQ = (t, n, lo, hi) => { for (;;) { const es = pairsUp(n).flatMap(([i, j]) => [[i, j], [j, i]]).filter(() => t.int(0, 9) < 3); if (es.length >= lo && es.length <= hi && [...Array(n).keys()].every(i => es.some(e => e.includes(i)))) return t.shuffle(es); } };
+  const famDim = (R, ds) => sum11(R.flatMap((r, i) => r.map((v, j) => v * ds[i] * ds[j])));
+  // Every partial order on n named points, as tables.
+  const posetsQ = n => { const ps = pairsUp(n).flatMap(([i, j]) => [[i, j], [j, i]]), out = []; for (let m = 0; m < 1 << ps.length; m++) { const es = ps.filter((_, k) => m >> k & 1); if (es.some(([i, j]) => es.some(([a, b]) => a === j && b === i))) continue; if (offD(reachQ(n, es)).length === es.length) out.push(reachQ(n, es)); } return out; };
+  const linesOf = (n, es, used = []) => (used.length === n ? [used] : [...Array(n).keys()].filter(j => !used.includes(j) && es.every(([a, b]) => b !== j || used.includes(a))).flatMap(j => linesOf(n, es, [...used, j])));
+
+  kind({
+    id: 'all-or-none', sec: 'A.2', type: 'gen', name: 'All or nothing', levels: 3,
+    make(level, seed) {
+      const t = tools(seed), n = t.int(1, 4), m = t.int(1, 4);
+      const spot = (r, c) => { const M = [...Array(r)].map(() => Array(c).fill(0)); M[t.int(0, r - 1)][t.int(0, c - 1)] = t.nz(-9, 9); return M; };
+      if (level === 0) { const [a, b] = n * m === 1 ? [2, 3] : [n, m], A = spot(b, a); return keypad({
+        data: { A }, prompt: `${ALLIN} It also holds this one operator ${arH(IA, oX, oY)}. Find the dimension <i>d</i> of ${famH(oX, oY)}.${named([[IA, A]])}`,
+        fields: ['d'], answer: [a * b], answerHTML: `<i>d</i> = ${a * b}`, hint: 'One entry isn’t 0. Where can it be moved?',
+        diagnose: ans => (ans[0] === 1 ? `${IA} is only the start. With all operators in ${oX} and ${oY}, its entry can be moved to any place.` : `${IA} has ${b} row${b > 1 ? 's' : ''} and ${a} column${a > 1 ? 's' : ''}.`),
+        walk: () => [{ html: `Matrix units on both sides move the entry of ${IA} to any of the ${b} · ${a} places.` }, { html: `So ${famH(oX, oY)} holds every ${b}&nbsp;×&nbsp;${a} matrix: <i>d</i> = ${a * b}.` }]
+      }); }
+      if (level === 1) {
+        const back = t.int(0, 1), A = spot(m, n), B = spot(n, m), w = n * n + m * m + n * m * (1 + back);
+        return keypad({
+          data: { n, m, back }, prompt: `${ALLIN} ${back ? `It also holds these operators ${arH(IA, oX, oY)} and ${arH(IB, oY, oX)}.` : `It also holds this operator ${arH(IA, oX, oY)}, but only 0 from ${oY} to ${oX}.`} Find the dimension <i>d</i> of all its families together.${named(back ? [[IA, A], [IB, B]] : [[IA, A]])}`,
+          fields: ['d'], answer: [w], answerHTML: `<i>d</i> = ${w}`, hint: `Add up ${insH(oX)}, ${insH(oY)}, ${famH(oX, oY)} and ${famH(oY, oX)}.`,
+          diagnose: ans => (ans[0] === n * m * (1 + back) ? `You left out the operators inside ${oX} and inside ${oY}.` : `${oX} has the dimension ${n} and ${oY} the dimension ${m}. So ${insH(oX)} has ${n * n}, ${insH(oY)} has ${m * m}, and ${famH(oX, oY)} has ${n * m}.`),
+          walk: () => [{ html: `The size of ${IA} gives the dimensions: ${n} for ${oX}, ${m} for ${oY}.` }, { html: `Inside: ${n}² + ${m}² = ${n * n + m * m}.` }, { html: `Between: all operators ${back ? 'both ways' : 'one way'}, ${back ? '2 · ' : ''}${n} · ${m} = ${n * m * (1 + back)}.` }, { html: `<i>d</i> = ${w}.` }]
+        });
+      }
+      const l = t.int(1, 6), w = n * n + m * m + l * l + n * m + m * l + n * l, k = n * n + m * m + n * m;
+      return keypad({
+        data: { n, m, w }, prompt: `${ALLIN} Between the spaces there is an operator ${toH(oX, oY)} and an operator ${toH(oY, oZ)}, neither of them 0. There are none but 0 from ${oY} to ${oX} or from ${oZ} to ${oY}. ${oX} has the dimension ${n}, ${oY} the dimension ${m}, and all families together have ${w}. Find the dimension <i>l</i> of ${oZ}.`,
+        fields: ['l'], answer: [l], answerHTML: `<i>l</i> = ${l}`, hint: `There are all operators ${toH(oX, oZ)} too. So the families that meet ${oZ} have <i>l</i>² + ${m}<i>l</i> + ${n}<i>l</i>.`,
+        diagnose: ans => `With your number, all families together would have ${neg(k + ans[0] ** 2 + (n + m) * ans[0])}. Did you count ${toH(oX, oZ)}?`,
+        walk: () => [{ html: `The arrows chain: all operators ${toH(oX, oY)}, ${toH(oY, oZ)} and so ${toH(oX, oZ)}.` }, { html: `Without ${oZ}: ${n}² + ${m}² + ${n} · ${m} = ${k}. So ${w - k} is left.` }, { html: `<i>l</i>² + ${n + m}<i>l</i> = ${w - k}, and <i>l</i> = ${l}.` }]
+      });
+    }
+  });
+
+  kind({
+    id: 'order-chain', sec: 'A.2', type: 'gen', name: 'What the arrows force', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      if (level === 0) for (const goal = t.int(5, 10); ;) {
+        const n = 5, R = reachQ(n, dagQ(t, n, 4, 7)), es = coverQ(R); if (offD(R).length !== goal || goal === es.length) continue;
+        return keypad({
+          data: { n, es }, prompt: `An arrow means: all operators go this way. The arrows that the others force aren’t drawn. How many arrows between different spaces are there in all?${arrowPic(n, es)}`,
+          fields: ['n'], answer: [goal], answerHTML: `${goal}`, hint: 'Take the spaces one by one. Which others can you reach from it?',
+          diagnose: ans => (ans[0] === es.length ? 'Those are only the drawn arrows. Arrows in a row force one more.' : ans[0] === goal + n ? 'You also counted the arrow from each space to itself.' : `${goal > ans[0] ? 'Some are missing.' : 'That is too many. Two ways between the same spaces force only one arrow.'}`),
+          walk: () => [...R.map((r, i) => [i, r.map((v, j) => [v, j]).filter(([v, j]) => v && j !== i).map(x => x[1])]).filter(x => x[1].length).map(([i, v]) => ({ html: `From ${oB(i)}: ${v.map(oB).join(', ')}.` })), { html: `Together ${goal}.` }]
+        });
+      }
+      if (level === 1) for (const goal = t.int(1, 5); ;) {
+        const n = goal > 3 || t.int(0, 1) ? 5 : 4, R = reachQ(n, dagQ(t, n, 3, 7)), all = offD(R), cov = coverQ(R), out = all.filter(e => !cov.includes(e) && !cov.some(c => c[0] === e[0] && c[1] === e[1])); if (out.length !== goal || all.length > 9) continue;
+        return keypad({
+          data: { n, es: all }, prompt: `Here all arrows between different spaces are drawn. How many of them can be left out together, because the rest force them?${arrowPic(n, all)}`,
+          fields: ['n'], answer: [goal], answerHTML: `${goal}`, hint: 'An arrow can go if there is also a way round, through another space.',
+          diagnose: ans => (ans[0] === cov.length ? 'Those are the arrows that must stay.' : 'Go through the arrows one by one. Is there another way, along two or more arrows?'),
+          walk: () => [{ html: `These are forced by others:${linesH(out.map(([i, j]) => { const w = waysL(n, cov, i, j)[0]; return `${toH(oB(i), oB(j))}, by ${pathH(w)}`; }))}` }, { html: `${goal === 1 ? 'It can' : `All ${goal} can`} go. The other ${cov.length} must stay: no way round them.` }]
+        });
+      }
+      for (const goal = t.int(1, 5); ;) {
+        const n = 5, es = dagQ(t, n, 2, 5), R = reachQ(n, es), a = t.int(0, 4), b = t.int(0, 4); if (a === b || R[a][b] || R[b][a]) continue;
+        const cov = coverQ(R), R2 = reachQ(n, [...es, [a, b]]), nw = offD(R2).filter(([i, j]) => !R[i][j] && !(i === a && j === b)); if (nw.length !== goal) continue;
+        const from = [0, 1, 2, 3, 4].filter(i => R[i][a]), to = [0, 1, 2, 3, 4].filter(j => R[b][j]);
+        return keypad({
+          data: { n, es: cov, a, b }, prompt: `${ALLIN} An arrow means: all operators go this way too. The arrows that the others force aren’t drawn. Now one operator from ${oB(a)} to ${oB(b)} is added, and it isn’t 0. Besides ${toH(oB(a), oB(b))}, how many arrows are new?${arrowPic(n, cov)}`,
+          fields: ['n'], answer: [goal], answerHTML: `${goal}`, hint: `Whatever leads to ${oB(a)} now goes on to ${oB(b)}, and to all that ${oB(b)} leads to.`,
+          diagnose: ans => (ans[0] === goal + 1 ? `${toH(oB(a), oB(b))} itself isn’t to be counted.` : `Starts: ${setH(from)}. Ends: ${setH(to)}. Leave out the arrows that were there before.`),
+          walk: () => [{ html: `The new arrow can be reached from ${setH(from)}, and leads on to ${setH(to)}.` }, { html: `New are ${nw.map(([i, j]) => toH(oB(i), oB(j))).join(', ')}: ${goal}.` }]
+        });
+      }
+    }
+  });
+
+  kind({
+    id: 'order-classes', sec: 'A.2', type: 'gen', name: 'Spaces that stand together', levels: 3,
+    make(level, seed) {
+      const t = tools(seed), n = 5;
+      const intro = 'An arrow means: all operators go this way. The arrows that the others force aren’t all drawn.', clsW = C => ({ html: `The classes: ${C.map(setH).join(', ')}.` });
+      for (const goal = level === 2 ? t.int(2, 4) : t.int(1, 4); ;) {
+        const es = digraphQ(t, n, 5, 8), R = reachQ(n, es), C = classesOf(R), big = Math.max(...C.map(c => c.length)); if (C.length !== goal) continue;
+        const both = C.find(c => c.length === big);
+        if (level === 0) return keypad({
+          data: { n, es }, prompt: `${intro} Spaces with arrows both ways stand in one class. How many classes are there?${arrowPic(n, es)}`,
+          fields: ['n'], answer: [goal], answerHTML: `${goal}`, hint: 'Look for a way round, back to where you started. All spaces on it are in one class.',
+          diagnose: ans => (ans[0] > goal ? 'Some of your classes belong together. A way there and a way back may be long.' : 'You put spaces together that have a way in one direction only.'),
+          walk: () => [{ html: `In one class are the spaces with a way there and a way back, however long.` }, clsW(C), { html: `Together ${goal}.` }]
+        });
+        if (level === 1) return keypad({
+          data: { n, es }, prompt: `${intro} Spaces with arrows both ways stand in one class. Find the number of classes <i>n</i> and the size <i>s</i> of the largest one.${arrowPic(n, es)}`,
+          fields: ['n', 's'], answer: [goal, big], answerHTML: `<i>n</i> = ${goal}, <i>s</i> = ${big}`, hint: 'Follow the arrows round. Which spaces lie on a way that comes back?',
+          diagnose: ans => (ans[1] !== big ? `Take ${oB(both[0])}. Which spaces does it reach that also lead back to it?` : 'The largest class is right. Count the others, also those with one space.'),
+          walk: () => [clsW(C), { html: `<i>n</i> = ${goal}, and the largest has <i>s</i> = ${big} ${big > 1 ? 'spaces' : 'space'}.` }]
+        });
+        const ds = [0, 1, 2, 3, 4].map(() => t.int(1, 3)), S1 = C.map(c => sum11(c.map(i => ds[i]))), w = famDim(R, ds), up = pairsUp(C.length).flatMap(([i, j]) => [[i, j], [j, i]]).filter(([i, j]) => R[C[i][0]][C[j][0]]);
+        return keypad({
+          data: { n, es, ds }, prompt: `${intro} ${dimsL(ds)} Find the dimension <i>d</i> of all families together.${arrowPic(n, es)}`,
+          fields: ['d'], answer: [w], answerHTML: `<i>d</i> = ${w}`, hint: 'Find the classes first. A class whose dimensions add up to <i>s</i> has <i>s</i>² by itself.',
+          diagnose: ans => (ans[0] === sum11(S1.map(s => s * s)) ? 'Those are the operators inside the classes. The ones from class to class are missing.' : `The classes are ${C.map(setH).join(', ')}, and their dimensions add up to ${listH(S1)}.`),
+          walk: () => [clsW(C), { html: `Their dimensions add up to ${listH(S1)}. Inside the classes: ${S1.map(s => s + '²').join(' + ')} = ${sum11(S1.map(s => s * s))}.` }, { html: up.length ? `From class to class: ${up.map(([i, j]) => `${S1[i]} · ${S1[j]}`).join(' + ')} = ${sum11(up.map(([i, j]) => S1[i] * S1[j]))}.` : 'No arrows go from class to class.' }, { html: `<i>d</i> = ${w}.` }]
+        });
+      }
+    }
+  });
+
+  kind({
+    id: 'order-count', sec: 'A.2', type: 'gen', name: 'Which orders fit?', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      if (level === 0) for (const goal = t.int(1, 5); ;) {
+        const n = 5, es = dagQ(t, n, 4, 7), R = reachQ(n, es), free = pairsUp(n).filter(([i, j]) => !R[i][j] && !R[j][i]); if (free.length !== goal) continue;
+        return keypad({
+          data: { n, es }, prompt: `Two spaces can be compared if there is a way from one to the other. How many pairs can’t be compared?${arrowPic(n, es)}`,
+          fields: ['n'], answer: [goal], answerHTML: `${goal}`, hint: 'Five spaces make 10 pairs. Which of them can be compared?',
+          diagnose: ans => (ans[0] === 10 - goal ? 'Those are the pairs that can be compared.' : 'Follow the arrows also over several steps. A long way counts too.'),
+          walk: () => [{ html: `There are 10 pairs. A way joins ${10 - goal} of them.` }, { html: `Not compared: ${free.map(([i, j]) => `${oB(i)} and ${oB(j)}`).join('; ')}. That is ${goal}.` }]
+        });
+      }
+      if (level === 1) for (const goal = t.pick([1, 2, 3, 5, 6, 7, 8]), all = posetsQ(3); ;) {
+        const ps = t.shuffle([[0, 1], [0, 2], [1, 2]]).slice(0, t.int(1, 2)).map(p => (t.int(0, 1) ? p : p.slice().reverse())), cs = ps.map(([a, b]) => t.pick([[leH(oB(a), oB(b)), R => R[a][b]], [`${oB(a)} and ${oB(b)} can’t be compared`, R => !R[a][b] && !R[b][a]], [`${leH(oB(a), oB(b))} doesn’t hold`, R => !R[a][b]]])), fit = all.filter(R => cs.every(c => c[1](R))); if (fit.length !== goal) continue;
+        const said = R => { const c = coverQ(R); return c.length ? c.map(([i, j]) => leH(oB(i), oB(j))).join(', ') : 'none'; };
+        return keypad({
+          data: { cs: cs.map(c => c[0]) }, prompt: `Count the partial orders on the three spaces ${oX}, ${oY}, ${oZ} for which:${linesH(cs.map(c => c[0]))}`,
+          fields: ['n'], answer: [goal], answerHTML: `${goal}`, hint: 'Three pairs. For each: one way, the other way, or neither. Then strike out what doesn’t chain.',
+          diagnose: ans => (ans[0] > goal ? 'Some of yours don’t chain, or go round in a circle.' : 'Some are missing. Did you try “neither” for each pair that is left open?'),
+          walk: () => [{ html: `These fit, without the relations they force:${linesH(fit.map(said))}` }, { html: `Together ${goal}.` }]
+        });
+      }
+      for (const goal = t.int(2, 9); ;) {
+        const n = goal > 5 || t.int(0, 1) ? 5 : 4, es = dagQ(t, n, 3, 6), L = linesOf(n, es); if (L.length !== goal) continue;
+        return keypad({
+          data: { n, es }, prompt: `Put all ${n} spaces in one line, so that every arrow points forward. In how many ways can you do it?${arrowPic(n, es)}`,
+          fields: ['n'], answer: [goal], answerHTML: `${goal}`, hint: 'The first in line has no arrow that ends in it. Which could it be? Then go on with the rest.',
+          diagnose: ans => (ans[0] > goal ? 'In some of yours an arrow points back.' : 'Some are missing. At each step, try every space whose arrows all come from spaces already in line.'),
+          walk: () => [{ html: `First comes ${[...new Set(L.map(v => v[0]))].map(oB).join(' or ')}.` }, { html: `All lines:${linesH(L.map(v => v.map(oB).join(', ')))}` }, { html: `Together ${goal}.` }]
+        });
+      }
+    }
+  });
+
+  concept({
+    id: 'cA2-one', sec: 'A.2', name: 'One operator is enough',
+    prompt: `Each space of a category has all its operators. Some operator from ${oX} to ${oY} isn’t 0. What is ${famH(oX, oY)}?`,
+    options: ['All operators', 'The multiples of that operator', 'All operators of the same rank', 'It depends on the operator'], correct: 0,
+    explain: 'Matrix units on both sides pick out one entry and move it anywhere. So every matrix unit is there, and their sums give all operators.'
+  });
+  concept({
+    id: 'cA2-which', sec: 'A.2', name: 'Preorder or partial order?',
+    prompt: 'Which of these is a preorder, but not a partial order?',
+    options: ['For spaces: “has the same dimension or a smaller one”', 'For whole numbers: “is at most”', 'For sets: “is contained in”', 'For numbers 1, 2, 3, …: “divides”'], correct: 0,
+    explain: 'Two different spaces can have the same dimension. Then the relation holds both ways, though they are different. In the other three, both ways means equal.'
+  });
+  concept({
+    id: 'cA2-both', sec: 'A.2', name: 'Both ways, two sizes',
+    prompt: `${oX} has dimension 2, ${oY} has dimension 3, and all operators go both ways. Are ${oX} and ${oY} isomorphic?`,
+    options: ['No: no operator between them has an inverse', 'Yes: there are arrows both ways', 'Yes: they stand in one class', 'Only if the category has no other spaces'], correct: 0,
+    explain: 'Isomorphic means that some arrow has an inverse. Between dimensions 2 and 3 no operator has one. All operators both ways is a weaker link.'
+  });
+  concept({
+    id: 'cA2-zero', sec: 'A.2', name: 'Why {0} is left out',
+    prompt: `Suppose ${oY} were the space {0}. All operators go ${toH(oX, oY)} and ${toH(oY, oZ)}. What follows for ${toH(oX, oZ)}?`,
+    options: ['Nothing: all products through {0} are 0', 'All operators go there', 'Only operators of rank 1 go there', 'Only the multiples of one operator go there'], correct: 0,
+    explain: `Every operator into {0} is 0, so each join through ${oY} is 0. The chain breaks. That is why each space here has at least one dimension.`
+  });
+  const EIx = (a, b) => EUs(a, b), Ei0 = '<i>i</i>', Ej0 = '<i>j</i>';
+  proofOrder({
+    id: 'pA2-all', sec: 'A.2', name: 'One gives all',
+    prompt: `${insH(oX)} and ${insH(oY)} hold all operators, and ${arH(IA, oX, oY)} isn’t 0. Put the lines in order to prove that ${famH(oX, oY)} holds all operators.`,
+    steps: [
+      [`Some entry <i>a<sub>ij</sub></i> of ${IA} isn’t 0`, `${IA} ≠ 0`],
+      [`${EIx('r', 'i')} is in ${insH(oY)} and ${EIx('j', 'c')} in ${insH(oX)}, for any <i>r</i> and <i>c</i>`, 'both hold all operators'],
+      [`So ${EIx('r', 'i')}${IA}${EIx('j', 'c')} = <i>a<sub>ij</sub></i>${EIx('r', 'c')} is in ${famH(oX, oY)}`, 'the category holds the joins of its arrows'],
+      [`Divide by <i>a<sub>ij</sub></i>: every matrix unit ${EIx('r', 'c')} is there`, 'the entry isn’t 0'],
+      [`Every matrix is a sum of multiples of matrix units, so all are there`, 'the family is closed under sums and multiples']
+    ],
+    hint: 'First an entry that isn’t 0. Then move it.', explain: 'With one space in place of two, this is Chapter 11’s proof that the algebra of all operators has no ideals but {0} and itself.'
+  });
+  const ve = n => `<b>${n}</b>`;
+  proofOrder({
+    id: 'pA2-chain', sec: 'A.2', name: 'All operators chain',
+    prompt: `${insH(oX)} and ${insH(oZ)} hold all operators. All operators go ${toH(oX, oY)} and ${toH(oY, oZ)}, and none of the spaces is {0}. Put the lines in order to prove that all operators go ${toH(oX, oZ)}.`,
+    steps: [
+      [`Take nonzero vectors ${ve('e')} in ${oX}, ${ve('f')} in ${oY}, ${ve('g')} in ${oZ}`, 'none of the spaces is {0}'],
+      [`Some ${arH(IA, oX, oY)} has ${IA}${ve('e')} = ${ve('f')}, and some ${arH(IB, oY, oZ)} has ${IB}${ve('f')} = ${ve('g')}`, 'all operators are there'],
+      [`Then ${IB}${IA}${ve('e')} = ${ve('g')}, so ${IB}${IA} isn’t 0`, 'join the two'],
+      [`One operator ${toH(oX, oZ)} that isn’t 0 gives all of them`, `${insH(oX)} and ${insH(oZ)} hold all operators`]
+    ],
+    hint: 'Send one vector all the way.', explain: `So “all operators go from … to …” chains. It also holds from each space to itself. That makes it a preorder.`
+  });
+  const Xp = `${bv('X')}′`, Yp = `${bv('Y')}′`;
+  proofLine({
+    id: 'pA2-classes', sec: 'A.2', name: 'It doesn’t matter whom you ask',
+    prompt: `${leH(oX, oY)} means: all operators go ${toH(oX, oY)}. Let ${leH(oX, oY)}. Let ${Xp} be in the class of ${oX}, and ${Yp} in the class of ${oY}. These lines should prove ${leH(Xp, Yp)}. One line is wrong. Tap it.`,
+    lines: [
+      [leH(Xp, oX), 'they are in one class'],
+      [leH(oY, oX), `${leH(oX, oY)}`],
+      [leH(oY, Yp), 'they are in one class'],
+      [leH(Xp, oY), `${leH(Xp, oX)} and ${leH(oX, oY)}, chained`],
+      [leH(Xp, Yp), `${leH(Xp, oY)} and ${leH(oY, Yp)}, chained`]
+    ], wrong: 1,
+    hint: 'Which line turns an arrow round?', explain: `${leH(oX, oY)} says nothing about the way back. The proof doesn’t need it: ${Xp}, ${oX}, ${oY}, ${Yp} already chain. So the order between classes is well defined.`
+  });
+
+  const DIVN = [12, 18, 20, 28, 24, 40, 54, 56, 36, 100, 30, 42, 70, 60, 84, 90, 48, 80, 72, 32, 64, 81, 16];
+  kind({
+    id: 'bA2-divisors', sec: 'A.2', type: 'boss', name: 'The divisors of a number', levels: 1,
+    make(level, seed) {
+      const t = tools(seed), N = t.pick(DIVN), ds = [...Array(N)].map((_, i) => i + 1).filter(d => N % d === 0), isP = p => { for (let q = 2; q * q <= p; q++) if (p % q === 0) return false; return p > 1; };
+      const cov = ds.flatMap(a => ds.filter(b => b % a === 0 && isP(b / a)).map(b => [a, b])), chain = [1]; while (chain[chain.length - 1] < N) chain.push(cov.find(c => c[0] === chain[chain.length - 1])[1]);
+      const w = [ds.length, cov.length, chain.length];
+      return keypad({
+        data: { N }, prompt: `Order the divisors of ${N}: <i>a</i>&nbsp;≤&nbsp;<i>b</i> if <i>a</i> divides <i>b</i>. How many divisors, <i>p</i>, are there, 1 and ${N} included? How many arrows, <i>q</i>, does the picture need, without the forced ones? How many numbers, <i>r</i>, are in the longest chain?`,
+        fields: ['p', 'q', 'r'], answer: w, answerHTML: `<i>p</i> = ${w[0]}, <i>q</i> = ${w[1]}, <i>r</i> = ${w[2]}`, hint: 'An arrow is needed only from <i>a</i> to <i>a</i> times a prime.',
+        diagnose: ans => (ans[0] !== w[0] ? `The divisors are ${ds.slice(0, 3).join(', ')}, … up to ${N}.` : ans[2] !== w[2] ? (ans[2] === w[2] - 1 ? 'Those are the steps. Count the numbers, both ends included.' : 'In a longest chain each step multiplies by one prime.') : 'For each divisor <i>a</i>, count the primes <i>P</i> for which <i>a</i>·<i>P</i> is a divisor too.'),
+        walk: () => [{ html: `Divisors: ${ds.join(', ')}. So <i>p</i> = ${w[0]}.` }, { html: `Arrows needed, from <i>a</i> to <i>a</i> times a prime:${linesH(ds.slice(0, -1).map(a => `${a} → ${cov.filter(c => c[0] === a).map(c => c[1]).join(', ')}`))}So <i>q</i> = ${w[1]}.` }, { html: `A longest chain: ${chain.join(', ')}. So <i>r</i> = ${w[2]}.` }]
+      });
+    }
+  });
+  kind({
+    id: 'bA2-total', sec: 'A.2', type: 'boss', name: 'Five spaces, all told', levels: 1,
+    make(level, seed) {
+      const t = tools(seed), n = 5;
+      for (const goal = t.int(2, 4); ;) {
+        const es = digraphQ(t, n, 4, 7), R = reachQ(n, es), C = classesOf(R); if (C.length !== goal) continue;
+        const free = pairsUp(n).filter(([i, j]) => !R[i][j] && !R[j][i]), ds = [0, 1, 2, 3, 4].map(() => t.int(1, 4)), S1 = C.map(c => sum11(c.map(i => ds[i]))), w = famDim(R, ds), up = pairsUp(C.length).flatMap(([i, j]) => [[i, j], [j, i]]).filter(([i, j]) => R[C[i][0]][C[j][0]]);
+        return keypad({
+          data: { n, es, ds }, prompt: `${ALLIN} Each arrow is one operator that isn’t 0, and the category holds only what these force.${arrowPic(n, es)}${dimsL(ds)} Find the number of classes <i>n</i>, the number <i>r</i> of pairs of spaces that can’t be compared, and the dimension <i>d</i> of all families together.`,
+          fields: ['n', 'r', 'd'], answer: [goal, free.length, w], answerHTML: `<i>n</i> = ${goal}, <i>r</i> = ${free.length}, <i>d</i> = ${w}`, hint: 'One operator gives all. Then the arrows chain. Find the classes first.',
+          diagnose: ans => (ans[0] !== goal ? 'In one class are the spaces with a way there and a way back.' : ans[1] !== free.length ? '<i>n</i> is right. For <i>r</i>, look for pairs with no way in either direction, however long.' : `<i>n</i> and <i>r</i> are right. The dimensions in the classes add up to ${listH(S1)}. Take each class with itself, and then the ways from class to class.`),
+          walk: () => [{ html: `The classes: ${C.map(setH).join(', ')}. So <i>n</i> = ${goal}.` }, { html: free.length ? `Not compared: ${free.map(([i, j]) => `${oB(i)} and ${oB(j)}`).join('; ')}. So <i>r</i> = ${free.length}.` : 'All pairs can be compared: <i>r</i> = 0.' }, { html: `Dimensions in the classes: ${listH(S1)}. Inside: ${S1.map(s => s + '²').join(' + ')} = ${sum11(S1.map(s => s * s))}.` }, { html: `${up.length ? `Between: ${up.map(([i, j]) => `${S1[i]} · ${S1[j]}`).join(' + ')} = ${sum11(up.map(([i, j]) => S1[i] * S1[j]))}. ` : ''}<i>d</i> = ${w}.` }]
+        });
+      }
+    }
+  });
+  kind({
+    id: 'bA2-most', sec: 'A.2', type: 'boss', name: 'As much as possible', levels: 1,
+    make(level, seed) {
+      const t = tools(seed), n = t.int(3, 4), ds = [...Array(n)].map(() => t.int(1, 6)), sq = sum11(ds.map(d => d * d)), be = sum11(pairsUp(n).map(([i, j]) => ds[i] * ds[j])), T = sum11(ds);
+      return keypad({
+        data: { ds }, prompt: `${ALLIN} ${dimsL(ds)} No two of them have arrows both ways. Find the largest dimension <i>d</i> that all families together can have.`,
+        fields: ['d'], answer: [sq + be], answerHTML: `<i>d</i> = ${sq + be}`, hint: 'Each pair of spaces can have all operators one way. Can all pairs have them at once?',
+        diagnose: ans => (ans[0] === T * T ? 'That needs all operators both ways.' : ans[0] === be ? 'You left out the operators inside each space.' : ans[0] === sq ? 'Those are only the operators inside each space.' : `Inside the spaces there are ${sq}. Then each pair adds the product of its dimensions once.`),
+        walk: () => [{ html: `Inside: ${ds.map(d => d + '²').join(' + ')} = ${sq}.` }, { html: `Each pair can have all operators at most one way. Put the spaces in one line, with all arrows forward: that chains, and every pair is used.` }, { html: `Pairs: ${pairsUp(n).map(([i, j]) => `${ds[i]} · ${ds[j]}`).join(' + ')} = ${be}.` }, { html: `<i>d</i> = ${sq} + ${be} = ${sq + be}.` }]
+      });
+    }
+  });
+
+  // =====================================================================
+  // §A.3 Almost nothing inside
+  // =====================================================================
+  const X1n = i => `${bv('X')}<sub>${i}</sub>`, LAMa = 'λ', SCAL = `Inside each space this category has only the multiples of ${IE}`, invN = (A, k) => fixZ(invU(A).map(r => r.map(v => v * k))), adjQ = A => fixZ([[A[1][1], -A[0][1]], [-A[1][0], A[0][0]]]), XS = `${bv('X')}′`, YS = `${bv('Y')}′`;
+  const ZERO0 = '{0}';
+  // Whole numbers in front of letters: 2s − t.
+  const linOf = (cs, ls) => { const out = cs.map((c, i) => [c, ls[i]]).filter(x => x[0]); return out.length ? out.map(([c, l], i) => `${i ? (c < 0 ? ' − ' : ' + ') : c < 0 ? '−' : ''}${Math.abs(c) === 1 ? '' : Math.abs(c)}${l}`).join('') : '0'; };
+
+  kind({
+    id: 'round-trip', sec: 'A.3', type: 'gen', name: 'There and back', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        const A = smallM(t, 2, 2, 5), d = det(A); if (!d || Math.abs(d) > 9 || A.flat().filter(v => !v).length > 1) continue;
+        if (level === 0) {
+          const s = t.pick([1, -1, 2]), B = fixZ(adjQ(A).map(r => r.map(v => v * s))), k = s * d;
+          return keypad({
+            data: { A, B }, prompt: `${SCAL}. It holds ${arH(IA, oX, oY)} and ${arH(IB, oY, oX)}. So ${IB}${IA} = ${LAMa}${IE}. Find ${LAMa}.${named([[IA, A], [IB, B]])}`,
+            fields: ['lam'], answer: [k], answerHTML: `${LAMa} = ${neg(k)}`, hint: `One entry of ${IB}${IA} is enough: row 1, column 1.`,
+            diagnose: () => `Row 1 of ${IB} is ${vecH(B[0])}, and column 1 of ${IA} is ${vecH([A[0][0], A[1][0]])}.`,
+            walk: () => [{ html: `Row 1 of ${IB} times column 1 of ${IA}: ${par(B[0][0])}·${par(A[0][0])} + ${par(B[0][1])}·${par(A[1][0])} = ${neg(k)}.` }, { html: `${IB}${IA} is a multiple of ${IE}, so ${LAMa} = ${neg(k)}.` }]
+          });
+        }
+        if (level === 1) {
+          const s = t.pick([1, -1, 2, -2]), k = s * d, B = fixZ(adjQ(A).map(r => r.map(v => v * s))), row = t.int(0, 1), BX2 = B.map((r, i) => (i === row ? ['<i>x</i>', '<i>y</i>'] : r));
+          return keypad({
+            data: { A, B, k, row }, prompt: `${SCAL}. It holds ${arH(IA, oX, oY)} and ${arH(IB, oY, oX)}, with ${IB}${IA} = ${sE(k)}. Find <i>x</i> and <i>y</i>.${named([[IA, A], [IB, BX2]])}`,
+            fields: ['x', 'y'], answer: B[row], answerHTML: `<i>x</i> = ${neg(B[row][0])}, <i>y</i> = ${neg(B[row][1])}`, hint: `Row ${row + 1} of ${IB}${IA} must be ${vecH(row ? [0, k] : [k, 0])}. That gives two equations.`,
+            diagnose: ans => `With yours, row ${row + 1} of ${IB}${IA} is ${vecH(fixZ(mulMM([ans], A))[0])}. It should be ${vecH(row ? [0, k] : [k, 0])}.`,
+            walk: () => [{ html: `Row ${row + 1} of ${IB}${IA}:${linesH([0, 1].map(j => `${linOf([A[0][j], A[1][j]], ['<i>x</i>', '<i>y</i>'])} = ${neg(j === row ? k : 0)}`))}` }, { html: `<i>x</i> = ${neg(B[row][0])}, <i>y</i> = ${neg(B[row][1])}.` }]
+          });
+        }
+        const A1 = smallM(t, 2, 2, 3), B1 = smallM(t, 2, 2, 3), BA = fixZ(mulMM(B1, A1)), dd = det(BA); if (!dd || Math.abs(dd) > 12 || !fitsQ(12, BA)) continue;
+        const s = t.pick([1, -1]), C1 = fixZ(adjQ(BA).map(r => r.map(v => v * s))), k = s * dd, c = [BA[0][0], BA[1][0]];
+        return keypad({
+          data: { A: A1, B: B1, C: C1 }, prompt: `${SCAL}. Go round through three spaces: ${arH(IA, oX, oY)}, ${arH(IB, oY, oZ)} and ${arH(ICc, oZ, oX)}. Then ${ICc}${IB}${IA} = ${LAMa}${IE}. Find ${LAMa}.${named([[IA, A1], [IB, B1], [ICc, C1]])}`,
+          fields: ['lam'], answer: [k], answerHTML: `${LAMa} = ${neg(k)}`, hint: `Send just one vector round, such as (1, 0). It comes back as (${LAMa}, 0).`,
+          diagnose: () => `${IB}${IA} sends (1, 0) to ${vecH(c)}. Then apply ${ICc}.`,
+          walk: () => [{ html: `${IA} sends (1, 0) to ${vecH([A1[0][0], A1[1][0]])}.` }, { html: `${IB} sends that to ${vecH(c)}.` }, { html: `${ICc} sends that to ${vecH(fixZ(mulMM(C1, c.map(v => [v]))).map(r => r[0]))}. So ${LAMa} = ${neg(k)}.` }]
+        });
+      }
+    }
+  });
+
+  const setup2 = (n, m, p, q) => `${oX} has dimension ${n} and holds a subspace ${XS} of dimension ${p}. ${oY} has dimension ${m} and holds a subspace ${YS} of dimension ${q}.`;
+  const RULE2 = `An operator ${toH(oX, oY)} is in the category if it kills ${XS} and lands in ${YS}.`, RULE2B = `An operator ${toH(oY, oX)} is in it if it kills ${YS} and lands in ${XS}.`;
+  const killOf = (t, u) => { const s = t.pick([1, -1]), v = prim([u[1], -u[0]]); return v.map(x => x * s + 0); };
+  kind({
+    id: 'through-sub', sec: 'A.3', type: 'gen', name: 'Through a subspace', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      if (level === 0) {
+        const n = t.int(2, 7), m = t.int(2, 7), p = t.int(1, n - 1), q = t.int(1, m), w = (n - p) * q;
+        return keypad({
+          data: { n, m, p, q }, prompt: `${setup2(n, m, p, q)} ${RULE2} Find the dimension <i>d</i> of ${famH(oX, oY)}.`,
+          fields: ['d'], answer: [w], answerHTML: `<i>d</i> = ${w}`, hint: `Take a basis of ${oX} that starts in ${XS}. For how many basis vectors can you choose freely where they go?`,
+          diagnose: ans => (ans[0] === p * q ? `That would send ${XS} into ${YS}. But ${XS} is killed, and the rest of ${oX} is sent.` : ans[0] === n * q ? `${XS} must go to <b>0</b>. So not all ${n} basis vectors are free.` : `Only ${n - p} of the ${n} basis vectors ${n - p > 1 ? 'aren’t' : 'isn’t'} killed. ${n - p > 1 ? 'Each of them' : 'It'} goes anywhere in ${YS}.`),
+          walk: () => [{ html: `Take a basis of ${oX} with ${p} vector${p > 1 ? 's' : ''} in ${XS}. ${p > 1 ? 'They go' : 'It goes'} to <b>0</b>.` }, { html: `The other ${n - p} can each go anywhere in ${YS}, of dimension ${q}.` }, { html: `<i>d</i> = ${n - p} · ${q} = ${w}.` }]
+        });
+      }
+      if (level === 1) for (;;) {
+        const n = 3, m = t.int(2, 3), u = [t.nz(-3, 3), t.int(-3, 3), t.nz(-3, 3)], f = [t.int(-4, 4), t.int(-4, 4), t.int(-4, 4)], v = [...Array(m)].map(() => t.nz(-3, 3)); if (isZero(f) || f[0] * u[0] + f[1] * u[1] + f[2] * u[2] !== 0 || gcdOf(v) !== 1 || gcdOf(u) !== 1) continue;
+        const A = v.map(a => f.map(b => a * b + 0)), i = t.int(0, m - 1), j = t.int(0, n - 1); if (!f[j] || !fitsQ(12, A)) continue;
+        const o = i ? 0 : 1, AX = A.map((r, a) => r.map((x, b) => (a === i && b === j ? '<i>x</i>' : x)));
+        return keypad({
+          data: { u, v, A, i, j }, prompt: `${XS} is spanned by ${vecH(u)}, and ${YS} by ${vecH(v)}. ${RULE2} Find the missing entry <i>x</i> of ${IA}.${named([[IA, AX]])}`,
+          fields: ['x'], answer: [A[i][j]], answerHTML: `<i>x</i> = ${neg(A[i][j])}`, hint: `${IA} sends ${vecH(u)} to <b>0</b>. Look at row ${i + 1}. Or: each column is a multiple of ${vecH(v)}.`,
+          diagnose: ans => `With your number, ${IA} sends ${vecH(u)} to ${vecH(fixZ(mulMM(A.map((r, a) => r.map((x, b) => (a === i && b === j ? ans[0] : x))), u.map(x => [x]))).map(r => r[0]))}. It should be <b>0</b>.`,
+          walk: () => [{ html: `Column ${j + 1} must lie in ${YS}, so it is a multiple of ${vecH(v)}.` }, { html: `Its entry in row ${o + 1} is ${neg(A[o][j])} = ${neg(f[j])}·${par(v[o])}. So it is ${neg(f[j])}·${vecH(v)}.` }, { html: `<i>x</i> = ${neg(f[j])}·${par(v[i])} = ${neg(A[i][j])}.` }]
+        });
+      }
+      for (;;) {
+        const u = [t.nz(-4, 4), t.nz(-4, 4)], v = [t.nz(-4, 4), t.nz(-4, 4)]; if (gcdOf(u) !== 1 || gcdOf(v) !== 1) continue;
+        const f = killOf(t, u), g = killOf(t, v), A = v.map(a => f.map(b => a * b + 0)), B = u.map(a => g.map(b => a * b + 0));
+        return keypad({
+          data: { A }, prompt: `${IA} is an operator ${toH(oX, oY)}. Find an operator ${arH(IB, oY, oX)}, not 0, for which both round trips are 0: ${IB}${IA} = 0 and ${IA}${IB} = 0. Any one in whole numbers will do.${named([[IA, A], [IB, [['<i>a</i>', '<i>b</i>'], ['<i>c</i>', '<i>d</i>']]]])}`,
+          fields: ['a', 'b', 'c', 'd'], answer: B.flat(), answerHTML: `For example${named([[IB, B]])}`, hint: `${IB} must land where ${IA} kills, and kill where ${IA} lands. Which vector does ${IA} kill?`,
+          test: ans => {
+            const M = [ans.slice(0, 2), ans.slice(2)], no = why => ({ ok: false, why });
+            if (isZero(ans)) return no(`${IB} = 0 isn’t allowed.`);
+            if (!isZero(fixZ(mulMM(A, M)).flat())) return no(`${IA}${IB} isn’t 0. Each column of ${IB} must be killed by ${IA}, so it is a multiple of ${vecH(u)}.`);
+            if (!isZero(fixZ(mulMM(M, A)).flat())) return no(`${IB}${IA} isn’t 0. ${IB} must kill ${vecH(v)}, where ${IA} lands.`);
+            return { ok: true, why: '' };
+          },
+          walk: () => [{ html: `${IA} kills the multiples of ${vecH(u)}. So the columns of ${IB} are multiples of ${vecH(u)}.` }, { html: `${IA} lands in the multiples of ${vecH(v)}. ${IB} must kill them, so its rows are multiples of ${vecH(g)}.` }, { html: `For example${named([[IB, B]])}and its multiples. There are no others.` }]
+        });
+      }
+    }
+  });
+
+  kind({
+    id: 'full-pair', sec: 'A.3', type: 'gen', name: 'Can more fit in?', levels: 3,
+    make(level, seed) {
+      const t = tools(seed);
+      if (level === 0) {
+        const n = t.int(2, 6), m = t.int(2, 6), p = t.int(1, n - 1), q = t.int(1, m - 1), w = [(n - p) * q, (m - q) * p];
+        return keypad({
+          data: { n, m, p, q }, prompt: `${setup2(n, m, p, q)} ${RULE2} ${RULE2B} Find the dimensions <i>a</i> of ${famH(oX, oY)} and <i>b</i> of ${famH(oY, oX)}.`,
+          fields: ['a', 'b'], answer: w, answerHTML: `<i>a</i> = ${w[0]}, <i>b</i> = ${w[1]}`, hint: 'What isn’t killed, times where it can land.',
+          diagnose: ans => (ans[0] === w[1] && ans[1] === w[0] ? 'You swapped the two directions.' : ans[0] !== w[0] ? `${toH(oX, oY)}: ${n - p} basis vectors aren’t killed, and each lands in dimension ${q}.` : `<i>a</i> is right. ${toH(oY, oX)}: ${m - q} basis vectors aren’t killed, and each lands in dimension ${p}.`),
+          walk: () => [{ html: `${toH(oX, oY)}: (${n} − ${p}) · ${q} = ${w[0]}.` }, { html: `${toH(oY, oX)}: (${m} − ${q}) · ${p} = ${w[1]}.` }]
+        });
+      }
+      if (level === 1) for (;;) {
+        const n = t.int(3, 7), m = t.int(3, 7), p = t.int(1, n - 1), q = t.int(1, m - 1), a = (n - p) * q, b = (m - q) * p, fit = []; for (let i = 0; i <= n; i++) for (let j = 0; j <= m; j++) if ((n - i) * j === a && (m - j) * i === b) fit.push([i, j]); if (fit.length !== 1) continue;
+        return keypad({
+          data: { n, m, a, b }, prompt: `${oX} has dimension ${n} and ${oY} dimension ${m}. ${RULE2} ${RULE2B} ${famH(oX, oY)} has dimension ${a}, and ${famH(oY, oX)} has dimension ${b}. Find the dimensions <i>p</i> of ${XS} and <i>q</i> of ${YS}.`,
+          fields: ['p', 'q'], answer: [p, q], answerHTML: `<i>p</i> = ${p}, <i>q</i> = ${q}`, hint: `(${n} − <i>p</i>)<i>q</i> = ${a} and (${m} − <i>q</i>)<i>p</i> = ${b}. Try the divisors of ${a}.`,
+          diagnose: ans => `Yours give (${n} − ${par(ans[0])}) · ${par(ans[1])} = ${neg((n - ans[0]) * ans[1] + 0)} and (${m} − ${par(ans[1])}) · ${par(ans[0])} = ${neg((m - ans[1]) * ans[0] + 0)}. They should be ${a} and ${b}.`,
+          walk: () => [{ html: `(${n} − <i>p</i>)<i>q</i> = ${a} and (${m} − <i>q</i>)<i>p</i> = ${b}.` }, { html: `Subtract: ${n}<i>q</i> − ${m}<i>p</i> = ${neg(a - b)}.` }, { html: `Among whole numbers only <i>p</i> = ${p}, <i>q</i> = ${q} fits: ${n - p} · ${q} = ${a}, ${m - q} · ${p} = ${b}.` }]
+        });
+      }
+      const n = t.int(2, 7), m = t.int(2, 7), w = (n - 1) * (m - 1) + 2;
+      return keypad({
+        data: { n, m }, prompt: `${oX} has dimension ${n} and ${oY} dimension ${m}. ${RULE2} ${RULE2B} The pair ${XS}, ${YS} is maximal if no other operator can be added while all round trips stay 0. Let ${XS} have dimension <i>p</i> and ${YS} dimension <i>q</i>, from 0 up. How many pairs (<i>p</i>, <i>q</i>) are maximal?`,
+        fields: ['n'], answer: [w], answerHTML: `${w}`, hint: 'First both subspaces in between: not {0}, and not everything. Then look at the ends.',
+        diagnose: ans => (ans[0] === w - 2 ? `Two more: ${XS} = ${ZERO0} with ${YS} = ${oY}, and ${XS} = ${oX} with ${YS} = ${ZERO0}. Then one way has all operators.` : ans[0] === (n + 1) * (m + 1) ? 'Those are all pairs. Many can be enlarged.' : `In between, <i>p</i> goes from 1 to ${n - 1} and <i>q</i> from 1 to ${m - 1}. Then two pairs are left at the ends.`),
+        walk: () => [{ html: `<i>p</i> from 1 to ${n - 1} and <i>q</i> from 1 to ${m - 1}: ${n - 1} · ${m - 1} = ${(n - 1) * (m - 1)} pairs, all maximal.` }, { html: `(0, ${m}) and (${n}, 0): all operators one way, and only 0 back. Both are maximal.` }, { html: `Any other pair has only 0 one way, and not all operators the other way. So more fit in.` }, { html: `Together ${w}.` }]
+      });
+    }
+  });
+
+  const eHv = v => (v.length ? v.map(i => `<b>e</b><sub>${i}</sub>`).join(', ') : 'nothing'), fHv = v => (v.length ? v.map(i => `<b>f</b><sub>${i}</sub>`).join(', ') : 'nothing');
+  const MARKR = `An operator ${toH(X1n(1), X1n(2))} kills what ${X1n(1)} gets from ${X1n(2)}. It sends what ${X1n(1)} gets from ${X1n(3)} into what ${X1n(2)} gets from ${X1n(3)}. And all of it lands in what ${X1n(2)} gets from ${X1n(1)}.`;
+  kind({
+    id: 'three-marks', sec: 'A.3', type: 'gen', name: 'Marks in one space', levels: 3,
+    make(level, seed) {
+      const t = tools(seed), goal = t.int(0, 3);
+      if (level === 0) for (;;) {
+        const n = t.int(4, 9), p = t.int(1, n - 1), q = t.int(1, n - 1), r = t.int(0, Math.min(p, q)), s = p + q - r; if (s > n || p === q && r === p) continue;
+        return keypad({
+          data: { p, q, s }, prompt: `All round trips are 0 here. In ${X1n(1)}, of dimension ${n}, what comes from ${X1n(2)} is a subspace of dimension ${p}, and what comes from ${X1n(3)} one of dimension ${q}. Their sum has dimension ${s}. Find the dimension <i>r</i> of what comes from both.`,
+          fields: ['r'], answer: [r], answerHTML: `<i>r</i> = ${r}`, hint: 'What comes from both is the intersection. In the sum, count it only once.',
+          diagnose: ans => (ans[0] === s ? 'That is the sum. The intersection is asked for.' : `${p} + ${q} counts the intersection twice. The sum has ${s}.`),
+          walk: () => [{ html: `The two dimensions and the sum: ${s} = ${p} + ${q} − <i>r</i>.` }, { html: `<i>r</i> = ${r}.` }]
+        });
+      }
+      for (;;) {
+        const n = t.int(3, 5), m = t.int(3, 5), pk = k => [...Array(k)].map((_, i) => i + 1).filter(() => t.int(0, 1)), P2 = pk(n), P3 = pk(n), Q1 = pk(m), Q3 = pk(m), kill = P2.length, a = P3.filter(i => !P2.includes(i)), b = [...Array(n)].map((_, i) => i + 1).filter(i => !P2.includes(i) && !P3.includes(i)), both = Q1.filter(i => Q3.includes(i)), w = a.length * both.length + b.length * Q1.length;
+        if (!P2.length || !P3.length || !Q1.length || !Q3.length || !a.length || !b.length || (level === 1 && !both.length && t.int(0, 2)) || (level === 2 && both.length !== goal)) continue;
+        const m1 = `${X1n(1)}, with the basis ${eHv([1])}, …, ${eHv([n])}, gets ${eHv(P2)} from ${X1n(2)} and ${eHv(P3)} from ${X1n(3)}.`;
+        if (level === 1) return keypad({
+          data: { n, m, P2, P3, Q1, Q3 }, prompt: `${MARKR}${linesH([m1, `${X1n(2)}, with the basis ${fHv([1])}, …, ${fHv([m])}, gets ${fHv(Q1)} from ${X1n(1)} and ${fHv(Q3)} from ${X1n(3)}.`])}Here “gets” means the subspace that these vectors span. Find the dimension <i>d</i> of ${famH(X1n(1), X1n(2))}.`,
+          fields: ['d'], answer: [w], answerHTML: `<i>d</i> = ${w}`, hint: `Take the vectors <b>e</b> one by one. Where may each go?`,
+          diagnose: ans => (ans[0] === (n - kill) * Q1.length ? `What ${X1n(1)} gets from ${X1n(3)} isn’t so free: it must also land in what ${X1n(2)} gets from ${X1n(3)}.` : `${eHv(P2)} ${kill > 1 ? 'go' : 'goes'} to <b>0</b>. ${eHv(a)} ${a.length > 1 ? 'have' : 'has'} ${both.length} dimension${both.length === 1 ? '' : 's'} to land in, ${eHv(b)} ${b.length > 1 ? 'have' : 'has'} ${Q1.length}.`),
+          walk: () => [{ html: `${eHv(P2)}: to <b>0</b>.` }, { html: `${eHv(a)}: into ${both.length ? `the span of ${fHv(both)}` : 'both marks at once, which is only {0}'}. That gives ${a.length} · ${both.length} = ${a.length * both.length}.` }, { html: `${eHv(b)}: into the span of ${fHv(Q1)}. That gives ${b.length} · ${Q1.length} = ${b.length * Q1.length}.` }, { html: `<i>d</i> = ${w}.` }]
+        });
+        return keypad({
+          data: { n, m, P2, P3, q: Q1.length, w }, prompt: `${MARKR}${linesH([m1, `${X1n(2)} gets a subspace of dimension ${Q1.length} from ${X1n(1)}.`, `${famH(X1n(1), X1n(2))} has dimension ${w}.`])}Here “gets” means the subspace that these vectors span. Find the dimension <i>r</i> of what ${X1n(2)} gets from both ${X1n(1)} and ${X1n(3)}.`,
+          fields: ['r'], answer: [both.length], answerHTML: `<i>r</i> = ${both.length}`, hint: `Which vectors <b>e</b> are killed? Which land anywhere in the ${Q1.length} dimensions? The rest have <i>r</i> dimensions each.`,
+          diagnose: ans => `With yours, the family would have dimension ${a.length} · ${par(ans[0])} + ${b.length} · ${Q1.length} = ${neg(a.length * ans[0] + b.length * Q1.length)}, not ${w}.`,
+          walk: () => [{ html: `${eHv(P2)}: to <b>0</b>.` }, { html: `${eHv(b)}: anywhere in what ${X1n(2)} gets from ${X1n(1)}. That gives ${b.length} · ${Q1.length} = ${b.length * Q1.length}.` }, { html: `${eHv(a)}: into what ${X1n(2)} gets from both. That gives ${a.length === 1 ? '' : a.length}<i>r</i>.` }, { html: `${a.length === 1 ? '' : a.length}<i>r</i> + ${b.length * Q1.length} = ${w}, so <i>r</i> = ${both.length}.` }]
+        });
+      }
+    }
+  });
+
+  concept({
+    id: 'cA3-back', sec: 'A.3', name: 'One round trip isn’t 0',
+    prompt: `${SCAL}. Some round trip ${oX} → ${oY} → ${oX} isn’t 0. What about the dimensions of ${oX} and ${oY}?`,
+    options: ['They are equal', `${oY} has the larger one`, 'Both are 1', 'Nothing follows'], correct: 0,
+    explain: `${IB}${IA} = ${LAMa}${IE} with ${LAMa} ≠ 0, so ${IA} loses nothing: ${oY} is at least as large as ${oX}. The other round trip can’t be 0 either, so ${oX} is at least as large as ${oY}.`
+  });
+  concept({
+    id: 'cA3-two', sec: 'A.3', name: 'Two operators and a way back',
+    prompt: `${SCAL}. Some round trip between ${oX} and ${oY} isn’t 0. Can there be two operators ${toH(oX, oY)} that aren’t multiples of each other?`,
+    options: ['No', 'Yes', 'Yes, if the dimensions differ', 'Yes, if both have an inverse'], correct: 0,
+    explain: `Let ${IB}${IA} = ${LAMa}${IE}, ${LAMa} ≠ 0. For any other ${IA}′, the product ${IA}′${IB} is some number times ${IE}. Then ${IA}′${IB}${IA}, read both ways, says that ${IA}′ is a multiple of ${IA}.`
+  });
+  concept({
+    id: 'cA3-full', sec: 'A.3', name: 'Everything and a line',
+    prompt: `Operators ${toH(oX, oY)} kill ${XS} and land in ${YS}; operators back kill ${YS} and land in ${XS}. ${oY} is a plane, ${YS} is a line in it, and ${XS} is all of ${oX}. Is this category maximal?`,
+    options: [`No: more operators ${toH(oY, oX)} fit in`, 'Yes: both subspaces aren’t {0}', `Yes: ${XS} can’t be larger`, `No: more operators ${toH(oX, oY)} fit in`], correct: 0,
+    explain: `Operators ${toH(oX, oY)} kill everything, so there is only 0. Then nothing stops the operators ${toH(oY, oX)}: all of them fit in, not just those that kill the line.`
+  });
+  concept({
+    id: 'cA3-through', sec: 'A.3', name: 'Nothing left to send',
+    prompt: `Which operators ${toH(oX, oY)} kill ${XS} and land in ${YS}, when ${XS} is all of ${oX}?`,
+    options: ['Only 0', `All operators into ${YS}`, 'Only the multiples of one operator', `All operators ${toH(oX, oY)}`], correct: 0,
+    explain: `An operator that kills all of ${oX} is 0, whatever ${YS} is. The count agrees: (<i>n</i> − <i>p</i>)<i>q</i> is 0 for <i>p</i> = <i>n</i>.`
+  });
+  const MUa = 'μ', IA1 = `${IA}′`;
+  proofOrder({
+    id: 'pA3-inverse', sec: 'A.3', name: 'There and back is an inverse',
+    prompt: `${arH(IA, oX, oY)} and ${arH(IB, oY, oX)} give ${IB}${IA} = ${LAMa}${IE} and ${IA}${IB} = ${MUa}${IE}, with ${LAMa} ≠ 0. Put the lines in order to prove that ${IA} has an inverse.`,
+    steps: [
+      [`${IA}${IB}${IA} = ${IA}(${IB}${IA}) = ${LAMa}${IA}`, `${IB}${IA} = ${LAMa}${IE}`],
+      [`Also ${IA}${IB}${IA} = (${IA}${IB})${IA} = ${MUa}${IA}`, `${IA}${IB} = ${MUa}${IE}`],
+      [`So (${LAMa} − ${MUa})${IA} = 0`, 'subtract the two'],
+      [`${IA} ≠ 0, so ${LAMa} = ${MUa}`, `${IB}${IA} = ${LAMa}${IE} isn’t 0`],
+      [`So ${IB}/${LAMa} undoes ${IA} from both sides`, `${IB}${IA} = ${LAMa}${IE} and ${IA}${IB} = ${LAMa}${IE}`]
+    ],
+    alts: [[1, 0, 2, 3, 4]], hint: `Read ${IA}${IB}${IA} in two ways.`, explain: `An operator with an inverse needs equal dimensions. So a round trip that isn’t 0 makes ${oX} and ${oY} the same size.`
+  });
+  proofOrder({
+    id: 'pA3-single', sec: 'A.3', name: 'Only one, up to a number',
+    prompt: `${IA} and ${IA1} go ${toH(oX, oY)}, and ${IB} goes back. ${SCAL.replace('this category', 'the category')}, and ${IB}${IA} = ${LAMa}${IE} with ${LAMa} ≠ 0. Put the lines in order to prove that ${IA1} is a multiple of ${IA}.`,
+    steps: [
+      [`${IA1}${IB} = ${MUa}${IE} for some number ${MUa}`, `it goes ${toH(oY, oY)}`],
+      [`${LAMa}${IA1} = ${IA1}(${IB}${IA})`, `${IB}${IA} = ${LAMa}${IE}`],
+      [`= (${IA1}${IB})${IA} = ${MUa}${IA}`, 'joining is associative'],
+      [`So ${IA1} = (${MUa}/${LAMa})${IA}`, `${LAMa} ≠ 0`]
+    ],
+    hint: `Read ${IA1}${IB}${IA} in two ways.`, explain: `So ${famH(oX, oY)} has dimension 1.`
+  });
+  proofLine({
+    id: 'pA3-zero', sec: 'A.3', name: 'Why the round trips are 0',
+    prompt: `${arH(IA, oX, oY)} kills ${XS} and lands in ${YS}. ${arH(IB, oY, oX)} kills ${YS} and lands in ${XS}. These lines should prove that both round trips are 0. One line is wrong. Tap it.`,
+    lines: [
+      [`${IA}<b>x</b> is in ${YS}, for every <b>x</b> in ${oX}`, `${IA} lands in ${YS}`],
+      [`So ${IB}${IA}<b>x</b> = <b>0</b>`, `${IB} kills ${YS}`],
+      [`${IB}<b>y</b> is in ${XS}, for every <b>y</b> in ${oY}`, `${IB} lands in ${XS}`],
+      [`So ${IA}${IB}<b>y</b> = <b>0</b>`, `${IA} kills ${YS}`]
+    ], wrong: 3,
+    hint: 'Check for each operator what it kills.', explain: `${IA} kills ${XS}, not ${YS}. That is just what is needed, as ${IB}<b>y</b> is in ${XS}.`
+  });
+
+  const M4X = [['<i>a</i>', '<i>b</i>'], ['<i>c</i>', '<i>d</i>']];
+  kind({
+    id: 'bA3-triangle', sec: 'A.3', type: 'boss', name: 'Back to the start', levels: 1,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        const A = unimod(t, 2, 3), B = smallM(t, 2, 2, 3), BA = fixZ(mulMM(B, A)), d = det(BA); if (!d || Math.abs(d) > 9 || !fitsQ(5, A) || !fitsQ(20, BA) || Math.abs(d) === 1 && t.int(0, 3)) continue;
+        const s = t.pick([1, -1]), k = s * d, C = fixZ(adjQ(BA).map(r => r.map(v => v * s)));
+        return keypad({
+          data: { A, B, k }, prompt: `${SCAL}. ${arH(IA, X1n(1), X1n(2))} and ${arH(IB, X1n(2), X1n(3))} are given. Find ${arH(ICc, X1n(3), X1n(1))}, if the trip round is ${ICc}${IB}${IA} = ${sE(k)}.${named([[IA, A], [IB, B], [ICc, M4X]])}`,
+          fields: ['a', 'b', 'c', 'd'], answer: C.flat(), answerHTML: named([[ICc, C]]), hint: `${ICc} = ${neg(k)}(${IB}${IA})<sup>−1</sup>. For order 2, the inverse is quick.`,
+          diagnose: ans => { const T = fixZ(mulMM([ans.slice(0, 2), ans.slice(2)], BA)); return `Yours gives ${ICc}${IB}${IA} with rows ${vecH(T[0])} and ${vecH(T[1])}, not ${sE(k)}.`; },
+          walk: () => [{ html: `First ${IB}${IA}, with determinant ${neg(d)}:${named([[IB + IA, BA]])}` }, { html: `Its inverse: swap the diagonal, change the signs of the other two, divide by ${neg(d)}.` }, { html: `Times ${neg(k)}:${named([[ICc, C]])}` }]
+        });
+      }
+    }
+  });
+  const linST = cs => linOf(cs, ['<i>s</i>', '<i>t</i>']);
+  kind({
+    id: 'bA3-subspaces', sec: 'A.3', type: 'boss', name: 'Read off the subspaces', levels: 1,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        const n = t.int(2, 3), m = t.int(2, 3), wide = t.pick([[1, 1], [2, 1], [1, 2]]), [fr, q] = wide; if (fr > n || q > m || n + m < 5) continue;
+        const F = smallM(t, fr, n, 2), V = smallM(t, q, m, 2); if (S.rank(F) !== fr || S.rank(V) !== q) continue;
+        const G = [...Array(m)].map((_, i) => [...Array(n)].map((__, j) => (fr * q === 1 ? [V[0][i] * F[0][j] + 0] : fr === 2 ? [V[0][i] * F[0][j] + 0, V[0][i] * F[1][j] + 0] : [V[0][i] * F[0][j] + 0, V[1][i] * F[0][j] + 0]))); if (G.flat(2).some(v => Math.abs(v) > 6)) continue;
+        const p = n - fr, back = (m - q) * p, Ms = [...Array(fr * q)].map((_, k) => G.map(r => r.map(c => c[k])));
+        return keypad({
+          data: { Ms }, prompt: `${famH(oX, oY)} holds the matrices ${IA} below, for all numbers ${fr * q === 1 ? '<i>s</i>' : '<i>s</i> and <i>t</i>'}. ${XS} is the subspace they all kill, and ${YS} is spanned by everything they send out. All round trips are to be 0. Find the dimensions <i>p</i> of ${XS}, <i>q</i> of ${YS}, and <i>e</i> of the largest possible ${famH(oY, oX)}.${named([[IA, G.map(r => r.map(linST))]])}`,
+          fields: ['p', 'q', 'e'], answer: [p, q, back], answerHTML: `<i>p</i> = ${p}, <i>q</i> = ${q}, <i>e</i> = ${back}`, hint: `${YS} is spanned by all columns. ${XS} is where all rows give 0. Both for every ${fr * q === 1 ? '<i>s</i>' : '<i>s</i> and <i>t</i>'} at once.`,
+          diagnose: ans => (ans[1] !== q ? `Take all columns, for all numbers. They span dimension ${q}.` : ans[0] !== p ? `<i>q</i> is right. All rows, for all numbers, have rank ${fr}. That leaves ${n} − ${fr} for ${XS}.` : `<i>p</i> and <i>q</i> are right. The operators back kill ${YS} and land in ${XS}: (${m} − <i>q</i>)<i>p</i>.`),
+          walk: () => [{ html: `The columns, for all numbers, span ${V.map(vecH).join(' and ')}. So <i>q</i> = ${q}.` }, { html: `The rows are made of ${F.map(vecH).join(' and ')}, of rank ${fr}. So <i>p</i> = ${n} − ${fr} = ${p}.` }, { html: `Back: kill ${YS}, land in ${XS}. <i>e</i> = (${m} − ${q}) · ${p} = ${back}.` }]
+        });
+      }
+    }
+  });
+  kind({
+    id: 'bA3-grow', sec: 'A.3', type: 'boss', name: 'Room to grow', levels: 1,
+    make(level, seed) {
+      const t = tools(seed);
+      for (;;) {
+        const n = t.int(2, 7), m = t.int(2, 7), way = t.int(0, 3), p = [0, n, t.int(1, n - 1), t.int(1, n - 1)][way], q = [t.int(1, m - 1), t.int(1, m - 1), 0, m][way], a = (n - p) * q, b = (m - q) * p, now = a + b, w = n * m - now;
+        const said = `${oX} has dimension ${n} and ${oY} dimension ${m}. ${p === 0 ? `${XS} is ${ZERO0}` : p === n ? `${XS} is all of ${oX}` : `${XS} is a subspace of ${oX} of dimension ${p}`}, and ${q === 0 ? `${YS} is ${ZERO0}` : q === m ? `${YS} is all of ${oY}` : `${YS} is a subspace of ${oY} of dimension ${q}`}.`, one = b ? toH(oY, oX) : toH(oX, oY), other = b ? toH(oX, oY) : toH(oY, oX);
+        return keypad({
+          data: { n, m, p, q }, prompt: `${said} ${RULE2} ${RULE2B} Find the dimension <i>d</i> of the two families together. More operators fit in, with all round trips still 0. By how many dimensions, <i>g</i>, can the families grow at most?`,
+          fields: ['d', 'g'], answer: [now, w], answerHTML: `<i>d</i> = ${now}, <i>g</i> = ${w}`, hint: `One of the two families is only 0. What then stops the other?`,
+          diagnose: ans => (ans[0] !== now ? `${toH(oX, oY)}: (${n} − ${p}) · ${q} = ${a}. ${toH(oY, oX)}: (${m} − ${q}) · ${p} = ${b}.` : `<i>d</i> is right. ${other} there is only 0. So all operators ${one} fit in.`),
+          walk: () => [{ html: `${toH(oX, oY)}: (${n} − ${p}) · ${q} = ${a}. ${toH(oY, oX)}: (${m} − ${q}) · ${p} = ${b}. So <i>d</i> = ${now}.` }, { html: `The operators ${one} already there leave only 0 for ${other}.` }, { html: `So all operators ${one} fit in: ${n} · ${m} = ${n * m}.` }, { html: `<i>g</i> = ${n * m} − ${now} = ${w}.` }]
+        });
+      }
+    }
+  });
+
 
   const LESSONS = [
     { sec: '1.1', title: 'Number fields', pages: '1–3', cards: [
@@ -27363,7 +28162,46 @@
       { title: 'Finding it with traces', html: `Let the algebra have a unit. Then ${Ta} is in the radical exactly when${rule(`${TRab} = 0 for every ${Tb}`)}Check it for ${matx([['<i>a</i>', '<i>b</i>'], [0, '<i>d</i>']])}: with ${Tb} = ${EUn(1, 1)} the trace is <i>a</i>, and with ${Tb} = ${EUn(2, 2)} it is 2<i>d</i>. So <i>a</i> = <i>d</i> = 0, as before.` },
       { title: 'Wedderburn’s splitting', html: `Every algebra is a semisimple algebra plus its radical:<div class="pair">${matx([['<i>a</i>', '<i>b</i>'], [0, '<i>d</i>']])}<span>=</span>${matx([['<i>a</i>', 0], [0, '<i>d</i>']])}<span>+</span>${matx([[0, '<i>b</i>'], [0, 0]])}</div>The sum is one of spaces. The two parts still multiply each other, so in general it isn’t a row of two algebras.` },
       { title: 'The end of the road', html: `${cases([['Semisimple algebras', 'known completely: rows of matrix blocks'], ['Nilpotent algebras', 'no such list']])}You began with a table of numbers and its determinant. It ends here: matrices aren’t just one example of an algebra. Among the semisimple ones over the complex numbers, there is nothing else.` }
-    ] }
+    ] },
+    { sec: 'A.1', title: 'Introduction', pages: '335–338', cards: [
+      { title: 'Things and arrows', html: `A <b>category</b> has <b>objects</b> and <b>arrows</b> between them. Arrows that meet can be joined: first ${IA}, then ${IB} gives ${IB}${IA}.${arrowPic(3, [[0, 1, 'A'], [1, 2, 'B'], [0, 2, 'BA']], { at: [[50, 28], [210, 28], [130, 122]], h: 150 })}Joining is associative: (${ICc}${IB})${IA} = ${ICc}(${IB}${IA}). And each object has an arrow 1 to itself that changes nothing.` },
+      { title: 'Spaces of three sizes', html: `Here the objects are spaces and the arrows are operators. Let ${oX}, ${oY}, ${oZ} have the dimensions 2, 3 and 1.${named([[IA, [[1, 0], [2, 1], [0, 3]]], [IB, [[1, 1, 2]]], [IB + IA, [[3, 7]]]])}${arH(IA, oX, oY)} is a 3&nbsp;×&nbsp;2 matrix, and ${arH(IB, oY, oZ)} is 1&nbsp;×&nbsp;3. Joined they are 1&nbsp;×&nbsp;2. ${IA}${IB} doesn’t exist.` },
+      { title: 'Where the word comes from', html: `Greek <i>katēgoría</i> was an accusation, spoken in public.${cases([['Aristotle', 'uses it for what can be said of a thing'], ['1945', 'Samuel Eilenberg and Saunders Mac Lane take it for objects with arrows']])}Mac Lane later wrote that they had taken it from the philosophers on purpose, and with pleasure.` },
+      { title: 'Two ways round', html: `In this square there are two ways from ${oX} to ${oB(3)}.${sqPic}${rule(`${IB}${IA} = ${IDa}${ICc}`)}If both give the same operator, the diagram <b>commutes</b>. A picture of arrows can say what would take many equations.` },
+      { title: 'Linear categories', html: `Operators between the same two spaces add and take numbers in front. A category where arrows do that is <b>linear</b>.${cases([[famH(oX, oY), 'the arrows from <b>X</b> to <b>Y</b>: a space'], [insH(oX), 'the arrows from <b>X</b> to itself: an algebra with a unit']])}Such a space of arrows we call a <b>family</b>.` },
+      { title: 'One object', html: `A linear category with just one object ${oX} has just one family, ${insH(oX)}.${rule('One object: an algebra with a unit')}So algebras were the case of a single space. Now there are several spaces, with arrows between them.` },
+      { title: 'Closed families', html: `You needn’t take all operators. Choose a family for each pair of spaces. They make a category if they are <b>closed</b>:${rule(`${IA} in ${famH(oX, oY)} and ${IB} in ${famH(oY, oZ)} put ${IB}${IA} into ${famH(oX, oZ)}`)}Sums, multiples and each ${IE} must be there too.` },
+      { title: 'Moving one entry', html: `${EUn(1, 2)} has a single 1, in row 1 and column 2. Put such <b>matrix units</b> on both sides of ${IA}:${named([[IA, [[4, 1, 0], [2, 5, 3]]], [moveH(1, 2, 3, 2), [[0, 3], [0, 0]]]])}The inner indices 2, 3 pick the entry in row 2, column 3. The outer ones 1, 2 say where it goes. The sizes may differ.` },
+      { title: 'Isomorphic objects', html: `${oX} and ${oY} are <b>isomorphic</b> if arrows ${arH(IA, oX, oY)} and ${arH(IB, oY, oX)} undo each other:${rule(`${IB}${IA} = 1 and ${IA}${IB} = 1`)}Both must be in the category. If it holds few arrows, two spaces of the same dimension needn’t be isomorphic in it.` },
+      { title: 'What people use them for', html: `In programming, types can be objects, and functions the arrows between them.${cases([['1991', 'Eugenio Moggi uses categories to describe programs that do more than compute a value'], ['soon after', 'Philip Wadler shows programmers how to use the idea, and Haskell takes it up']])}What matters in both is only how things join.` }
+    ] },
+    { sec: 'A.2', title: 'The case of complete algebras', pages: '338–340', cards: [
+      { title: 'All or nothing', html: `Let each space have all its operators. If just one operator from ${oX} to ${oY} isn’t 0, take an entry that isn’t 0 and move it to any place.${rule(`${famH(oX, oY)} holds all operators, or only 0.`)}` },
+      { title: 'Four cases for two spaces', html: `So between two spaces there is little to choose:${cases([['both ways', 'all there, all back'], ['one way', `all ${toH(oX, oY)}, only 0 back`], ['the other way', `all ${toH(oY, oX)}, only 0 back`], ['neither', 'only 0']])}Draw an arrow where all operators go.` },
+      { title: 'It chains', html: `Let all operators go ${toH(oX, oY)} and ${toH(oY, oZ)}. Send a vector <b>e</b> to <b>f</b>, and <b>f</b> to <b>g</b>. The join isn’t 0, so all operators go ${toH(oX, oZ)}.${rule(`${leH(oX, oY)} and ${leH(oY, oZ)} give ${leH(oX, oZ)}`)}Here ${leH(oX, oY)} means: all operators go ${toH(oX, oY)}.` },
+      { title: 'Orders', html: `A relation that chains, and holds from each thing to itself, is a <b>preorder</b>.${cases([['partial order', 'a preorder that never holds both ways between two different things'], ['only a preorder', '“has the same dimension or a smaller one”, for spaces']])}Two different planes stand both ways in the second one.` },
+      { title: '“Partial” is honest', html: `Order the subsets of {1, 2} by “is contained in”.${arrowPic(4, [[0, 1], [0, 2], [1, 3], [2, 3]], { names: ['{ }', '{1}', '{2}', '{1, 2}'], at: [[130, 22], [60, 85], [200, 85], [130, 148]], h: 170 })}{1} and {2} can’t be <b>compared</b>: neither is in the other. Among whole numbers, any two can be.` },
+      { title: 'Draw only what you need', html: `${toH(oX, oY)} and ${toH(oY, oZ)} force ${toH(oX, oZ)}. So leave that arrow out.${arrowPic(3, [[0, 1], [1, 2]], { at: [[40, 28], [130, 28], [220, 28]], h: 56 })}Such a picture is called a <b>Hasse diagram</b>, after the number theorist Helmut Hasse. Garrett Birkhoff gave the reason for the name: Hasse made good use of them.` },
+      { title: 'Classes', html: `Put spaces with arrows both ways into one <b>class</b>. It doesn’t matter which space of a class you ask: the arrows to other classes are the same.${rule('Between classes, the preorder is a partial order.')}Two classes with arrows both ways would be one class.` },
+      { title: 'Worked: four spaces', html: `${oX}, ${oY}, ${oZ}, ${oB(3)} have the dimensions 2, 1, 3, 1.${arrowPic(4, [[0, 1], [1, 0], [1, 2], [3, 2]], { at: SQAT.map((p, i) => SQAT[[0, 1, 3, 2][i]]), h: 150 })}${cases([['classes', `${setH([0, 1])}, ${setH([2])}, ${setH([3])}`], ['their dimensions', '3, 3 and 1'], ['inside the classes', '3² + 3² + 1² = 19'], ['from class to class', '3 · 3 + 1 · 3 = 12']])}All families together have dimension 31.` },
+      { title: 'Every order appears', html: `Start with any preorder and any dimensions. Put all operators where it holds, and only 0 elsewhere.${rule('That is always a category.')}Joins stay inside, because the preorder chains. So these categories and the preorders on spaces are the same thing.` },
+      { title: 'How many?', html: `How many preorders are there on spaces with fixed names?${cases([['2 spaces', '4, and 3 of them are partial orders'], ['3 spaces', '29 and 19'], ['4 spaces', '355 and 219']])}To count them, go pair by pair, and strike out what doesn’t chain.` }
+    ] },
+    { sec: 'A.3', title: 'The case of one-dimensional algebras', pages: '340–345', cards: [
+      { title: 'Almost nothing inside', html: `Now the other extreme. Inside each space there are only the multiples of ${IE}. Go from ${oX} to ${oY} and back: a <b>round trip</b>.${rule(`${IB}${IA} = λ${IE}`)}Every round trip is such a multiple, perhaps 0.` },
+      { title: 'One arrow and its inverse', html: `The first type: ${famH(oX, oY)} holds the multiples of one operator, and ${famH(oY, oX)} those of its inverse.${named([[IA, [[2, 1], [1, 1]]], [`${IA}<sup>−1</sup>`, [[1, -1], [-1, 2]]]])}The round trips are the multiples of ${IE}. Both spaces have the same dimension.` },
+      { title: 'Through a subspace', html: `The second type: choose a subspace ${XS} of ${oX} and a subspace ${YS} of ${oY}.${cases([[toH(oX, oY), `kill ${XS}, land in ${YS}`], [toH(oY, oX), `kill ${YS}, land in ${XS}`]])}Whatever arrives is killed on the way back. So all round trips are 0.` },
+      { title: 'Worked: two lines', html: `Let ${XS} be spanned by (1, 1), and ${YS} by (1, 2). Then there are only the multiples of${named([[IA, [[1, -1], [2, -2]]], [IB, [[2, -1], [2, -1]]]])}${IA} sends (1, 1) to <b>0</b>, and its columns are multiples of (1, 2). Check that ${IB}${IA} = 0 and ${IA}${IB} = 0.` },
+      { title: 'How many are there?', html: `Let ${oX} have dimension <i>n</i> and ${XS} dimension <i>p</i>, ${oY} dimension <i>m</i> and ${YS} dimension <i>q</i>. What isn’t killed can go anywhere in the subspace:${cases([[toH(oX, oY), '(<i>n</i> − <i>p</i>)<i>q</i>'], [toH(oY, oX), '(<i>m</i> − <i>q</i>)<i>p</i>']])}For two lines in two planes that is 1 and 1.` },
+      { title: 'Nothing in between', html: `Say some round trip isn’t 0: ${IB}${IA} = λ${IE}. Let ${IA}′ be another operator ${toH(oX, oY)}, with ${IA}′${IB} = μ${IE}. Read ${IA}′${IB}${IA} in two ways:${rule(`λ${IA}′ = μ${IA}`)}So ${IA}′ is a multiple of ${IA}. Either all round trips are 0, or there is just one operator each way, up to a number.` },
+      { title: 'Can more fit in?', html: `The pair ${XS}, ${YS} is <b>maximal</b> if no operator can be added while all round trips stay 0. That is so in two cases:${cases([['in between', `neither ${XS} nor ${YS} is {0} or everything`], ['at the ends', 'one is {0} and the other is everything']])}In the second case all operators go one way, and only 0 comes back. The book leaves out “or everything”.` },
+      { title: 'Long round trips', html: `Go round through several spaces and come back.${arrowPic(3, [[0, 1, 'A'], [1, 2, 'B'], [2, 0, 'C']], { at: [[50, 28], [210, 28], [130, 122]], h: 150 })}If ${ICc}${IB}${IA} = λ${IE} isn’t 0, all these spaces have the same dimension, and each step has an inverse. Then there is one operator for each step, up to a number.` },
+      { title: 'Three spaces', html: `Now let all round trips be 0. In ${X1n(1)} mark what it <b>gets</b> from ${X1n(2)}, and what it gets from ${X1n(3)}. An operator ${toH(X1n(1), X1n(2))}${cases([['kills', `what ${X1n(1)} gets from ${X1n(2)}`], ['sends', `what ${X1n(1)} gets from ${X1n(3)} into what ${X1n(2)} gets from ${X1n(3)}`], ['lands', `in what ${X1n(2)} gets from ${X1n(1)}`]])}The middle line is the chain ${toH(X1n(3), toH(X1n(1), X1n(2)))}.` },
+      { title: 'Left open', html: `Which marks can’t be enlarged when there are three spaces or more? Shilov writes that this isn’t clear.${rule('For two spaces: two cases. For many spaces: the book gives no list.')}A textbook ends where its author stopped, not where the subject does.` }
+    ] },
+    { sec: 'A.4', title: 'The case of simple algebras', pages: '345–352', later: true, cards: [] },
+    { sec: 'A.5', title: 'The case of complete algebras of diagonal matrices', pages: '353–357', later: true, cards: [] },
+    { sec: 'A.6', title: 'Categories and direct sums', pages: '357–360', later: true, cards: [] }
   ];
 
   // =====================================================================
@@ -29637,7 +30475,70 @@
       slip: [2, [`So ${ICq} = 0`, `${ICq} = ${ICq}${IA}, and ${IA} isn’t the unit`], `${ICq} = ${ICq}${IA} can hold for a nonzero ${ICq}, if ${IA} is idempotent, for example. What rules it out is that ${Ap2} = 0 for some <i>k</i>.`] },
     'p119-flag': { claim: `in the flag of a nilpotent algebra ${OPB}, ${Mj1} is larger than ${Mj}, unless ${Mj} is the whole space`,
       slip: [1, [`Then ${BX} is outside ${Mj1}. So ${Aq(1)}${BX} is outside ${Mj} for every ${Aq(1)} in ${OPB}`, `what ${Mj1} means`], `${BX} is in ${Mj1} when <b>every</b> operator sends it into ${Mj}. So outside it, only <b>some</b> operator has to miss ${Mj}. The operator 0 never does.`] },
-    'p119-ideals': { claim: `two nilpotent right ideals ${Rq} and ${Qq} have a nilpotent sum`, fix: P119I[2] }
+    'p119-ideals': { claim: `two nilpotent right ideals ${Rq} and ${Qq} have a nilpotent sum`, fix: P119I[2] },
+    'cA1-join': { more: [
+      { prompt: `${oX}, ${oY}, ${oZ} have the dimensions 2, 3 and 4. ${arH(IA, oX, oY)} and ${arH(IB, oY, oZ)} are matrices. What size does ${IB}${IA} have?`, options: ['4 × 2', '2 × 4', '3 × 3', 'It doesn’t exist'], correct: 0, explain: `${IB} is 4 × 3 and ${IA} is 3 × 2. The join goes from ${oX} to ${oZ}: 2 columns, 4 rows.` },
+      { prompt: `${arH(IA, oX, oY)} and ${arH(IB, oZ, oY)} are arrows of a category. Which of ${IA}${IB} and ${IB}${IA} must exist?`, options: ['Neither', `${IB}${IA}`, `${IA}${IB}`, 'Both'], correct: 0, explain: `Both arrows end in ${oY}, and none starts there. To join two arrows, one must start where the other ends.` }
+    ] },
+    'cA1-one': { more: [
+      { prompt: `${oX} is an object of a linear category. What is ${insH(oX)}?`, options: ['An algebra with a unit', 'Always all operators', 'Only the multiples of 1', 'A space with no products'], correct: 0, explain: `Arrows from ${oX} to itself add, take numbers in front and can be joined, and the arrow 1 is among them.` },
+      { prompt: `When is ${famH(oX, oY)} in a linear category an algebra, with joining as the product?`, options: [`When ${oX} = ${oY}`, 'Always', `When ${oX} and ${oY} have the same dimension`, 'Never'], correct: 0, explain: `Two arrows ${toH(oX, oY)} can be joined only if the first ends where the second starts. So ${oY} must be ${oX}.` }
+    ] },
+    'cA1-unit': { more: [
+      { prompt: `An arrow ${arH(IA, oX, oY)} has an inverse. Can it have two different ones?`, options: ['No', 'Yes', `Yes, if ${oX} and ${oY} are different`, 'Yes, if the category is linear'], correct: 0, explain: `Let ${IB} and ${ICc} both undo ${IA}. Then ${IB} = ${IB}(${IA}${ICc}) = (${IB}${IA})${ICc} = ${ICc}.` },
+      { prompt: 'A category has four objects. How many arrows must it have at least?', options: ['4', '0', '1', '16'], correct: 0, explain: 'Each object has its own arrow 1, and that is all a category must have.' }
+    ] },
+    'cA1-iso': { more: [
+      { prompt: `Two arrows ${toH(oX, oY)} and ${toH(oY, oX)} are in a category. Are ${oX} and ${oY} isomorphic?`, options: ['Only if some such pair undo each other', 'Yes, always', 'Yes, if neither arrow is 0', 'No, never'], correct: 0, explain: 'Arrows both ways aren’t enough. Joined in either order they must give 1.' },
+      { prompt: `A category holds an invertible operator ${arH(IA, oX, oY)}, but only 0 from ${oY} to ${oX}. Are ${oX} and ${oY} isomorphic in it?`, options: ['No', 'Yes', 'Yes, as the dimensions agree', `Yes, if ${IA} = ${IE}`], correct: 0, explain: `The inverse of ${IA} exists as an operator, but it isn’t in this category. Then ${IA} has no inverse there.` }
+    ] },
+    'pA1-unit': { claim: 'an object has only one arrow that changes nothing',
+      slip: [3, [`So ${O1} = ${O1p}, and all objects share one such arrow`, 'the two ends of the line'], `The proof is about one object ${oX}. Another object has an arrow 1 of its own: it starts and ends there, not in ${oX}.`] },
+    'pA1-inverse': { claim: `an arrow ${IA} has at most one inverse, given ${IB}${IA} = 1 and ${IA}${ICc} = 1`,
+      slip: [2, [`= (${IA}${IB})${ICc}`, 'joining is associative'], `Associative means that the brackets may move, not the letters. The order stays ${IB}, ${IA}, ${ICc}.`] },
+    'pA1-move': { claim: `${EIa('r', 'i')}${IA}${EIa('j', 'c')} = <i>a<sub>ij</sub></i>${EIa('r', 'c')}`, fix: PA1M[3] },
+    'cA2-one': { more: [
+      { prompt: `${insH(oX)} and ${insH(oY)} hold all operators. ${oX} has dimension 3 and ${oY} dimension 2. Which dimensions can ${famH(oX, oY)} have?`, options: ['0 or 6', '0, 1 or 6', 'Any from 0 to 6', '0, 2, 3 or 6'], correct: 0, explain: 'One operator that isn’t 0 gives all of them, and there are 3 · 2 independent ones.' },
+      { prompt: `${insH(oX)} holds only the multiples of ${IE}, and so does ${insH(oY)}. Some operator ${toH(oX, oY)} isn’t 0. Must all operators ${toH(oX, oY)} be there?`, options: ['No', 'Yes', 'Yes, if it has an inverse', 'Yes, if the dimensions agree'], correct: 0, explain: 'The proof needs the matrix units inside both spaces, to move an entry. Without them, the multiples of one operator can be all there is.' }
+    ] },
+    'cA2-which': { more: [
+      { prompt: 'Which of these is a partial order in which any two things can be compared?', options: ['“Is at most”, for whole numbers', '“Is contained in”, for the subsets of {1, 2, 3}', '“Divides”, for 1, 2, 3, …', '“Has the same dimension”, for spaces'], correct: 0, explain: 'Of two whole numbers one is at most the other. But {1} and {2}, or 2 and 3 for “divides”, can’t be compared. And “has the same dimension” holds both ways.' },
+      { prompt: 'Which of these is <b>not</b> a preorder?', options: ['“Differs by at most 1”, for whole numbers', '“Has the same dimension”, for spaces', '“Divides”, for 1, 2, 3, …', '“Is contained in”, for sets'], correct: 0, explain: 'It doesn’t chain: 1 and 2 differ by 1, and so do 2 and 3, but 1 and 3 differ by 2.' }
+    ] },
+    'cA2-both': { more: [
+      { prompt: `Each space has all its operators. ${oX} and ${oY} both have dimension 3, and some operator ${toH(oX, oY)} and some operator ${toH(oY, oX)} aren’t 0. Are they isomorphic in this category?`, options: ['Yes', 'No', 'Only if one of the two is invertible', 'Only if the two undo each other'], correct: 0, explain: 'One operator that isn’t 0 gives all of them. So invertible ones are there both ways, with their inverses.' },
+      { prompt: `Each space has all its operators, and ${oX} and ${oY} stand in one class. What must be true?`, options: ['All operators go both ways', 'They have the same dimension', 'They are isomorphic', `${oX} = ${oY}`], correct: 0, explain: 'A class is made by arrows both ways. The dimensions can differ, and then no operator between them has an inverse.' }
+    ] },
+    'cA2-zero': { more: [
+      { prompt: `All operators go ${toH(oX, oY)} and ${toH(oY, oZ)}. ${oY} has dimension 1, ${oX} and ${oZ} have dimension 4, and each space has all its operators. Which operators ${toH(oX, oZ)} are there?`, options: ['All of them', 'Only those of rank 1 and 0', 'Only 0', 'Only the multiples of one operator'], correct: 0, explain: `Through ${oY} go only operators of rank 0 or 1. But one of them that isn’t 0 is enough, and sums give the rest.` },
+      { prompt: `How many operators are there from ${oX} into the space {0}?`, options: ['Just one, the operator 0', 'None', 'As many as in the family inside <b>X</b>', 'It depends on the dimension'], correct: 0, explain: 'Every vector must go to <b>0</b>, as there is no other place. That is one operator, and it is 0.' }
+    ] },
+    'pA2-all': { claim: `one operator that isn’t 0 gives all of ${famH(oX, oY)}, when ${insH(oX)} and ${insH(oY)} hold all operators`,
+      slip: [3, [`Divide by <i>a<sub>rc</sub></i>: every matrix unit ${EIa('r', 'c')} is there`, 'the entry isn’t 0'], `The factor in front is <i>a<sub>ij</sub></i>, the entry that was picked. Nothing is known about <i>a<sub>rc</sub></i>: it may be 0.`] },
+    'pA2-chain': { claim: `all operators ${toH(oX, oY)} and ${toH(oY, oZ)} give all operators ${toH(oX, oZ)}`,
+      slip: [2, [`Then ${IA}${IB}${ve('e')} = ${ve('g')}, so ${IA}${IB} isn’t 0`, 'join the two'], `First ${IA}, then ${IB}: that is ${IB}${IA}. ${IA}${IB} need not even exist, as ${IB} ends in ${oZ} and ${IA} starts in ${oX}.`] },
+    'pA2-classes': { claim: `${leH(oX, oY)} gives ${leH(Xp, Yp)} for all other spaces of the two classes`, fix: [leH(oX, oY), 'given'] },
+    'cA3-back': { more: [
+      { prompt: `${SCAL}. ${oX} has dimension 2 and ${oY} dimension 3. What are the round trips between them?`, options: ['All 0', 'All multiples of an operator of rank 1', `All different from 0`, `0 in ${oX}, but not always in ${oY}`], correct: 0, explain: 'A round trip that isn’t 0 needs equal dimensions. So here every one is 0.' },
+      { prompt: `${SCAL}. In ${oX}, ${IB}${IA} = 3${IE}. What is ${IA}${IB} in ${oY}?`, options: [`3${IE}`, '0', `Some multiple of ${IE}, but not always 3${IE}`, `${IE}`], correct: 0, explain: `Let ${IA}${IB} = μ${IE}. Then ${IA}${IB}${IA} is 3${IA} and also μ${IA}. So μ = 3.` }
+    ] },
+    'cA3-two': { more: [
+      { prompt: `${SCAL}. ${famH(oX, oY)} has dimension 2. What about the round trips between ${oX} and ${oY}?`, options: ['All are 0', 'Some aren’t 0', 'None is 0', `They are 0 only if ${oX} and ${oY} have different dimensions`], correct: 0, explain: 'If one weren’t 0, all operators would be multiples of a single one, and the dimension would be 1.' },
+      { prompt: `${SCAL}. Some round trip ${oX} → ${oY} → ${oX} isn’t 0. What is the dimension of ${famH(oY, oX)}?`, options: ['1', '0', 'The square of the dimension of <b>X</b>', 'It can be anything'], correct: 0, explain: 'There is one operator each way, up to a number: the two are inverse to each other, up to a number.' }
+    ] },
+    'cA3-full': { more: [
+      { prompt: `Operators ${toH(oX, oY)} kill ${XS} and land in ${YS}; operators back kill ${YS} and land in ${XS}. ${oX} and ${oY} are planes, ${XS} and ${YS} are lines. Is this category maximal?`, options: ['Yes', `No: more operators ${toH(oX, oY)} fit in`, `No: more operators ${toH(oY, oX)} fit in`, 'No: more fit in both ways'], correct: 0, explain: `A new operator ${toH(oX, oY)} must kill everything that comes back, and that spans ${XS}. And it must land where the operators back kill, in ${YS}. So it was there already.` },
+      { prompt: `Operators ${toH(oX, oY)} kill ${XS} and land in ${YS}; operators back kill ${YS} and land in ${XS}. ${XS} = {0}, and ${YS} is a line in the plane ${oY}. Is this category maximal?`, options: [`No: more operators ${toH(oX, oY)} fit in`, 'Yes', `No: more operators ${toH(oY, oX)} fit in`, 'Yes, as one subspace is {0}'], correct: 0, explain: `Operators back land in {0}, so there is only 0. Then the operators ${toH(oX, oY)} needn’t stay on the line.` }
+    ] },
+    'cA3-through': { more: [
+      { prompt: `Which operators ${toH(oX, oY)} kill ${XS} and land in ${YS}, when ${XS} = {0} and ${YS} is all of ${oY}?`, options: [`All operators ${toH(oX, oY)}`, 'Only 0', 'Only the invertible ones', 'Only the multiples of one operator'], correct: 0, explain: 'Both conditions are empty: <b>0</b> always goes to <b>0</b>, and everything lands somewhere in <b>Y</b>.' },
+      { prompt: `Which operators ${toH(oX, oY)} kill ${XS} and land in ${YS}, when ${oX} is a plane, and ${XS} and ${YS} are lines?`, options: ['The multiples of one operator', 'Only 0', `All operators ${toH(oX, oY)}`, 'A family of dimension 2'], correct: 0, explain: 'One basis vector of the plane is killed. The other goes to a multiple of one vector. That is one number to choose.' }
+    ] },
+    'pA3-inverse': { claim: `${IB}${IA} = λ${IE} and ${IA}${IB} = μ${IE} with λ ≠ 0 give ${IA} an inverse`,
+      slip: [3, [`${IA} ≠ 0, so λ = 0 and μ = 0`, `${IB}${IA} = λ${IE} isn’t 0`], `Only the difference must be 0: λ = μ. And λ ≠ 0 was given.`] },
+    'pA3-single': { claim: `${IB}${IA} = λ${IE} with λ ≠ 0 makes every other ${arH(IA1, oX, oY)} a multiple of ${IA}`,
+      slip: [3, [`So ${IA1} = (λ/μ)${IA}`, 'μ ≠ 0'], `λ${IA1} = μ${IA} is divided by λ. That gives μ/λ. And μ may well be 0.`] },
+    'pA3-zero': { claim: 'all round trips through a pair of subspaces are 0', fix: [`So ${IA}${IB}<b>y</b> = <b>0</b>`, `${IA} kills ${XS}`] }
   });
 
   /* Unit and Chapter reviews on the path. A chapter is cut into units; each ends with a Unit review, which opens
@@ -29691,7 +30592,8 @@
     { id: 'R11.1', ch: 11, type: 'unit', unit: 1, name: 'Algebras as matrices', after: '11.3', title: 'Unit review: §11.2–§11.3', covers: ['11.2', '11.3'] },
     { id: 'R11.2', ch: 11, type: 'unit', unit: 2, name: 'One solid block', after: '11.6', title: 'Unit review: §11.4–§11.6', covers: ['11.4', '11.5', '11.6'] },
     { id: 'R11.3', ch: 11, type: 'unit', unit: 3, name: 'Taking an algebra apart', after: '11.9', title: 'Unit review: §11.7–§11.9', covers: ['11.7', '11.8', '11.9'] },
-    { id: 'R11.C', ch: 11, type: 'chapter', after: '11.9', needs: 'R11.3', title: 'Chapter review', covers: ['11.2', '11.3', '11.4', '11.5', '11.6', '11.7', '11.8', '11.9'] }
+    { id: 'R11.C', ch: 11, type: 'chapter', after: '11.9', needs: 'R11.3', title: 'Chapter review', covers: ['11.2', '11.3', '11.4', '11.5', '11.6', '11.7', '11.8', '11.9'] },
+    { id: 'RA.1', ch: 'A', type: 'unit', unit: 1, name: 'Arrows between spaces', after: 'A.3', title: 'Unit review: §A.1–§A.3', covers: ['A.1', 'A.2', 'A.3'] }
   ];
 
   /* The book's chapters, in order, as the Book home lists them. A chapter opens when it has a Lesson that is not
@@ -29709,9 +30611,11 @@
     { ch: 9, title: 'Unitary spaces', pages: '247–272' },
     { ch: 10, title: 'Quadratic forms in Euclidean and unitary spaces', pages: '273–311' },
     { ch: 11, title: 'Finite-dimensional algebras and their representations', pages: '312–334' },
-    { ch: 'A', title: 'Appendix: categories of finite-dimensional spaces' }
+    { ch: 'A', name: 'Appendix', title: 'Categories of finite-dimensional spaces', pages: '335–360' }
   ];
-  const chapterOf = sec => +String(sec).split('.')[0];
+  // A chapter's own name in CHAPTERS: a number, or 'A' for the Appendix. §A.1 is in the Appendix.
+  const chapterOf = sec => { const c = String(sec).split('.')[0]; return /^\d+$/.test(c) ? +c : c; };
+  const chapterName = ch => (CHAPTERS.find(c => c.ch === ch) || {}).name || `Chapter ${ch}`;
   const chapterSecs = ch => LESSONS.filter(l => !l.later && chapterOf(l.sec) === ch).map(l => l.sec);
   const chapterReviews = ch => REVIEWS.filter(r => r.ch === ch);
 
@@ -29721,5 +30625,5 @@
     const inst = k.make(level, seed);
     return Object.assign(inst, { kindId, level, seed, sec: k.sec, type: k.type, name: k.name });
   }
-  Object.assign(S, { KINDS, LESSONS, REVIEWS, CHAPTERS, chapterOf, chapterSecs, chapterReviews, byId, make, html: { neg, a, term, seq } });
+  Object.assign(S, { KINDS, LESSONS, REVIEWS, CHAPTERS, chapterOf, chapterName, chapterSecs, chapterReviews, byId, make, html: { neg, a, term, seq } });
 })(typeof globalThis !== 'undefined' ? globalThis : this);

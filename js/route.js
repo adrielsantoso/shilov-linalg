@@ -41,11 +41,11 @@
     const old = /^try-(.+)$/.exec(h);
     if (old) return { page: 'run', mode: 'try', kind: dec(old[1]) };
     if (h[0] !== '/') return null;
-    const p = h.slice(1).replace(/\/$/, '').split('/'), n = p.length, sec = /^\d+\.\d+$/;
+    const p = h.slice(1).replace(/\/$/, '').split('/'), n = p.length, sec = /^(\d+|A)\.\d+$/; // A is the Appendix
     const home = { page: 'home', unknown: true };
     if (n === 1 && p[0] === '') return { page: 'home' };
     if (n === 1 && (p[0] === 'backup' || p[0] === 'account' || p[0] === 'app')) return { page: p[0] };
-    if (n === 2 && p[0] === 'chapter' && /^\d+$/.test(p[1])) return { page: 'chapter', ch: +p[1] };
+    if (n === 2 && p[0] === 'chapter' && /^(\d+|A)$/.test(p[1])) return { page: 'chapter', ch: S.chapterOf(p[1]) };
     if (p[0] === 'lesson' && sec.test(p[1] || '')) {
       if (n === 2) return { page: 'cards', sec: p[1], card: 1 };
       if (n === 4 && p[2] === 'card' && /^\d+$/.test(p[3])) return { page: 'cards', sec: p[1], card: Math.max(1, +p[3]) };

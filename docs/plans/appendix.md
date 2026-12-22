@@ -93,9 +93,9 @@ The book: what a category is (A.11). Linear categories, and the ones studied her
 
 | Kind | Level 1 | Level 2 | Level 3 (deeper) |
 |---|---|---|---|
-| `arrow-join`: Which way does it go? | the size of the join of three or four arrows, given in mixed order | how many arrows a diagram forces besides the ones drawn | the smallest dimension of **B**(**X** → **Z**), from the given families |
+| `arrow-join`: Which way does it go? | the size of the join of three or four arrows, given in mixed order | how many arrows go from one object to another, joined ones included | how many arrows the whole category holds, with the 1's |
 | `square-commutes`: Two ways round | a missing entry that makes a square commute | the *k* with *BA* = *k*·*DC* | the arrow that closes a triangle, *XA* = *C* (two entries) |
-| `entry-mover`: Move one entry | the result's entry and its place | the four indices that move a given entry to a given place | the entry of a sum of two such moves |
+| `entry-mover`: Move one entry | the result's entry and its place | the four indices that move a given entry to a given place | the entry of a sum of three such moves, one of which lands elsewhere |
 | `closed-family`: Does it close? | the dimension of a family given by conditions on the entries | the *k* that puts a product into the family | the dimension of the smallest family that holds the products |
 
 - **Concept** `cA1-join`: *A*: **X** → **Y**, *B*: **Y** → **Z**. Which join exists? *BA*, from **X** to **Z**.
@@ -105,7 +105,7 @@ The book: what a category is (A.11). Linear categories, and the ones studied her
 - **Proof** `pA1-unit` (`proofOrder`, 4 lines): 1 = 1·1′ = 1′.
 - **Proof** `pA1-inverse` (`proofOrder`, 5 lines): an arrow has at most one inverse.
 - **Proof** `pA1-move`, A.15 (`proofLine`, 4 lines). The wrong line swaps the row and the column of the moved entry.
-- **Boss** `bA1-cube`: three squares side by side; two commute, and the last must. One missing arrow, two entries.
+- **Boss** `bA1-cube`: two squares side by side that both commute. One missing arrow, two entries.
 - **Boss** `bA1-closure`: two given matrices *A*: **X** → **Y** and *B*: **Y** → **X**. The dimensions of the smallest **B**(**X**), **B**(**Y**) and **B**(**X** → **Y**), each algebra holding *E*.
 - **Boss** `bA1-forced`: a diagram of five objects: how many arrows are forced, how many objects are isomorphic to the first, how many can't be reached from it.
 
@@ -120,7 +120,7 @@ The book: if each space has all its operators, then between two spaces there are
 3. **It chains.** All from **X** to **Y** and all from **Y** to **Z** give all from **X** to **Z**.
 4. **Orders.** A relation that chains and holds from each thing to itself is a *preorder*. If it never holds both ways between different things, it is a *partial order*.
 5. **"Partial" is honest.** Subsets of {1, 2}: {1} and {2} can't be compared. In a numbers' order any two can.
-6. **Draw it.** A diagram with only the arrows that the others don't force. Called Hasse diagrams after Helmut Hasse, who used them well but wasn't first: Henri Vogt drew one in 1895.
+6. **Draw it.** A diagram with only the arrows that the others don't force. Called Hasse diagrams after Helmut Hasse, who by Garrett Birkhoff's account used them well.
 7. **Classes.** Spaces linked both ways stand together. Between classes the preorder becomes a partial order.
 8. **Worked.** Four spaces of dimensions 2, 1, 3, 1, from the arrows to the picture.
 9. **Every order appears.** Start with any order and any dimensions, and put all operators where it says so.
@@ -133,7 +133,7 @@ The book: if each space has all its operators, then between two spaces there are
 | `all-or-none`: All or nothing | the dimension of **B**(**X** → **Y**) from one operator in it | the dimension of all families together, two spaces | a missing dimension of a space, from the total |
 | `order-chain`: What the arrows force | how many pairs are related, from a diagram | how many arrows can be left out of a full list | how many arrows must be added when one more is drawn |
 | `order-classes`: Spaces that stand together | the number of classes | the size of the largest class and the number of classes | the dimension of all families together, from the classes |
-| `order-count`: Which orders fit? | the pairs that can't be compared | the number of partial orders on three spaces that hold two given relations | in how many ways a diagram can be put in one line |
+| `order-count`: Which orders fit? | the pairs that can't be compared | the number of partial orders on three spaces under one or two conditions | in how many ways a diagram can be put in one line |
 
 - **Concept** `cA2-one`: every **B**(**X**) is complete, and one operator **X** → **Y** isn't 0. What is **B**(**X** → **Y**)? All operators.
 - **Concept** `cA2-which`: which is a preorder but not a partial order? "Has the same dimension or smaller", for spaces.
@@ -143,7 +143,7 @@ The book: if each space has all its operators, then between two spaces there are
 - **Proof** `pA2-chain`, A.23 (`proofOrder`, 4 lines): a vector **e** to **f** to **g** gives a nonzero product.
 - **Proof** `pA2-classes`, A.22 (`proofLine`, 5 lines): the relation between classes doesn't depend on whom you ask. The wrong line uses *A* ≤ *B* backwards.
 - **Boss** `bA2-divisors`: the divisors of a number, ordered by dividing: how many elements, how many lines in the picture, the longest chain.
-- **Boss** `bA2-total`: five spaces with their dimensions and arrows: the number of classes, and the dimension of all families together.
+- **Boss** `bA2-total`: five spaces with their dimensions and arrows: the number of classes, the pairs that can't be compared, and the dimension of all families together.
 - **Boss** `bA2-most`: spaces of given dimensions, no two linked both ways. The largest dimension all families together can have.
 
 ### §A.3 The Case of One-Dimensional Algebras (pp. 340–345)
@@ -170,7 +170,7 @@ The book: inside each space only the multiples of *E*. For two spaces there are 
 | `round-trip`: There and back | λ in *BA* = λ*E* | two entries of the way back, from *A* and λ | λ for a trip through three spaces |
 | `through-sub`: Through a subspace | the dimension one way | a missing entry of an operator that kills **X**′ and lands in **Y**′ | an operator **Y** → **X** that fits a given **X** → **Y** (any multiple) |
 | `full-pair`: Can more fit in? | both dimensions | *p* and *q*, from both dimensions (only one way) | how many pairs (*p*, *q*) are maximal: (*n* − 1)(*m* − 1) + 2, unless both dimensions are 1 ✓ |
-| `three-marks`: Marks in one space | the dimension of what comes from both | the dimension of **B**(**X**<sub>1</sub> → **X**<sub>2</sub>), subspaces spanned by basis vectors | the same, all three spaces and one missing mark |
+| `three-marks`: Marks in one space | the dimension of what comes from both | the dimension of **B**(**X**<sub>1</sub> → **X**<sub>2</sub>), subspaces spanned by basis vectors | the dimension of what **X**<sub>2</sub> gets from both, from that of the family |
 
 - **Concept** `cA3-back`: inside there are only multiples of *E*, and one round trip isn't 0. What about the dimensions? They are equal.
 - **Concept** `cA3-two`: can such a category hold two operators **X** → **Y** that aren't multiples of each other, and a nonzero round trip? No.
@@ -180,8 +180,8 @@ The book: inside each space only the multiples of *E*. For two spaces there are 
 - **Proof** `pA3-single`, A.32 (`proofOrder`, 4 lines): *A*′ = *A*′(*BA*)/λ = (*A*′*B*)*A*/λ is a multiple of *A*. Much shorter than the book's proof.
 - **Proof** `pA3-zero`, A.31 (`proofLine`, 4 lines): in type 2 both round trips are 0. The wrong line says **X** → **Y** kills **Y**′.
 - **Boss** `bA3-triangle`: *A*: **X**<sub>1</sub> → **X**<sub>2</sub> and *B*: **X**<sub>2</sub> → **X**<sub>3</sub> are given, and the trip round is *kE*. Find the matrix of **X**<sub>3</sub> → **X**<sub>1</sub>.
-- **Boss** `bA3-subspaces`: from the general matrix each way: *p*, *q* and whether it is full.
-- **Boss** `bA3-grow`: a category of type 2 that isn't full: by how many dimensions can it grow at most?
+- **Boss** `bA3-subspaces`: from the general matrix one way: *p*, *q* and the largest dimension of the family back.
+- **Boss** `bA3-grow`: a category of type 2 that isn't full: its dimension, and by how many it can grow at most.
 
 ---
 
@@ -311,7 +311,7 @@ Checked on 2026-12-22:
 - Eilenberg and Mac Lane, *General Theory of Natural Equivalences*, Transactions of the AMS 58 (1945): [the paper at the AMS](https://www.ams.org/tran/1945-058-00/S0002-9947-1945-0013131-6/), [nLab](https://ncatlab.org/nlab/show/General+Theory+of+Natural+Equivalences)
 - The word taken from philosophy, by Mac Lane's own account: [John D. Cook, quoting *Categories for the Working Mathematician*](https://www.johndcook.com/blog/?p=14515). Seen only as a quotation, so the card paraphrases. Where "functor" comes from is [disputed](https://zfn.edu.pl/index.php/zfn/article/download/512/516/), so no card says.
 - *Katēgoría*, "accusation", and Aristotle: [Online Etymology Dictionary](https://www.etymonline.com/word/category), [Catholic Encyclopedia](https://www.newadvent.org/cathen/03433a.htm)
-- Hasse and Vogt: [Hasse diagram](https://en.wikipedia.org/wiki/Hasse_diagram), after Birkhoff. One source only; look at another before writing the card.
+- Hasse and Vogt: [Hasse diagram](https://en.wikipedia.org/wiki/Hasse_diagram), after Birkhoff. It also names a drawing by Henri Vogt from 1895. No second source was found for that, so the card leaves Vogt out.
 - Zehfuss, 1858: [MacTutor](https://mathshistory.st-andrews.ac.uk/Biographies/Zehfuss/), [Henderson, Pukelsheim and Searle, *On the history of the Kronecker product*](https://opus.bibliothek.uni-augsburg.de/opus4/files/14781/14781.pdf)
 - Whitney, *Tensor Products of Abelian Groups*, 1938: [nLab](https://ncatlab.org/nlab/show/tensor+product+of+abelian+groups), [Keith Conrad's notes](https://kconrad.math.uconn.edu/blurbs/linmultialg/tensorprod.pdf)
 - Moggi, *Notions of Computation and Monads*, 1991, and Wadler: [Moggi's paper](https://courses.cs.cornell.edu/cs6110/2010sp/Handouts/MoggiMonads.pdf), [Wadler, *Monads for functional programming*](https://courses.cs.cornell.edu/cs6110/2010sp/Handouts/WadlerMonads.pdf)
@@ -329,7 +329,7 @@ Checked on 2026-12-22:
 - **Nothing in the save format changes.** Lessons and reviews are saved under their names, and `A.1` and `RA.1` are new names. A test must show that a save with them merges, and that an older save still loads.
 - **One Unit at a time,** as before: code, `VERSIONS`, tests against `test/oracle.js`, `make check`, a browser check of every kind at 375 px and on desktop, then a commit on the user's yes. Lessons not built yet are listed with `later: true`.
 - **New pieces to write first:**
-  - a small drawing of dots in columns with arrows, for cards and prompts, readable at 375 px (at most three columns of four dots). It must also say its arrows in words, for screen readers.
+  - a small drawing of objects and arrows, for cards and prompts, readable at 375 px. The objects stand on a circle, so no arrow runs through a third one. It also says its arrows in words, for screen readers. (Built with Unit 1 as `arrowPic`.)
   - joins of arrows (transitive closure), classes and the picture without forced arrows
   - *A* ⊗ *B* in today's order, and blocks with a number in front
 - **For the oracle,** independent of the makers: families by rank from general matrices, never by the formula (*n* − *p*)*q*; orders by listing every relation on up to four points; the largest pairs by trying every set of places up to 3 × 3; *A* ⊗ *B* by its action on pairs of basis vectors.

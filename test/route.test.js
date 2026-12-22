@@ -16,6 +16,9 @@ test('every page’s address reads back as the same page', () => {
   const pages = [
     [{ page: 'home' }, ''],
     [{ page: 'chapter', ch: 1 }, '#/chapter/1'],
+    [{ page: 'chapter', ch: 'A' }, '#/chapter/A'],
+    [{ page: 'cards', sec: 'A.1', card: 2 }, '#/lesson/A.1/card/2'],
+    [{ page: 'run', mode: 'lesson', sec: 'A.3' }, '#/lesson/A.3/play'],
     [{ page: 'backup' }, '#/backup'],
     [{ page: 'account' }, '#/account'],
     [{ page: 'app' }, '#/app'],
@@ -74,6 +77,8 @@ test('an address opens its page when it can, and the book when it can’t', () =
   assert.deepEqual(open('#/chapter/9'), { page: 'chapter', ch: 9 }, 'a chapter with every Lesson built');
   assert.deepEqual(open('#/chapter/10'), { page: 'chapter', ch: 10 }, 'a chapter with every Lesson built');
   assert.deepEqual(open('#/chapter/11'), { page: 'chapter', ch: 11 }, 'a chapter with some Lessons built');
+  assert.deepEqual(open('#/chapter/A'), { page: 'chapter', ch: 'A' }, 'the Appendix');
+  assert.deepEqual(open('#/chapter/B'), { page: 'home' }, 'a chapter the book doesn’t have');
   assert.deepEqual(open('#/chapter/12'), { page: 'home' }, 'a chapter the book doesn’t have');
   assert.deepEqual(open('#/nowhere/at/all'), { page: 'home' }, 'an address that names nothing');
   assert.deepEqual(open('#/lesson/x/card/2'), { page: 'home' });

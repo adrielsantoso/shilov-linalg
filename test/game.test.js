@@ -2395,7 +2395,7 @@ test('Chapter 5’s Units 1 and 2 hold 66 stars each, and its Chapter review fol
   assert.equal(stars(['5.4', '5.5', '5.6']), 66);
   const built = S.KINDS.filter(k => S.LESSONS.some(l => l.sec === k.sec && !l.later));
   assert.equal(built.length, S.KINDS.length, 'no kind waits for a Lesson');
-  assert.equal(built.reduce((n, k) => n + k.levels, 0), 1784, 'the total in the comment above LADDER in js/ui.js');
+  assert.equal(built.reduce((n, k) => n + k.levels, 0), 1850, 'the total in the comment above LADDER in js/ui.js');
   assert.equal(S.byId['basis-change'].sec, '5.5', '§4.7’s old change of basis is §5.5’s, under its old id');
   assert.equal(S.byId['c47-similar'].sec, '5.5');
   for (const [id, u, covers] of [['R5.1', 1, ['5.1', '5.2', '5.3']], ['R5.2', 2, ['5.4', '5.5', '5.6']]]) {
@@ -4800,4 +4800,139 @@ test('Chapter 11’s third Unit: the claims on its cards and in its Concepts hol
   eq7(comm11(S311.map(perm11)).length, 2, 'two different irreducible pieces'); const eps = e21; assert.ok(zero11(mm11(eps, eps))); eq7(comm11([I, eps]).length, 2);
   const sum = lin11([1, 1], [e12, e21]); eq7(mm11(sum, sum), I); eq7(index11([U(1, 2), U(2, 3)]), 3);
   const tri = [e11, e12, e22], L = X => tr7(tri.map(Y => { const P = mm11(X, Y); return [P[0][0], P[0][1], P[1][1]]; })), x = [[5, 7], [0, 3]]; eq7([e11, e12, e22].map(b => tr10(L(mm11(x, b)))), [10, 0, 3]);
+});
+
+// ---------- the Appendix: categories ----------
+// The way from i to j, counted by adding up powers of the table of arrows; reach by the same powers.
+const powA = (n, es) => { const N = [...Array(n)].map((_, i) => [...Array(n)].map((__, j) => +es.some(e => e[0] === i && e[1] === j))); let P = id11(n), T = id11(n); for (let k = 0; k < n; k++) { P = mm11(P, N); T = lin11([1, 1], [T, P]); } return T; };
+const reachA = (n, es) => powA(n, es).map(r => r.map(v => +(v > 0))), pairsA = n => [...Array(n * n).keys()].map(k => [Math.floor(k / n), k % n]).filter(([i, j]) => i !== j), offA = R => pairsA(R.length).filter(([i, j]) => R[i][j]).length;
+const unitA = (m, n, i, j) => [...Array(m)].map((_, a) => [...Array(n)].map((__, b) => +(a === i - 1 && b === j - 1)));
+// Operators between two spaces as blocks of one matrix: X first, then Y.
+const blockA = (n, m, M, from, to) => { const Z = [...Array(n + m)].map(() => Array(n + m).fill(0)); M.forEach((r, i) => r.forEach((v, j) => { Z[(to ? n : 0) + i][(from ? n : 0) + j] = v; })); return Z; };
+const cornersA = (gens, n, m) => { const B = span11([...gens, blockA(n, m, id11(n), 0, 0)]), cut = (r0, r1, c0, c1) => O.bigRank(B.map(M => M.slice(r0, r1).flatMap(r => r.slice(c0, c1)))); return [cut(0, n, 0, n), cut(n, n + m, n, n + m), cut(n, n + m, 0, n), cut(0, n, n, n + m)]; };
+const ordersA = n => { const ps = pairsA(n), out = []; for (let k = 0; k < 1 << ps.length; k++) { const R = id11(n); ps.forEach(([i, j], b) => { R[i][j] = k >> b & 1; }); if (R.every((r, i) => r.every((v, j) => !v || R[j].every((w, l) => !w || R[i][l])))) out.push(R); } return out; };
+const oneWayA = R => pairsA(R.length).every(([i, j]) => !R[i][j] || !R[j][i]), preA = { 3: ordersA(3), 4: ordersA(4) };
+// How many independent C go X → Y (m × n) with BC = 0 and CB = 0 for each given B: Y → X.
+const roomA = (n, m, Bs) => { const eqs = []; for (const B of Bs) { for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) eqs.push([...Array(m * n).keys()].map(k => (k % n === j ? B[i][Math.floor(k / n)] : 0))); for (let i = 0; i < m; i++) for (let j = 0; j < m; j++) eqs.push([...Array(m * n).keys()].map(k => (Math.floor(k / n) === i ? B[k % n][j] : 0))); } return n * m - (eqs.length ? O.bigRank(eqs) : 0); };
+
+test('the Appendix is a chapter called A: after Chapter 11, with its own name, addresses and first Unit', () => {
+  eq7([S.chapterOf('A.1'), S.chapterOf('11.2'), S.chapterName('A'), S.chapterName(11)], ['A', 11, 'Appendix', 'Chapter 11']);
+  eq7(S.CHAPTERS.map(c => c.ch).slice(-2), [11, 'A']); assert.ok(!/appendix/i.test(S.CHAPTERS.find(c => c.ch === 'A').title), 'the title doesn’t repeat the name');
+  eq7(S.chapterSecs('A'), ['A.1', 'A.2', 'A.3']); for (const sec of S.chapterSecs('A')) eq7(S.KINDS.filter(k => k.sec === sec).reduce((n, k) => n + k.levels, 0), 22, sec);
+  const r = S.REVIEWS.find(x => x.id === 'RA.1'); eq7([r.ch, r.unit, r.after, r.covers, r.name], ['A', 1, 'A.3', ['A.1', 'A.2', 'A.3'], 'Arrows between spaces']);
+});
+
+test('Appendix: cards, prompts, pictures, walkthroughs and notes never show NaN, undefined or a hyphen for a minus', () => {
+  const bad = /NaN|undefined|\[object|Infinity|[\s(>]-\d|\+ −|− −|− \+|\+ \+|(^|[\s(])−?[01][xykst]/, plain = x => String(x).replace(/<br>|<\/div>|<\/span>/g, ' / ').replace(/<[^>]*>/g, ''), broken = /NaN|undefined|\[object|Infinity/;
+  for (const l of S.LESSONS.filter(l => S.chapterOf(l.sec) === 'A')) for (const c of l.cards) assert.ok(!bad.test(plain(c.title + c.html)) && !broken.test(c.html), `§${l.sec} card ${c.title}`);
+  for (const k of S.KINDS.filter(k => S.chapterOf(k.sec) === 'A')) for (let l = 0; l < k.levels; l++) for (let s = 1; s <= 150; s++) {
+    const p = S.make(k.id, l, s), text = [p.prompt, p.hint, p.answerHTML, ...(p.input.options || []), ...p.walk(p.solution).map(w => w.html)];
+    if (p.input.type === 'keypad') { assert.ok(p.input.fields.length <= 4 && !p.input.fraction && !p.input.complex && p.solution.every(Number.isInteger)); for (const v of [1, 0, -7]) { const r = p.check(p.solution.map(() => v)); text.push(r.why); if (!r.ok) assert.ok(r.why, `${k.id} level ${l} seed ${s}: no note for ${v}`); } }
+    for (const x of text) assert.ok(!bad.test(plain(x)) && !broken.test(x), `${k.id} level ${l} seed ${s}: ${x}`);
+    for (const svg of p.prompt.match(/<svg.*?<\/svg>/g) || []) assert.match(svg, /role="img" aria-label="Arrows: [^"]* to /);
+  }
+});
+
+test('§A.1: joins, squares, moved entries and closed families agree with powers, products and ranks', () => {
+  each2('arrow-join', (p, l) => {
+    if (l === 0) { const { ds, ch } = p.data, a = ch.map(c => c[0]).find(i => !ch.some(c => c[1] === i)); let at = a, n = 0; for (let c; (c = ch.find(c => c[0] === at)); n++) at = c[1]; eq7(n, ch.length); return eq7(p.solution, [ds[at], ds[a]]); }
+    const { n, es, i, j } = p.data, T = powA(n, es); eq7(p.solution, [l === 1 ? T[i][j] : T.flat().reduce((s, v) => s + v, 0)]);
+  });
+  each2('square-commutes', (p, l) => {
+    const { A, B, C, D } = p.data, x = p.solution; if (l === 2) return eq7(mm11([x], A), C); eq7(mm11(B, A), lin11([l ? x[0] : 1], [mm11(D, C)])); if (l === 0) eq7(D[p.data.i][p.data.j], x[0]);
+  });
+  each2('entry-mover', (p, l) => {
+    const { A } = p.data, m = A.length, n = A[0].length, mv1 = (M, N, r, i, j, c) => mm11(unitA(M, m, r, i), A, unitA(n, N, j, c)), x = p.solution;
+    if (l === 0) { const { M, N, u } = p.data; return eq7(mv1(M, N, ...u), unitA(M, N, x[0], x[1]).map(r => r.map(v => v * x[2]))); }
+    if (l === 1) { const { M, N, i, j, r, c } = p.data, W = mv1(M, N, ...x); eq7(W, unitA(M, N, r, c).map(q => q.map(v => v * A[i - 1][j - 1]))); return eq7(A.flat().filter(v => v === A[i - 1][j - 1]).length, 1, 'the entry to move stands there only once'); }
+    const { ms, at } = p.data; eq7(x, [lin11(ms.map(t => t[0]), ms.map(([, o, a]) => mv1(2, 2, o[0], a[0], a[1], o[1])))[at[0] - 1][at[1] - 1]]);
+  });
+  each2('closed-family', (p, l) => {
+    if (l === 0) {
+      const { m, n } = p.data, txt = p.prompt.match(/<div class="sys">(.*?)<\/div><\/div>/)[1].split('</div><div>').map(t => t.replace(/<[^>]*>/g, '')), R = [...Array(m).keys()], C = [...Array(n).keys()], at = f => R.flatMap(i => C.map(j => f(i, j))), eqs = [];
+      for (const t of txt) { const k = +(t.match(/^(?:row|column) (\d) is 0$/) || [])[1] - 1; if (/^row \d is 0/.test(t)) C.forEach(c => eqs.push(at((i, j) => +(i === k && j === c)))); else if (/^column \d is 0/.test(t)) R.forEach(r => eqs.push(at((i, j) => +(i === r && j === k)))); else if (/^each row/.test(t)) R.forEach(r => eqs.push(at(i => +(i === r)))); else if (/^each column/.test(t)) C.forEach(c => eqs.push(at((i, j) => +(j === c)))); else if (/two rows/.test(t)) C.forEach(c => eqs.push(at((i, j) => (j === c ? [1, -1][i] || 0 : 0)))); else if (/two columns/.test(t)) R.forEach(r => eqs.push(at((i, j) => (i === r ? [1, -1][j] || 0 : 0)))); else { assert.match(t, /^all entries together/); eqs.push(at(() => 1)); } }
+      return eq7(p.solution, [m * n - O.bigRank(eqs)]);
+    }
+    if (l === 1) { const { A, B, j } = p.data; eq7(mm11(B, A).map(r => r[0] + r[1]), [0, 0]); return eq7(p.solution, [B[0][j]]); }
+    const { A1, A2, B1, B2 } = p.data; eq7([O.bigRank([A1.flat(), A2.flat()]), O.bigRank([B1.flat(), B2.flat()])], [2, 2]); eq7(p.solution, [rk11([B1, B2].flatMap(B => [A1, A2].map(A => mm11(B, A))))]);
+  });
+  for (let k = 1; k <= 200; k++) {
+    const c = S.make('bA1-cube', 0, k), { A, B, C, D, P } = c.data; eq7(mm11([c.solution], B, A), mm11(D, C, P)); assert.ok(O.bigRank(A) === 2 && O.bigRank(B) === 2);
+    const f = S.make('bA1-forced', 0, k), { n, es } = f.data, R = reachA(n, es); eq7(f.solution, [offA(R) - es.length, [1, 2, 3, 4].filter(j => R[0][j] && R[j][0]).length, [1, 2, 3, 4].filter(j => !R[0][j]).length]);
+    const w = S.make('bA1-closure', 0, k), { A: M, B: N } = w.data, u = N.length, v = M.length; eq7(w.solution, cornersA([blockA(u, v, M, 0, 1), blockA(u, v, N, 1, 0)], u, v).slice(0, 3));
+  }
+  for (const id of ['arrow-join', 'square-commutes', 'entry-mover', 'closed-family']) for (const l of [0, 1, 2]) spread(id, l, p => p.solution, 0.35);
+  for (const id of ['bA1-cube', 'bA1-forced', 'bA1-closure']) spread(id, 0, p => p.solution, 0.4);
+});
+
+test('§A.2: families, forced arrows, classes and counts agree with closures and full lists of orders', () => {
+  eq7([3, 4].map(n => [preA[n].length, preA[n].filter(oneWayA).length]), [[29, 19], [355, 219]], 'the counts on the card'); eq7([ordersA(2).length, ordersA(2).filter(oneWayA).length], [4, 3]);
+  each2('all-or-none', (p, l, s) => {
+    if (l === 0) { const { A } = p.data, m = A.length, n = A[0].length; if (s > 60) return eq7(p.solution, [m * n]); return eq7(p.solution, [cornersA([blockA(n, m, A, 0, 1), ...units11(n).map(E => blockA(n, m, E, 0, 0)), ...units11(m).map(E => blockA(n, m, E, 1, 1))], n, m)[2]]); }
+    if (l === 1) { const { n, m, back } = p.data, sp = [...Array(n).fill(0), ...Array(m).fill(1)]; return eq7(p.solution, [sp.flatMap(a => sp.map(b => +(a <= b || back))).reduce((a, b) => a + b, 0)]); }
+    const { n, m, w } = p.data, tot = k => { const sp = [...Array(n).fill(0), ...Array(m).fill(1), ...Array(k).fill(2)]; return sp.flatMap(a => sp.filter(b => a <= b)).length; }; eq7([1, 2, 3, 4, 5, 6, 7, 8].filter(k => tot(k) === w), p.solution);
+  });
+  each2('order-chain', (p, l) => {
+    const { n, es } = p.data, R = reachA(n, es), lean = () => { for (const e of es) assert.ok(offA(reachA(n, es.filter(x => x !== e))) < offA(R), 'no forced arrow is drawn'); }; if (l === 0) { lean(); return eq7(p.solution, [offA(R)]); }
+    if (l === 1) { eq7(offA(R), es.length, 'all arrows are drawn'); let left = es.slice(); for (const e of es) { const t = left.filter(x => x !== e); if (offA(reachA(n, t)) === es.length) left = t; } return eq7(p.solution, [es.length - left.length]); }
+    const { a, b } = p.data; eq7(p.solution, [offA(reachA(n, [...es, [a, b]])) - offA(R) - 1]); lean();
+  });
+  const groups = R => { const g = {}; R.forEach((r, i) => { const k = r.join() + '|' + R.map(q => q[i]).join(); (g[k] = g[k] || []).push(i); }); return Object.values(g); }, tot = (R, ds) => R.flatMap((r, i) => r.map((v, j) => v * ds[i] * ds[j])).reduce((a, b) => a + b, 0);
+  each2('order-classes', (p, l) => { const { n, es, ds } = p.data, R = reachA(n, es), g = groups(R); eq7(p.solution, l === 2 ? [tot(R, ds)] : [g.length, Math.max(...g.map(x => x.length))].slice(0, l + 1)); });
+  const names = ['X', 'Y', 'Z'], po3 = preA[3].filter(oneWayA), perms = v => (v.length ? v.flatMap(x => perms(v.filter(y => y !== x)).map(r => [x, ...r])) : [[]]);
+  each2('order-count', (p, l) => {
+    if (l === 1) { const cs = p.data.cs.map(c => c.replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ')), ok = (c, R) => { const [a, b] = c.match(/[XYZ]/g).map(x => names.indexOf(x)); return /compared/.test(c) ? !R[a][b] && !R[b][a] : /doesn/.test(c) ? !R[a][b] : !!R[a][b]; }; return eq7(p.solution, [po3.filter(R => cs.every(c => ok(c, R))).length]); }
+    const { n, es } = p.data, R = reachA(n, es); if (l === 0) return eq7(p.solution, [pairsA(n).filter(([i, j]) => i < j && !R[i][j] && !R[j][i]).length]);
+    eq7(p.solution, [perms([...Array(n).keys()]).filter(v => es.every(([a, b]) => v.indexOf(a) < v.indexOf(b))).length]);
+  });
+  const po4 = preA[4].filter(oneWayA);
+  for (let k = 1; k <= 150; k++) {
+    const a = S.make('bA2-divisors', 0, k), { N } = a.data, D = [...Array(N)].map((_, i) => i + 1).filter(d => N % d === 0), len = {}; for (const d of D) len[d] = 1 + Math.max(0, ...D.filter(c => c < d && d % c === 0).map(c => len[c]));
+    eq7(a.solution, [D.length, D.flatMap(x => D.filter(y => y > x && y % x === 0 && !D.some(z => z > x && z < y && z % x === 0 && y % z === 0))).length, len[N]]);
+    const b = S.make('bA2-total', 0, k), { n, es, ds } = b.data, R = reachA(n, es); eq7(b.solution, [groups(R).length, pairsA(n).filter(([i, j]) => i < j && !R[i][j] && !R[j][i]).length, tot(R, ds)]);
+    const c = S.make('bA2-most', 0, k), d = c.data.ds; eq7(c.solution, [Math.max(...(d.length === 3 ? po3 : po4).map(Q => tot(Q, d)))]);
+  }
+  for (const id of ['all-or-none', 'order-chain', 'order-classes', 'order-count']) for (const l of [0, 1, 2]) spread(id, l, p => p.solution, 0.4);
+  for (const id of ['bA2-divisors', 'bA2-total', 'bA2-most']) spread(id, 0, p => p.solution);
+});
+
+test('§A.3: round trips, subspaces, maximal pairs and marks agree with products and equations', () => {
+  each2('round-trip', (p, l) => { const { A, B, C } = p.data, W = l === 2 ? mm11(C, B, A) : mm11(B, A), k = l === 1 ? p.data.k : p.solution[0]; eq7(W, lin11([k], [id11(2)])); assert.ok(k); if (l === 1) eq7(B[p.data.row], p.solution); });
+  // Subspaces in general position: powers of different numbers. X′ is spanned by p of them, Y′ is where m − q rows give 0.
+  const gen = (k, d, z) => [...Array(k)].map((_, i) => [...Array(d)].map((__, j) => (i + z) ** j)), fam = (n, m, p, q) => { const eqs = []; for (const u of gen(p, n, 1)) for (let i = 0; i < m; i++) eqs.push([...Array(n * m).keys()].map(k => (Math.floor(k / n) === i ? u[k % n] : 0))); for (const w of gen(m - q, m, 2)) for (let j = 0; j < n; j++) eqs.push([...Array(n * m).keys()].map(k => (k % n === j ? w[Math.floor(k / n)] : 0))); return n * m - (eqs.length ? O.bigRank(eqs) : 0); };
+  each2('through-sub', (p, l, s) => {
+    if (l === 0) { if (s > 120) return; const { n, m, p: a, q } = p.data; return eq7(p.solution, [fam(n, m, a, q)]); }
+    if (l === 1) { const { u, v, A, i, j } = p.data; assert.ok(mv(A, u).every(x => x === 0) || eq7(mv(A, u).map(x => x + 0), v.map(() => 0)) === undefined); eq7(O.bigRank([v, ...tr7(A)]), 1); return eq7(p.solution, [A[i][j]]); }
+    const { A } = p.data, B = G2(p.solution, 2); assert.ok(zero11(mm11(A, B)) && zero11(mm11(B, A)) && !zero11(B)); eq7(roomA(2, 2, [A]), 1, 'only the multiples'); assert.ok(p.check(p.solution.map(v => -3 * v)).ok && !p.check([0, 0, 0, 0]).ok && !p.check([1, 0, 0, 1]).ok);
+  });
+  const cells = (n, m, p, q) => { const out = []; for (let i = 0; i < q; i++) for (let j = p; j < n; j++) out.push(unitA(m, n, i + 1, j + 1)); return out; }, back = (n, m, p, q) => { const out = []; for (let i = 0; i < p; i++) for (let j = q; j < m; j++) out.push(unitA(n, m, i + 1, j + 1)); return out; };
+  const full = {}, isFull = (n, m, p, q) => { const F = cells(n, m, p, q), B = back(n, m, p, q); return roomA(n, m, B) === F.length && roomA(m, n, F) === B.length; };
+  each2('full-pair', (p, l, s) => {
+    const { n, m } = p.data; if (l === 0) { if (s > 80) return; return eq7(p.solution, [fam(n, m, p.data.p, p.data.q), fam(m, n, p.data.q, p.data.p)]); }
+    const all = [...Array(n + 1).keys()].flatMap(a => [...Array(m + 1).keys()].map(b => [a, b])); if (l === 1) return eq7(all.filter(([a, b]) => cells(n, m, a, b).length === p.data.a && back(n, m, a, b).length === p.data.b), [p.solution]);
+    if (n * m > 20) return; const k = n + ',' + m; full[k] = full[k] || all.filter(([a, b]) => isFull(n, m, a, b)).length; eq7(p.solution, [full[k]]);
+  });
+  each2('three-marks', (p, l) => {
+    if (l === 0) { const { p: a, q, s } = p.data, r = p.solution[0], n = 9, U = [...Array(a).keys()].map(i => unit11(n, i)), V = [...Array(q).keys()].map(i => unit11(n, a - r + i)); return eq7([O.bigRank([...U, ...V]), r >= 0], [s, true]); }
+    const { n, P2, P3 } = p.data, m = l === 1 ? p.data.m : p.data.q, r = p.solution[0], Q1 = l === 1 ? p.data.Q1 : [...Array(m).keys()].map(i => i + 1), Q3 = l === 1 ? p.data.Q3 : Q1.slice(0, r); let d = 0;
+    for (let e = 1; e <= n; e++) for (let f = 1; f <= m; f++) if (Q1.includes(f) && !P2.includes(e) && (!P3.includes(e) || Q3.includes(f))) d++; eq7(d, l === 1 ? r : p.data.w);
+  });
+  for (let k = 1; k <= 200; k++) {
+    const a = S.make('bA3-triangle', 0, k), { A, B, k: c } = a.data; eq7(mm11(G2(a.solution, 2), B, A), lin11([c], [id11(2)]));
+    const b = S.make('bA3-subspaces', 0, k), { Ms } = b.data, m = Ms[0].length, n = Ms[0][0].length; eq7(b.solution, [n - O.bigRank(Ms.flat()), O.bigRank(Ms.flatMap(tr7)), roomA(m, n, Ms)]);
+    const g = S.make('bA3-grow', 0, k), { n: u, m: v, p, q } = g.data, now = cells(u, v, p, q).length + back(u, v, p, q).length; let max = 0; for (let x = 0; x <= u; x++) for (let y = 0; y <= v; y++) if ((!cells(u, v, p, q).length || (x <= p && y >= q)) && (!back(u, v, p, q).length || (x >= p && y <= q))) max = Math.max(max, cells(u, v, x, y).length + back(u, v, x, y).length); eq7(g.solution, [now, max - now]); assert.ok(max > now);
+  }
+  for (const id of ['round-trip', 'through-sub', 'full-pair', 'three-marks']) for (const l of [0, 1, 2]) spread(id, l, p => p.solution, 0.45);
+  for (const id of ['bA3-triangle', 'bA3-subspaces', 'bA3-grow']) spread(id, 0, p => p.solution, 0.35);
+});
+
+test('the Appendix’s first Unit: the worked numbers on its cards hold', () => {
+  eq7(mm11([[1, 1, 2]], [[1, 0], [2, 1], [0, 3]]), [[3, 7]]); eq7(mm11(unitA(2, 2, 1, 2), [[4, 1, 0], [2, 5, 3]], unitA(3, 2, 3, 2)), [[0, 3], [0, 0]]);
+  eq7(mm11([[2, 1], [1, 1]], [[1, -1], [-1, 2]]), id11(2)); const A = [[1, -1], [2, -2]], B = [[2, -1], [2, -1]]; assert.ok(zero11(mm11(A, B)) && zero11(mm11(B, A))); eq7([mv(A, [1, 1]), mv(B, [1, 2])], [[0, 0], [0, 0]]);
+  const R = reachA(4, [[0, 1], [1, 0], [1, 2], [3, 2]]), ds = [2, 1, 3, 1]; eq7(R.flatMap((r, i) => r.map((v, j) => v * ds[i] * ds[j])).reduce((a, b) => a + b, 0), 31);
+});
+
+test('a save with the Appendix merges with one without it, and nothing is lost', () => {
+  const a = S.freshState(), b = S.freshState(); a.lessons = Object.assign(a.lessons || {}, { 'A.1': { done: true, runs: 2 } }); const m = S.mergeStates(a, b), w = S.mergeStates(b, a);
+  eq7(m.lessons['A.1'], a.lessons['A.1']); eq7(w.lessons['A.1'], a.lessons['A.1']); eq7(S.migrate(JSON.parse(JSON.stringify(m))).lessons['A.1'], a.lessons['A.1']);
 });

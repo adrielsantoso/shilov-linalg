@@ -6,7 +6,7 @@ Play it at https://shilovpuzzles.vercel.app.
 
 ## The book
 
-The home screen lists all eleven chapters. Each one opens once its Path is built and the chapter before it is finished: every Lesson and its Chapter review done.
+The home screen lists all eleven chapters and the Appendix. Each one opens once its Path is built and the chapter before it is finished: every Lesson and its Chapter review done.
 
 | Chapter | | Status | Plan |
 |---|---|---|---|
@@ -21,9 +21,9 @@ The home screen lists all eleven chapters. Each one opens once its Path is built
 | 9 | Unitary spaces | Playable: Lessons §9.1–§9.4, two Unit reviews and the Chapter review | [plan](docs/plans/chapter-9.md) |
 | 10 | Quadratic forms in Euclidean and unitary spaces | Playable: Lessons §10.1–§10.7, three Unit reviews and the Chapter review | [plan](docs/plans/chapter-10.md) |
 | 11 | Finite-dimensional algebras and their representations | Playable: Lessons §11.2–§11.9, three Unit reviews and the Chapter review | [plan](docs/plans/chapter-11.md) |
-| A | Appendix: categories of finite-dimensional spaces | Planned: Lessons §A.1–§A.6 | [plan](docs/plans/appendix.md) |
+| A | Appendix: categories of finite-dimensional spaces | Partly playable: Lessons §A.1–§A.3 and Unit review 1 (§A.4–§A.6 to come) | [plan](docs/plans/appendix.md) |
 
-A new chapter follows the same pattern as Chapter 1. Its Lessons (sections N.1, N.2, …) and puzzle kinds go in `js/content.js`, each puzzle's answer is checked against `test/oracle.js`, and its Path takes Unit reviews and a Chapter review, each marked with the chapter (`ch: N`) and numbered from Unit 1. The chapter opens on the home screen, at `#/chapter/N`, as soon as it has a Lesson; nothing else in `js/ui.js` or `js/route.js` changes.
+A new chapter follows the same pattern as Chapter 1. Its Lessons (sections N.1, N.2, …) and puzzle kinds go in `js/content.js`, each puzzle's answer is checked against `test/oracle.js`, and its Path takes Unit reviews and a Chapter review, each marked with the chapter (`ch: N`, or `ch: 'A'` for the Appendix) and numbered from Unit 1. The chapter opens on the home screen, at `#/chapter/N`, as soon as it has a Lesson; nothing else in `js/ui.js` or `js/route.js` changes.
 
 ## Run it
 
