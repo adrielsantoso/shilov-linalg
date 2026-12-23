@@ -415,6 +415,8 @@ button.r.stars{min-height:44px;padding:0 2px;transition:filter .15s}button.r.sta
 .mini{display:inline-grid;grid-template-columns:repeat(var(--n),auto);column-gap:.7em;row-gap:.05em;padding:.1em .5em;margin:0 .15em;border-left:2px solid currentColor;border-right:2px solid currentColor;vertical-align:middle;font-family:var(--math);text-align:right;line-height:1.25;white-space:nowrap}
 .pair{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:12px;margin:14px 0;font-size:21px}
 .pair>span:not(.mini){white-space:nowrap}
+/* A sentence set as a line of its own (wrap in js/content.js) wraps on a narrow screen. */
+.pair.sentence>span{white-space:normal;text-align:center;text-wrap:balance}
 .tall{display:inline-block;margin:0 .15em;transform:scaleY(2.9)}
 .opt .mini{font-size:19px}
 .mini.wide{column-gap:1.5em}
@@ -631,7 +633,7 @@ body:has(#app[data-view]:not([data-view=home])) #fx{opacity:0}
 <canvas id="fx" aria-hidden="true"></canvas>
 <div id="app"><div class="boot" role="status" aria-label="Loading the puzzles"><div class="idm" aria-hidden="true"><b class="d"></b><b></b><b></b><b></b><b class="d d2"></b><b></b><b></b><b></b><b class="d d3"></b></div><p class="slow">Taking longer than usual. <a href="">Reload the page</a></p></div></div>
 <script src="js/core.js?v=112"></script>
-<script src="js/content.js?v=195"></script>
+<script src="js/content.js?v=196"></script>
 <script src="js/config.js?v=107"></script>
 <script src="js/cloud.js?v=109"></script>
 <script src="js/store.js?v=105"></script>

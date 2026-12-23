@@ -5058,3 +5058,11 @@ test('§1.1’s cards keep to the maths: no dates', () => {
   assert.deepEqual(l.cards.map(c => c.title), ['What a field is', 'The nine axioms', 'A field with two numbers', 'Testing a set', 'Complex numbers', 'Dividing', 'Why it matters']);
   assert.ok(!/\b1[5-9]\d\d\b/.test(l.cards.map(c => c.title + ' ' + c.html).join(' ').replace(/<[^>]*>/g, '')));
 });
+
+test('cards teach no history: no years, and no tales of names', () => {
+  const bad = /\b(1[5-9]|20)\d\ds?\b|\b(century|Latin|Greek|German|named after|published|astronomer)\b/;
+  for (const l of S.LESSONS) for (const c of l.cards || []) {
+    const text = (c.title + ' ' + c.html).replace(/<[^>]*>/g, ' ');
+    assert.ok(!bad.test(text), `§${l.sec} card “${c.title}”: ${(bad.exec(text) || [])[0]}`);
+  }
+});
