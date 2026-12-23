@@ -27879,7 +27879,7 @@
       ])}` },
       { title: 'A field with two numbers', html: `Take only the computer bits 0 and 1, with 1 + 1 = 0. All nine axioms hold, so this <b>is</b> a field. It breaks only the extra rule.${cases([
         ['Field', 'the nine axioms'],
-        ['Number field', 'the nine axioms and the extra rule'],
+        ['Number field', 'the nine axioms and the extra rule. Algebra today calls it a <b>field of characteristic 0</b>'],
         ['Finite field', 'a field with finitely many numbers, so never a number field']])}` },
       { title: 'Testing a set', html: `To test a set, look for an axiom it breaks.${cases([
         ['Rationals ✓', '1/2 + 1/3 = 5/6, and 2/3 has the reciprocal 3/2'],
@@ -27890,24 +27890,6 @@
         ['Q', 'the rational numbers. Every number field contains a copy of them'],
         ['R', 'the real numbers'],
         ['C', `the complex numbers. Here every polynomial equation in <i>z</i> has a solution, even <i>z</i>² + 1 = 0: the <b>fundamental theorem of algebra</b>`]])}` }
-    ],
-    // The story behind the Lesson: optional, opened once the Lesson is done. No stars, and nothing later needs it.
-    story: [
-      { title: 'Roots nobody asked for', html: `In 1572 Rafael Bombelli took an equation with an easy answer, <i>x</i> = 4:${show('<i>x</i>³ = 15<i>x</i> + 4')}The known formula for such equations gave this instead:${show('<i>x</i> = ∛(2 + √<span class="ov">−121</span>) + ∛(2 − √<span class="ov">−121</span>)')}No real number has the square −121.` },
-      { title: 'He calculated on', html: `Bombelli treated the root of −1 as a number, and found both cube roots:${show('<i>x</i> = (2 + √<span class="ov">−1</span>) + (2 − √<span class="ov">−1</span>) = 4')}The strange parts cancel, and the easy answer comes out.${rule(`He wrote down rules for these numbers. One of them, in today’s signs, is the rule you used: ${II} · ${II} = −1.`)}` },
-      { title: 'Imaginary, then complex', html: `The names came later, and one of them was no compliment.${cases([
-        ['1572', 'Bombelli says <i>più di meno</i>, “plus of minus”, for the root of −1'],
-        ['1637', 'René Descartes calls such numbers “imaginary”, and doesn’t mean it kindly'],
-        ['1831', 'Carl Friedrich Gauss writes “complex”: made of two parts']])}` },
-      { title: 'Galois’s fields', html: `Finite fields, like the one with only 0 and 1, are also called <b>Galois fields</b>. Évariste Galois was 18 when he published on them in 1830.${rule(`He did what had been done with ${II}: where an equation had no root, he added one and calculated on.`)}Today these fields help a scratched QR code still be read.` },
-      { title: 'From “body” to “field”', html: `The idea is older than its English name.${cases([
-        ['1871', 'Richard Dedekind names it <i>Körper</i>, German for “body”: numbers that the four operations never leave'],
-        ['1893', 'Heinrich Weber lets the members be anything that obeys the axioms. In English, E. H. Moore writes “field”'],
-        ['1910', 'Ernst Steinitz builds the general theory of fields']])}French and Spanish still say “body”: <i>corps</i>, <i>cuerpo</i>.` },
-      { title: 'Is “number field” the right name?', html: `It depends on who is speaking.${cases([
-        ['Shilov, and this game', 'any field that keeps the extra rule. The real numbers count, as they did for Dedekind'],
-        ['Algebra today', 'the same thing is a <b>field of characteristic 0</b>'],
-        ['Number theory today', `only fields built from the rationals and finitely many pieces, such as all <i>a</i> + <i>b</i>${R2}. The real numbers don’t count`]])}${rule('Outside this book, say “field of characteristic 0”.')}` }
     ] },
     { sec: '1.2', title: 'Systems of linear equations', pages: '3–5', cards: [
       { title: 'A system', html: `A system of linear equations:${sys([[1, 2], [3, -1]], [5, 1])}In ${a('<i>i</i>', '<i>j</i>')}, <i>i</i> is the equation and <i>j</i> the unknown. Read ${a(3, 4)} as “a three four”.` },
@@ -27927,21 +27909,6 @@
       { title: 'The sign', html: `To find a term’s sign, put its columns in order and read off the rows.${show(`${a(2, 1)}${a(1, 2)}${a(3, 3)} → rows 2, 1, 3 → 1 inversion → −`)}${rule('Even number of inversions: +. Odd: −.')}` },
       { title: 'The determinant', html: `The <b>determinant</b> is the sum of all <i>n</i>! terms, each with its sign.${show(`Order 2: ${a(1, 1)}${a(2, 2)} − ${a(2, 1)}${a(1, 2)}`)}Order 3 has six terms: three +, three −.` },
       { title: 'Counting with lines', html: `Another way to count inversions: join every two circled elements.${rule('Count the lines whose right end is higher. That count is <i>N</i>.')}Here there are four, so the sign is +.`, board: symBoard(4, { circles: cellsOf([2, 1, 3, 0]), segs: negSegs([2, 1, 3, 0]) }) }
-    ],
-    story: [
-      { title: 'Found twice', html: `Two people who never heard of each other’s work found determinants, ten years apart.${cases([
-        ['1683', 'In Japan, Takakazu Seki works them out up to order 5, to solve equations. He has no word for them'],
-        ['1693', 'In Germany, Gottfried Leibniz describes one of order 3 in a letter, also to solve equations']])}` },
-      { title: 'Leibniz’s numbers', html: `When can two unknowns fit three equations at once? Leibniz wrote:${show('10 + 11<i>x</i> + 12<i>y</i> = 0')}${show('20 + 21<i>x</i> + 22<i>y</i> = 0')}${show('30 + 31<i>x</i> + 32<i>y</i> = 0')}His 21 isn’t twenty-one. It means equation 2, letter 1, like our ${a(2, 1)}.` },
-      { title: 'His answer', html: `Only if these two sums are equal:${show('10·21·32 + 11·22·30 + 12·20·31')}${show('10·22·31 + 11·20·32 + 12·21·30')}${rule('Six terms, three + and three −: a determinant of order 3, set to 0.')}` },
-      { title: 'Cramer counts', html: `In 1750 Gabriel Cramer had to solve many equations at once, to find a curve through given points. For each term’s sign he counted every larger number before a smaller one:${cases([
-        ['3, 1, 2', '2 of them, so +'],
-        ['3, 2, 1', '3 of them, so −']])}He called each one a <i>dérangement</i>. You know them as inversions.` },
-      { title: 'The word “determinant”', html: `The word is younger than the idea, and first meant something else.${cases([
-        ['1801', 'Carl Friedrich Gauss writes “determinant” for another number, one that determines how a formula behaves'],
-        ['1812', 'Augustin-Louis Cauchy gives the word today’s meaning'],
-        ['1841', 'Arthur Cayley puts the two upright lines around it']])}` },
-      { title: 'The matrix came last', html: `James Joseph Sylvester named the <b>matrix</b> only in 1850. The word meant a place where something else begins. For him, that something was determinants.${rule('Today we start with the matrix and take its determinant. History went the other way.')}` }
     ] },
     { sec: '1.4', title: 'Properties of determinants', pages: '8–11', cards: [
       { title: 'Transpose', html: `Swap rows with columns: the determinant stays the same.<div class="pair">${mini([[1, 2], [3, 4]])}<span>=</span>${mini([[1, 3], [2, 4]])}<span>= −2</span></div>${rule('So every rule for columns works for rows too.')}` },

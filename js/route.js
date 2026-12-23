@@ -11,7 +11,6 @@
        a chapter's path  #/chapter/1            Account         #/account
                                                   Get the app     #/app
        a Lesson's cards     #/lesson/1.2, then #/lesson/1.2/card/3 for its third card
-       a Lesson's story     #/lesson/1.1/story, then #/lesson/1.1/story/2 for its second card
        a run of puzzles     #/lesson/1.2/play, #/review/R6, #/practice, #/mistakes, #/try/det2
        a run's summary      #/lesson/1.2/done, #/review/R6/done, #/practice/done, #/mistakes/done, #/try/det2/done
      #/try/<kind> is a developer's link: one puzzle of that kind. #try-<kind>, its older form, still works. */
@@ -22,7 +21,6 @@
       case 'chapter': return at('chapter/' + p.ch);
       case 'backup': case 'account': case 'app': return at(p.page);
       case 'cards': return at('lesson/' + p.sec + (p.card > 1 ? '/card/' + p.card : ''));
-      case 'story': return at('lesson/' + p.sec + '/story' + (p.card > 1 ? '/' + p.card : ''));
       case 'run': case 'done': {
         const end = p.page === 'done' ? '/done' : '';
         if (p.mode === 'lesson') return at('lesson/' + p.sec + (end || '/play'));
@@ -51,7 +49,6 @@
     if (p[0] === 'lesson' && sec.test(p[1] || '')) {
       if (n === 2) return { page: 'cards', sec: p[1], card: 1 };
       if (n === 4 && p[2] === 'card' && /^\d+$/.test(p[3])) return { page: 'cards', sec: p[1], card: Math.max(1, +p[3]) };
-      if (p[2] === 'story' && (n === 3 || n === 4 && /^\d+$/.test(p[3]))) return { page: 'story', sec: p[1], card: Math.max(1, +(p[3] || 1)) };
       if (n === 3 && (p[2] === 'play' || p[2] === 'done')) return { page: p[2] === 'play' ? 'run' : 'done', mode: 'lesson', sec: p[1] };
       return home;
     }
@@ -75,7 +72,6 @@
   /* Whether an address can open now, and as what. Opening or reloading one lands on its page when it makes sense,
      and on the book when it doesn't. f, what the page knows:
        cards(sec): how many worked-example cards that Lesson has, or 0 when it can't be opened (locked, not built)
-       story(sec): how many cards that Lesson's story has, or 0 until the Lesson is done, or when it has none
        account: 'in' (signed in), 'out', or 'wait' (sign-in is still starting, or held at the two-step door)
        live: the run on this page, { address, id, over }, or null. entry: the run id the history step carries.
        kind(id): whether a kind of puzzle has that id
@@ -90,7 +86,6 @@
       case 'chapter': return S.chapterSecs(p.ch).length ? p : home; // a chapter opens once it has Lessons
       case 'account': return f.account === 'in' ? p : f.account === 'wait' ? { page: 'account', wait: true } : home;
       case 'cards': { const n = f.cards(p.sec); return n ? { page: 'cards', sec: p.sec, card: Math.min(p.card, n) } : home; }
-      case 'story': { const n = f.story(p.sec); return n ? { page: 'story', sec: p.sec, card: Math.min(p.card, n) } : home; }
       case 'run': case 'done': {
         const live = f.live, as = address({ ...p, page: 'run' });
         if (live && live.address === as && live.id === f.entry && !!live.over === (p.page === 'done')) return p;
