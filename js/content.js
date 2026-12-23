@@ -27927,6 +27927,21 @@
       { title: 'The sign', html: `To find a term’s sign, put its columns in order and read off the rows.${show(`${a(2, 1)}${a(1, 2)}${a(3, 3)} → rows 2, 1, 3 → 1 inversion → −`)}${rule('Even number of inversions: +. Odd: −.')}` },
       { title: 'The determinant', html: `The <b>determinant</b> is the sum of all <i>n</i>! terms, each with its sign.${show(`Order 2: ${a(1, 1)}${a(2, 2)} − ${a(2, 1)}${a(1, 2)}`)}Order 3 has six terms: three +, three −.` },
       { title: 'Counting with lines', html: `Another way to count inversions: join every two circled elements.${rule('Count the lines whose right end is higher. That count is <i>N</i>.')}Here there are four, so the sign is +.`, board: symBoard(4, { circles: cellsOf([2, 1, 3, 0]), segs: negSegs([2, 1, 3, 0]) }) }
+    ],
+    story: [
+      { title: 'Found twice', html: `Two people who never heard of each other’s work found determinants, ten years apart.${cases([
+        ['1683', 'In Japan, Takakazu Seki works them out up to order 5, to solve equations. He has no word for them'],
+        ['1693', 'In Germany, Gottfried Leibniz describes one of order 3 in a letter, also to solve equations']])}` },
+      { title: 'Leibniz’s numbers', html: `When can two unknowns fit three equations at once? Leibniz wrote:${show('10 + 11<i>x</i> + 12<i>y</i> = 0')}${show('20 + 21<i>x</i> + 22<i>y</i> = 0')}${show('30 + 31<i>x</i> + 32<i>y</i> = 0')}His 21 isn’t twenty-one. It means equation 2, letter 1, like our ${a(2, 1)}.` },
+      { title: 'His answer', html: `Only if these two sums are equal:${show('10·21·32 + 11·22·30 + 12·20·31')}${show('10·22·31 + 11·20·32 + 12·21·30')}${rule('Six terms, three + and three −: a determinant of order 3, set to 0.')}` },
+      { title: 'Cramer counts', html: `In 1750 Gabriel Cramer had to solve many equations at once, to find a curve through given points. For each term’s sign he counted every larger number before a smaller one:${cases([
+        ['3, 1, 2', '2 of them, so +'],
+        ['3, 2, 1', '3 of them, so −']])}He called each one a <i>dérangement</i>. You know them as inversions.` },
+      { title: 'The word “determinant”', html: `The word is younger than the idea, and first meant something else.${cases([
+        ['1801', 'Carl Friedrich Gauss writes “determinant” for another number, one that determines how a formula behaves'],
+        ['1812', 'Augustin-Louis Cauchy gives the word today’s meaning'],
+        ['1841', 'Arthur Cayley puts the two upright lines around it']])}` },
+      { title: 'The matrix came last', html: `James Joseph Sylvester named the <b>matrix</b> only in 1850. The word meant a place where something else begins. For him, that something was determinants.${rule('Today we start with the matrix and take its determinant. History went the other way.')}` }
     ] },
     { sec: '1.4', title: 'Properties of determinants', pages: '8–11', cards: [
       { title: 'Transpose', html: `Swap rows with columns: the determinant stays the same.<div class="pair">${mini([[1, 2], [3, 4]])}<span>=</span>${mini([[1, 3], [2, 4]])}<span>= −2</span></div>${rule('So every rule for columns works for rows too.')}` },

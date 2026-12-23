@@ -5063,3 +5063,15 @@ test('§1.1 keeps its history in an optional story, and the story’s numbers ho
   assert.equal(4 ** 3, 15 * 4 + 4); assert.equal((4 / 2) ** 2 - (15 / 3) ** 3, -121);
   for (const e of [1, -1]) assert.deepEqual(mul(mul([2, e], [2, e]), [2, e]), [2, 11 * e]);
 });
+
+test('§1.3’s story holds: Leibniz’s two sums differ by a determinant, and Cramer’s counts are inversions', () => {
+  const l = S.LESSONS.find(x => x.sec === '1.3'), text = l.story.map(c => c.html).join(' ').replace(/<[^>]*>/g, ' ');
+  // Each pair of digits is an entry: equation, then letter (0, 1, 2). Read the two sums off the card itself.
+  const M = [[2, -3, 5], [7, 1, -4], [-6, 8, 9]], sums = text.match(/\d\d·\d\d·\d\d \+ \d\d·\d\d·\d\d \+ \d\d·\d\d·\d\d/g);
+  assert.equal(sums.length, 2);
+  const val = x => x.split(' + ').reduce((n, t) => n + t.split('·').reduce((m, e) => m * M[e[0] - 1][+e[1]], 1), 0);
+  const det3 = ([[a, b, c], [d, e, f], [g, h, i]]) => a * (e * i - f * h) - b * (d * i - f * g) + c * (d * h - e * g);
+  assert.equal(val(sums[0]) - val(sums[1]), det3(M));
+  const inv = p => p.reduce((n, x, i) => n + p.slice(i + 1).filter(y => y < x).length, 0);
+  assert.deepEqual([inv([3, 1, 2]), inv([3, 2, 1])], [2, 3]);
+});
