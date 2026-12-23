@@ -27880,10 +27880,26 @@
       { title: 'A field with two numbers', html: `Take only the computer bits 0 and 1, with 1 + 1 = 0. All nine axioms hold, so this <b>is</b> a field. It breaks only the extra rule.${cases([
         ['Field', 'the nine axioms'],
         ['Number field', 'the nine axioms and the extra rule'],
-        ['Finite field', 'a field with finitely many numbers, so never a number field']])}They are also called <b>Galois fields</b>, after Évariste Galois, who was 18 when he published on them in 1830. Today they help a scratched QR code still be read.` },
+        ['Finite field', 'a field with finitely many numbers, so never a number field']])}` },
       { title: 'Testing a set', html: `To test a set, look for an axiom it breaks.${cases([
         ['Rationals ✓', '1/2 + 1/3 = 5/6, and 2/3 has the reciprocal 3/2'],
         ['Integers ✗', '2 has no reciprocal: no integer γ has 2γ = 1 (multiplicative inverse)']])}` },
+      { title: 'Complex numbers', html: `Multiply out the brackets, then use the one new rule, ${II}² = −1:${show(`(2 + 3${II})(1 − ${II}) = 2 − 2${II} + 3${II} − 3${II}²`)}${show(`= 5 + ${II}`)}` },
+      { title: 'Dividing', html: `Multiply the top and the bottom by the <b>conjugate</b>, the same number with the second sign changed. The root disappears below:${show(`1/(3 + 2${R2}) = (3 − 2${R2})/(9 − 8)`)}${show(`= 3 − 2${R2}`)}It works for ${II} too:${show(`5/(2 + ${II}) = 5(2 − ${II})/(4 + 1) = 2 − ${II}`)}` },
+      { title: 'Why it matters', html: `From now on, <i>K</i> stands for any number field. What is proved for <i>K</i> holds for all of these at once:${cases([
+        ['Q', 'the rational numbers. Every number field contains a copy of them'],
+        ['R', 'the real numbers'],
+        ['C', `the complex numbers. Here every polynomial equation in <i>z</i> has a solution, even <i>z</i>² + 1 = 0: the <b>fundamental theorem of algebra</b>`]])}` }
+    ],
+    // The story behind the Lesson: optional, opened once the Lesson is done. No stars, and nothing later needs it.
+    story: [
+      { title: 'Roots nobody asked for', html: `In 1572 Rafael Bombelli took an equation with an easy answer, <i>x</i> = 4:${show('<i>x</i>³ = 15<i>x</i> + 4')}The known formula for such equations gave this instead:${show('<i>x</i> = ∛(2 + √<span class="ov">−121</span>) + ∛(2 − √<span class="ov">−121</span>)')}No real number has the square −121.` },
+      { title: 'He calculated on', html: `Bombelli treated the root of −1 as a number, and found both cube roots:${show('<i>x</i> = (2 + √<span class="ov">−1</span>) + (2 − √<span class="ov">−1</span>) = 4')}The strange parts cancel, and the easy answer comes out.${rule(`He wrote down rules for these numbers. One of them, in today’s signs, is the rule you used: ${II} · ${II} = −1.`)}` },
+      { title: 'Imaginary, then complex', html: `The names came later, and one of them was no compliment.${cases([
+        ['1572', 'Bombelli says <i>più di meno</i>, “plus of minus”, for the root of −1'],
+        ['1637', 'René Descartes calls such numbers “imaginary”, and doesn’t mean it kindly'],
+        ['1831', 'Carl Friedrich Gauss writes “complex”: made of two parts']])}` },
+      { title: 'Galois’s fields', html: `Finite fields, like the one with only 0 and 1, are also called <b>Galois fields</b>. Évariste Galois was 18 when he published on them in 1830.${rule(`He did what had been done with ${II}: where an equation had no root, he added one and calculated on.`)}Today these fields help a scratched QR code still be read.` },
       { title: 'From “body” to “field”', html: `The idea is older than its English name.${cases([
         ['1871', 'Richard Dedekind names it <i>Körper</i>, German for “body”: numbers that the four operations never leave'],
         ['1893', 'Heinrich Weber lets the members be anything that obeys the axioms. In English, E. H. Moore writes “field”'],
@@ -27891,13 +27907,7 @@
       { title: 'Is “number field” the right name?', html: `It depends on who is speaking.${cases([
         ['Shilov, and this game', 'any field that keeps the extra rule. The real numbers count, as they did for Dedekind'],
         ['Algebra today', 'the same thing is a <b>field of characteristic 0</b>'],
-        ['Number theory today', `only fields built from the rationals and finitely many pieces, such as all <i>a</i> + <i>b</i>${R2}. The real numbers don’t count`]])}${rule('Outside this book, say “field of characteristic 0”.')}` },
-      { title: 'Complex numbers', html: `Multiply out the brackets, then use the one new rule, ${II}² = −1:${show(`(2 + 3${II})(1 − ${II}) = 2 − 2${II} + 3${II} − 3${II}²`)}${show(`= 5 + ${II}`)}René Descartes called such numbers “imaginary” in 1637, and didn’t mean it kindly. Carl Friedrich Gauss wrote “complex” in 1831: made of two parts.` },
-      { title: 'Dividing', html: `Multiply the top and the bottom by the <b>conjugate</b>, the same number with the second sign changed. The root disappears below:${show(`1/(3 + 2${R2}) = (3 − 2${R2})/(9 − 8)`)}${show(`= 3 − 2${R2}`)}It works for ${II} too:${show(`5/(2 + ${II}) = 5(2 − ${II})/(4 + 1) = 2 − ${II}`)}` },
-      { title: 'Why it matters', html: `From now on, <i>K</i> stands for any number field. What is proved for <i>K</i> holds for all of these at once:${cases([
-        ['Q', 'the rational numbers. Every number field contains a copy of them'],
-        ['R', 'the real numbers'],
-        ['C', `the complex numbers. Here every polynomial equation in <i>z</i> has a solution, even <i>z</i>² + 1 = 0: the <b>fundamental theorem of algebra</b>`]])}` }
+        ['Number theory today', `only fields built from the rationals and finitely many pieces, such as all <i>a</i> + <i>b</i>${R2}. The real numbers don’t count`]])}${rule('Outside this book, say “field of characteristic 0”.')}` }
     ] },
     { sec: '1.2', title: 'Systems of linear equations', pages: '3–5', cards: [
       { title: 'A system', html: `A system of linear equations:${sys([[1, 2], [3, -1]], [5, 1])}In ${a('<i>i</i>', '<i>j</i>')}, <i>i</i> is the equation and <i>j</i> the unknown. Read ${a(3, 4)} as “a three four”.` },

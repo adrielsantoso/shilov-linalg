@@ -5052,3 +5052,14 @@ test('a save with the Appendix merges with one without it, and nothing is lost',
   const a = S.freshState(), b = S.freshState(); a.lessons = Object.assign(a.lessons || {}, { 'A.1': { done: true, runs: 2 } }); const m = S.mergeStates(a, b), w = S.mergeStates(b, a);
   eq7(m.lessons['A.1'], a.lessons['A.1']); eq7(w.lessons['A.1'], a.lessons['A.1']); eq7(S.migrate(JSON.parse(JSON.stringify(m))).lessons['A.1'], a.lessons['A.1']);
 });
+
+test('§1.1 keeps its history in an optional story, and the story’s numbers hold', () => {
+  const l = S.LESSONS.find(x => x.sec === '1.1'), text = cs => cs.map(c => c.title + ' ' + c.html).join(' ').replace(/<[^>]*>/g, '');
+  assert.deepEqual(l.cards.map(c => c.title), ['What a field is', 'The nine axioms', 'A field with two numbers', 'Testing a set', 'Complex numbers', 'Dividing', 'Why it matters']);
+  assert.ok(!/\b1[5-9]\d\d\b/.test(text(l.cards)), 'no dates on the Lesson’s own cards');
+  for (const x of S.LESSONS.filter(x => x.story)) for (const c of x.story) assert.ok(c.title && c.html && !/NaN|undefined/.test(c.html), `§${x.sec} story`);
+  // Bombelli's cubic: 4 is a root, the formula's inner root is √−121, and (2 ± i)³ = 2 ± 11i.
+  const mul = ([a, b], [c, d]) => [a * c - b * d, a * d + b * c];
+  assert.equal(4 ** 3, 15 * 4 + 4); assert.equal((4 / 2) ** 2 - (15 / 3) ** 3, -121);
+  for (const e of [1, -1]) assert.deepEqual(mul(mul([2, e], [2, e]), [2, e]), [2, 11 * e]);
+});

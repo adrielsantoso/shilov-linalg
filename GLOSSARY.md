@@ -68,6 +68,10 @@ _Avoid_: Proof exercise, proof drill
 A short unit tied to one section (§) of Shilov: a worked example, then Puzzles, with a link to that section for reading.
 _Avoid_: Level, unit, module
 
+**Story**:
+An optional set of cards telling where a Lesson's ideas and words came from, on the path once the Lesson is done. It has no Puzzles and no Stars, and nothing later depends on it.
+_Avoid_: History lesson, bonus Lesson
+
 **Book home**:
 The first screen: every chapter of Shilov's book in order, and then its Appendix, each opening its own Path. Chapters not built yet are listed but closed. A built chapter opens once the built chapter before it is finished, every Lesson and its Chapter review done, and stays open once any of its own Lessons is.
 _Avoid_: Dashboard, menu, library

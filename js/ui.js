@@ -432,6 +432,8 @@
       // A locked stop opens the path rules, so it says why it is locked and what opens it.
       return node(st, l.sec, l.title, `P${pagesH(l.pages).slice(1)}`, l.later ? null : S.mastery(store.state, secKinds(l.sec)), label, can ? `data-act="lesson" data-sec="${l.sec}"` : st === 'locked' ? 'data-act="path" aria-haspopup="dialog"' : '');
     };
+    // A Lesson's story joins the path once the Lesson is done. It is optional and has no stars, so it is never "next".
+    const storyNode = l => (l.story && done(l.sec) ? node('done story', '✎', 'The story behind it', `Where the ideas in §${l.sec} came from. Optional, no puzzles`, null, 'Read', `data-act="story" data-sec="${l.sec}"`) : '');
     // A review has no stars of its own, so its stop shows none: the unit's header carries them.
     const reviewNode = r => {
       const rs = done(r.id) ? 'done' : ns && ns.review === r ? 'next' : reviewOpen(r) ? 'open' : 'locked';
@@ -441,7 +443,7 @@
     };
     // The path in units: a header with the unit's stars, then its Lessons and its Unit review on their own line.
     const group = (head, lessons, r, m, live, fin) => `<section class="ugroup${live ? '' : ' dim'}"><h2 class="uh"><b>${head}</b>${fin ? '<span class="ok">✓ Done</span>' : ''}<i class="rule"></i>${m ? starTag(m) : ''}</h2>
-      <ol class="path">${lessons.map(lessonNode).join('')}${r ? reviewNode(r) : ''}</ol></section>`;
+      <ol class="path">${lessons.map(l => lessonNode(l) + storyNode(l)).join('')}${r ? reviewNode(r) : ''}</ol></section>`;
     const units = S.chapterReviews(chap).filter(r => r.type === 'unit'), whole = S.chapterReviews(chap).find(r => r.type === 'chapter');
     const inUnit = new Set(units.flatMap(r => r.covers));
     const loose = S.LESSONS.filter(l => S.chapterOf(l.sec) === chap && !inUnit.has(l.sec));
@@ -571,13 +573,17 @@
   }
 
   // ---------- worked examples ----------
+  // A Lesson's story (l.story) is drawn like its cards, but leads back to the path instead of on to the puzzles.
+  const introCards = () => { const l = lessonOf(intro.sec); return intro.story ? l.story : l.cards; };
   function introHTML() {
-    const l = lessonOf(intro.sec), c = l.cards[intro.i], last = intro.i === l.cards.length - 1;
-    return `<div class="bar"><button class="x" data-act="up" aria-label="Back to the path">✕</button><div class="prog">${l.cards.map((_, i) => `<span class="${i < intro.i ? 'ok' : i === intro.i ? 'now' : ''}"></span>`).join('')}</div><span class="r">§${l.sec}</span></div>
-      <div class="stage"><div class="scroll"><div class="q"><div class="tag">Worked example · ${l.title} · Shilov, ${pagesH(l.pages)}</div>
+    const l = lessonOf(intro.sec), cards = introCards(), c = cards[intro.i], last = intro.i === cards.length - 1;
+    const back = intro.i ? '<button class="btn" data-act="cardback">Back</button>' : intro.story ? '' : '<button class="btn ghost" data-act="skip">Skip</button>';
+    const on = !last ? ['cardnext', 'Next'] : intro.story ? ['up', base === 'chapter' ? 'Back to the path' : 'Back to the book'] : ['go', 'Start the puzzles'];
+    return `<div class="bar"><button class="x" data-act="up" aria-label="Back to the ${base === 'chapter' ? 'path' : 'book'}">✕</button><div class="prog">${cards.map((_, i) => `<span class="${i < intro.i ? 'ok' : i === intro.i ? 'now' : ''}"></span>`).join('')}</div><span class="r">§${l.sec}</span></div>
+      <div class="stage"><div class="scroll"><div class="q"><div class="tag">${intro.story ? `The story behind it · ${l.title} · Optional` : `Worked example · ${l.title} · Shilov, ${pagesH(l.pages)}`}</div>
       <div class="card"><h2>${c.title}</h2><div class="prompt">${c.html}</div>${boardHTML(c.board)}</div></div></div>
-      <div class="dock"><p class="dk">Card ${intro.i + 1} of ${l.cards.length}</p><div class="acts">${intro.i ? '<button class="btn" data-act="cardback">Back</button>' : '<button class="btn ghost" data-act="skip">Skip</button>'}
-      <button class="btn pri" data-act="${last ? 'go' : 'cardnext'}">${last ? 'Start the puzzles' : 'Next'}</button></div></div></div>`;
+      <div class="dock"><p class="dk">Card ${intro.i + 1} of ${cards.length}</p><div class="acts">${back}
+      <button class="btn pri" data-act="${on[0]}">${on[1]}</button></div></div></div>`;
   }
 
   // ---------- a run ----------
@@ -900,7 +906,7 @@
       <div class="stat"><b>${Math.max(1, Math.round(run.ms / 60000))} min</b><span>this run</span></div>
       <div class="stat"><b>${new Set(store.state.mistakes.map(m => m.kindId)).size}</b><span>kinds of puzzle in the Mistakes queue</span></div></div>
       ${run.mode === 'lesson' ? `<p class="sub">In the book: §${run.sec}, ${pagesH(lessonOf(run.sec).pages)}.</p>` : ''}
-      <div style="margin-top:20px"><button class="btn pri wide" data-act="up">${base === 'chapter' ? 'Back to the path' : 'Back to the book'}</button></div></div></div>`;
+      <div class="after"><button class="btn pri wide" data-act="up">${base === 'chapter' ? 'Back to the path' : 'Back to the book'}</button>${run.mode === 'lesson' && lessonOf(run.sec).story ? `<button class="btn wide" data-act="story" data-sec="${run.sec}">Read the story behind it</button>` : ''}</div></div></div>`;
   }
 
   // ---------- addresses: Back, Forward, reload and shared links ----------
@@ -910,6 +916,7 @@
      - A Lesson is one step, from its first card to its last puzzle. The address follows the card, so a reload
        opens the same one, and the puzzles take the cards' place. Back leaves for the path; the cards' own Back
        button steps through the cards.
+     - A Lesson's story is one step too, and takes the place of the summary it was opened from.
      - A run is one step, whichever puzzle it is on, and its summary takes its place. Its ✕ and the summary's
        button go to the page the run came from as a step back, so the run isn't left ahead to go Forward into.
      - Back in the middle of a run does what its ✕ does. With a puzzle answered or tried, the run asks before
@@ -932,9 +939,10 @@
   const asks = () => !!(run && (run.results.length || (cur && cur.tries))); // leaving now would leave something answered or tried
   const accountNow = () => (cloud && cloud.user ? (doorNow() ? 'wait' : 'in') : starting ? 'wait' : 'out');
   const lessonCards = sec => { const l = lessonOf(sec); return l && !l.later && BUILT_SECS.includes(sec) && (done(sec) || unlocked(sec)) ? l.cards.length : 0; };
+  const storyCards = sec => { const l = lessonOf(sec); return l && l.story && done(sec) ? l.story.length : 0; };
   // The page on screen, as js/route.js names it.
   function here() {
-    if (view === 'intro') return { page: 'cards', sec: intro.sec, card: intro.i + 1 };
+    if (view === 'intro') return { page: intro.story ? 'story' : 'cards', sec: intro.sec, card: intro.i + 1 };
     if (view === 'puzzle' || view === 'summary') return Object.assign({ page: view === 'puzzle' ? 'run' : 'done' }, run.where);
     return view === 'chapter' ? { page: 'chapter', ch: chap } : { page: view };
   }
@@ -965,15 +973,15 @@
   // Show the page the address names, or the book. A #fragment that isn't the game's shows the book.
   function openAddress() {
     const st = entry(), live = run ? { address: S.address(Object.assign({ page: 'run' }, run.where)), id: run.id, over: view === 'summary' } : null;
-    const to = S.resolveAddress(S.readAddress(location.hash) || { page: 'home' }, { cards: lessonCards, account: accountNow(), live, entry: st.run, kind: id => !!S.byId[id] });
+    const to = S.resolveAddress(S.readAddress(location.hash) || { page: 'home' }, { cards: lessonCards, story: storyCards, account: accountNow(), live, entry: st.run, kind: id => !!S.byId[id] });
     leaving = false; wipe = false; bkmsg = ''; accountWait = !!to.wait; popsFrom(st);
     if ((to.page !== 'run' && to.page !== 'done') || to.fresh) { run = null; cur = null; sheet = null; }
     if (to.fresh) tryRun(to.kind);
     else if (to.page === 'account' && !to.wait) openAccount();
     else {
-      if (to.page === 'cards') { intro = { sec: to.sec, i: to.card - 1 }; base = 'chapter'; chap = S.chapterOf(to.sec); }
+      if (to.page === 'cards' || to.page === 'story') { intro = { sec: to.sec, i: to.card - 1, story: to.page === 'story' }; base = 'chapter'; chap = S.chapterOf(to.sec); }
       if (to.page === 'chapter') chap = to.ch;
-      view = to.wait ? 'home' : { cards: 'intro', run: 'puzzle', done: 'summary' }[to.page] || to.page;
+      view = to.wait ? 'home' : { cards: 'intro', story: 'intro', run: 'puzzle', done: 'summary' }[to.page] || to.page;
       if (view === 'home' || view === 'chapter') base = view;
       render();
     }
@@ -1051,7 +1059,7 @@
   function pageTitle() {
     const rv = run && run.review && S.REVIEWS.find(r => r.id === run.review), l = intro && lessonOf(intro.sec);
     const t = view === 'chapter' ? `${S.chapterName(chap)}: ${chapterInfo(chap).title}` : view === 'backup' ? 'Backup' : view === 'account' ? 'Account' : view === 'app' ? 'Get the app'
-      : view === 'intro' && l ? `§${l.sec} ${l.title}` : !run || (view !== 'puzzle' && view !== 'summary') ? ''
+      : view === 'intro' && l ? `§${l.sec} ${l.title}${intro.story ? ': the story behind it' : ''}` : !run || (view !== 'puzzle' && view !== 'summary') ? ''
         : run.mode === 'lesson' ? `§${run.sec} ${lessonOf(run.sec).title}` : rv ? rv.title : run.mode === 'mistakes' ? 'Mistakes' : 'Practice';
     return (t ? t.replace(/<[^>]*>/g, '') + ' · ' : '') + 'Shilov Puzzles';
   }
@@ -1153,6 +1161,10 @@
     }
     if (act === 'review') return startRun('review', null, S.REVIEWS.find(r => r.id === b.dataset.id), 'push');
     if (act === 'lesson') { intro = { sec: b.dataset.sec, i: 0 }; view = 'intro'; render(); return moved('push'); }
+    if (act === 'story') { // from a summary it takes the summary's place, so Back still leads to the page before the run
+      const how = view === 'summary' ? 'replace' : 'push';
+      run = null; cur = null; sheet = null; intro = { sec: b.dataset.sec, i: 0, story: true }; view = 'intro'; render(); return moved(how);
+    }
     if (act === 'cardnext') { intro.i++; render(); return moved('replace'); }
     if (act === 'cardback') { intro.i--; render(); return moved('replace'); }
     if (act === 'skip' || act === 'go') return startRun('lesson', intro.sec, null, 'replace');

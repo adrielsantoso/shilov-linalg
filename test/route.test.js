@@ -9,7 +9,7 @@ require('../js/route.js');
 const S = globalThis.Shilov;
 
 // What the page knows, as ui.js tells js/route.js: §1.1 and §1.2 open, §1.3 on locked, signed out, no run.
-const knows = (o = {}) => Object.assign({ cards: sec => (sec === '1.1' ? 5 : sec === '1.2' ? 3 : 0), account: 'out', live: null, entry: undefined, kind: id => !!S.byId[id] }, o);
+const knows = (o = {}) => Object.assign({ cards: sec => (sec === '1.1' ? 5 : sec === '1.2' ? 3 : 0), story: sec => (sec === '1.1' ? 6 : 0), account: 'out', live: null, entry: undefined, kind: id => !!S.byId[id] }, o);
 const open = (hash, o) => S.resolveAddress(S.readAddress(hash), knows(o));
 
 test('every page’s address reads back as the same page', () => {
@@ -22,6 +22,8 @@ test('every page’s address reads back as the same page', () => {
     [{ page: 'backup' }, '#/backup'],
     [{ page: 'account' }, '#/account'],
     [{ page: 'app' }, '#/app'],
+    [{ page: 'story', sec: '1.1', card: 1 }, '#/lesson/1.1/story'],
+    [{ page: 'story', sec: '1.1', card: 2 }, '#/lesson/1.1/story/2'],
     [{ page: 'cards', sec: '1.2', card: 1 }, '#/lesson/1.2'],
     [{ page: 'cards', sec: '1.2', card: 3 }, '#/lesson/1.2/card/3'],
     [{ page: 'run', mode: 'lesson', sec: '1.2' }, '#/lesson/1.2/play'],
@@ -87,6 +89,9 @@ test('an address opens its page when it can, and the book when it can’t', () =
   assert.deepEqual(open('#/lesson/1.2/card/2'), { page: 'cards', sec: '1.2', card: 2 });
   assert.deepEqual(open('#/lesson/1.2/card/9'), { page: 'cards', sec: '1.2', card: 3 }, 'past the last card');
   assert.deepEqual(open('#/lesson/1.3'), { page: 'home' }, 'a locked Lesson');
+  assert.deepEqual(open('#/lesson/1.1/story/9'), { page: 'story', sec: '1.1', card: 6 }, 'past the story’s last card');
+  assert.deepEqual(open('#/lesson/1.2/story'), { page: 'home' }, 'a Lesson not done yet, or with no story');
+  assert.deepEqual(open('#/lesson/1.1/story/x'), { page: 'home' });
   assert.deepEqual(open('#/lesson/9.9'), { page: 'home' }, 'a Lesson the book doesn’t have');
 
   // The Account page: open when signed in, the book when signed out, waiting while sign-in starts.
