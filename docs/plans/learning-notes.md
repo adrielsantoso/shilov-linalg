@@ -4,11 +4,13 @@ The plan is in `learning-part-1.md` (Phases 1 to 5) and `learning-part-2.md` (Ph
 
 ## Current phase
 
-Phase 6, on the branch `phase-6-boss-selection`. The variety report is written and its baseline is saved.
+Phase 6, on the branch `phase-6-boss-selection`. All four steps are done: the variety report, the Boss fix, its five tests, and the comparison with the baseline.
 
 ## Next step
 
-Phase 6, step 2: read the Boss choice (`js/core.js:325`) and `record()`, then predict the next Boss in four cases. After that, I change `fillSlot()` by hand.
+Phase 1, step 1: `freshState()`. What is the state?
+
+To go back to, because Claude wrote the Boss fix and its tests: explain the six lines at `js/core.js:327` in my own words.
 
 ## Variety baseline
 
@@ -20,13 +22,13 @@ node scripts/variety.js --compare docs/plans/variety-baseline.json
 
 How often the Boss was the same as in the run before, over 87 Lessons played 10 times in a row from 10 fresh starts:
 
-| Way of playing | Same Boss as last run |
-|---|---|
-| Every Puzzle missed | 100% |
-| Every Puzzle solved on the retry | 100% |
-| Every Puzzle a Clean solve | 27% |
-| A random mix of the three | 70% |
-| Every Star already earned | 38% |
+| Way of playing | Before | After the fix |
+|---|---|---|
+| Every Puzzle missed | 100% | 3% |
+| Every Puzzle solved on the retry | 100% | 3% |
+| Every Puzzle a Clean solve | 27% | 3% |
+| A random mix of the three | 70% | 3% |
+| Every Star already earned | 38% | 3% |
 
 Three Lessons have only one Boss, so this can never reach 0%.
 
@@ -39,6 +41,8 @@ None yet.
 - I am learning JavaScript, Rust and Lean 4, one at a time.
 - Order: 6, 1, 2, 3, 4, 5, 7, 8, 9, 10.
 - I use the Claude Code app, not a terminal.
+- The Phase 7 pilot is §1.2, not §1.4 as the plan suggests. It has only two Bosses, `b12-fixed` and `b12-which`, and neither ever changes. Its maths is also simpler for a first generator and a first Lean proof.
+- The Boss choice leaves out the Boss played last, then prefers Bosses without a Star, then takes the one seen longest ago. It reads `state.seen`, so the save format did not change. Once every Boss has its Star, they take turns.
 
 ## Later list
 
@@ -56,6 +60,20 @@ For Phase 5, where the glossary and the code disagree:
 For Phases 6 and 7:
 
 - When a script changes, raise its `?v=` number in `index.html`. `CLAUDE.md` requires it, but the plan does not mention it.
+
+For Phase 7, the §1.2 pilot:
+
+I earned every Star in §1.2 quickly and found all of it easy mental maths, the top level included. The aim is harder thinking, not bigger numbers. Keep the two easy Bosses and add hard ones beside them. Finishing a Lesson does not need its Boss solved, so hard ones block nobody.
+
+Candidates. They look good to me, but I have not tried them yet, so their difficulty is not confirmed. No answers here on purpose:
+
+- **D, five equations.** For each k = 1, 2, 3, 4, 5: x₁ + k·x₂ + k²·x₃ + k³·x₄ + k⁴·x₅ = k⁵. Find x₁ and x₅ without eliminating.
+- **E, a hundred unknowns.** x₁ + x₂ = 1, x₂ + x₃ = 2, …, x₉₉ + x₁₀₀ = 99, x₁₀₀ + x₁ = m. For which m is there a solution, and is the system then determinate?
+- **F, a proof.** A system in three unknowns has only rational coefficients and constants, and (√2, √3, 1 + √2) is a solution. Prove that it also has infinitely many rational solutions.
+
+For Phase 9:
+
+- The plan's first Lean theorems are about determinants, which suited §1.4. For §1.2, choose theorems about systems instead, such as: two different solutions give infinitely many.
 
 For Phase 8:
 

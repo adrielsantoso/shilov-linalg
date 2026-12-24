@@ -261,6 +261,62 @@ test('a lesson run fills every slot with a kind from the right sections', () => 
   }
 });
 
+// ---------- choosing a Lesson's Boss ----------
+const MISS = { score: 0, failed: true }, RETRY = { score: 0.5, failed: false }, CLEAN = { score: 1, failed: false };
+const bossesOf = sec => S.KINDS.filter(k => k.type === 'boss' && k.sec === sec).map(k => k.id);
+const LESSON_SECS = S.LESSONS.filter(l => !l.later).map(l => l.sec);
+// Plays a Lesson's Boss slot once for each result, a minute apart, and returns the Bosses given, with the one that would come next last.
+function bossRun(sec, results) {
+  const st = S.freshState(), given = [];
+  const next = () => { const f = S.fillSlot(st, { type: 'B' }, S.KINDS, sec, [sec], [], given.length + 1); given.push(f.kindId); return f; };
+  results.forEach((result, i) => {
+    const f = next();
+    S.record(st, S.byId[f.kindId], Object.assign({ level: f.level, seed: f.seed, now: new Date(2026, 0, 5, 9, i).getTime() }, result));
+  });
+  next();
+  return given;
+}
+
+test('Boss choice, first run: every Lesson gives one of its own Bosses', () => {
+  for (const sec of LESSON_SECS) assert.ok(bossesOf(sec).includes(bossRun(sec, [])[0]), `§${sec}`);
+});
+
+test('Boss choice, after a miss: another Boss comes, and only a Lesson with one Boss repeats it', () => {
+  for (const sec of LESSON_SECS) {
+    const [first, second] = bossRun(sec, [MISS]);
+    if (bossesOf(sec).length > 1) assert.notEqual(second, first, `§${sec} gave ${first} twice in a row`);
+    else assert.equal(second, first, `§${sec} has only one Boss`);
+  }
+});
+
+test('Boss choice, after a solve on the retry: every Boss has its turn before one comes back', () => {
+  for (const sec of LESSON_SECS) {
+    const ids = bossesOf(sec), given = bossRun(sec, ids.map(() => RETRY));
+    assert.deepEqual(given.slice(0, ids.length).sort(), ids.slice().sort(), `§${sec} skipped a Boss`);
+    assert.equal(given[ids.length], given[0], `§${sec} did not come back to the Boss seen longest ago`);
+  }
+});
+
+test('Boss choice, after a Clean solve: Bosses without a Star come first, but never twice in a row', () => {
+  for (const sec of LESSON_SECS) {
+    const ids = bossesOf(sec);
+    assert.equal(new Set(bossRun(sec, ids.slice(1).map(() => CLEAN))).size, ids.length, `§${sec} repeated a Boss while another had no Star`);
+  }
+  // Stars on the first two, then the third missed: one with its Star comes between, and then the third again.
+  const [a, b, c, between, again] = bossRun('1.4', [CLEAN, CLEAN, MISS, CLEAN]);
+  assert.equal(new Set([a, b, c]).size, 3);
+  assert.notEqual(between, c);
+  assert.equal(again, c);
+});
+
+test('Boss choice, every Star earned: the Bosses take turns', () => {
+  for (const sec of LESSON_SECS) {
+    const n = bossesOf(sec).length, given = bossRun(sec, Array(3 * n).fill(CLEAN));
+    given.forEach((id, i) => { if (i >= n) assert.equal(id, given[i - n], `§${sec}, run ${i + 1}`); });
+    assert.equal(new Set(given).size, n, `§${sec} left a Boss out`);
+  }
+});
+
 test('every kind has a whole number of levels, and stars start at none', () => {
   const st = S.freshState();
   assert.equal(st.v, 3); assert.ok(S.validState(st));

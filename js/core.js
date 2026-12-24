@@ -324,8 +324,12 @@
     const pickLeastPlayed = list => list.slice().sort((a, b) => (state.solved[a.id] || 0) - (state.solved[b.id] || 0) || (state.seen[a.id] || 0) - (state.seen[b.id] || 0))[0];
     if (slot.type === 'B') {
       const bosses = kinds.filter(k => k.type === 'boss' && inSec(k));
-      const unsolved = bosses.filter(k => !mastered(state, k));
-      const k = unsolved[0] || (bosses.length ? t.pick(bosses) : null);
+      const seen = k => state.seen[k.id] || 0;
+      const latest = Math.max(0, ...bosses.map(seen));
+      const rested = bosses.filter(k => !seen(k) || seen(k) < latest); // every Boss but the one played last
+      const pool = rested.length ? rested : bosses;
+      const unsolved = pool.filter(k => !mastered(state, k));
+      const k = (unsolved.length ? unsolved : pool).slice().sort((a, b) => seen(a) - seen(b))[0];
       if (k) return { kindId: k.id, level: 0, seed: t.int(1, 2147483646) };
       slot = { type: 'G' };
     }
