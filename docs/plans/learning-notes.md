@@ -4,11 +4,11 @@ The plan is in `learning-part-1.md` (Phases 1 to 5) and `learning-part-2.md` (Ph
 
 ## Current phase
 
-Phase 6, on the branch `phase-6-boss-selection`. All four steps are done: the variety report, the Boss fix, its five tests, and the comparison with the baseline.
+Phase 1, on `main`. Phase 6 is done and merged into `main` (`f33ed26`).
 
 ## Next step
 
-Phase 1, step 1: `freshState()`. What is the state?
+Phase 1, step 2: `record()` (`js/core.js:232`). How does one result change the state?
 
 To go back to, because Claude wrote the Boss fix and its tests: explain the six lines at `js/core.js:327` in my own words.
 
@@ -34,7 +34,13 @@ Three Lessons have only one Boss, so this can never reach 0%.
 
 ## Function tables
 
-None yet.
+### `freshState()` (`js/core.js:137`)
+
+| What goes in | What state it reads | What state it changes | What comes out |
+|---|---|---|---|
+| the time (optional) | none | none | a new, empty state |
+
+It is a function because every call builds a new state. With one shared dictionary, old mistakes would still be there after Start over.
 
 ## Decisions
 
@@ -79,7 +85,9 @@ For Phase 8:
 
 - The plan allows a bank of Boss puzzles in a separate static file. `CLAUDE.md` says all content lives in `js/content.js`. Choose one before building it.
 
-Corrections to the plan's claims:
+Corrections to the plan's claims (checked again at the start of Phase 1; the claims not listed here are right):
+
+- A Puzzle solved with a Hint not joining the Mistakes queue is intended: a test says "a Hint alone does not queue" (`test/game.test.js:208`). Whether I want that is still a Phase 5 question.
 
 - The variety report counts 22 Generated pairs and 16 Boss kinds that keep the same prompt and board, not 36 and 17. The older count left out the starting position on boards you play on, such as the matrix to reduce. None of the 22, and 15 of the 16, are fixed in everything except the order of their parts. The two points below use the older count.
 - "36 Generated pairs never change" is overstated. Over 60 seeds, 36 keep the same prompt and board, but other parts of the Puzzle change. None was completely fixed.
