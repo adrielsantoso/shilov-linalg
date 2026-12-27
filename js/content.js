@@ -5213,7 +5213,8 @@
       const t = tools(seed), pool = [['dep2', 'ind2'], ['dep3', 'ind3'], ['fewer', 'same', 'dep3', 'ind3', 'ind2']][level];
       let sets;
       do sets = [0, 1, 2, 3].map(() => homogOf(t, t.pick(pool)));
-      while (!sets.some(x => x.nt) || sets.every(x => x.nt) || new Set(sets.map(x => JSON.stringify(x.A))).size < 4);
+      while (!sets.some(x => x.nt) || sets.every(x => x.nt) || new Set(sets.map(x => JSON.stringify(x.A))).size < 4
+        || sets.some(x => cols(x.A).some(isZero))); // an unknown with only 0s would never be shown, yet it is free
       const first = x => eq(x.A[0], 0);
       return choice({
         prompt: 'Which systems have a solution other than all zeros? Pick every one.', multi: true, fixed: true,
