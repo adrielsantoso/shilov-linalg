@@ -27,7 +27,7 @@ A new chapter follows the same pattern as Chapter 1. Its Lessons (sections N.1, 
 
 ## Run it
 
-It is plain HTML and JavaScript with no build step. The code lives in the private repository `adrielsantoso/shilov-linalg`, and Vercel deploys `main` from it.
+It is plain HTML and JavaScript with no build step. The code lives in the repository `adrielsantoso/shilov-linalg`, and Vercel deploys `main` from it.
 
 ```bash
 git clone https://github.com/adrielsantoso/shilov-linalg.git
@@ -98,3 +98,7 @@ The sounds in `assets/audio/` each keep the licence of their source:
 | `wrong.mp3` | [Error Notification 08](https://pixabay.com/sound-effects/film-special-effects-error-notification-08-206492/) by Universfield via Pixabay |
 
 Sounds: [Pixabay Content License](https://pixabay.com/service/license-summary/).
+
+## License
+
+The code is under the [MIT License](LICENSE). It does not cover the sounds, which keep their own licence (see Credits), or Shilov's book.
