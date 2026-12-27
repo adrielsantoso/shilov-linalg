@@ -1,6 +1,6 @@
 # Shilov Puzzles
 
-A puzzle game for learning G. E. Shilov's *Linear Algebra*, the whole book, one chapter at a time: play first, read second. Each chapter is a Path of Lessons in Shilov's order. Each Lesson follows one section with a few worked-example cards, then generated, Concept, Proof and Boss puzzles. Clean solves earn stars of Mastery, and missed puzzles come back through the Mistakes queue.
+An interactive, bite-size learning platform for linear algebra, following G. E. Shilov's book. It covers the whole of *Linear Algebra* as a puzzle game, one chapter at a time: play first, read second. Each chapter is a Path of Lessons in Shilov's order. Each Lesson follows one section with a few worked-example cards, then generated, Concept, Proof and Boss puzzles. Clean solves earn stars of Mastery, and missed puzzles come back through the Mistakes queue.
 
 Play it at https://shilovpuzzles.vercel.app.
 
@@ -102,3 +102,5 @@ Sounds: [Pixabay Content License](https://pixabay.com/service/license-summary/).
 ## License
 
 The code is under the [MIT License](LICENSE). It does not cover the sounds, which keep their own licence (see Credits), or Shilov's book.
+
+This is an independent study aid. It has no link to the book's author or publisher, and it holds no copy of the book.

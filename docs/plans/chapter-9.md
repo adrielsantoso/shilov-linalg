@@ -1,6 +1,6 @@
 # Chapter 9, Unitary spaces: the plan
 
-Drafted on 2026-12-20, with Lessons of Chapter 1's size from the start. The whole chapter is built: both Units and the Chapter review. Written from the book itself (the scan in `library/math/linear-algebra-shilov.pdf`, pp. 247–272, and its answers on pp. 373–374).
+Drafted on 2026-12-20, with Lessons of Chapter 1's size from the start. The whole chapter is built: both Units and the Chapter review. Written from the book itself (pp. 247–272, and its answers on pp. 373–374).
 
 ## The chapter, from the book
 

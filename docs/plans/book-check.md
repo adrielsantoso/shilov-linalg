@@ -1,6 +1,6 @@
 # How the built chapters compare with the book
 
-Checked on 2026-12-14 against the scan in `library/math/linear-algebra-shilov.pdf` (book page = PDF page − 12). The plans for Chapters 2–4 were written from the contents pages alone, before anyone read the book's text, so this compares what the game teaches in each Lesson with what the book's section actually says. Nothing here has been changed in the game yet.
+Checked on 2026-12-14 against the book. The plans for Chapters 2–4 were written from the contents pages alone, before anyone read the book's text, so this compares what the game teaches in each Lesson with what the book's section actually says. Nothing here has been changed in the game yet.
 
 **In short:** the section titles and pages are right, and the maths the game teaches is correct. Chapter 3 follows the book closely. Chapters 2 and 4 each have one real mismatch, where the game teaches a later section's idea, or swaps the book's words. Otherwise the differences are omissions, examples of the game's own, and Bosses that aren't the book's Problems.
 

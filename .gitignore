@@ -1,4 +1,8 @@
 .DS_Store
+# Shilov's book is under copyright: never commit a copy
+*.pdf
+*.epub
+*.djvu
 node_modules/
 .env.setup
 .vercel

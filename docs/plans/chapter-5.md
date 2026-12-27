@@ -1,6 +1,6 @@
 # Chapter 5, Coordinate transformations: the plan
 
-Drafted on 2026-12-14. **Built:** Unit 1 (§5.1–§5.3) and its review `R5.1` on 2026-12-14; Unit 2 (§5.4–§5.6), its review `R5.2` and the Chapter review `R5.C` on 2026-12-15. *Filling out Chapter 5*, at the end, brought it to Chapter 1's size on 2026-12-18. Written from the book itself (the scan in `library/math/linear-algebra-shilov.pdf`, pp. 118–132).
+Drafted on 2026-12-14. **Built:** Unit 1 (§5.1–§5.3) and its review `R5.1` on 2026-12-14; Unit 2 (§5.4–§5.6), its review `R5.2` and the Chapter review `R5.C` on 2026-12-15. *Filling out Chapter 5*, at the end, brought it to Chapter 1's size on 2026-12-18. Written from the book itself (pp. 118–132).
 
 ## The chapter, from the book
 

@@ -1,6 +1,6 @@
 # Appendix, Categories of finite-dimensional spaces: the plan
 
-Drafted on 2026-12-22, with Lessons of Chapter 1's size from the start. Nothing is built yet. Written from the book itself (the scan in `library/math/linear-algebra-shilov.pdf`, pp. 335–360; book page = PDF page − 12).
+Drafted on 2026-12-22, with Lessons of Chapter 1's size from the start. Nothing is built yet. Written from the book itself (pp. 335–360).
 
 ## The Appendix, from the book
 

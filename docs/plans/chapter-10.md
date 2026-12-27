@@ -1,6 +1,6 @@
 # Chapter 10, Quadratic forms in Euclidean and unitary spaces: the plan
 
-Drafted on 2026-12-21, with Lessons of Chapter 1's size from the start. Nothing is built yet. Written from the book itself (the scan in `library/math/linear-algebra-shilov.pdf`, pp. 273–311, and its answers on pp. 374–376; book page = PDF page − 12).
+Drafted on 2026-12-21, with Lessons of Chapter 1's size from the start. Nothing is built yet. Written from the book itself (pp. 273–311, and its answers on pp. 374–376).
 
 ## The chapter, from the book
 

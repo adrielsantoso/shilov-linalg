@@ -1,6 +1,6 @@
 # Chapter 11, Finite-dimensional algebras and their representations: the plan
 
-Drafted on 2026-12-22, with Lessons of Chapter 1's size from the start. All three Units and the Chapter review are built. Written from the book itself (the scan in `library/math/linear-algebra-shilov.pdf`, pp. 312–334, and its answers on pp. 376–377; book page = PDF page − 12).
+Drafted on 2026-12-22, with Lessons of Chapter 1's size from the start. All three Units and the Chapter review are built. Written from the book itself (pp. 312–334, and its answers on pp. 376–377).
 
 ## The chapter, from the book
 
