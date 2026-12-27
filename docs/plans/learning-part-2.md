@@ -4,7 +4,7 @@ This file has Phases 6 to 10. `learning-part-1.md` has Phases 1 to 5, "How to wo
 
 **Phase 6 comes first**, before Phase 1, because it is small. Phases 7 to 10 come after Phase 5.
 
-I have decided to learn JavaScript, Rust and Lean 4. We still add them one at a time.
+**Phases 8 and 9 are parked (27 December 2026).** The plan is JavaScript only, so Phase 10 comes right after Phase 7. Do not start Rust or Lean unless I bring them back.
 
 ## The problem
 
@@ -69,7 +69,7 @@ Use one Lesson as a pilot. I suggest §1.4, because its Bosses are fixed. Do not
 
 I write the first generator by hand. After that, you may draft others if I ask, and I review each one.
 
-## Phase 8: Rust, as an offline tool
+## Phase 8 (parked): Rust, as an offline tool
 
 - Put it in `tools/`, away from the game. It must not be deployed, so add it to `.vercelignore`. The game stays plain JavaScript with no build step.
 - Use Rust for what it is good at:
@@ -83,7 +83,7 @@ I write the first generator by hand. After that, you may draft others if I ask, 
 
 I am new to Rust. Teach it only as each step needs it. If it is not installed, guide me through `rustup` first.
 
-## Phase 9: Lean 4, for the mathematics
+## Phase 9 (parked): Lean 4, for the mathematics
 
 Use Lean to prove the general rule behind a puzzle family, not to check thousands of random instances. Testing handles instances. A proof covers every case.
 
@@ -110,7 +110,7 @@ Also consider Lean for the game itself later: could a Proof puzzle come from a r
 After the pilot, show me:
 
 - the variety report, before and after
-- what the Rust checker and Lean each found that the current tests missed
+- what the Rust checker and Lean each found that the current tests missed (only if they come back)
 - how long one new puzzle structure took
 - your honest view on how much each tool is worth its upkeep
 

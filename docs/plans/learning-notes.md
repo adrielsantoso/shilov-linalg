@@ -50,10 +50,10 @@ It changes the state each time a Puzzle is finished. A Clean solve counts toward
 
 ## Decisions
 
-- I am learning JavaScript, Rust and Lean 4, one at a time.
-- Order: 6, 1, 2, 3, 4, 5, 7, 8, 9, 10.
+- I am learning JavaScript only. Phases 8 (Rust) and 9 (Lean 4) are parked since 27 December 2026.
+- Order: 6, 1, 2, 3, 4, 5, 7, 10.
 - I use the Claude Code app, not a terminal.
-- The Phase 7 pilot is §1.2, not §1.4 as the plan suggests. It has only two Bosses, `b12-fixed` and `b12-which`, and neither ever changes. Its maths is also simpler for a first generator and a first Lean proof.
+- The Phase 7 pilot is §1.2, not §1.4 as the plan suggests. It has only two Bosses, `b12-fixed` and `b12-which`, and neither ever changes. Its maths is also simpler for a first generator.
 - The Boss choice leaves out the Boss played last, then prefers Bosses without a Star, then takes the one seen longest ago. It reads `state.seen`, so the save format did not change. Once every Boss has its Star, they take turns.
 
 ## Later list
@@ -83,11 +83,11 @@ Candidates. They look good to me, but I have not tried them yet, so their diffic
 - **E, a hundred unknowns.** x₁ + x₂ = 1, x₂ + x₃ = 2, …, x₉₉ + x₁₀₀ = 99, x₁₀₀ + x₁ = m. For which m is there a solution, and is the system then determinate?
 - **F, a proof.** A system in three unknowns has only rational coefficients and constants, and (√2, √3, 1 + √2) is a solution. Prove that it also has infinitely many rational solutions.
 
-For Phase 9:
+For Phase 9 (parked):
 
 - The plan's first Lean theorems are about determinants, which suited §1.4. For §1.2, choose theorems about systems instead, such as: two different solutions give infinitely many.
 
-For Phase 8:
+For Phase 8 (parked):
 
 - The plan allows a bank of Boss puzzles in a separate static file. `CLAUDE.md` says all content lives in `js/content.js`. Choose one before building it.
 
