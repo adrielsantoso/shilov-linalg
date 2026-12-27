@@ -8,9 +8,7 @@ Phase 1, on `main`. Phase 6 is done and merged into `main` (`f33ed26`).
 
 ## Next step
 
-Phase 1, step 2: `record()` (`js/core.js:232`). How does one result change the state?
-
-To go back to, because Claude wrote the Boss fix and its tests: explain the six lines at `js/core.js:327` in my own words.
+Phase 1, step 3: `chooseLevel()` (`js/core.js:159`). How does the game choose the level of the next Puzzle?
 
 ## Variety baseline
 
@@ -41,6 +39,14 @@ Three Lessons have only one Boss, so this can never reach 0%.
 | the time (optional) | none | none | a new, empty state |
 
 It is a function because every call builds a new state. With one shared dictionary, old mistakes would still be there after Start over.
+
+### `record()` (`js/core.js:232`)
+
+| What goes in | What state it reads | What state it changes | What comes out |
+|---|---|---|---|
+| the current state, the kind of Puzzle, and the result of one finished Puzzle | `skills`, `solved`, `mistakes`, `days` | `skills`, `solved`, `seen`, `mistakes`, `cleared`, `days` | whether a new Star was earned, the progress toward the next one, and the days until a missed Puzzle returns |
+
+It changes the state each time a Puzzle is finished. A Clean solve counts toward the next Star, but a miss restarts that count and puts a new Puzzle in the Mistakes queue.
 
 ## Decisions
 
