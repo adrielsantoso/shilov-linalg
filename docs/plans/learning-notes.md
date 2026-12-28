@@ -48,6 +48,14 @@ It is a function because every call builds a new state. With one shared dictiona
 
 It changes the state each time a Puzzle is finished. A Clean solve counts toward the next Star, but a miss restarts that count and puts a new Puzzle in the Mistakes queue.
 
+### `chooseLevel()` (`js/core.js:159`)
+
+| What goes in | What state it reads | What state it changes | What comes out |
+|---|---|---|---|
+| the current state, the kind of Puzzle, and a function that gives a random number from 0 up to, but not including, 1 (optional) | `skills` (`state.skills[kind.id].stars`) | none | the chosen level, a whole number from 0 to `kind.levels - 1` |
+
+If the kind is not mastered, the level is its number of Stars. Once it is mastered, a first random number below 0.6 chooses the top level. Otherwise a second random number is multiplied by `kind.levels` and rounded down.
+
 ## Decisions
 
 - I am learning JavaScript only. Phases 8 (Rust) and 9 (Lean 4) are parked since 27 December 2026.
