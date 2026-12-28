@@ -8,7 +8,7 @@ Phase 1, on `main`. Phase 6 is done and merged into `main` (`f33ed26`).
 
 ## Next step
 
-Phase 1, step 3: `chooseLevel()` (`js/core.js:159`). How does the game choose the level of the next Puzzle?
+Phase 1, step 4: `dueReviews()` (`js/core.js:202`) and `dailyReview()` (`js/core.js:214`). How does the game choose what to review today?
 
 ## Variety baseline
 
