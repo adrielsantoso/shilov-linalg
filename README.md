@@ -4,6 +4,16 @@ An interactive, bite-size learning platform for linear algebra, following G. E. 
 
 Play it at https://shilovpuzzles.vercel.app.
 
+<p align="center">
+  <img src="docs/images/make-a-row-of-zeros.gif" width="420" alt="Solving a puzzle from §1.4: two Moves turn the second row of a 3 × 3 determinant into zeros, and the puzzle is marked Solved">
+</p>
+
+*A Generated puzzle from §1.4. Two Moves make a row of zeros, so the determinant is 0.*
+
+| The Path | A worked example | A Proof puzzle |
+|---|---|---|
+| ![The Path of Chapter 1, with three of nine Lessons done and §1.4 next](docs/images/path.png) | ![A card showing that swapping two rows flips the sign of a determinant](docs/images/worked-example.png) | ![A Proof puzzle asking for the lines of a proof to be put in order](docs/images/proof-puzzle.png) |
+
 ## The book
 
 The home screen lists all eleven chapters and the Appendix. Each one opens once its Path is built and the chapter before it is finished: every Lesson and its Chapter review done.
