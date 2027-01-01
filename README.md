@@ -113,4 +113,4 @@ Sounds: [Pixabay Content License](https://pixabay.com/service/license-summary/).
 
 The code is under the [MIT License](LICENSE). It does not cover the sounds, which keep their own licence (see Credits), or Shilov's book.
 
-This is an independent study aid. It has no link to the book's author or publisher, and it holds no copy of the book.
+This is an unofficial, independent study aid. It is not affiliated with or endorsed by the book's author or its publisher, Dover, and it holds no copy of the book.

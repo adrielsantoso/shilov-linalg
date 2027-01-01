@@ -406,7 +406,8 @@
     };
     return `<div class="scroll"><div class="wrap"><div class="cols">
       <header class="ph"><h1>Linear Algebra as interactive bite-size lessons.</h1></header>
-      <section class="mainc"><ol class="path chapters">${S.CHAPTERS.map(chapterNode).join('')}</ol></section>
+      <section class="mainc"><ol class="path chapters">${S.CHAPTERS.map(chapterNode).join('')}</ol>
+        <p class="foot"><span>Unofficial. Not affiliated with or endorsed by the author of <i>Linear Algebra</i> or its publisher, Dover.</span>${inClaude ? '' : '<a href="privacy.html">Privacy</a>'}</p></section>
       <aside class="side">
         <div class="panel today"><span class="ptl">Today</span><span><b>${Math.round(d.ms / 60000)} min</b> · <b>${d.solved}</b> solved</span>
         ${review}
